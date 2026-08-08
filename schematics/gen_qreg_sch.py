@@ -46,10 +46,12 @@ COMPONENTS = {
     'U3':   ('Battery_Management', 'TP4056-42-ESOP8', 'TP4056',
              'Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.81mm', 'C16581'),
     'R43':  ('Device', 'R', '2k', R, 'C22975'),
-    'R44':  ('Device', 'R', '1k', R, 'C21190'),
-    'LED2': ('Device', 'LED', 'CHRG', LED_FP, 'C2286'),
-    'R45':  ('Device', 'R', '1k', R, 'C21190'),
-    'LED3': ('Device', 'LED', 'FULL', LED_FP, 'C965805'),
+    # die pips (ROUND 7/8): SW=red 0/NO, NE=emerald 1/YES, C=blue STATUS,
+    # NW/SE=white power/link. All GPIO-driven, active-low sink, LED4 pattern.
+    'R44':  ('Device', 'R', '330', R, 'C23138'),
+    'LED2': ('Device', 'LED', 'PIP_SW', LED_FP, 'C2286'),
+    'R45':  ('Device', 'R', '100', R, 'C105588'),
+    'LED3': ('Device', 'LED', 'PIP_NE', LED_FP, 'C965804'),
     'J3':   ('Connector_Generic', 'Conn_01x02', 'LiPo_JST-PH',
              'Connector_JST:JST_PH_S2B-PH-K_1x02_P2.00mm_Horizontal', 'C173752'),
     'Q1':   ('Transistor_FET', 'Q_PMOS_GSD', 'SI2301', 'Package_TO_SOT_SMD:SOT-23', 'C10487'),
@@ -100,8 +102,30 @@ COMPONENTS = {
     'C21':  ('Device', 'C', '10uF', C0805, 'C15850'),
     'C22':  ('Device', 'C', '100nF', C0603, 'C14663'),
     'LED4': ('Device', 'LED', 'STATUS', LED_FP, 'C965807'),
-    'R31':  ('Device', 'R', '330', R, 'C23138'),
+    'R31':  ('Device', 'R', '150', R, 'C22808'),
     'R34':  ('Device', 'R', '10k', R, 'C25804'),
+    # --- collapse button + new pips (ROUND 8 design of record) ---
+    'LED5': ('Device', 'LED', 'PIP_NW', LED_FP, 'C2290'),
+    'R35':  ('Device', 'R', '150', R, 'C22808'),
+    'LED6': ('Device', 'LED', 'PIP_SE', LED_FP, 'C2290'),
+    'R36':  ('Device', 'R', '150', R, 'C22808'),
+    'R46':  ('Device', 'R', '100k', R, 'C25803'),   # N_CHRG sense pullup
+    'R47':  ('Device', 'R', '100k', R, 'C25803'),   # N_STDBY sense pullup
+    'SW3':  ('Switch', 'SW_Push', 'COLLAPSE', BTN, 'C221880'),  # PTS645SM43 320gf
+    'R37':  ('Device', 'R', '10k', R, 'C25804'),    # BTN pullup
+    'R38':  ('Device', 'R', '1k', R, 'C21190'),     # BTN series (ESD/edge-rate)
+    'C26':  ('Device', 'C', '100nF', C0603, 'C14663'),  # BTN debounce/ESD
+    'D5':   ('Device', 'D_TVS', 'PESD3V3L1BA', SOD.replace('123', '323'), 'C2687129'),
+    'J5':   ('Connector_Generic', 'Conn_01x02', 'BTN_JST-SH',
+             'Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal', 'C160402'),
+    # --- battery voltage sense (owner add, 2026-08-08): VBAT -> 1M/1M -> IO6.
+    # Senses the CELL node (works with rocker off); 2.1uA standing drain.
+    # IO6 = ADC1_CH6, module pin 15 — chosen over IO4/IO5 (C6 strapping pins,
+    # SDIO voltage select: a 2.1V divider bias at boot is a strap risk; IO6 is
+    # MTCK only, no strap role, JTAG remains via USB-Serial-JTAG).
+    'R48':  ('Device', 'R', '1M', R, 'C22935'),
+    'R49':  ('Device', 'R', '1M', R, 'C22935'),
+    'C27':  ('Device', 'C', '100nF', C0603, 'C14663'),
     'R13':  ('Device', 'R', '10k', R, 'C25804'),
     'R23':  ('Device', 'R', '10k', R, 'C25804'),
     # --- analog front-end (bench-validated topology, SMT) ---
@@ -163,10 +187,14 @@ NETS = {
     ('U3', '5'): 'VBAT', ('U3', '6'): 'N_STDBY', ('U3', '7'): 'N_CHRG',
     ('U3', '8'): 'VBUS', ('U3', '9'): 'GND',
     ('R43', '1'): 'PROG', ('R43', '2'): 'GND',
-    ('R44', '1'): 'VBUS', ('R44', '2'): 'N_LED2',
-    ('LED2', '2'): 'N_LED2', ('LED2', '1'): 'N_CHRG',
-    ('R45', '1'): 'VBUS', ('R45', '2'): 'N_LED3',
-    ('LED3', '2'): 'N_LED3', ('LED3', '1'): 'N_STDBY',
+    # pips SW/NE: +3V3 -> LED -> R -> GPIO (active-low sink, same as LED4);
+    # TP4056 open-drain CHRG/STDBY freed for MCU sense (pullups R46/R47)
+    ('LED2', '2'): '+3V3', ('LED2', '1'): 'N_LED2',
+    ('R44', '1'): 'N_LED2', ('R44', '2'): 'LED_SW',
+    ('LED3', '2'): '+3V3', ('LED3', '1'): 'N_LED3',
+    ('R45', '1'): 'N_LED3', ('R45', '2'): 'LED_NE',
+    ('R46', '1'): '+3V3', ('R46', '2'): 'N_CHRG',
+    ('R47', '1'): '+3V3', ('R47', '2'): 'N_STDBY',
     ('J3', '1'): 'VBAT', ('J3', '2'): 'GND',
     ('C25', '1'): 'VBAT', ('C25', '2'): 'GND',
     ('U8', '1'): 'CC1', ('U8', '3'): 'CC2', ('U8', '5'): 'VBUS', ('U8', '2'): 'GND',
@@ -210,6 +238,12 @@ NETS = {
     ('U1', '23'): 'BOOT',                               # IO9 strap
     ('U1', '22'): 'IO8',                                # IO8 strap (BOOT-mode requires 1)
     ('U1', '17'): 'USB_DM', ('U1', '18'): 'USB_DP',     # IO12 / IO13
+    # collapse-button feature (ROUND 8): pips on IO18-21, sense IO22/23, BTN IO2
+    ('U1', '24'): 'LED_SW', ('U1', '25'): 'LED_NE',     # IO18 / IO19
+    ('U1', '26'): 'LED_NW', ('U1', '27'): 'LED_SE',     # IO20 / IO21
+    ('U1', '28'): 'N_CHRG', ('U1', '29'): 'N_STDBY',    # IO22 / IO23 sense inputs
+    ('U1', '5'): 'BTN_MCU',                             # IO2 (LP wake-capable)
+    ('U1', '15'): 'VBAT_SENSE',                         # IO6 = ADC1_CH6 (no strap)
     ('R32', '1'): '+3V3', ('R32', '2'): 'MCU_EN',
     ('C20', '1'): 'MCU_EN', ('C20', '2'): 'GND',
     ('SW1', '1'): 'MCU_EN', ('SW1', '2'): 'GND',
@@ -220,6 +254,22 @@ NETS = {
     ('LED4', '2'): '+3V3', ('LED4', '1'): 'N_LED4',
     ('R31', '1'): 'N_LED4', ('R31', '2'): 'LED_ST',
     ('R34', '1'): '+3V3', ('R34', '2'): 'IO8',
+    # new pips NW/SE (white) + collapse button chain:
+    # +3V3 -10k(R37)- BTN -1k(R38)- BTN_MCU(IO2); C26+D5 at the switch node;
+    # J5 = JST-SH parallel header for the B3F-4055 wall-carrier fallback kit
+    ('LED5', '2'): '+3V3', ('LED5', '1'): 'N_LED5',
+    ('R35', '1'): 'N_LED5', ('R35', '2'): 'LED_NW',
+    ('LED6', '2'): '+3V3', ('LED6', '1'): 'N_LED6',
+    ('R36', '1'): 'N_LED6', ('R36', '2'): 'LED_SE',
+    ('R48', '1'): 'VBAT', ('R48', '2'): 'VBAT_SENSE',
+    ('R49', '1'): 'VBAT_SENSE', ('R49', '2'): 'GND',
+    ('C27', '1'): 'VBAT_SENSE', ('C27', '2'): 'GND',
+    ('SW3', '1'): 'BTN', ('SW3', '2'): 'GND',
+    ('R37', '1'): '+3V3', ('R37', '2'): 'BTN',
+    ('R38', '1'): 'BTN', ('R38', '2'): 'BTN_MCU',
+    ('C26', '1'): 'BTN', ('C26', '2'): 'GND',
+    ('D5', '1'): 'BTN', ('D5', '2'): 'GND',
+    ('J5', '1'): 'BTN', ('J5', '2'): 'GND',
     ('R13', '1'): '+3V3', ('R13', '2'): 'BIT_A',
     ('R23', '1'): '+3V3', ('R23', '2'): 'BIT_B',
     # analog channel A  (MMBT2222A SOT-23: 1=B 2=E 3=C)
@@ -285,7 +335,16 @@ ROWS = {
     342.9:  ['C11', 'C12', 'R20', 'R21', 'R22', 'C13', ('U2', 2)],
     378.46: ['TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6', 'TP7', 'TP8', 'TP9'],
 }
-EXTRAS = [('U1', 1, 480.06, 259.08), ('R34', 1, 424.18, 170.18)]
+EXTRAS = [('U1', 1, 480.06, 259.08), ('R34', 1, 424.18, 170.18),
+          # collapse-button feature rows (right of the main grid, below U1)
+          ('LED5', 1, 416.56, 340.36), ('R35', 1, 439.42, 340.36),
+          ('LED6', 1, 462.28, 340.36), ('R36', 1, 485.14, 340.36),
+          ('R46', 1, 508.0, 340.36), ('R47', 1, 530.86, 340.36),
+          ('SW3', 1, 416.56, 368.3), ('R37', 1, 439.42, 368.3),
+          ('R38', 1, 462.28, 368.3), ('C26', 1, 485.14, 368.3),
+          ('D5', 1, 508.0, 368.3), ('J5', 1, 530.86, 368.3),
+          ('R48', 1, 416.56, 396.24), ('R49', 1, 439.42, 396.24),
+          ('C27', 1, 462.28, 396.24)]
 HEADERS = [
     (25.4, 27.94, 'USB-C + CHARGER: VBUS -> TP4056 -> LiPo; ESD on data lines'),
     (25.4, 73.66, 'POWER PATH + RAILS: VSYS = USB (via D3) or LiPo (via Q1); ME6211 3V3; TPS61040 -> 17.7V'),
@@ -294,6 +353,11 @@ HEADERS = [
     (25.4, 208.28, 'CHANNEL A: zener avalanche -> band-pass amp -> comparator (validated topology)'),
     (25.4, 294.64, 'CHANNEL B: identical, XORed with A in firmware'),
     (416.56, 208.28, 'ESP32-C6-MINI-1: IO0/IO1=BIT_A/B, IO3=HV_EN, IO12/13=USB, IO15=LED'),
+    (416.56, 330.2, 'DIE PIPS x5: SW=IO18 NE=IO19 NW=IO20 SE=IO21 C=IO15, active-low; TP4056 CHRG/STDBY -> IO22/IO23 sense'),
+    (416.56, 358.14, 'COLLAPSE BUTTON: PTS645SM43 face switch, IO2; J5 = fallback pigtail.'),
+    (416.56, 381.0, 'OFF-BOARD FALLBACK KIT: Omron B3F-4055 LCSC C84931 + 14x16 carrier PCB, JST-SH pigtail.'),
+    (416.56, 388.62, 'Carrier rule: NO copper within 4mm of carrier antenna-side (north) edge.'),
+    (416.56, 403.86, 'VBAT SENSE: cell -> 1M/1M + 100nF -> IO6 (ADC1_CH6; IO4/5 avoided = C6 straps). 2.1uA drain.'),
 ]
 
 
@@ -402,6 +466,20 @@ def main() -> None:
         f.write(out)
     n_pins = len(NETS)
     print(f'wrote {OUT}: {len(COMPONENTS)} components, {n_pins} pin-net entries')
+
+    # JSON hand-off for gen_qreg_pcb.py (KiCad's bundled Python can't import
+    # this module). Extra underscore keys are documentation; the PCB generator
+    # only looks up refs it places.
+    import json
+    dump = {ref: list(v) for ref, v in COMPONENTS.items()}
+    dump['_FALLBACK_KIT_OFFBOARD'] = [
+        'BOM doc only - not placed', 'Omron B3F-4055 (LCSC C84931, ~EUR 0.12)',
+        '14x16x1.0 carrier PCB (2-net; copper keep-back >=4mm on antenna-side edge)',
+        'JST-SH 2-pin pigtail to J5', 'bring-up fallback for SW3 (CONCEPTS.md ROUND 8)']
+    json_path = os.path.join(os.path.dirname(OUT), 'qreg_components.json')
+    with open(json_path, 'w') as f:
+        json.dump(dump, f)
+    print(f'wrote {json_path}')
 
 
 if __name__ == '__main__':
