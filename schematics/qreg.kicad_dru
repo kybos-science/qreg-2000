@@ -1,0 +1,5 @@
+(version 1)
+(rule "analog-core-no-hostile-tracks"
+  (severity error)
+  (condition "A.intersectsArea('AnalogCore') && !A.NetName.matches('N_.*|GND|\\+5VA|\\+18V')")
+  (constraint disallow track via))

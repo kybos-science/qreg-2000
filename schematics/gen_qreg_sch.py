@@ -1,0 +1,408 @@
+"""Generate schematics/qreg.kicad_sch — Kybos QREG product board (rev G).
+
+Standalone SMT product: USB-C (data + charge), LiPo + TP4056 charger with
+Si2301/Schottky power path, TPS61040 boost -> ~17.7V avalanche rail,
+78L05 -> clean +5VA analog rail (one switching converter total), ME6211 3V3,
+ESP32-C6-MINI-1 (byte-identical firmware to the bench XIAO), and the
+battery-validated dual-channel avalanche front-end in SMT (MMBT2222A = B/E/C
+on SOT-23 — NOT the TO-92 pin order; MMSZ5240B zeners; LM393 SOIC).
+
+Same construction as gen_bench_sch.py (bench schematic): official library
+symbols embedded verbatim (derived symbols auto-flattened), connectivity via
+global labels at exact pin coordinates, verified by kicad-cli ERC + netlist
+export. LCSC part numbers verified via jlcsearch 2026-08-08 ride along as an
+"LCSC" property for JLCPCB assembly.
+
+Run:  python3 schematics/gen_qreg_sch.py
+"""
+
+import os
+import re
+import sys
+import uuid
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from gen_bench_sch import LIB_DIR, block, extract_symbol, flatten, pin_map, parse
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'qreg.kicad_sch')
+
+R = 'Resistor_SMD:R_0603_1608Metric'
+C0603 = 'Capacitor_SMD:C_0603_1608Metric'
+C0805 = 'Capacitor_SMD:C_0805_2012Metric'
+LED_FP = 'LED_SMD:LED_0603_1608Metric'
+SOD = 'Diode_SMD:D_SOD-123'
+BTN = 'Button_Switch_SMD:SW_SPST_PTS645Sx43SMTR92'
+
+# ref -> (lib, symbol, value, footprint, lcsc)   lcsc '' = fill in BOM pass
+COMPONENTS = {
+    # --- USB-C, ESD, charger, battery, power path ---
+    'J2':   ('Connector', 'USB_C_Receptacle_USB2.0_16P', 'USB-C',
+             'Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12', 'C165948'),
+    'R41':  ('Device', 'R', '5.1k', R, 'C23186'),
+    'R42':  ('Device', 'R', '5.1k', R, 'C23186'),
+    'U7':   ('Power_Protection', 'USBLC6-2SC6', 'USBLC6-2SC6',
+             'Package_TO_SOT_SMD:SOT-23-6', 'C2687116'),
+    'C15':  ('Device', 'C', '10uF', C0805, 'C15850'),
+    'U3':   ('Battery_Management', 'TP4056-42-ESOP8', 'TP4056',
+             'Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.81mm', 'C16581'),
+    'R43':  ('Device', 'R', '2k', R, 'C22975'),
+    'R44':  ('Device', 'R', '1k', R, 'C21190'),
+    'LED2': ('Device', 'LED', 'CHRG', LED_FP, 'C2286'),
+    'R45':  ('Device', 'R', '1k', R, 'C21190'),
+    'LED3': ('Device', 'LED', 'FULL', LED_FP, 'C965805'),
+    'J3':   ('Connector_Generic', 'Conn_01x02', 'LiPo_JST-PH',
+             'Connector_JST:JST_PH_S2B-PH-K_1x02_P2.00mm_Horizontal', 'C173752'),
+    'Q1':   ('Transistor_FET', 'Q_PMOS_GSD', 'SI2301', 'Package_TO_SOT_SMD:SOT-23', 'C10487'),
+    'C25':  ('Device', 'C', '10uF', C0805, 'C15850'),
+    'U8':   ('Power_Protection', 'USBLC6-2SC6', 'USBLC6-2SC6',
+             'Package_TO_SOT_SMD:SOT-23-6', 'C2687116'),
+    'J4':   ('Connector_Generic', 'Conn_01x02', 'PWR_ROCKER',
+             'Connector_JST:JST_PH_S2B-PH-K_1x02_P2.00mm_Horizontal', 'C173752'),
+    'TP1':  ('Connector', 'TestPoint', 'N_AV', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
+    'TP2':  ('Connector', 'TestPoint', 'N_CMP', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
+    'TP3':  ('Connector', 'TestPoint', 'N_REF', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
+    'TP4':  ('Connector', 'TestPoint', 'BIT_A', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
+    'TP5':  ('Connector', 'TestPoint', 'BIT_B', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
+    'TP6':  ('Connector', 'TestPoint', '+18V', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
+    'TP7':  ('Connector', 'TestPoint', '+5VA', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
+    'TP8':  ('Connector', 'TestPoint', 'GND', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
+    'TP9':  ('Connector', 'TestPoint', 'GND', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
+    'R27':  ('Device', 'R', '100k', R, 'C25803'),
+    'D3':   ('Device', 'D_Schottky', 'B5819W', SOD, 'C8598'),
+    # --- regulators ---
+    'U4':   ('Regulator_Linear', 'ME6211C33M5', 'ME6211C33', 'Package_TO_SOT_SMD:SOT-23-5', 'C82942'),
+    'C16':  ('Device', 'C', '1uF', C0603, 'C15849'),
+    'C17':  ('Device', 'C', '1uF', C0603, 'C15849'),
+    'U5':   ('Regulator_Switching', 'TPS61040DBV', 'TPS61040', 'Package_TO_SOT_SMD:SOT-23-5', 'C7722'),
+    'L1':   ('Device', 'L', '4.7uH', 'Inductor_SMD:L_Bourns-SRN4018', 'C60117'),
+    'D4':   ('Device', 'D_Schottky', 'B5819W', SOD, 'C8598'),
+    'R28':  ('Device', 'R', '1M', R, 'C22935'),
+    'R29':  ('Device', 'R', '75k', R, 'C23242'),
+    'C18':  ('Device', 'C', '10uF', C0805, 'C15850'),
+    'C19':  ('Device', 'C', '4.7uF/50V', 'Capacitor_SMD:C_1206_3216Metric', 'C29823'),
+    'R30':  ('Device', 'R', '100k', R, 'C25803'),
+    'U6':   ('Regulator_Linear', 'L78L05_SOT89', '78L05', 'Package_TO_SOT_SMD:SOT-89-3', 'C347258'),
+    'C23':  ('Device', 'C', '100nF', C0603, 'C14663'),
+    'C24':  ('Device', 'C', '1uF', C0603, 'C15849'),
+    'FB1':  ('Device', 'FerriteBead', 'FB_600R@100MHz', 'Inductor_SMD:L_0805_2012Metric', 'C1017'),
+    'C2':   ('Device', 'C', '10uF', C0805, 'C15850'),
+    'C14':  ('Device', 'C', '100nF', C0603, 'C14663'),
+    'R1':   ('Device', 'R', '1k', R, 'C21190'),
+    'C1':   ('Device', 'C', '4.7uF/50V', 'Capacitor_SMD:C_1206_3216Metric', 'C29823'),
+    # --- MCU ---
+    'U1':   ('RF_Module', 'ESP32-C6-MINI-1', 'ESP32-C6-MINI-1',
+             'RF_Module:ESP32-C6-MINI-1', 'C5736265'),
+    'R32':  ('Device', 'R', '10k', R, 'C25804'),
+    'C20':  ('Device', 'C', '1uF', C0603, 'C15849'),
+    'SW1':  ('Switch', 'SW_Push', 'RESET', BTN, 'C221871'),
+    'R33':  ('Device', 'R', '10k', R, 'C25804'),
+    'SW2':  ('Switch', 'SW_Push', 'BOOT', BTN, 'C221871'),
+    'C21':  ('Device', 'C', '10uF', C0805, 'C15850'),
+    'C22':  ('Device', 'C', '100nF', C0603, 'C14663'),
+    'LED4': ('Device', 'LED', 'STATUS', LED_FP, 'C965807'),
+    'R31':  ('Device', 'R', '330', R, 'C23138'),
+    'R34':  ('Device', 'R', '10k', R, 'C25804'),
+    'R13':  ('Device', 'R', '10k', R, 'C25804'),
+    'R23':  ('Device', 'R', '10k', R, 'C25804'),
+    # --- analog front-end (bench-validated topology, SMT) ---
+    'U2':   ('Comparator', 'LM393', 'LM393', 'Package_SO:SOIC-8_3.9x4.9mm_P1.27mm', 'C7955'),
+    'C8':   ('Device', 'C', '100nF', C0603, 'C14663'),
+    'R2':   ('Device', 'R', '1M', R, 'C22935'),
+    'D1':   ('Device', 'D_Zener', 'MMSZ5240B', SOD, 'C19077425'),
+    'C3':   ('Device', 'C', '100nF', C0603, 'C14663'),
+    'R5':   ('Device', 'R', '100k', R, 'C25803'),
+    'R61':  ('Device', 'R', '10k', R, 'C25804'),
+    'R62':  ('Device', 'R', '10k', R, 'C25804'),
+    'R63':  ('Device', 'R', '5.1k', R, 'C23186'),
+    'Q2':   ('Transistor_BJT', 'Q_NPN_BEC', 'MMBT2222A', 'Package_TO_SOT_SMD:SOT-23', 'C82460'),
+    'R7':   ('Device', 'R', '5.1k', R, 'C23186'),
+    'R8':   ('Device', 'R', '1k', R, 'C21190'),
+    'R9':   ('Device', 'R', '100', R, 'C105588'),
+    'C4':   ('Device', 'C', '10uF', C0805, 'C15850'),
+    'C5':   ('Device', 'C', '22pF', C0603, 'C1653'),
+    'C6':   ('Device', 'C', '100nF', C0603, 'C14663'),
+    'R10':  ('Device', 'R', '100k', R, 'C25803'),
+    'R11':  ('Device', 'R', '100k', R, 'C25803'),
+    'R12':  ('Device', 'R', '10k', R, 'C25804'),
+    'C7':   ('Device', 'C', '100nF', C0603, 'C14663'),
+    'R14':  ('Device', 'R', '1M', R, 'C22935'),
+    'D2':   ('Device', 'D_Zener', 'MMSZ5240B', SOD, 'C19077425'),
+    'C9':   ('Device', 'C', '100nF', C0603, 'C14663'),
+    'R15':  ('Device', 'R', '100k', R, 'C25803'),
+    'R161': ('Device', 'R', '10k', R, 'C25804'),
+    'R162': ('Device', 'R', '10k', R, 'C25804'),
+    'R163': ('Device', 'R', '5.1k', R, 'C23186'),
+    'Q3':   ('Transistor_BJT', 'Q_NPN_BEC', 'MMBT2222A', 'Package_TO_SOT_SMD:SOT-23', 'C82460'),
+    'R17':  ('Device', 'R', '5.1k', R, 'C23186'),
+    'R18':  ('Device', 'R', '1k', R, 'C21190'),
+    'R19':  ('Device', 'R', '100', R, 'C105588'),
+    'C10':  ('Device', 'C', '10uF', C0805, 'C15850'),
+    'C11':  ('Device', 'C', '22pF', C0603, 'C1653'),
+    'C12':  ('Device', 'C', '100nF', C0603, 'C14663'),
+    'R20':  ('Device', 'R', '100k', R, 'C25803'),
+    'R21':  ('Device', 'R', '100k', R, 'C25803'),
+    'R22':  ('Device', 'R', '10k', R, 'C25804'),
+    'C13':  ('Device', 'C', '100nF', C0603, 'C14663'),
+}
+
+NETS = {
+    # USB-C
+    ('J2', 'A4'): 'VBUS', ('J2', 'B4'): 'VBUS', ('J2', 'A9'): 'VBUS', ('J2', 'B9'): 'VBUS',
+    ('J2', 'A1'): 'GND', ('J2', 'B1'): 'GND', ('J2', 'A12'): 'GND', ('J2', 'B12'): 'GND',
+    ('J2', 'A5'): 'CC1', ('J2', 'B5'): 'CC2', ('J2', 'SH'): 'GND',
+    ('J2', 'A6'): 'USB_DP_C', ('J2', 'B6'): 'USB_DP_C',
+    ('J2', 'A7'): 'USB_DM_C', ('J2', 'B7'): 'USB_DM_C',
+    ('R41', '1'): 'CC1', ('R41', '2'): 'GND',
+    ('R42', '1'): 'CC2', ('R42', '2'): 'GND',
+    ('U7', '1'): 'USB_DM_C', ('U7', '6'): 'USB_DM',
+    ('U7', '3'): 'USB_DP_C', ('U7', '4'): 'USB_DP',
+    ('U7', '5'): 'VBUS', ('U7', '2'): 'GND',
+    ('C15', '1'): 'VBUS', ('C15', '2'): 'GND',
+    # charger + status LEDs
+    ('U3', '1'): 'GND', ('U3', '2'): 'PROG', ('U3', '3'): 'GND', ('U3', '4'): 'VBUS',
+    ('U3', '5'): 'VBAT', ('U3', '6'): 'N_STDBY', ('U3', '7'): 'N_CHRG',
+    ('U3', '8'): 'VBUS', ('U3', '9'): 'GND',
+    ('R43', '1'): 'PROG', ('R43', '2'): 'GND',
+    ('R44', '1'): 'VBUS', ('R44', '2'): 'N_LED2',
+    ('LED2', '2'): 'N_LED2', ('LED2', '1'): 'N_CHRG',
+    ('R45', '1'): 'VBUS', ('R45', '2'): 'N_LED3',
+    ('LED3', '2'): 'N_LED3', ('LED3', '1'): 'N_STDBY',
+    ('J3', '1'): 'VBAT', ('J3', '2'): 'GND',
+    ('C25', '1'): 'VBAT', ('C25', '2'): 'GND',
+    ('U8', '1'): 'CC1', ('U8', '3'): 'CC2', ('U8', '5'): 'VBUS', ('U8', '2'): 'GND',
+    ('TP1', '1'): 'N_AV', ('TP2', '1'): 'N_CMP', ('TP3', '1'): 'N_REF',
+    ('TP4', '1'): 'BIT_A', ('TP5', '1'): 'BIT_B', ('TP6', '1'): '+18V',
+    ('TP7', '1'): '+5VA', ('TP8', '1'): 'GND', ('TP9', '1'): 'GND',
+    # power path: battery->drain, load->source, gate high (VBUS) = FET off
+    ('Q1', '1'): 'VBUS', ('Q1', '2'): 'VSYS', ('Q1', '3'): 'VBAT_SW',
+    ('J4', '1'): 'VBAT', ('J4', '2'): 'VBAT_SW',
+    ('R27', '1'): 'VBUS', ('R27', '2'): 'GND',
+    ('D3', '2'): 'VBUS', ('D3', '1'): 'VSYS',
+    # 3V3 LDO
+    ('U4', '1'): 'VSYS', ('U4', '2'): 'GND', ('U4', '3'): 'VSYS', ('U4', '5'): '+3V3',
+    ('C16', '1'): 'VSYS', ('C16', '2'): 'GND',
+    ('C17', '1'): '+3V3', ('C17', '2'): 'GND',
+    # HV boost (FB target 1.233V * (1 + 1M/75k) = 17.67V)
+    ('U5', '5'): 'VSYS', ('U5', '4'): 'HV_EN', ('U5', '2'): 'GND',
+    ('U5', '1'): 'N_SW', ('U5', '3'): 'N_FB',
+    ('L1', '1'): 'VSYS', ('L1', '2'): 'N_SW',
+    ('D4', '2'): 'N_SW', ('D4', '1'): '+HV_RAW',
+    ('R28', '1'): '+HV_RAW', ('R28', '2'): 'N_FB',
+    ('R29', '1'): 'N_FB', ('R29', '2'): 'GND',
+    ('C18', '1'): 'VSYS', ('C18', '2'): 'GND',
+    ('C19', '1'): '+HV_RAW', ('C19', '2'): 'GND',
+    ('R30', '1'): '+3V3', ('R30', '2'): 'HV_EN',
+    # analog LDO chain: +HV_RAW -> 78L05 -> ferrite -> +5VA
+    ('U6', '3'): '+HV_RAW', ('U6', '2'): 'GND', ('U6', '1'): '+5VA_REG',
+    ('C23', '1'): '+HV_RAW', ('C23', '2'): 'GND',
+    ('C24', '1'): '+5VA_REG', ('C24', '2'): 'GND',
+    ('FB1', '1'): '+5VA_REG', ('FB1', '2'): '+5VA',
+    ('C2', '1'): '+5VA', ('C2', '2'): 'GND',
+    ('C14', '1'): '+5VA', ('C14', '2'): 'GND',
+    # zener bias filter
+    ('R1', '1'): '+HV_RAW', ('R1', '2'): '+18V',
+    ('C1', '1'): '+18V', ('C1', '2'): 'GND',
+    # MCU
+    ('U1', '3'): '+3V3', ('U1', '8'): 'MCU_EN',
+    ('U1', '12'): 'BIT_A', ('U1', '13'): 'BIT_B',      # IO0 / IO1
+    ('U1', '6'): 'HV_EN',                               # IO3
+    ('U1', '20'): 'LED_ST',                             # IO15 (active-low, as XIAO)
+    ('U1', '23'): 'BOOT',                               # IO9 strap
+    ('U1', '22'): 'IO8',                                # IO8 strap (BOOT-mode requires 1)
+    ('U1', '17'): 'USB_DM', ('U1', '18'): 'USB_DP',     # IO12 / IO13
+    ('R32', '1'): '+3V3', ('R32', '2'): 'MCU_EN',
+    ('C20', '1'): 'MCU_EN', ('C20', '2'): 'GND',
+    ('SW1', '1'): 'MCU_EN', ('SW1', '2'): 'GND',
+    ('R33', '1'): '+3V3', ('R33', '2'): 'BOOT',
+    ('SW2', '1'): 'BOOT', ('SW2', '2'): 'GND',
+    ('C21', '1'): '+3V3', ('C21', '2'): 'GND',
+    ('C22', '1'): '+3V3', ('C22', '2'): 'GND',
+    ('LED4', '2'): '+3V3', ('LED4', '1'): 'N_LED4',
+    ('R31', '1'): 'N_LED4', ('R31', '2'): 'LED_ST',
+    ('R34', '1'): '+3V3', ('R34', '2'): 'IO8',
+    ('R13', '1'): '+3V3', ('R13', '2'): 'BIT_A',
+    ('R23', '1'): '+3V3', ('R23', '2'): 'BIT_B',
+    # analog channel A  (MMBT2222A SOT-23: 1=B 2=E 3=C)
+    ('R2', '1'): '+18V', ('R2', '2'): 'N_AV',
+    ('D1', '1'): 'N_AV', ('D1', '2'): 'GND',
+    ('C3', '1'): 'N_AV', ('C3', '2'): 'N_BASE',
+    ('R5', '1'): '+5VA', ('R5', '2'): 'N_BASE',
+    ('R61', '1'): 'N_BASE', ('R61', '2'): 'N_B6A',
+    ('R62', '1'): 'N_B6A', ('R62', '2'): 'N_B6B',
+    ('R63', '1'): 'N_B6B', ('R63', '2'): 'GND',
+    ('Q2', '1'): 'N_BASE', ('Q2', '2'): 'N_EMIT', ('Q2', '3'): 'N_COLL',
+    ('R7', '1'): '+5VA', ('R7', '2'): 'N_COLL',
+    ('R8', '1'): 'N_EMIT', ('R8', '2'): 'GND',
+    ('R9', '1'): 'N_EMIT', ('R9', '2'): 'N_BYPASS',
+    ('C4', '1'): 'N_BYPASS', ('C4', '2'): 'GND',
+    ('C5', '1'): 'N_COLL', ('C5', '2'): 'GND',
+    ('C6', '1'): 'N_COLL', ('C6', '2'): 'N_CMP',
+    ('R10', '1'): '+5VA', ('R10', '2'): 'N_CMP',
+    ('R11', '1'): 'N_CMP', ('R11', '2'): 'GND',
+    ('R12', '1'): 'N_CMP', ('R12', '2'): 'N_REF',
+    ('C7', '1'): 'N_REF', ('C7', '2'): 'GND',
+    ('U2', '2'): 'N_CMP', ('U2', '3'): 'N_REF', ('U2', '1'): 'BIT_A',
+    # analog channel B
+    ('R14', '1'): '+18V', ('R14', '2'): 'N_AV2',
+    ('D2', '1'): 'N_AV2', ('D2', '2'): 'GND',
+    ('C9', '1'): 'N_AV2', ('C9', '2'): 'N_BASE2',
+    ('R15', '1'): '+5VA', ('R15', '2'): 'N_BASE2',
+    ('R161', '1'): 'N_BASE2', ('R161', '2'): 'N_B16A',
+    ('R162', '1'): 'N_B16A', ('R162', '2'): 'N_B16B',
+    ('R163', '1'): 'N_B16B', ('R163', '2'): 'GND',
+    ('Q3', '1'): 'N_BASE2', ('Q3', '2'): 'N_EMIT2', ('Q3', '3'): 'N_COLL2',
+    ('R17', '1'): '+5VA', ('R17', '2'): 'N_COLL2',
+    ('R18', '1'): 'N_EMIT2', ('R18', '2'): 'GND',
+    ('R19', '1'): 'N_EMIT2', ('R19', '2'): 'N_BYPASS2',
+    ('C10', '1'): 'N_BYPASS2', ('C10', '2'): 'GND',
+    ('C11', '1'): 'N_COLL2', ('C11', '2'): 'GND',
+    ('C12', '1'): 'N_COLL2', ('C12', '2'): 'N_CMP2',
+    ('R20', '1'): '+5VA', ('R20', '2'): 'N_CMP2',
+    ('R21', '1'): 'N_CMP2', ('R21', '2'): 'GND',
+    ('R22', '1'): 'N_CMP2', ('R22', '2'): 'N_REF2',
+    ('C13', '1'): 'N_REF2', ('C13', '2'): 'GND',
+    ('U2', '6'): 'N_CMP2', ('U2', '5'): 'N_REF2', ('U2', '7'): 'BIT_B',
+    ('U2', '8'): '+5VA', ('U2', '4'): 'GND',
+    ('C8', '1'): '+5VA', ('C8', '2'): 'GND',
+}
+# module GND pins
+for _p in ['1', '2', '11', '14'] + [str(i) for i in range(36, 54)]:
+    NETS[('U1', _p)] = 'GND'
+
+NO_CONNECTS = [('J2', 'A8'), ('J2', 'B8'), ('U4', '4'), ('U8', '4'), ('U8', '6')]
+AUTO_NC = {'U1'}          # unassigned module pins (unused GPIOs, NC) -> no-connect
+PWR_FLAG_NETS = ['GND', 'VBUS', 'VSYS', '+HV_RAW', '+5VA']
+
+SP = 22.86
+ROWS = {
+    38.1:  ['J2', 'R41', 'R42', 'U7', 'C15', 'U3', 'R43', 'R44', 'LED2', 'R45', 'LED3', 'J3'],
+    83.82: ['Q1', 'R27', 'D3', 'U4', 'C16', 'C17', 'U5', 'L1', 'D4', 'R28', 'R29', 'C18', 'C25'],
+    127.0: ['C19', 'R30', 'U6', 'C23', 'C24', 'FB1', 'C2', 'C14', 'R1', 'C1', ('U2', 3), 'C8'],
+    170.18: ['R32', 'C20', 'SW1', 'R33', 'SW2', 'C21', 'C22', 'LED4', 'R31', 'R13', 'R23', 'U8', 'J4'],
+    218.44: ['R2', 'D1', 'C3', 'R5', 'R61', 'R62', 'R63', 'Q2', 'R7', 'R8', 'R9', 'C4'],
+    256.54: ['C5', 'C6', 'R10', 'R11', 'R12', 'C7', ('U2', 1)],
+    304.8:  ['R14', 'D2', 'C9', 'R15', 'R161', 'R162', 'R163', 'Q3', 'R17', 'R18', 'R19', 'C10'],
+    342.9:  ['C11', 'C12', 'R20', 'R21', 'R22', 'C13', ('U2', 2)],
+    378.46: ['TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6', 'TP7', 'TP8', 'TP9'],
+}
+EXTRAS = [('U1', 1, 480.06, 259.08), ('R34', 1, 424.18, 170.18)]
+HEADERS = [
+    (25.4, 27.94, 'USB-C + CHARGER: VBUS -> TP4056 -> LiPo; ESD on data lines'),
+    (25.4, 73.66, 'POWER PATH + RAILS: VSYS = USB (via D3) or LiPo (via Q1); ME6211 3V3; TPS61040 -> 17.7V'),
+    (25.4, 116.84, 'ANALOG SUPPLY: 17.7V -> 78L05 -> ferrite -> +5VA; R1/C1 -> +18V zener bias'),
+    (25.4, 160.02, 'MCU SUPPORT: EN/BOOT, decoupling, status LED (IO15 active-low), BIT pullups'),
+    (25.4, 208.28, 'CHANNEL A: zener avalanche -> band-pass amp -> comparator (validated topology)'),
+    (25.4, 294.64, 'CHANNEL B: identical, XORed with A in firmware'),
+    (416.56, 208.28, 'ESP32-C6-MINI-1: IO0/IO1=BIT_A/B, IO3=HV_EN, IO12/13=USB, IO15=LED'),
+]
+
+
+def u() -> str:
+    return str(uuid.uuid4())
+
+
+def auto_embed(lib: str, sym: str) -> str:
+    raw = extract_symbol(lib, sym)
+    m = re.search(r'\(extends "([^"]+)"\)', raw)
+    if m:
+        return flatten(lib, sym, m.group(1))
+    return raw.replace(f'(symbol "{sym}"', f'(symbol "{lib}:{sym}"', 1)
+
+
+def main() -> None:
+    libsyms, pins = {}, {}
+    needed = sorted({(lib, sym) for lib, sym, *_ in COMPONENTS.values()})
+    for lib, sym in needed:
+        raw = auto_embed(lib, sym)
+        libsyms[f'{lib}:{sym}'] = raw
+        pins[f'{lib}:{sym}'] = pin_map(raw)
+    libsyms['power:PWR_FLAG'] = auto_embed('power', 'PWR_FLAG')
+    pins['power:PWR_FLAG'] = pin_map(libsyms['power:PWR_FLAG'])
+
+    root = u()
+    body = []
+
+    def place(ref, lib_id, value, fp, lcsc, x, y, unit, hide_val=False):
+        sym_pins = pins[lib_id].get(unit, []) + pins[lib_id].get(0, [])
+        pin_lines = '\n'.join(f'    (pin "{n}" (uuid "{u()}"))' for n, *_ in sym_pins)
+        hv = ' (hide yes)' if hide_val else ''
+        lcsc_prop = ''
+        if lcsc:
+            lcsc_prop = f'''
+    (property "LCSC" "{lcsc}" (at {x} {y} 0)
+      (effects (font (size 1.27 1.27)) (hide yes)))'''
+        body.append(f'''  (symbol (lib_id "{lib_id}") (at {x} {y} 0) (unit {unit})
+    (in_bom yes) (on_board yes) (dnp no)
+    (uuid "{u()}")
+    (property "Reference" "{ref}" (at {x} {y - 7.62} 0)
+      (effects (font (size 1.27 1.27))))
+    (property "Value" "{value}" (at {x} {y + 7.62} 0)
+      (effects (font (size 1.27 1.27)){hv}))
+    (property "Footprint" "{fp}" (at {x} {y} 0)
+      (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "" (at {x} {y} 0)
+      (effects (font (size 1.27 1.27)) (hide yes))){lcsc_prop}
+{pin_lines}
+    (instances (project "qreg"
+      (path "/{root}" (reference "{ref}") (unit {unit})))))''')
+        for num, px, py, pang in sym_pins:
+            ax, ay = round(x + px, 4), round(y - py, 4)
+            net = NETS.get((ref, num))
+            if net is None:
+                if (ref, num) in NO_CONNECTS or ref in AUTO_NC or ref.startswith('#'):
+                    if not ref.startswith('#'):
+                        body.append(f'  (no_connect (at {ax} {ay}) (uuid "{u()}"))')
+                    continue
+                raise SystemExit(f'no net for {ref}.{num}')
+            out = (pang + 180) % 360
+            justify = 'left' if out in (0, 90) else 'right'
+            body.append(f'''  (global_label "{net}" (shape passive) (at {ax} {ay} {out})
+    (effects (font (size 1.27 1.27)) (justify {justify}))
+    (uuid "{u()}"))''')
+
+    for y, row in ROWS.items():
+        for i, item in enumerate(row):
+            ref, unit = item if isinstance(item, tuple) else (item, 1)
+            lib, sym, value, fp, lcsc = COMPONENTS[ref]
+            place(ref, f'{lib}:{sym}', value, fp, lcsc, 25.4 + i * SP, y, unit)
+    for ref, unit, x, y in EXTRAS:
+        lib, sym, value, fp, lcsc = COMPONENTS[ref]
+        place(ref, f'{lib}:{sym}', value, fp, lcsc, x, y, unit)
+
+    for i, net in enumerate(PWR_FLAG_NETS):
+        x, y = 302.26 + i * 17.78, 170.18
+        place(f'#FLG0{i + 1}', 'power:PWR_FLAG', 'PWR_FLAG', '', '', x, y, 1, hide_val=True)
+        body.append(f'''  (global_label "{net}" (shape passive) (at {x} {y} 270)
+    (effects (font (size 1.27 1.27)) (justify right))
+    (uuid "{u()}"))''')
+
+    for x, y, txt in HEADERS:
+        body.append(f'''  (text "{txt}" (at {x} {y} 0)
+    (effects (font (size 2 2) (bold yes)) (justify left))
+    (uuid "{u()}"))''')
+
+    libsym_block = '\n'.join(libsyms.values())
+    out = f'''(kicad_sch (version 20231120) (generator "gen_qreg_sch.py")
+  (uuid "{root}")
+  (paper "A2")
+  (title_block
+    (title "Kybos QREG — dual-channel quantum avalanche REG, product board rev G")
+    (date "2026-08-08")
+    (comment 1 "USB-C data+charge | LiPo + TP4056 power path | TPS61040 HV boost | 78L05 analog rail")
+    (comment 2 "front-end topology validated on bench 2026-08-07 (self-run NIST SP 800-22-style battery); ESP32-C6-MINI-1 runs bench firmware unmodified")
+    (comment 3 "LCSC properties = JLCPCB assembly part numbers (verified in stock 2026-08-08)"))
+  (lib_symbols
+{libsym_block}
+  )
+{chr(10).join(body)}
+  (sheet_instances (path "/" (page "1")))
+)
+'''
+    with open(OUT, 'w') as f:
+        f.write(out)
+    n_pins = len(NETS)
+    print(f'wrote {OUT}: {len(COMPONENTS)} components, {n_pins} pin-net entries')
+
+
+if __name__ == '__main__':
+    main()

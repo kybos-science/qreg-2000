@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <!-- Kybos primary mark, one-color master (silkscreen, engraving, stamps).
+       Recolor by replacing #111827; background intentionally transparent. -->
+  <g fill="#111827" stroke="#111827">
+    <rect x="28" y="28" width="144" height="144" rx="26" fill="none" stroke-width="7"/>
+    <circle cx="63" cy="63" r="11" stroke="none"/>
+    <circle cx="137" cy="63" r="11" stroke="none"/>
+    <circle cx="63" cy="137" r="11" stroke="none"/>
+    <circle cx="137" cy="137" r="11" stroke="none"/>
+    <ellipse cx="100" cy="100" rx="30" ry="11.5" fill="none" stroke-width="2.6" transform="rotate(58 100 100)"/>
+    <ellipse cx="100" cy="100" rx="30" ry="11.5" fill="none" stroke-width="2.6" transform="rotate(-58 100 100)"/>
+    <circle cx="114.9" cy="74.5" r="4" stroke="none"/>
+    <circle cx="85.1" cy="125.5" r="4" stroke="none"/>
+    <circle cx="100" cy="100" r="7.5" stroke="none"/>
+  </g>
+</svg>

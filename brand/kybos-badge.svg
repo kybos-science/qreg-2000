@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="170" viewBox="0 0 340 170">
+  <!-- Kybos "Orbit Badge" — box, sticker, and merch mark.
+       NOTE: wordmark uses live text (Helvetica Neue/Arial fallback). Before sending to any
+       printer, convert text to outlines (Inkscape: Path > Object to Path). -->
+  <defs>
+    <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FDFEFF"/>
+      <stop offset="35%" stop-color="#C9D4DE"/>
+      <stop offset="49%" stop-color="#8FA1B3"/>
+      <stop offset="51%" stop-color="#46586B"/>
+      <stop offset="64%" stop-color="#7E93A6"/>
+      <stop offset="100%" stop-color="#E6EFF6"/>
+    </linearGradient>
+  </defs>
+  <rect width="340" height="170" fill="#0B1526"/>
+  <ellipse cx="170" cy="85" rx="138" ry="56" fill="none" stroke="url(#chrome)" stroke-width="3.5"/>
+  <g transform="scale(1.18 1)">
+    <text x="144" y="97" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif"
+          font-weight="800" font-style="italic" font-size="42" letter-spacing="6"
+          fill="url(#chrome)">KYBOS</text>
+  </g>
+  <text x="170" y="124" text-anchor="middle" font-family="Menlo, monospace" font-size="10.5"
+        letter-spacing="7" fill="#7E93A6">QREG-2000</text>
+  <ellipse cx="170" cy="85" rx="158" ry="28" fill="none" stroke="#4FC3E0" stroke-width="2"
+           transform="rotate(-14 170 85)"/>
+  <g transform="rotate(-14 170 85)">
+    <rect x="315" y="76" width="15" height="15" rx="2.5" fill="#4FC3E0" transform="rotate(20 322 84)"/>
+  </g>
+</svg>
