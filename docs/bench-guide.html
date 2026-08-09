@@ -5529,14 +5529,23 @@ z
 
   <h3>What rev A does, and which parts of it you can stand in for tonight</h3>
 
-  <p>The product board's power chain, in order: the cell arrives on <code>J3</code> (a JST-PH
-  socket) → a rocker switch <code>J4</code> gates the load path → <code>U3</code>, a TP4056
-  charger, keeps the cell topped up from USB → <code>U5</code>, a TPS61040 boost converter with a
-  4.7&nbsp;µH inductor and a Schottky diode, lifts it to <strong>17.7&nbsp;V</strong> (set by a
-  1&nbsp;M / 75&nbsp;k feedback pair) → and from that high rail, <code>U6</code>, a 78L05, makes
-  the <code>+5VA</code> analog supply. The MCU is fed separately by <code>U4</code>, a small
-  3.3&nbsp;V regulator. A PMOS switch <code>Q1</code> hands the load over to USB whenever USB is
-  present, so the charger only ever sees the cell.</p>
+  <p>The product board's power chain: the cell arrives on <code>J3</code> (a JST-PH socket), and
+  <code>U3</code>, a TP4056 charger, sits <strong>directly across it</strong> — permanently wired to
+  the cell, upstream of everything else, so <strong>the device charges whether it is switched on or
+  off</strong>. Downstream of that node, the rocker <code>J4</code> gates the <em>load</em> path
+  only; then <code>Q1</code>, a PMOS switch, hands that load over to USB whenever USB is present, so
+  the charger only ever works on an unloaded cell. From there, <code>U5</code> — a TPS61040 boost
+  converter with a 4.7&nbsp;µH inductor and a Schottky diode — lifts the rail to
+  <strong>17.7&nbsp;V</strong> (set by a 1&nbsp;M / 75&nbsp;k feedback pair), and from that high
+  rail <code>U6</code>, a 78L05, makes the <code>+5VA</code> analog supply. The MCU is fed
+  separately by <code>U4</code>, a small 3.3&nbsp;V regulator.</p>
+
+  <div class="note"><strong>Two things that switch, and they are not the same thing.</strong> The
+  rocker controls the load; it has no say over charging, because the charger is wired straight to
+  the cell. <code>Q1</code> controls where the load draws from. Between them they give the property
+  a user expects of any real product — plug it in and it charges, on or off, and the charger always
+  sees a cell with nothing hanging on it. The charge-termination tests later in this stage make you
+  <em>prove</em> why that second part matters.</div>
 
   <p>You have four of those blocks on the desk — cell, TP4056, boost, and the 78L05 itself — which
   is the entire analog power chain. Only the PMOS handover is missing, and that one is a
@@ -5546,7 +5555,7 @@ z
 
   <div class="tablewrap"><table class="plain">
     <tr><th>rev A block</th><th>tonight's stand-in</th><th>faithful?</th></tr>
-    <tr><td>J3 cell + J4 rocker</td><td>your JST-PH cell + stage 1's slide switch S1, moved</td><td>yes — S1 gates the load exactly like the rocker does</td></tr>
+    <tr><td>J3 cell + J4 rocker</td><td>your JST-PH cell + stage 1's slide switch S1, moved</td><td>yes — S1 gates the load exactly like the rocker does, and like the rocker it does not gate charging</td></tr>
     <tr><td>U3 TP4056 charger</td><td>the TP4056 module (same chip, same status pins)</td><td>yes, including the CHRG/STDBY lines</td></tr>
     <tr><td>U5 TPS61040 boost → +18&nbsp;V</td><td>the MT3608 module, trimmed to 18.0&nbsp;V</td><td><strong>electrically yes, acoustically no</strong> — see the experiment below</td></tr>
     <tr><td>U6 78L05 → +5VA</td><td>a TO-92 78L05 — <em>the same part</em></td><td>yes, exactly — same part, same node, same job</td></tr>
@@ -6015,7 +6024,7 @@ z
   Every − in this diagram is the same node. One ground, no exceptions.</code></pre>
 
   <ol class="steps">
-    <li class="step"><input type="checkbox" id="s10h" data-key="s10h"><label for="s10h">Move S1 upstream. In stage 1 it gated the 18&nbsp;V side; now it goes between <span class="mono">OUT+</span> and the boost's <span class="mono">VIN+</span>, which is exactly what rev&nbsp;A's rocker does — it kills the load path <em>and</em> the converter's own idle draw. Everything downstream of the old <code>+18V_SW</code> node (LED1, R1, C1) stays untouched: the boost's <span class="mono">VOUT+</span> simply takes the place of the battery pack's red lead.</label></li>
+    <li class="step"><input type="checkbox" id="s10h" data-key="s10h"><label for="s10h">Move S1 upstream. In stage 1 it gated the 18&nbsp;V side; now it goes between <span class="mono">OUT+</span> and the boost's <span class="mono">VIN+</span>, which is exactly what rev&nbsp;A's rocker does — it kills the load path <em>and</em> the converter's own idle draw. Note where it is <em>not</em>: it sits downstream of the charger, so with S1 off the cell still charges normally, exactly as the product does. Everything downstream of the old <code>+18V_SW</code> node (LED1, R1, C1) stays untouched: the boost's <span class="mono">VOUT+</span> simply takes the place of the battery pack's red lead.</label></li>
     <li class="step"><input type="checkbox" id="s10i" data-key="s10i"><label for="s10i">Join the grounds properly: <span class="mono">OUT−</span>, <span class="mono">VIN−</span>, <span class="mono">VOUT−</span> and both breadboards' − rails are one node. Beep it through with continuity before you power anything.</label></li>
     <li class="step"><input type="checkbox" id="s10j" data-key="s10j"><label for="s10j"><strong>S1 OFF.</strong> Meter the cell's connector one last time for polarity, then plug the cell into the charger's <span class="mono">B+/B−</span> (via a JST socket or screw terminal, never breadboard holes). Nothing should get warm. The charger's LEDs stay dark with no USB in it.</label></li>
     <li class="step"><input type="checkbox" id="s10k" data-key="s10k"><label for="s10k">Meter <span class="mono">OUT+</span> to GND: you should read the cell's voltage, 3.0–4.2&nbsp;V. Then flip <strong>S1 ON</strong> and meter the <code>+18V</code> rail: <strong>17.8–18.2&nbsp;V</strong>, LED1 lit. The zeners are now running on lithium.</label></li>
@@ -6026,7 +6035,7 @@ z
   <ul>
     <li><strong>Never connect the load to B+/B−.</strong> OUT+/OUT− only, for the reason above.</li>
     <li><strong>Never connect <span class="mono">OUT+</span> to the XIAO's <span class="pin">5V</span> pad.</strong> It is 3.0–4.2&nbsp;V, it will back-feed the USB rail, and rev&nbsp;A uses a dedicated PMOS switch precisely so those two supplies never meet.</li>
-    <li><strong>Do not charge while the boost is running.</strong> The TP4056 decides the cell is full by watching the charge current fall to a tenth of its setting. A load hanging on OUT+ keeps that current up, so it may never terminate — or it will terminate, sag, restart, and cycle forever. Rev&nbsp;A solves this with the PMOS handover; on the bench you solve it with your fingers: <strong>S1 off while charging</strong>. (A load that keeps the charger cycling also produces the same alternating status pattern as a missing cell, so the firmware will latch the fault at you — correctly, since a charger that cannot terminate really is not doing its job.)</li>
+    <li><strong>Do not charge while the boost is running — a limitation of the stand-in, not a rule of the product.</strong> The TP4056 decides the cell is full by watching the charge current fall to a tenth of its setting. A load hanging on OUT+ keeps that current up, so it may never terminate — or it will terminate, sag, restart, and cycle forever. Rev&nbsp;A never has this problem: <code>Q1</code> disconnects the load automatically the moment USB appears, which is why the product charges happily while switched on. Your bench has no <code>Q1</code>, so you are the handover circuit: <strong>S1 off while charging</strong>. (A load that keeps the charger cycling also produces the same alternating status pattern as a missing cell, so the firmware will latch the fault at you — correctly, since a charger that cannot terminate really is not doing its job.)</li>
     <li><strong>18&nbsp;V goes nowhere near a XIAO pin.</strong> Unchanged from stage 1, still the most expensive available mistake.</li>
   </ul></div>
 
@@ -6141,10 +6150,11 @@ z
   same potential as its source turns <strong>off</strong> — so the cell is disconnected from the
   system, and <code>D3</code> feeds the whole board from USB instead. Unplug USB and the gate falls
   to 0&nbsp;V, <code>Q1</code> turns on, and the cell takes over. The charger's battery pin sits
-  <em>upstream</em> of all that, wired straight to the cell. The consequence is the thing worth
-  understanding: <strong>whenever the charger is charging, it is charging a cell with nothing
-  attached to it.</strong> That is why charging works correctly on the product whether the device is
-  switched on or off.</p>
+  <em>upstream</em> of all that — and upstream of the rocker too — wired straight to the cell. Two
+  consequences, and both matter: <strong>the rocker cannot stop a charge</strong>, because the
+  charger is not downstream of it; and <strong>whenever the charger is charging, it is charging a
+  cell with nothing attached to it</strong>, because <code>Q1</code> has taken the load away. That
+  pair is why charging works correctly on the product whether the device is switched on or off.</p>
 
   <p>Your bench module has no such power path. <span class="mono">OUT+</span> <em>is</em> the cell.
   Anything you hang on the output is hanging on the battery the charger is trying to finish. Which
