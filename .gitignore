@@ -33,3 +33,6 @@ captures/*
 !captures/ble.bin
 .history/
 .claude/
+
+# freerouting run logs (build artifact)
+logs/
