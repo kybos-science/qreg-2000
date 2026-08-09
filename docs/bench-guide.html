@@ -6378,6 +6378,41 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
     <li><strong>18&nbsp;V goes nowhere near a XIAO pin.</strong> Unchanged from stage 1, still the most expensive available mistake.</li>
   </ul></div>
 
+  <h3 id="s10-cables">Why you now have two USB cables (and rev A has one)</h3>
+
+  <p>From this stage onward there are two USB cables on the bench, and they do completely different
+  jobs. This trips people up because the product does it with a single connector, so it is worth
+  thirty seconds of explanation rather than letting it be quietly confusing.</p>
+
+  <div class="tablewrap"><table class="plain">
+    <tr><th>cable</th><th>carries</th><th>does not carry</th></tr>
+    <tr><td>into the <strong>TP4056 module</strong></td><td>power only — 5&nbsp;V to charge the cell</td><td><strong>no data, ever.</strong> The TP4056 is a charger IC. It has no USB peripheral, no data pins connected, nothing to talk to. A charge-only cable works perfectly here.</td></tr>
+    <tr><td>into the <strong>XIAO</strong></td><td>data <em>and</em> power for the MCU — your captures, your firmware uploads, the 3.3&nbsp;V rail</td><td>nothing to do with the cell. It cannot charge the battery.</td></tr>
+  </table></div>
+
+  <p>Rev&nbsp;A merges those two into one USB-C socket (<code>J2</code>) by splitting the connector
+  internally: <code>VBUS</code> feeds the charger's <code>V<sub>CC</sub></code> and, through the
+  Schottky <code>D3</code>, the system rail; the data pair <code>USB_DP</code>/<code>USB_DN</code>
+  runs to the ESP32's native USB peripheral. One cable, both jobs. Your bench has no such splitter,
+  so the two functions arrive on two cables — which is not a downgrade, just a different
+  arrangement, and it makes the separation easy to see.</p>
+
+  <div class="note"><strong>Plug both cables into the same computer, or the same powered hub.</strong>
+  Their grounds meet through your breadboard's GND rail whether you like it or not. If one comes
+  from your laptop and the other from a phone charger on the far side of the room, those two supply
+  grounds can sit at slightly different potentials, and the difference appears across your GND rail
+  as an offset that the analog front end has no reason to tolerate. Symptoms are the annoying kind:
+  a bit stream that is fine until you touch something, readings that shift when you move a cable.
+  Same computer, or same hub. If you must use a wall charger for the TP4056, do the charging with
+  the boost switched off and the capture stopped — which you should be doing anyway.</div>
+
+  <div class="note"><strong>One rev A behaviour you cannot test here.</strong> On the product,
+  plugging in a single cable charges the cell <em>and</em> streams data at the same time, with the
+  system running from USB while the charger works on a disconnected cell. That is a genuine feature
+  and it needs the real board — the splitter and the <code>Q1</code> switchover are what make it
+  work, and neither exists on your bench. The charge-termination tests below prove the
+  <em>principle</em> behind it, which is the next best thing and arguably more instructive.</div>
+
   <h3>Making the charger status real</h3>
 
   <p>In stage 8 you faked CHRG and STDBY with a jumper to ground. There is nothing wrong with that
@@ -6436,6 +6471,138 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
   other half of the claim, that ordinary events like plugging the charger in produce far too few
   edges to trip it. If you have the analyzer, do that capture the same evening you first see this
   blink; the two halves explain each other.</div>
+
+  <h3 id="s10-termination">Proving why the product board has a transistor that looks redundant</h3>
+
+  <p>Look at rev&nbsp;A's schematic and you will find a PMOS transistor, <code>Q1</code>, sitting in
+  the path between the cell and the rest of the board, with a Schottky diode <code>D3</code>
+  alongside it. Its gate is wired to <code>VBUS</code> — the USB supply itself. It looks like
+  over-engineering: a part that does nothing except get in the way of the battery.</p>
+
+  <p>It is not. In the next ten minutes you are going to make your bench fail in exactly the way
+  that transistor exists to prevent, then remove the fault by hand and watch it succeed. This is the
+  most instructive charging test available to you, it costs four measurements, and at the end you
+  will understand a piece of the product's design from the inside rather than from a diagram.</p>
+
+  <p><strong>How the real board behaves.</strong> When USB is plugged in, <code>VBUS</code> goes to
+  5&nbsp;V. That 5&nbsp;V is on <code>Q1</code>'s gate, and a P-channel MOSFET with its gate at the
+  same potential as its source turns <strong>off</strong> — so the cell is disconnected from the
+  system, and <code>D3</code> feeds the whole board from USB instead. Unplug USB and the gate falls
+  to 0&nbsp;V, <code>Q1</code> turns on, and the cell takes over. The charger's battery pin sits
+  <em>upstream</em> of all that, wired straight to the cell. The consequence is the thing worth
+  understanding: <strong>whenever the charger is charging, it is charging a cell with nothing
+  attached to it.</strong> That is why charging works correctly on the product whether the device is
+  switched on or off.</p>
+
+  <p>Your bench module has no such power path. <span class="mono">OUT+</span> <em>is</em> the cell.
+  Anything you hang on the output is hanging on the battery the charger is trying to finish. Which
+  means your bench can demonstrate the failure — and that is a gift, because a design decision you
+  have watched go wrong is one you will never undo by accident later.</p>
+
+  <div class="note danger"><strong>Cell selection for this whole sequence.</strong> Use the
+  <strong>1200&nbsp;mAh</strong> cell. The 300&nbsp;mAh cell goes near the charger <em>only</em> if
+  that module has the 4.7&nbsp;kΩ resistor fitted — see the charge-current section, and check the
+  label you wrote on the board. These tests involve leaving a charge running for half an hour while
+  you watch, which is exactly the situation where the wrong module and the small cell would be a
+  bad combination.</div>
+
+  <h4>Prerequisite — confirm there is no power path (10 seconds)</h4>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s10c1" data-key="s10c1"><label for="s10c1">Meter on <span class="mono">🔊 continuity</span>, nothing connected to the module, no cell, no USB. Probe <span class="mono">OUT+</span> to <span class="mono">B+</span>. <strong>It beeps.</strong> Those two pads are the same piece of copper — there is no switch, no transistor, nothing between them.</label></li>
+    <li class="step"><input type="checkbox" id="s10c2" data-key="s10c2"><label for="s10c2">For contrast, probe <span class="mono">OUT−</span> to <span class="mono">B−</span>. This one is <em>not</em> a plain connection — the protection MOSFETs live in that path, and with no cell fitted they are off, so it may not beep at all. That asymmetry is the protection circuit, and it is the reason the load always goes on OUT rather than B.</label></li>
+  </ol>
+
+  <p>That beep is the whole premise of the next test. It confirms that on this module, load and cell
+  are the same node — the exact condition <code>Q1</code> exists to prevent.</p>
+
+  <h4>Test A — the counterfactual: charging with a load attached</h4>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s10c3" data-key="s10c3"><label for="s10c3">Fit the 1200&nbsp;mAh cell to <span class="mono">B+/B−</span>. Power the XIAO from <span class="mono">OUT+/OUT−</span> so that the load and the cell share a node — deliberately building the thing rev&nbsp;A avoids. (Leave the boost and the 18&nbsp;V side switched off; one variable at a time.)</label></li>
+    <li class="step"><input type="checkbox" id="s10c4" data-key="s10c4"><label for="s10c4">Plug USB into the charger. Red CHRG LED lights. Note the time.</label></li>
+    <li class="step"><input type="checkbox" id="s10c5" data-key="s10c5"><label for="s10c5">Meter across the cell itself, and wait until it reads past <strong>4.15&nbsp;V</strong>. On a 1200&nbsp;mAh cell at 255&nbsp;mA that is a while — go and do something else, checking in occasionally, and remember the rule about not leaving it unattended.</label></li>
+    <li class="step"><input type="checkbox" id="s10c6" data-key="s10c6"><label for="s10c6"><strong>Now wait another 30 minutes past 4.15&nbsp;V, and watch the LEDs.</strong> <em>Prediction: the red CHRG LED never goes out, and the blue STDBY never lights.</em> Half an hour past full, and the module still insists it is charging.</label></li>
+    <li class="step"><input type="checkbox" id="s10c7" data-key="s10c7"><label for="s10c7">Confirm the mechanism with a current measurement: meter on <span class="mono">A⎓</span>, in series with the cell's positive lead. Instead of decaying toward zero, the current settles at roughly <strong>the XIAO's own draw</strong> and stays there indefinitely. Write the number down — it should look a lot like whatever your XIAO consumes idle.</label></li>
+  </ol>
+
+  <div class="note"><strong>Why it can never finish.</strong> The TP4056 has exactly one way to
+  decide a cell is full: it watches the charge current decay, and terminates when that current falls
+  to about <strong>one tenth</strong> of the value its programming resistor sets. That test assumes
+  every milliamp leaving the chip is going into the battery. Hang a live load on the same node and
+  the assumption breaks — current keeps flowing forever, it never crosses the threshold, and the
+  charger waits for an event that will not happen. It is not confused and it is not faulty. It is
+  answering the question it was asked, and the question was wrong.</div>
+
+  <h4>Test B — the product configuration</h4>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s10c8" data-key="s10c8"><label for="s10c8">Same everything, one change: <strong>disconnect the XIAO from <span class="mono">OUT+</span></strong>. The cell now charges alone. Electrically, you have just done by hand what <code>Q1</code> does automatically on the real board the instant USB appears.</label></li>
+    <li class="step"><input type="checkbox" id="s10c9" data-key="s10c9"><label for="s10c9">Watch. <em>Prediction: the red CHRG LED extinguishes and the blue STDBY lights — cleanly, once, and it stays that way.</em> No flickering, no oscillating between the two.</label></li>
+    <li class="step"><input type="checkbox" id="s10c10" data-key="s10c10"><label for="s10c10">If the cell was already full from test A this may happen within seconds. To see the whole curve, run the cell down for a while first and then charge it fresh with no load attached.</label></li>
+    <li class="step"><input type="checkbox" id="s10c11" data-key="s10c11"><label for="s10c11">Watch the current with the meter in series: a flat constant-current plateau, then a decaying tail as the cell approaches 4.2&nbsp;V, then termination when the current crosses the threshold in the table below.</label></li>
+  </ol>
+
+  <div class="tablewrap"><table class="plain">
+    <tr><th>programming resistor</th><th>constant-current plateau</th><th>terminates near</th></tr>
+    <tr><td class="mono">4.7 kΩ (recommended)</td><td class="mono">≈255 mA</td><td class="mono">≈25 mA</td></tr>
+    <tr><td class="mono">2 kΩ</td><td class="mono">≈600 mA</td><td class="mono">≈58 mA</td></tr>
+    <tr><td class="mono">1.2 kΩ (stock)</td><td class="mono">≈1000 mA</td><td class="mono">≈97 mA</td></tr>
+  </table></div>
+
+  <div class="note"><strong>A → B is the entire argument for the product's power path, demonstrated
+  rather than asserted.</strong> Same chip, same cell, same cable. The only difference between a
+  charger that never finishes and one that terminates cleanly is whether the load was connected to
+  the battery while it charged. <code>Q1</code> is a two-cent transistor that guarantees the answer
+  is always "no", automatically, with no firmware involved and nothing for a user to get wrong. That
+  is what a part which looks redundant on a schematic is often doing: making a failure mode
+  structurally impossible instead of merely unlikely.</div>
+
+  <h4>Test C — no cell at all</h4>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s10c12" data-key="s10c12"><label for="s10c12">Pull the cell with the charger's USB still plugged in, and watch the two LEDs take turns — the behaviour described earlier in this stage, and the one the firmware's edge-rate detector is built to catch. Confirm the NW pip latches into its fast fault blink and stays there.</label></li>
+    <li class="step"><input type="checkbox" id="s10c13" data-key="s10c13"><label for="s10c13">If you have the logic analyzer, this is the moment to run <strong>stage 11's capture&nbsp;C</strong> and measure the cycling frequency of your specific module instead of estimating it by eye. The two tests are the same event seen at two resolutions.</label></li>
+  </ol>
+
+  <h4>Test D — what current is it actually delivering?</h4>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s10c14" data-key="s10c14"><label for="s10c14">Meter on <span class="mono">A⎓</span> in series with the cell, during the constant-current plateau (early in a charge, cell well below 4&nbsp;V). <em>Prediction: <strong>1200 ÷ R(kΩ) mA</strong></em> — the same arithmetic from the charge-current section, now confirmed on real hardware rather than read off a marking.</label></li>
+    <li class="step"><input type="checkbox" id="s10c15" data-key="s10c15"><label for="s10c15">Compare against the label you wrote on the module. If they disagree, believe the meter and re-read the resistor: either the marking was misread or the module is not what it claims.</label></li>
+  </ol>
+
+  <div class="note danger"><strong>If you ever measure ~600&nbsp;mA with the 300&nbsp;mAh cell
+  attached, stop and unplug.</strong> That is 2C, and it is precisely the condition this guide's
+  charge-current section exists to prevent. It is also worth knowing that this is not a hypothetical
+  bench mistake: the product board's own programming resistor, <code>R43</code>, was recently
+  derated for exactly this reason — it is now <strong>4.7&nbsp;kΩ</strong>, the same value
+  recommended for your bench module, giving 255&nbsp;mA. An earlier value would have shipped a
+  too-fast charge into every customer's hands. The test you are running here is the test that
+  catches that class of mistake, which is why it is worth running even when you are confident.</div>
+
+  <div class="meter">
+    <div class="head">■ Checkpoint — charge termination</div>
+    <table>
+      <tr><th>test</th><th>expect</th><th>meaning</th></tr>
+      <tr><td class="mono">OUT+ to B+ continuity</td><td class="val">beeps</td><td>no power path — the premise</td></tr>
+      <tr><td class="mono">A · load attached</td><td class="val">never terminates</td><td class="dial">the failure Q1 prevents</td></tr>
+      <tr><td class="mono">A · current at "full"</td><td class="val">≈ the XIAO's draw</td><td>why it cannot terminate</td></tr>
+      <tr><td class="mono">B · load removed</td><td class="val">CHRG out, STDBY on, once</td><td class="dial">the product's configuration</td></tr>
+      <tr><td class="mono">B · termination current</td><td class="val">≈1/10 of the plateau</td><td>the chip's actual criterion</td></tr>
+      <tr><td class="mono">C · no cell</td><td class="val">alternating, fault latches</td><td>the edge-rate detector</td></tr>
+      <tr><td class="mono">D · plateau current</td><td class="val">1200 ÷ R(kΩ) mA</td><td>the resistor, verified</td></tr>
+    </table>
+  </div>
+
+  <div class="note"><strong>If a result contradicts the prediction, that is a finding — report it,
+  do not bury it.</strong> These predictions come from the datasheet and from the rev&nbsp;A
+  schematic, not from anyone having run them on your bench. If test B refuses to terminate even with
+  the load removed, or test A terminates when it should not, or the plateau current is nowhere near
+  1200&nbsp;÷&nbsp;R, then something in the shared understanding of this circuit is wrong, and
+  finding out now is worth far more than a tidy checklist. Write down what you did, what you
+  measured, and which module and cell were involved. A prediction that fails is the most valuable
+  output a bench can produce; a prediction quietly rounded to "close enough" is the least.</div>
 
   <h3>The battery gauge finally has a battery</h3>
 
@@ -6582,13 +6749,29 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
   goes below 3.3&nbsp;V; deliberately flattening a lithium cell to prove a point is how you turn a
   good cell into a puffed one.</div>
 
+  <h3 id="s10-cannot">What this bench cannot test</h3>
+
+  <p>Worth knowing so you do not spend an evening hunting for something that is not there. These are
+  rev&nbsp;A behaviours that need the real board — not gaps in the guide, and not faults in your
+  build.</p>
+
+  <div class="tablewrap"><table class="plain">
+    <tr><th>rev A behaviour</th><th>why the bench cannot show it</th><th>nearest bench equivalent</th></tr>
+    <tr><td><strong>One cable that charges and streams at once</strong></td><td>the product splits a single USB-C into VBUS for the charger and a data pair for the MCU; your bench has two separate cables doing the two jobs</td><td>the two-cable subsection above — the functions are the same, the packaging is not</td></tr>
+    <tr><td><strong>The <code>Q1</code> switchover itself</strong></td><td>there is no PMOS on your bench, and no way to bolt one on that would be worth the trouble</td><td>the charge-termination tests — you perform the switchover by hand and watch the difference it makes</td></tr>
+    <tr><td><strong>Running with USB attached and no cell fitted</strong></td><td>on the product, <code>D3</code> feeds the whole system from USB, so it runs perfectly happily with the battery removed. On your bench, pulling the cell just makes the charger oscillate.</td><td>none — but stage 11's capture C characterises what the bench <em>does</em> do, which is the fault-detection case</td></tr>
+    <tr><td><strong>Real light-guide brightness</strong></td><td>the pips on the product sit under moulded guides in a printed enclosure, which eats a large and hard-to-predict fraction of the output — the whole reason stage 8 has you use gentler resistors on bare LEDs</td><td>none. Resistor values for the real board have to be trimmed against a real enclosure; bare LEDs on a breadboard can only prove the <em>pattern</em>.</td></tr>
+    <tr><td><strong>Battery runtime of the finished product</strong></td><td>your MCU runs from USB all evening, so its consumption never comes out of the cell</td><td>the runtime table's last row is a calculation, not a measurement — treat it as an estimate until a real board exists</td></tr>
+    <tr><td><strong>Thermal behaviour in a sealed case</strong></td><td>everything here is in open air on a desk</td><td>none. The 78L05's 26&nbsp;mW makes this a non-issue for the analog rail, but the charger at 1&nbsp;A in a closed enclosure is a different question entirely.</td></tr>
+  </table></div>
+
   <details class="trouble"><summary>the battery chain misbehaves?</summary><div class="inner"><ul>
     <li><strong>Boost output sits at ~4&nbsp;V and will not rise</strong> — the converter is not switching; you are seeing the pass-through path. Check S1 is on, check <span class="mono">VIN−</span> really reaches GND, and check the cell is above 3&nbsp;V. If the module gets warm while doing this, disconnect: something downstream is loading it hard.</li>
     <li><strong>Boost output climbs on its own to 25&nbsp;V+</strong> — the feedback path has lost contact, usually a scratchy trimmer wiper. Disconnect immediately; that is enough to take out C1 and anything else on the rail. Replace the module.</li>
     <li><strong>+18 V reads 18 V unloaded but sags to 12–15 V with the circuit connected</strong> — the cell is low, or the converter is current-limiting into a fault. Meter the cell: below 3.3&nbsp;V, charge it. Above, look for a short on the 18 V rail.</li>
     <li><strong>Charger's red LED never comes on</strong> — no cell detected (check polarity and the JST seating), or the USB supply is a charge-only cable. Meter <span class="mono">IN+</span> to GND: you want ~5&nbsp;V.</li>
     <li><strong>The two charger LEDs take turns, several times a second, and <code>power</code> latches to <code>fault</code></strong> — no cell, or a cell whose protection board has latched off, or a load left on OUT+ that stops the charger terminating. (If they are both on <em>together</em> and steady, that is not the charger — that is the wiring fault: missing pullups on your sense taps.) If the cell is fitted and this happens anyway, unplug everything and measure the cell directly: below ~2.5&nbsp;V it has been over-discharged and the protection has opened. Retire it.</li>
-    <li><strong>Charging never finishes</strong> — the boost is still loading OUT+. S1 off while charging.</li>
+    <li><strong>Charging never finishes</strong> — something is still loading OUT+: the boost (S1 off while charging) or the XIAO. This is not a fault, it is the mechanism demonstrated in test A above, and it is exactly what the product's <code>Q1</code> exists to prevent.</li>
     <li><strong>Cell or charger becomes hot</strong> — USB out first, then disconnect the cell. See the safety block. Then check the charge-current resistor's marking before trying again.</li>
     <li><strong><code>vbat</code> reads 0 now that it is on the cell</strong> — the divider's top moved but its bottom or the 100&nbsp;nF got pulled out with it, or the charger's ground is not joined to the XIAO's.</li>
     <li><strong><code>vbat</code> tracks but reads high by 0.5&nbsp;V or more</strong> — you are measuring on <span class="mono">B+</span> rather than <span class="mono">OUT+</span>, so you are reading the charger's output during charging instead of the cell.</li>
