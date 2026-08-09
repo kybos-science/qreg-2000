@@ -22,7 +22,7 @@ see [`docs/VALIDATION.md`](docs/VALIDATION.md).
 | `firmware/kybos_qreg/` | ESP32-C6 firmware (Arduino, core 3.x): sampling ISR, conditioning stack, USB CDC + BLE GATT streaming, health monitoring |
 | `schematics/` | KiCad 10 designs: `qreg.*` = the QREG-2000 product board (routed, DRC-clean, JLCPCB-ready, LCSC part numbers embedded); `kybos_bench.*` = the validated breadboard reference circuit (`kybos_bench.svg` for a no-KiCad read); `gen_*.py` = the generators that build both from netlist tables |
 | `enclosure/` | Rev A printed enclosure: parametric OpenSCAD (`case.scad`, includes a `fitcheck` interference-proof part), SPEC, print-ready STLs |
-| `host/` | `validate.py` — one command: capture over USB/BLE and run the full randomness battery with a verdict; `capture.py` — capture-only tool (sweeps, status, raw sessions) |
+| `host/` | `validate.py` — one command: capture over USB/BLE and run the full randomness battery with a verdict; `capture.py` — capture-only tool (sweeps, status, raw sessions); `monitor.py` — live terminal monitor (braille bit texture, monobit z, histogram, throughput) for watching the stream while poking at the hardware |
 | `captures/` | The reference captures behind the validation record (`usb.bin`, `ble.bin`) — committed so the results are verifiable from a bare clone, overwritten by each validation run |
 | `brand/` | Kybos visual identity (see its README for mark licensing) |
 | `docs/` | `VALIDATION.md` — the measurement record; `DESIGN.md` — the design language (board, enclosure, brand); `img/` — renders, tracked so the repo presents without opening CAD tools (regenerable from `enclosure/case.scad` and `schematics/`) |
@@ -43,6 +43,12 @@ uv run host/validate.py -t both
 
 # battery on an existing capture (no device needed)
 uv run host/validate.py --file captures/usb.bin
+
+# watch the live stream while you poke at the hardware (Ctrl-C to stop)
+uv run host/monitor.py
+
+# ...or replay a capture through the same display, no device needed
+uv run host/monitor.py --file captures/usb.bin
 ```
 
 ### Optional second opinion: Onod3000
