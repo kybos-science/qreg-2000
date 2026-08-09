@@ -10,12 +10,13 @@ enclosed volume — §13) and `README.md` (print/assembly).
 Design mandate: **balance aesthetics, cost and function (shielding)**.
 Every decision below is argued against those three axes.
 
-> **Three concept locks did not survive contact with the routed board.**
-> They are stated up front because everything else depends on them:
-> external height (§3), the four face screws (§5), and the J3/J4 mating
-> direction (§12 Q1). Nothing else in the r6/r8 lock moved — the face
-> composition, die plateau, cyan policy, bevel stack and button are
-> carried number-for-number.
+> **Two concept locks did not survive contact with the routed board**:
+> external height (§3 — 20.7, not 18.0) and the four face screws (§5 —
+> they moved to the underside). A third, the J3/J4 mating direction, was
+> a board defect this port surfaced and board commit 3856e1d fixed (§8).
+> Nothing else in the r6/r8 lock moved — the face composition, die
+> plateau, cyan policy, bevel stack and button are carried
+> number-for-number.
 
 ---
 
@@ -32,7 +33,7 @@ Three printed parts:
   **die-plateau-face down**, no supports.
 - **Cap** — the collapse button (§6.6). Prints plateau-face down.
 
-**The lid/tub parting line is at the bevel step, z = 19.79** — the
+**The lid/tub parting line is at the bevel step, z = 20.09** — the
 bottom edge of the 0.26 mm step land. This is a **hard constraint**, not
 a preference: the whole one-swap colour scheme (§9) depends on the lid's
 *visible* exterior ending exactly there, so the filament swap that
@@ -71,7 +72,7 @@ the east wall at all (§6.3). Consequences, both handled:
    frame is 1.8 mm east of where it really lands. The face composition
    itself is unaffected (it is defined in the model frame).
 
-## 3. Z stack-up — and why the case is 20.4 mm, not 18.0
+## 3. Z stack-up — and why the case is 20.7 mm, not 18.0
 
 **The r8 18.0 mm envelope is unreachable with a panel-mount rocker.**
 The arithmetic, in full, because this is the single biggest deviation in
@@ -88,16 +89,22 @@ the port:
   the cutout at z 3.2–12.4 and the body at 3.4–12.2, so
   **board_bottom ≥ 12.4**.
 - Above the board, the tallest routed top-side part is the **J3/J4
-  side-entry JST-PH at 4.5 mm** → `head_h` 4.8. With a 1.6 floor and a
-  1.6 lid plate: 12.4 + 1.6 + 4.8 + 1.6 = **20.4 mm**.
+  side-entry JST-PH at 4.8 mm** (JST catalogue: the header body governs
+  at 4.8 above the PCB, the PHR-2 seats inside the shroud) → `head_h`
+  **5.1** = 4.8 + 0.3 clearance. With a 1.6 floor and a 1.6 lid plate:
+  12.4 + 1.6 + 5.1 + 1.6 = **20.7 mm**. *(The first port budgeted 4.8 as
+  "4.5 + 0.3"; at the real 4.8 that is exactly zero clearance to the lid
+  inner face — the connectors would have touched it. The 0.3 is bought
+  back here rather than accepted as a touch: the lid is what carries the
+  shield foam's reaction and it bows slightly inward under it.)*
 
-At 18.0 mm the same chain leaves 2.84 mm of headroom — 2.0 mm short. The
+At 18.0 mm the same chain leaves 2.84 mm of headroom — 2.3 mm short. The
 alternatives, for the record: keep the rocker **centred** on the straight
 band as r6 phrased it → 22.4 mm (the old case); keep 18.0 → the wall
 rocker must become a printed paddle over a carrier-mounted slide switch
-(new mechanism, first-print risk, ~€0.2). **Decision: 20.4 mm.** Function
+(new mechanism, first-print risk, ~€0.2). **Decision: 20.7 mm.** Function
 and cost beat 2.4 mm of aesthetics, the 8-round height win survives
-(22.0 → 20.4), and the bay the rocker forces is a **capacity dividend** —
+(22.0 → 20.7), and the bay the rocker forces is a **capacity dividend** —
 it accepts a 6.0–10.4 mm cell, i.e. the 602540's 600 mAh or ~1200 mAh
 for the same case. `H` is one parameter; every derived level follows.
 
@@ -106,14 +113,15 @@ for the same case. `H` is one parameter; every derived level follows.
 | Floor | 0 – 1.6 | 1.6 | carries the M2 countersinks (§5) |
 | Battery bay / rocker volume | 1.6 – 12.4 | 10.8 | set by the KCD11 body, not the 6.0 mm cell |
 | PCB | 12.4 – 14.0 | 1.6 | given |
-| Headroom | 14.0 – 18.8 | 4.8 | J3/J4 4.5, SW1–SW3 4.3, J2 3.3, U1 2.6 |
-| Lid plate | 18.8 – 20.4 | 1.6 | 0.6 cyan deboss + 1.0 web |
-| Die plateau | 20.4 – 21.3 | 0.9 | locked relief |
-| **External** | | **20.4** | |
+| Headroom | 14.0 – 19.1 | 5.1 | J3/J4 **4.8** + 0.3, SW1–SW3 4.3, J2 3.3, U1 2.6 |
+| Lid plate | 19.1 – 20.7 | 1.6 | 0.6 cyan deboss + 1.0 web |
+| Die plateau | 20.7 – 21.6 | 0.9 | locked relief |
+| **External** | | **20.7** | |
 
-Derived, all in `case.scad`: straight wall band 3.16–17.60; horizon
-groove at 0.49 H = **10.00**; rocker centre **7.80**; USB-C shell centre
-**15.63**; seam **19.79**; step land 19.79–20.05.
+Derived, all in `case.scad`: straight wall band 3.16–17.90; horizon
+groove at 0.49 H = **10.14**; rocker centre **7.80**; USB-C shell centre
+**15.63**; seam **20.09**; step land 20.09–20.35. Only `H` and `head_h`
+are typed; everything in this paragraph follows them.
 
 ## 4. Footprint
 
@@ -177,8 +185,8 @@ tightest point of the opening.
 ### 6.1 USB-C, west wall ✓
 
 Cutout **10.0 × 3.9** centred on the receptacle shell axis
-(z 13.68–17.58, inside the straight band by 0.02 — the cutout height is
-what keeps it there), 1.4 mm 45° exterior chamfer. The routed J2 (HRO
+(z 13.68–17.58, 0.32 inside the top of the straight band), 1.4 mm 45°
+exterior chamfer. The routed J2 (HRO
 TYPE-C-31-M-12) shell face sits at board x −0.5, i.e. **1.0 mm inside the
 exterior surface**; with the chamfer, full seating needs ≈ 7.4 mm of
 exposed plug barrel (USB spec minimum mating length 6.65; typical cables
@@ -196,14 +204,14 @@ terminals 2 × 4.8 mm faston, panel range 1–3 mm.
 - **Centre z = 7.80, not the r6/r8 9.20.** 9.20 needs board_bottom ≥
   13.8 → a 21.6 mm case (§3). 7.80 is the lowest legal seat: the cutout
   sits *on* the bottom bevel's shoulder. The reading holds — the horizon
-  groove at z 10.0 now runs **through** the rocker aperture, so the
+  groove at z 10.14 now runs **through** the rocker aperture, so the
   crown interrupts the line exactly as the round-3 precedent asks.
 - Body + terminals occupy model y 0–14.0 under the board; the battery
   pocket's south rib starts at y 15.1 → **1.1 mm clear** (fitcheck).
 - Wires: hand-solder a pre-crimped JST-PH pigtail to the tabs +
   heatshrink (straight faston receptacles need ~10–12 mm and do not
-  fit), then up the south raceway to J4. See §12 Q1 — the *mating* end
-  of that route is the open board question.
+  fit), then up the south raceway around board x 38–41 and west into
+  J4's east-facing plug (§8).
 
 ### 6.3 Antenna keep-out, east side ✓ (and it re-sized the case)
 
@@ -286,10 +294,14 @@ offset **nub**, not a central plunger:
 
 | Feature | z | Function |
 |---|---|---|
-| retention flange 11.6 sq | 18.55 – 18.80 | up-stop against the lid inner face; cap cannot fall out |
-| contact nub Ø4.0, on the switch axis | 18.20 – 18.55 | presses the plunger; **0.10 mm preload** at rest (plunger free height 18.30) kills rattle |
-| end-stop collar Ø5.6, on the switch axis | 17.85 – 18.55 | after **0.35 mm** of travel (0.25 actuation + 0.10 over) it lands hard on the switch's own case top at 17.50 |
-| skirt 10.0 sq in a 10.4 bore | 18.80 – 20.40 | 0.2 mm sliding clearance per side |
+| retention flange 11.6 sq | 18.85 – 19.10 | up-stop against the lid inner face; cap cannot fall out |
+| contact nub Ø4.0, on the switch axis | 18.20 – 18.85 | presses the plunger; **0.10 mm preload** at rest (plunger free height 18.30) kills rattle |
+| end-stop collar Ø5.6, on the switch axis | 17.85 – 18.85 | after **0.35 mm** of travel (0.25 actuation + 0.10 over) it lands hard on the switch's own case top at 17.50 |
+| skirt 10.0 sq in a 10.4 bore | 19.10 – 20.70 | 0.2 mm sliding clearance per side |
+
+All four rows are derived from the board plane and the lid inner face, so
+they track `H` and `head_h` automatically — the cap simply grows 0.3 mm
+longer at 20.7.
 
 That is the r7 finding built as geometry: **cap mass + preload + a hard
 end-stop is most of the perceived click.** The offset nub does put a
@@ -362,7 +374,7 @@ the same event that closes the case makes the contact. The fabric wipes
 the pad on each close (self-cleaning). The foam's reaction is also what
 **holds the board down on its bosses**, which is why the clamp pillars
 are deliberately 0.15 mm short (§5). Tallest part under the foil is a
-4.3 mm button (top z 18.3) against a foil plane at 18.8 — 0.5 mm, and
+4.3 mm button (top z 18.3) against a foil plane at 19.1 — 0.8 mm, and
 button tops are grounded frames.
 
 ### 7.4 Verification (repeated in README)
@@ -376,11 +388,11 @@ first open/close cycle.
 
 ### 7.5 The parting-line constraint, stated where the shield lives
 
-The lid–tub seam must sit at the bevel step (z 19.79, §1). The shield
+The lid–tub seam must sit at the bevel step (z 20.09, §1). The shield
 depends on it only indirectly (a two-swap lid would tempt a different
 lid split) but the **foil patch, the pillars and the guide grooves all
 live on the lid's inner face**, which exists as one continuous plane
-only because the lid is the whole top plate down to 18.8. Any future
+only because the lid is the whole top plate down to 19.1. Any future
 "split the lid at the chamfer" idea breaks the shield plane, the guides
 and the colour scheme at once.
 
@@ -400,8 +412,27 @@ and the colour scheme at once.
   a yank loads printed ribs, not the pouch tabs. Wire route then runs
   west of the rocker body to the raceway and up to J3.
 - **Raceway**: the 3.0 mm south gap is the vertical wire channel for both
-  pairs. See §12 Q1 — the raceway is 3.0 mm and the routed JST-PH
-  connectors open into it.
+  pairs, and since board commit 3856e1d it is **free along its whole
+  length** — J3/J4 now sit back-to-back in the south lane with their
+  mouths pointing *outward* (west and east), fully inboard, 0.55 mm clear
+  of the board's south edge. Nothing hangs into the raceway any more.
+
+### 8.2 Wire exits — the tightest clearance left in the case
+
+Both plugs mate **sideways, over the board, inside the headroom band**
+(board top 14.0 → lid inner face 19.1). Budget **~3 mm of bend radius at
+each exit**, in that band:
+
+| | mouth | plug ends | clear run before | then |
+|---|---|---|---|---|
+| J3 (cell) | west | board x 16.75 | 2.27 mm to C27 | turn south into the raceway — lands on the existing battery lead slot at model x 18–24, so no enclosure change |
+| J4 (rocker) | east | board x 37.95 | 3.75 mm to the H4 lid-pillar Ø6.6 keep-out | the rocker pigtail climbs the raceway around board x 38–41 and turns west into the plug |
+
+The plug bodies themselves are fitcheck occupants (§13) and pass with the
+lid at 19.1. The **bends are not modelled** — a 24 AWG pair at r ≈ 2.5
+fits the 3 mm budget on paper, but this is a first-fit check, not a CAD
+result: dress both pairs, close the lid, and look for witness marks on
+the lid's inner face before torquing anything.
 
 ### 8.1 Battery safety
 
@@ -422,8 +453,8 @@ and the colour scheme at once.
 
 - **Body**: hifi stacked bevels with a **symmetric bottom** — 45° up from
   an inset-2.9 landing to a 0.26 mm step land at inset 2.2, then to full
-  width at z 3.16; straight wall to 17.60; mirrored chamfer to the step
-  land at 19.79–20.05; small top bevel to inset 2.9 at the face. All
+  width at z 3.16; straight wall to 17.90; mirrored chamfer to the step
+  land at 20.09–20.35; small top bevel to inset 2.9 at the face. All
   overhangs ≤ 45° in the documented print orientations.
 - **The die plateau is untouched**: 19 × 19 × 0.9 chamfered, five
   **concave** quincunx dishes at ±3.9 and centre, Ø3.2 × 0.55.
@@ -451,7 +482,7 @@ and the colour scheme at once.
   body-dark. Cyan there would draw a closed rectangle round the face and
   dilute the horizon, which is the single sanctioned line.
 - **Horizon groove**: one 1.0 × 0.5 mm groove around all four walls at
-  0.49 H = 10.00, floor cyan. 0.5 deep, not the concept's 0.7 — 0.7 in a
+  0.49 H = 10.14, floor cyan. 0.5 deep, not the concept's 0.7 — 0.7 in a
   1.2 mm antenna wall leaves 0.5 mm of plastic.
 - **Birth Byte**: 32 × 18 × 0.4 recessed seat on the underside for the
   serial plate (`brand/kybos-birthbyte.svg`,
@@ -464,7 +495,7 @@ and the colour scheme at once.
 
 | Item | Cost |
 |---|---|
-| Filament, ~27 g total (21.8 cm³ measured from the STLs; ~1 g of it cyan) | ≈ €0.70 |
+| Filament, ~27 g total (22.0 cm³ measured from the STLs; ~1 g of it cyan) | ≈ €0.70 |
 | 4 × M2×18 A2 + 4 × M2 heat-set inserts | ≈ €0.60 |
 | Copper tape + FoF cuts (§7.1) | ≈ €0.50 |
 | KCD11 rocker | ≈ €0.40 |
@@ -474,45 +505,35 @@ and the colour scheme at once.
 
 ## 11. Height accounting
 
-20.4 mm, every millimetre argued: 1.6 floor + 10.8 bay + 1.6 PCB + 4.8
+20.7 mm, every millimetre argued: 1.6 floor + 10.8 bay + 1.6 PCB + 5.1
 headroom + 1.6 lid. The bay is the expensive one and it is **not** the
 cell's fault — a 6.0 mm cell needs 6.4. It is the KCD11's 8.8 mm body
 plus the 3.16 mm bevel shoulder (§3). Ways to get the 4.4 mm back, in
 order of how much design they cost: (a) delete the wall rocker and power
-the unit from the collapse button's long-press → 16.0 mm; (b) printed
-paddle over a carrier-mounted slide switch → 18.0 mm; (c) nothing else.
-The case makes 20.4 *read* thinner the way it always did: bottom bevel,
+the unit from the collapse button's long-press → 16.3 mm; (b) printed
+paddle over a carrier-mounted slide switch → 18.3 mm; (c) nothing else.
+The case makes 20.7 *read* thinner the way it always did: bottom bevel,
 step reveal, horizon line at 49 %.
 
 ## 12. Open questions
 
-1. **BLOCKING (board, not enclosure): J3/J4 cannot be mated inside this
-   case.** The routed connectors are **side-entry JST-PH facing SOUTH**
-   (F.Fab spans board y 44.65–52.25, i.e. the mouth already overhangs
-   the board's south edge by 2.25 mm). The raceway is 3.0 mm and the
-   south wall's inner face is at board y 53.0, so a mated PHR-2 plug —
-   which needs ≈ 4–5 mm beyond the mouth plus a wire bend — has **0.75
-   mm**. No enclosure change fixes this: at D = 57.4 the plug would end
-   up outside the shell. Options for hardware, cheapest first: rotate
-   J3/J4 180° so the plugs mate northward over the board (check the plug
-   footprint against R30, R46/R47 — R30 currently sits where a rotated
-   J4's body would land); move them inboard and rotate; or go top-entry
-   B2B-PH-K, which costs +2.0 mm of case height. **The enclosure models
-   the receptacle bodies as routed (they fit); the plugs are what do
-   not.** Decide before the first build — this is a lid-close discovery
-   otherwise.
-2. **Rocker height, owner sign-off**: 20.4 mm with the KCD11 at z 7.80
+1. **Rocker height, owner sign-off**: 20.7 mm with the KCD11 at z 7.80
    (shipped), 22.4 mm with it centred on the band, or 18.0 mm with a
    different switch architecture (§3, §11).
-3. **`desc_scale`**: 0.8293 proportional vs 1.0 printable — first print
+2. **`desc_scale`**: 0.8293 proportional vs 1.0 printable — first print
    plate decides (§9).
-4. **JST-PH side-entry height** is taken as 4.5 mm. Measure it on the
-   first build: `head_h` is a parameter, and every +0.1 there is +0.1 on
-   the case.
-5. Collapse-button feel (PTS645SM43 under the preloaded cap) vs the
+3. **Wire-exit bends at first fit** (§8) — the tightest remaining
+   clearance in the case, and the one thing here that no CAD gate can
+   prove.
+4. Collapse-button feel (PTS645SM43 under the preloaded cap) vs the
    dormant wall-carrier fallback (§6.7).
-6. Guide brightness with the white NW/SE pips fed through the two longest
+5. Guide brightness with the white NW/SE pips fed through the two longest
    runs — verify before committing to one white part number.
+
+**Closed since the first port**: J3/J4 mating (board commit 3856e1d
+moved and rotated them — see §8; the mated plugs are now fitcheck
+occupants and pass); JST-PH mated height (4.8, not 4.5 — §3, and it is
+what took the case from 20.4 to 20.7).
 
 Resolved by this port: antenna overhang measured from the routed board
 (3.5 mm, §6.3); LED→pip mapping needs no firmware change (§6.5);
@@ -538,8 +559,10 @@ warning that comes with them is expected. Any real collision reads
 
 Occupants, all taken from `schematics/qreg.kicad_pcb` F.Fab outlines
 (board frame): U1 56.90–73.50 × 18.40–31.60 × 2.6; J2 −0.50–6.80 ×
-22.53–31.47 × 3.3; J3 20.05–25.95 and J4 33.55–39.45, both y
-44.65–52.25 × 4.5; J5 × 1.5; SW1/SW2 (41–47 × 4–10 / 11.2–17.2) × 4.3;
+22.53–31.47 × 3.3; **J3 body 18.75–26.35 + its west mated plug
+16.75–18.75, J4 body 28.35–35.95 + its east mated plug 35.95–37.95, all
+y 43.55–49.45 × 4.8** (board commit 3856e1d — the mated plugs are
+modelled, they are what used to fail); J5 × 1.5; SW1/SW2 (41–47 × 4–10 / 11.2–17.2) × 4.3;
 SW3 59.50–65.50 × 43.10–49.10 × **3.5 (case only — the plunger is a
 designed 0.1 mm interference, §6.6)**; a 2.0 mm everything-else blanket
 over the whole board **minus** the documented-bare zones (Ø6.6 at the
@@ -558,11 +581,16 @@ bay height; the KCD11 body 13.2 × 8.8 × 14 deep from the exterior face.
    the drop leans 1.5 mm north (§6.5).
 4. Structural, from the same pass: the case height (§3), the underside
    screws (§5), the east wall thickness (§4/§6.3), and the J3/J4 plug
-   direction (§12 Q1).
+   direction (then §12 Q1, now closed by board commit 3856e1d).
 
-Post-fix run: **PASS, `Volumes: 1`**, residual geometry entirely in the
-z = 12.40 plane (the boss-top ↔ board-underside contact). Both shells and
-the cap render `Simple: yes`; STLs in `stl/`.
+**Second pass (2026-08-09), after the board fix**: J3/J4 occupants
+replaced with the new positions **including their mated plugs**, and
+`head_h` corrected 4.8 → 5.1 for the real 4.8 mm JST height (§3). No new
+collisions: the plugs land in the open headroom over the south lane, and
+the nearest shell feature is the H4 clamp pillar, 4.25 mm east of J4's
+plug. **PASS, `Volumes: 1`**, residual geometry entirely in the z = 12.40
+plane (the boss-top ↔ board-underside contact). Both shells and the cap
+render `Simple: yes`; STLs in `stl/`.
 
 ### 13.1 Datasheet sources
 

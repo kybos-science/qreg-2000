@@ -6,13 +6,8 @@ engineering build of CONCEPT A "SLATE" ROUND 8. Design rationale lives in
 OpenSCAD — every dimension is a top-of-file variable). The concept trail
 is in [`concepts/CONCEPTS.md`](concepts/CONCEPTS.md).
 
-External size: **76.6 × 57.4 × 20.4 mm**. All three parts print **without
-supports**. (20.4, not the concept's 18.0 — SPEC §3 does that arithmetic.)
-
-> **Before you print, read SPEC §12 Q1.** The routed J3/J4 are
-> south-facing side-entry JST-PH: their *plugs* do not fit inside this
-> case. The shells are correct and the receptacles fit; the connector
-> orientation is a board question that must be closed first.
+External size: **76.6 × 57.4 × 20.7 mm**. All three parts print **without
+supports**. (20.7, not the concept's 18.0 — SPEC §3 does that arithmetic.)
 
 > After ANY geometry edit, run the interference gate (SPEC §13):
 > `OPENSCAD_FONT_PATH=../brand/fonts openscad -o /tmp/fit.stl -D 'part="fitcheck"' case.scad`
@@ -39,8 +34,8 @@ cell and rocker ghosts included) with `part="assembly"`.
 |---|---|---|
 | `desc_scale` | `0.8293` | `1.0` = the minimum-printable descriptor (spacing auto-solves to 0.950). **The first print decides** — see SPEC §9 |
 | `desc_widen` | `0.12` | 2D offset that fattens the descriptor cut so a 0.4 nozzle can render it |
-| `H` | `20.4` | the whole side elevation follows it (band, horizon, rocker, USB). Do not change without re-reading SPEC §3 |
-| `head_h` | `4.8` | if the measured mated JST height differs (SPEC §12 Q4) |
+| `H` | `20.7` | the whole side elevation follows it (band, horizon, rocker, USB). Do not change without re-reading SPEC §3 |
+| `head_h` | `5.1` | = the 4.8 mm mated JST-PH height + 0.3. Every +0.1 here is +0.1 on the case |
 | `cap_fit` | `0.2` | tighten to 0.15 if the button cap feels rocky |
 | `wall_btn` | `false` | `true` adds the east-wall bore for the B3F fallback (SPEC §6.7) |
 | `rocker_fit` | `0.2` | FDM hole-shrink compensation on the KCD11 perforate |
@@ -66,7 +61,7 @@ the five pip dishes bridge over their guide grooves. Stock settings cope.
 Add a 0.2 mm first-layer chamfer relief if your printer's elephant foot
 shows on the visible bottom bevel.
 
-~27 g / ~2.5 h for the set (21.8 cm³ of geometry; the plate layout is
+~27 g / ~2.5 h for the set (22.0 cm³ of geometry; the plate layout is
 159 × 118.5 mm, so all three fit any 180 mm bed).
 
 ### Filament swaps (this is the whole colour scheme — SPEC §9)
@@ -155,8 +150,14 @@ groove in the lid's inner face.
    (40 mm side left-to-right), pass its lead through the rib slot and
    S-bend it around the stub rib. That bend is the strain relief.
 3. **Board**: seat it on the four bosses and the reaction post, USB
-   aligned to the west cutout. Route both wire pairs up the south
-   raceway. (Plug mating: SPEC §12 Q1.)
+   aligned to the west cutout. Both JST plugs mate **sideways over the
+   board** — the cell's plug into J3 facing west, the rocker's into J4
+   facing east — so the 3.0 mm raceway stays a pure wire channel.
+   **Watch the two exits (SPEC §8.2):** the cell's lead leaves J3 heading
+   west with 2.27 mm before C27, then turns south into the rib slot; the
+   rocker pair climbs the raceway around board x 38–41 and turns west
+   into J4. Roughly 3 mm of bend at each — dress them, close the lid dry,
+   and check for witness marks on the lid's inner face before torquing.
 
 ### 4.5 Button
 
@@ -195,7 +196,8 @@ bite:
 3. **Button feel** under the preloaded cap, and whether the 2.82 mm
    offset nub makes it tilt (SPEC §6.6).
 4. **Guide brightness**, especially the two whites on the longest runs.
-5. **Mated JST height** vs the 4.8 mm headroom (SPEC §12 Q4).
+5. **Wire-exit bends at J3/J4** — the tightest clearance in the case
+   (SPEC §8.2); it is a first-fit check, not something CAD can prove.
 6. **Shield continuity** before and after the first open/close cycle.
 7. Elephant-foot on the visible bottom bevel; first-layer chamfer relief
    if needed.

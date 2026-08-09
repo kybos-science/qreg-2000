@@ -51,7 +51,7 @@ part = "assembly";  // "base" | "lid" | "lid_print" | "cap" | "plate"
 // ---------------------------------------------------------------------
 W = 76.6;              // locked external width  (face composition canvas)
 D = 57.4;              // locked external depth  (face composition canvas)
-H = 20.4;              // external height — NOT the r8 18.0; see SPEC §3.
+H = 20.7;              // external height — NOT the r8 18.0; see SPEC §3.
                        // 18.0 is unreachable with a panel rocker: the
                        // KCD11 body (8.8 tall) must pass under the board,
                        // and its cutout must start at the top of the
@@ -93,8 +93,12 @@ bay_h   = 10.8;        // under-board bay: sized by the KCD11 body, not
                        // by the cell (602540 is only 6.0) — SPEC §3/§8
 z_board_bot = floor_t + bay_h;        // 12.40
 z_board_top = z_board_bot + board_t;  // 14.00
-head_h  = 4.8;         // board top -> lid inner face. Tallest verified
-                       // top-side part = J3/J4 side-entry JST-PH 4.5.
+head_h  = 5.1;         // board top -> lid inner face. Tallest verified
+                       // top-side part = J3/J4 side-entry JST-PH at
+                       // **4.8** (the header body governs; the PHR-2
+                       // seats inside the shroud) + 0.3 clearance. The
+                       // 4.5 the first port assumed would have parked
+                       // the connectors ON the lid inner face.
 z_lid_in = z_board_top + head_h;      // 18.80
 lid_t    = H - z_lid_in;              // 1.60 lid plate
 
@@ -611,8 +615,14 @@ module occ_board()
 module occ_components() {
   bcube(56.90,18.40,73.50,31.60, 2.6);      // U1 ESP32-C6-MINI-1 (+3.5 OH)
   bcube(-0.50,22.53, 6.80,31.47, 3.3);      // J2 USB-C receptacle
-  bcube(20.05,44.65,25.95,52.25, 4.5);      // J3 JST-PH side entry
-  bcube(33.55,44.65,39.45,52.25, 4.5);      // J4 JST-PH side entry
+  // J3/J4 after board commit 3856e1d: back-to-back in the south lane,
+  // mouths pointing OUTWARD (west/east), fully inboard — the 3.0 mm
+  // raceway is free along its whole length. Mated PHR-2 plugs add 2.0 mm
+  // beyond each mouth and are modelled: they are what used to not fit.
+  bcube(18.75,43.55,26.35,49.45, 4.8);      // J3 body   (rot 270, mouth W)
+  bcube(16.75,43.55,18.75,49.45, 4.8);      // J3 mated plug
+  bcube(28.35,43.55,35.95,49.45, 4.8);      // J4 body   (rot  90, mouth E)
+  bcube(35.95,43.55,37.95,49.45, 4.8);      // J4 mated plug
   bcube(48.65,44.98,52.65,49.23, 1.5);      // J5 JST-SH
   bcube(41.00, 4.00,47.00,10.00, 4.3);      // SW1 RESET
   bcube(41.00,11.20,47.00,17.20, 4.3);      // SW2 BOOT
