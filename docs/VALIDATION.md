@@ -9,7 +9,7 @@ conditioned output, run the NIST SP 800-22-style battery
 
 ## Transport equivalence, 20 kHz sampling (500 kB each)
 
-| Test | USB (radio off) | BLE (radio active) |
+| Test | USB (radio off) | BLE (radio path disabled — see correction) |
 |---|---|---|
 | Frequency | 0.039 | 0.403 |
 | Block Frequency | 0.973 | 0.556 |
@@ -28,9 +28,27 @@ conditioned output, run the NIST SP 800-22-style battery
 | Excursions Variant (worst state) | 0.085 | 0.0074* |
 
 *Single sub-0.01 state among ~50 p-values per file — chance-level (did not
-reproduce at 100 kHz, below). Conclusion: **USB and BLE streams are
-statistically indistinguishable** — the radio does not measurably cost
-entropy.
+reproduce at 100 kHz, below).
+
+> **CORRECTION (2026-08-09) — this comparison does not test radio
+> interference, and its original conclusion is withdrawn.**
+>
+> The firmware drove GPIO3 HIGH at startup for `HV_EN`. On the XIAO
+> ESP32-C6 that pin is `WIFI_ENABLE`, the FM8625H RF-switch enable, which
+> the board's `initVariant()` sets LOW to connect the radio to the
+> antenna. `setup()` therefore switched the antenna path back off on
+> every bench build (fixed in a58aced). The BLE column above was captured
+> with the BLE stack running but the antenna path disabled, so radiated
+> RF near the analog front end was heavily attenuated.
+>
+> What still stands: both files pass the battery, so the **conditioning
+> stack and the BLE transport path produce sound entropy**. What is
+> **not** established: that an actively radiating 2.4 GHz transmitter
+> 25 mm from the avalanche nodes costs no entropy. That test has never
+> been run. Re-run `host/validate.py -t both` on a build with the RF
+> switch enabled before making any radio-interference claim, and replace
+> this section with the result. `captures/ble.bin` is retained as the
+> radio-quiet reference it actually is.
 
 ## Sample-rate sweep, USB (125 kB per rate)
 
