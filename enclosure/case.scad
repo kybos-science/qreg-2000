@@ -1,694 +1,687 @@
 // =====================================================================
-// Kybos QREG-2000 — rev A enclosure ("Lab-Grade Y2K", translucent)
-// Parametric OpenSCAD source. Companion design doc: SPEC.md
-// Design language: docs/DESIGN.md — faceted "ingot" profile (bottom
-// lift chamfer, V-reveal parting line, top facet), one engraved
-// horizon line per surface family, apertures framed as instruments.
+// Kybos QREG-2000 — rev A enclosure, ENGINEERING MODEL
+// Port of CONCEPT A "SLATE" ROUND 8 (enclosure/concepts/concept-a-r8.scad,
+// CONCEPTS.md ROUND 6 + ROUND 8) to print-ready fidelity.
+// Companion design doc: SPEC.md   Print/assembly: README.md
 //
-// Coordinate frames (SPEC §2):
-//   * Board frame: origin = board TOP-LEFT, +x right, +y DOWN (0..50).
-//     All PCB feature coordinates below are given in this frame and
-//     converted with by().
-//   * Model frame: x = board x; y = by(board_y) (+y = "north");
-//     z up from the exterior bottom face.
+// Everything the concept locked is carried as a named parameter below:
+// hifi stacked bevels with symmetric bottom, bare die plateau + concave
+// quincunx, the uniformly-scaled cyan band, policy cyan (0.25 dark /
+// 0.6 cyan tier), dark step reveal, horizon groove, face collapse button
+// at model (66.6, 10), Birth Byte recess, antenna keep-out.
 //
-// Two shells, both print flat with NO supports:
-//   * base : print as modeled (bottom on plate)
-//   * lid  : print outer-face-down (use part="lid_print" or "plate")
+// ---------------------------------------------------------------------
+// COORDINATE CONVENTION (read this before touching a number)
+// ---------------------------------------------------------------------
+//   MODEL frame (this file, and the r8 face composition):
+//     x = 0 at the WEST exterior face, +x east
+//     y = 0 at the SOUTH exterior face, +y north
+//     z = 0 at the BOTTOM exterior face, +z up
+//   BOARD frame (KiCad, SPEC inputs): origin at the board's NW corner,
+//     +x east (0..70), +y SOUTH/down (0..50).
+//   Conversion used everywhere:  model x = board x + x_off
+//                                model y = y_datum - board y
+//   with x_off = 1.5 and y_datum = 55.0, i.e.
+//                                board x = model x - 1.5
+//                                board y = 55 - model y
+//   The y half matches the hardware-calibrated r8 map exactly.
+//   The x half does NOT: the r8 map assumed a centred board
+//   (board x = model x - 3.3). The real ESP32-C6-MINI-1 overhangs the
+//   board's east edge by 3.5 mm (fab outline 56.9..73.5 board-frame),
+//   which forces the board 1.8 mm west of centre. See SPEC §2/§6.3 and
+//   the button nub offset in §6.6 — this is the one calibration the
+//   concept could not carry.
 //
-// Render-verified: all four parts render clean in OpenSCAD; exported
-// STLs live in enclosure/stl/.
+// PARTS: base (tub), lid, cap — all print support-free.
+//   base : as modelled, bottom face on the plate
+//   lid  : part="lid_print", die-plateau face on the plate
+//   cap  : part="cap", plateau face on the plate
+//
+// Fonts: OPENSCAD_FONT_PATH=brand/fonts
 // =====================================================================
 
 // ---------------------------------------------------------------------
 // [0] Part selector
 // ---------------------------------------------------------------------
-part = "assembly"; // "base" | "lid" | "lid_print" | "plate" | "assembly"
-                   // | "fitcheck"  <- interference gate, see section [7]
-                   // | "beauty"    <- CMF presentation scene (preview/PNG
-                   //                  renders only — not printable geometry)
+part = "assembly";  // "base" | "lid" | "lid_print" | "cap" | "plate"
+                    // | "assembly" | "fitcheck"  <- interference gate, §[9]
 
 // ---------------------------------------------------------------------
-// [1] Master parameters (SPEC §3, §4)
+// [1] Envelope (r6/r8 lock) and the z stack (engineering)
 // ---------------------------------------------------------------------
-board_w   = 70;    // PCB width  (board x)
-board_d   = 50;    // PCB depth  (board y)
-board_t   = 1.6;   // PCB thickness
+W = 76.6;              // locked external width  (face composition canvas)
+D = 57.4;              // locked external depth  (face composition canvas)
+H = 20.4;              // external height — NOT the r8 18.0; see SPEC §3.
+                       // 18.0 is unreachable with a panel rocker: the
+                       // KCD11 body (8.8 tall) must pass under the board,
+                       // and its cutout must start at the top of the
+                       // bottom bevel (z 3.16). Those two facts set
+                       // board-bottom >= 12.36. Every 0.1 here is argued
+                       // in SPEC §3 — change H and the whole side
+                       // elevation follows (band, horizon, rocker, USB).
 
-// Board-edge -> cavity-wall gaps
-gap_left  = 0.4;   // USB side: shell protrudes 1.0 past edge (SPEC §6.1)
-gap_right = 3.0;   // antenna overhang 2.5 + 0.5 air (SPEC §6.3)
-gap_north = 0.4;
-raceway   = 3.0;   // south wire raceway for J3/J4 leads (SPEC §8)
+r_pl = 3.0;            // plan corner radius (r8)
 
-// Walls
-wall_left  = 1.6;  // <=1.6 per USB seating requirement
-wall_right = 1.6;  // plain PETG, RF-transparent, no thinning (SPEC §6.3)
-                   // antenna spans board-rel y 18.4-31.6 (confirmed from
-                   // layout); uniform wall covers it everywhere
-wall_ns    = 2.0;  // south wall = KCD11 snap panel (1-3 mm range)
+// --- bevel stack (r8, absolute — does not scale with H) ---------------
+bev_lo_1 = 0.70;       // bottom: inset 2.9 -> 2.2
+bev_lo_2 = 0.26;       // bottom: step land at inset 2.2
+band_lo  = 3.16;       // straight wall starts (bottom bevel ends)
+bev_hi   = 2.80;       // top stack height: band_hi = H - bev_hi
+band_hi  = H - bev_hi; // straight wall ends            17.60
+z_seam   = H - 0.61;   // LID/TUB PARTING LINE = bottom of the step land
+                       // 19.79. HARD CONSTRAINT (CONCEPTS r6 "cyan top
+                       // step?"): the entire one-swap colour scheme
+                       // depends on the seam sitting exactly here.
+z_step_t = H - 0.35;   // top of the step land (20.05)
+ins_land = 2.2;        // inset of the step land / chamfer top
+ins_top  = 2.9;        // inset of the outermost top+bottom faces
 
-// Z stack (SPEC §3)
-floor_t = 1.6;
-bay_h   = 10.4;    // 10 mm pouch + 0.4 (never compress a pouch)
-head_h  = 6.8;     // tallest topside part: JST 6.0
-lid_t   = 1.6;
+// --- walls, board seat -------------------------------------------------
+board_w = 70; board_d = 50; board_t = 1.6;
+wall_w  = 1.2;   // west  (USB) — 3 perimeters @ 0.4
+wall_e  = 1.2;   // east  (antenna) — plastic only, thin is RF-friendly
+wall_n  = 2.0;   // north
+wall_s  = 2.0;   // south — KCD11 snap panel (datasheet range 1-3 mm)
+gap_w   = 0.3;   // board edge -> west cavity wall
+x_off   = wall_w + gap_w;          // 1.5  board->model x offset
+y_datum = D - wall_n - 0.4;        // 55.0 board->model y datum (gap_n 0.4)
+gap_e   = W - x_off - board_w - wall_e;   // 3.9 (module overhang 3.5+0.4)
+raceway = y_datum - board_d - wall_s;     // 3.0 south wire raceway
 
-// Derived z levels
-z_board_bot = floor_t + bay_h;          // 12.0
-z_board_top = z_board_bot + board_t;    // 13.6
-z_split     = z_board_top + head_h;     // 20.4  (lid parting line)
-z_top       = z_split + lid_t;          // 22.0  external height
+floor_t = 1.6;         // floor (carries the M2 countersinks, §5)
+bay_h   = 10.8;        // under-board bay: sized by the KCD11 body, not
+                       // by the cell (602540 is only 6.0) — SPEC §3/§8
+z_board_bot = floor_t + bay_h;        // 12.40
+z_board_top = z_board_bot + board_t;  // 14.00
+head_h  = 4.8;         // board top -> lid inner face. Tallest verified
+                       // top-side part = J3/J4 side-entry JST-PH 4.5.
+z_lid_in = z_board_top + head_h;      // 18.80
+lid_t    = H - z_lid_in;              // 1.60 lid plate
 
-// Cavity + exterior extents (model frame)
-cav_x0 = -gap_left;            cav_x1 = board_w + gap_right;   // -0.4 .. 73.0
-cav_y0 = -raceway;             cav_y1 = board_d + gap_north;   // -3.0 .. 50.4
-ext_x0 = cav_x0 - wall_left;   ext_x1 = cav_x1 + wall_right;   // -2.0 .. 74.6
-ext_y0 = cav_y0 - wall_ns;     ext_y1 = cav_y1 + wall_ns;      // -5.0 .. 52.4
+// cavity (tub interior) extents, model frame
+cav_x0 = wall_w;  cav_x1 = W - wall_e;
+cav_y0 = wall_s;  cav_y1 = D - wall_n;
+r_cav  = 2.0;
+rim_t     = 1.0;   // tub wall thickness left at the seam
+lid_clear = 0.2;   // lid plug -> tub opening clearance (per side)
 
-r_ext = 3.0;       // exterior corner radius
-r_cav = 2.0;       // cavity corner radius (keeps corner wall >=1.6)
+// ---------------------------------------------------------------------
+// [2] Board-frame feature positions (from schematics/qreg.kicad_pcb)
+// ---------------------------------------------------------------------
+mount_holes = [[3,3],[3,47],[58,2.5],[45,47]];
+tp8 = [29,2];  tp9 = [2,16];             // shield GND anchors
+shz = [1.5,1.5,45.5,29.5];               // SHIELD ZONE rect (foil footprint)
+sp8_c = [29.0,1.3];  sp8_sz = [5,4];     // foam pad centres/sizes, offset
+sp9_c = [1.2,16.0];  sp9_sz = [4,5];     // off the pads to clear Q2 / D2
+led_y   = 33.7;                          // 5-LED bank row
+led_x   = [28.9, 32.0, 35.1, 38.2, 41.3];// LED5 LED2 LED4 LED3 LED6
+                                         // = NW   SW   C    NE   SE pips
+usb_y   = 27;                            // J2 receptacle centreline
+sw3_c   = [62.5,46.1];                   // PTS645SM43 collapse switch
+notch   = [68,38.5,70,50];               // SE board notch (wall-carrier)
+rocker_bx = 34.5;                        // KCD11 centre, board x (model 36)
+react_c = [63,47];                       // tub reaction post under SW3
 
-// --- Form language (docs/DESIGN.md) ----------------------------------
-// The shells are faceted like an ingot: a bottom "lift" chamfer that
-// floats the body off the desk, a V-groove reveal at the parting line
-// (the seam is drawn, not hidden), and a wide top facet that returns
-// the lid face like a machined cover plate. All three print
-// support-free in the documented orientations (45-degree rule).
-base_chamfer = 1.2;   // bottom lift, 45 deg (base prints bottom-down: OK)
-reveal_ch    = 0.4;   // per-shell chamfer at the split -> 0.8 V-reveal
-lid_chamfer  = 1.0;   // lid top perimeter facet, 45 deg
-                      // (lid prints face-down: facet = 45 deg overhang, OK)
+function bx(x) = x + x_off;              // board x -> model x
+function by(y) = y_datum - y;            // board y -> model y
 
-// Engraved lines (all shallow + narrow -> bridge cleanly face-down)
-groove_w   = 0.8;     // lid horizon groove width
-groove_d   = 0.35;    // lid horizon groove depth (1.6 web -> 1.25)
-horizon_y  = (ext_y0 + ext_y1)/2;  // the 49->51% chrome-horizon break,
-                                   // drawn once, full width of the face
-belt_z     = 6.8;     // body beltline groove height = rocker centerline;
-belt_w     = 0.5;     // the rocker crown deliberately interrupts it
-belt_d     = 0.25;
-port_ring  = [8.75, 9.35, 0.35];  // porthole lens ring: r1, r2, depth
-status_ring= [3.4, 3.9, 0.30];    // STATUS window ring
-pin_ring   = [1.6, 2.0, 0.25];    // RST/BOOT pinhole rings
-csink      = 0.4;     // counterbore rim countersink (screw = jewelry)
-sticker_w  = 32;      // Birth Byte serial-plate outline, base underside
-sticker_h  = 16;      // (the ONE sticker; A-surfaces carry relief only)
-sticker_ring_w = 0.8;
-sticker_ring_d = 0.25;
-
-// Fasteners (SPEC §5): M2x14 pan head + M2 heat-set inserts
-// Stack (fit audit, TXU-9): 14 - 0.8 lid web - 6.8 pillar - 1.6 PCB = 4.8
-// below board bottom -> the full 4.0 mm insert is engaged, screw tip runs
-// 0.8 into the free pilot bore below it (pocket is 5.5 deep -> 0.7 spare).
-// M2x12 fallback: 2.8 mm engagement (7 threads) - acceptable, not preferred.
-mount_holes  = [[3,3],[3,47],[58,2.5],[45,47]]; // board frame
-boss_od      = 6.5;
-insert_hole  = 3.2;   // Ruthex-style M2 insert, OD3.6 L4.0
-insert_depth = 5.5;   // 4.0 insert + 1.5 free bore for the screw tip
-pillar_od    = 5.0;
+// ---------------------------------------------------------------------
+// [3] Fasteners — screws enter from BELOW (SPEC §5)
+// The r8 face is a composition with no fasteners in it; four Ø4.2
+// counterbores on the face collide with the Greek line (NE screw) and
+// the QREG-2000/KYBOS baselines. Inserts therefore live in the LID
+// pillars and the screws come up through the floor.
+// ---------------------------------------------------------------------
+screw_len    = 18;     // M2x18 countersunk (M2x16 fallback: 2.0 engagement)
+csink_d      = 4.0;    // 90-deg head seat in the floor
+csink_h      = 0.9;
 screw_clear  = 2.4;
-cbore_d      = 4.2;
-cbore_depth  = 0.8;
-lip_w        = 1.5;   // lid registration lip
-lip_h        = 1.2;
-lip_clear    = 0.25;
+insert_hole  = 3.2;    // Ruthex-style M2, OD 3.6 L 4.0
+insert_depth = 4.2;
+boss_od      = 6.5;    // tub boss: floor -> board underside
+pillar_od    = 5.6;    // lid pillar: lid inner face -> board top
+pillar_short = 0.15;   // pillar stops 0.15 above the board: the lid seats
+                       // on the tub rim (tight seam wins), the shield foam
+                       // holds the board down on its bosses. SPEC §5.2.
 
-// USB-C, left wall (SPEC §6.1)
-// Fit audit: cutout re-centered on the plug shell axis (receptacle center
-// z 15.2) and chamfer widened for worst-case aftermarket overmolds
-// (12 x 6.5 mm): mouth opens to 12.8 x 7.0, the overmold nose sinks
-// ~0.25 mm into the chamfer, so a plug needs only ~6.9 mm of exposed
-// barrel to fully seat (typical cables expose 8-9; USB spec min 6.65).
-usb_y       = 27;     // board frame, receptacle centerline
-usb_w       = 10;     // cutout width  (horizontal)
-usb_h       = 4.2;    // cutout height (vertical)
-usb_z0      = 13.1;   // 13.1 .. 17.3, centered on shell z 15.2
-usb_chamfer = 1.4;    // exterior 45-degree mouth
+// ---------------------------------------------------------------------
+// [4] Wall interfaces
+// ---------------------------------------------------------------------
+// USB-C, west wall. Receptacle shell face sits at board x -0.5 => 1.0 mm
+// inside the exterior. Shell centre z = board top + 1.63.
+usb_z       = z_board_top + 1.63;   // 15.63
+usb_w       = 10.0;
+usb_h       = 3.9;                  // 13.68..17.58, inside the straight band
+usb_chamfer = 1.4;
 
-// KCD11 rocker, south wall (SPEC §6.2)
-// Datasheet values (KCD1-11 / RS-001G): perforate 13.5 +/-0.5 x 9 +/-0.5,
-// bezel 15 x 10.5, overall rocker-top -> terminal-tip 19 +/-0.2, snap body
-// ~13.2 x 8.8, panel range 1-3 mm (our 2.0 wall OK), terminals 4.8 mm
-// faston tabs, 0.4 thick.
-// Fit audit: rocker_x moved 35.5 -> 34.0. At 35.5 the 13.2 mm body spans
-// model-x 28.9..42.1 and clips the (45,47) boss (edge at x 41.75) by
-// ~0.35 mm over z 2.4..11.2. At 34.0: body edge 40.6, cutout edge 40.95
-// -> 0.8 mm clear. Still under J4 (J4 body spans x 29.5..41.5).
-rocker_x      = 34.0;  // board frame x (under J4 (35.5,46), shifted 1.5 W)
-rocker_cut_w  = 13.5;  // datasheet perforate
-rocker_cut_h  = 9.0;
-rocker_fit    = 0.2;   // FDM hole-shrink compensation, inside the +0.5 tol
-rocker_body_w = 13.2;  // snap body cross-section (fitcheck occupant)
-rocker_body_h = 8.8;
-rocker_depth  = 14.0;  // behind panel face incl. terminals (19 - ~5 proud)
-rocker_zc = (floor_t + z_board_bot)/2;   // centered in battery-bay band
+// KCD11 rocker, south wall (datasheet: perforate 13.5x9, body 13.2x8.8,
+// 19 overall rocker-top -> terminal-tip, panel 1-3 mm)
+rocker_cut_w  = 13.5;  rocker_cut_h = 9.0;
+rocker_fit    = 0.2;                       // FDM hole-shrink compensation
+rocker_body_w = 13.2;  rocker_body_h = 8.8;
+rocker_depth  = 14.0;                      // behind the exterior face
+rocker_zc     = band_lo + (rocker_cut_h + rocker_fit)/2;  // 7.80 — the
+                       // cutout SITS ON the bottom bevel's shoulder; the
+                       // r8 "z = 9.2, centred on the band" is unreachable
+                       // (SPEC §3, §6.2). The horizon groove crosses it.
 
-// Battery pocket (SPEC §8): 30x40x10 pouch mounted rotated (40 wide)
-bat_x0 = 6.8;  bat_x1 = 47.6;    // pocket interior, board-frame x
-bat_yb0 = 2;   bat_yb1 = 32;     // battery extent, board-frame y (nominal)
-rib_w  = 1.6;
-rib_h  = 8.0;
-slot_x0 = 19;  slot_x1 = 25;     // wire slot in south rib (strain relief)
+// Horizon groove (the one sanctioned line), all four walls
+hg_z   = 0.49*H;       // 10.00
+hg_h   = 1.0;
+hg_d   = 0.5;          // 0.5 into a 1.2 wall leaves 0.7 (r8 massing said
+                       // 0.7 — illegal in the thinned antenna wall)
 
-// Shield system (SPEC §7)
-shz_x0 = 1.5;  shz_y0 = 1.5;     // SHIELD ZONE rect, board frame
-shz_x1 = 45.5; shz_y1 = 29.5;
-tp8 = [29, 2];                    // GND anchor test pads (board frame)
-tp9 = [2, 16];
-// Ground-pillar/foam CENTERS are offset toward the board edges so the
-// 5x5 foam clears Q2 (SOT-23 south of TP8) and D2 (SOD-123 near TP9)
-// while still fully covering the O1.5 target pads. Overhanging the board
-// edge is fine — nothing is there (SPEC §7.2/§7.3).
-sp8_c = [29.0, 0.5];              // board frame, TP8 pillar center
-sp9_c = [1.2, 15.0];              // board frame, TP9 pillar center
-spillar_sq   = 5;                 // square ground-pillar side
-spillar_gap  = 1.5;               // pillar face height above board
-                                  // (3 mm FoF foam -> 50% compression)
-guide_depth  = 0.2;               // foil placement outline, lid inner face
-guide_w      = 0.8;
+// Birth Byte plate seat, underside
+bb_w = 32; bb_d = 18; bb_depth = 0.4;
 
-// Porthole (SPEC §6.7) — shows the copper shield through the lid
-port_c       = [23.5, 15.5];      // shield-zone centroid, board frame
-port_d       = 14;
-port_chamfer = 1.0;
+// ---------------------------------------------------------------------
+// [5] Face collapse button (r8 candidate A, locked)
+// ---------------------------------------------------------------------
+cap_c     = [W - 5 - 5, 5 + 5];   // (66.6, 10) — cap kisses the margin keys
+cap_s     = 10.0;                 // cap plateau, 10.0 -> 8.2 face, 45 deg
+cap_face  = 8.2;
+cap_r     = 2.1;
+cap_proud = 0.9;                  // exactly the die plateau's relief
+cap_dish_d = 6.0;                 // concave finger dish
+cap_dish_h = 0.35;
+cap_fit   = 0.2;                  // sliding clearance per side in the bore
+bore_s    = cap_s + 2*cap_fit;    // 10.4 square bore (self-keys the cap)
+bore_r    = cap_r + cap_fit;
+mouth_s   = 12.0;                 // chamfered mouth, echoes the bevel stack
+mouth_h   = 0.8;
+flange_s  = bore_s + 1.2;         // 11.6 retention flange under the lid
+flange_t  = 0.25;
+// PTS645SM43: 6x6 body 3.5 tall, plunger 4.3, travel 0.25, 320 gf
+sw_body_h = 3.5;  sw_plunger_h = 4.3;  sw_travel = 0.25;
+cap_preload = 0.10;               // plunger pre-depressed at rest
+cap_stop    = 0.35;               // travel to the hard land on the case
+nub_d       = 4.0;                // contact boss on the switch axis
+collar_d    = 5.6;                // hard end-stop ring, lands on the case
 
-// LEDs (SPEC §6.4): thinned-lid windows, no purchased light pipes
-led_win_t   = 0.8;                // remaining lid web at windows
-chrgfull_win = [6, 42.5, 16, 46.5]; // x0,y0(board),x1,y1 over (9,44.5)&(13,44.5)
-status_led  = [54, 7.5];          // board frame
-status_win_d = 5;
-led_windows_through = false;      // true: open holes (opaque filament + hot-glue fill)
+// ---------------------------------------------------------------------
+// [6] Die plateau + pips (LOCKED GEOMETRY — do not edit)
+// ---------------------------------------------------------------------
+die_c = [37, 30];  die_w = 19;  die_r = 4.0;  die_h = 0.9;
+pip_s = 3.9;  pip_d = 3.2;  pip_dep = 0.55;
+PIPS5 = [[-1,-1],[1,1],[-1,1],[1,-1],[0,0]];
 
-// Buttons (SPEC §6.5)
-btn_reset = [44, 8.5];            // board frame
-btn_boot  = [44, 16];
-pinhole_d = 1.4;
+// light guides: 1.75 mm clear filament, groove in the lid inner face,
+// roof = the pip dish floor plane. Foil spans the grooves (SPEC §7.5).
+gd_w    = 2.0;                    // groove width
+gd_roof = H + die_h - 0.45;       // 20.85 - 0.45 below the plateau top
+gd_bore = 2.4;                    // drop bore (1.75 filament + bend slop)
+gd_sleeve = 4.6;                  // sleeve OD around the drop
+gd_bot  = z_board_top + 1.8;      // 15.80 sleeve/bore bottom (PCB rule:
+                                  // nothing over 1.8 mm within Ø4.6 of an LED)
+gd_entry_dy = 1.5;                // the drop leans 1.5 mm NORTH of the LED.
+                                  // At the channel roof the plateau's 45 deg
+                                  // chamfer has already pulled its south edge
+                                  // in to y 20.95; a groove centred on the
+                                  // LED row (y 21.3) would break out through
+                                  // the bevel. Leaning the drop keeps every
+                                  // channel under 0.3+ mm of plateau skin.
 
-// Brand (SPEC §9) — lid face composition, all on one grid:
-// the horizon groove splits the face ~50/50; the north field carries the
-// instruments (porthole + status/pips column at x=54), the south field
-// is the nameplate facia (type only). Nothing arbitrary.
-deboss       = 0.4;
-pips_c       = [54, 33];          // model frame — shares the x=54 axis with
-                                  // the STATUS ring: one east "event column".
-                                  // (Clears STATUS window: nearest pip
-                                  // center (49.5,37.5), gap 2.9 > radii sum)
-pips_pitch   = 4.5;
-pips_d       = 2.5;
-use_logo_svg = false;             // true: emboss brand/kybos-mark-mono.svg
-logo_path    = "../brand/kybos-mark-mono.svg";
-logo_size    = 14;                // >= 12 mm brand minimum
-name_text    = "KYBOS QREG-2000";
-name_size    = 3.2;
-name_c       = [38, 13.5];        // south facia, centered between LED lens
-                                  // capsule (x<=17.1) and the east margin
-micro_text   = false;             // resin only: descriptor + Greek + RST/BOOT
-desc_text    = "DUAL-CHANNEL QUANTUM RANDOM EVENT GENERATOR";
-desc_c       = [38, 9.9];         // resin microtext line under the name
-greek_text   = "ΑΝΕΡΡΙΦΘΩ ΚΥΒΟΣ"; // tagline — silkscreen/engraving only
-greek_c      = [38, 6.8];         // clears the (45,3) countersink ring
-greek_size   = 1.8;
-font_name    = "Liberation Sans:style=Bold"; // swap for "Michroma" if installed
+// ---------------------------------------------------------------------
+// [7] Face graphics — r8 candidate A metrics (measured, not eyeballed)
+// ---------------------------------------------------------------------
+MARG = 5.0;  LX = MARG;  RX = W - MARG;
+deb_cyan = 0.6;    // cyan tier  (floor prints at 1.50 mm print height)
+deb_dark = 0.25;   // dark tier  (floor prints at 1.15 mm, before the swap)
 
-// CMF (docs/DESIGN.md; used by part="beauty" presentation renders only)
-cmf_shell  = [0.90, 0.94, 0.96, 0.38];  // clear PETG, frosted
-cmf_board  = [0.13, 0.30, 0.22];        // soldermask green
-cmf_copper = [0.78, 0.48, 0.25];        // shield foil (gold-where-real)
-cmf_brass  = [0.80, 0.65, 0.32];        // heat-set inserts (real brass)
-cmf_steel  = [0.80, 0.82, 0.85];        // A2 screws (real chrome)
-cmf_dark   = [0.12, 0.13, 0.15];        // rocker, battery, IC bodies
+KY_S = 3.791;   KY_SP = 1.06;   KY_X = 4.6067;   BASE_LK  = 10.0;
+QR_S = 1.8955;  QR_SP = 1.20;   QR_X = 35.452;
+GR_S = 1.7;     GR_SP = 1.25;   GR_X = 47.040;   BASE_GRK = 50.81;
+BASE_DESC = 5.0;
+
+// desc_scale — the ROUND 8 open decision, both must render:
+//   0.8293 = owner's uniform-scale proportional value (strokes 0.08-0.12
+//            mm: BELOW what a 0.4 nozzle resolves — near-invisible)
+//   1.0    = minimum-printable, spacing re-solved to 0.950, ~20% oversize
+// The first print plate decides. desc_widen offsets the cut outward so
+// the groove reaches a printable width.
+desc_scale = 0.8293;
+DE_S  = desc_scale;
+DE_SP = (desc_scale >= 0.99) ? 0.950 : 1.1499;
+DE_X  = 5.0 - 0.110 * (desc_scale / 0.8293);   // Michroma LSB, linear in size
+desc_widen = 0.12;
+
+DESC  = "DUAL-CHANNEL QUANTUM RANDOM EVENT GENERATOR";
+GREEK = "ΑΝΕΡΡΙΦΘΩ ΚΥΒΟΣ";
+
+// ---------------------------------------------------------------------
+// [8] Battery bay, wall-carrier pocket, shield
+// ---------------------------------------------------------------------
+// 602540 protected cell, 6.0 x 25 x 40, laid 40 (x) by 25 (y)
+bat_w = 40; bat_d = 25; bat_h = 6.0;
+bat_c = [32, 29.0];       // model-frame pocket centre — the south rib face
+                          // lands at y 15.1, 1.1 clear of the rocker body
+                          // envelope (which owns y <= 14.0)
+rib_w = 1.6;  rib_h = 5.0;
+bat_slot = [18, 24];      // lead slot in the south rib (model x)
+
+spillar_gap = 1.5;        // foam pad face above the board (3.0 FoF -> 50%)
+foil_guide_d = 0.2;       // debossed foil placement outline, lid inner face
+foil_guide_w = 0.8;
+
+// SE-notch wall-carrier fallback pocket (dormant unless wall_btn = true)
+wall_btn   = false;
+carrier_t  = 1.3;         // slot for a 1.0 mm carrier PCB
+carrier_x  = bx(notch[0]) + 0.4;   // slot west face, model x
+wb_c       = [by(44.25), 9.2];     // [model y, z] of the east-wall button
 
 $fn = 48;
 eps = 0.01;
 
-// ---------------------------------------------------------------------
-// [2] Helpers
-// ---------------------------------------------------------------------
-function by(y) = board_d - y;     // board-frame y -> model-frame y
-
-module rrect(x0, y0, x1, y1, r)   // 2D rounded rectangle
+// =====================================================================
+// [9] Helpers
+// =====================================================================
+module rrect(x0,y0,x1,y1,r)
   hull() {
-    translate([x0+r, y0+r]) circle(r);
-    translate([x1-r, y0+r]) circle(r);
-    translate([x0+r, y1-r]) circle(r);
-    translate([x1-r, y1-r]) circle(r);
+    translate([x0+r,y0+r]) circle(r);  translate([x1-r,y0+r]) circle(r);
+    translate([x0+r,y1-r]) circle(r);  translate([x1-r,y1-r]) circle(r);
+  }
+module ext_2d(i=0) rrect(i, i, W-i, D-i, max(r_pl-i, 0.6));
+module cav_2d(i=0) rrect(cav_x0+i, cav_y0+i, cav_x1-i, cav_y1-i,
+                         max(r_cav-i, 0.5));
+module sq2d(s,r) translate([-s/2,-s/2]) rrect(0,0,s,s,r);
+module ex(h) linear_extrude(h) children();
+module ex0() linear_extrude(eps) children();
+
+// frustum between two exterior insets
+module ext_frus(z0,z1,i0,i1)
+  hull() {
+    translate([0,0,z0])     ex0() ext_2d(i0);
+    translate([0,0,z1-eps]) ex0() ext_2d(i1);
   }
 
-module ext_slab(z0, z1)           // exterior footprint, extruded
-  translate([0,0,z0]) linear_extrude(z1-z0)
-    rrect(ext_x0, ext_y0, ext_x1, ext_y1, r_ext);
+// The hifi body: symmetric stacked bevels, straight band, step land.
+module body_hifi() {
+  ext_frus(0, bev_lo_1, ins_top, ins_land);
+  translate([0,0,bev_lo_1]) ex(bev_lo_2) ext_2d(ins_land);
+  ext_frus(bev_lo_1+bev_lo_2, band_lo, ins_land, 0);
+  translate([0,0,band_lo]) ex(band_hi-band_lo) ext_2d(0);
+  ext_frus(band_hi, z_seam, 0, ins_land);
+  translate([0,0,z_seam]) ex(z_step_t - z_seam) ext_2d(ins_land);
+  ext_frus(z_step_t, H, ins_land, ins_top);
+}
 
-module ext_2d(inset=0)            // exterior footprint, inset (for facets)
-  rrect(ext_x0+inset, ext_y0+inset, ext_x1-inset, ext_y1-inset,
-        max(r_ext - inset, 0.8));
-
-module ext_frustum(z0, z1, in0, in1)  // chamfer transition between insets
-  hull() {
-    translate([0,0,z0])       linear_extrude(eps) ext_2d(in0);
-    translate([0,0,z1 - eps]) linear_extrude(eps) ext_2d(in1);
+// Cavity: straight to band_hi, then ramps inward so the tub keeps rim_t
+// of wall all the way up to the seam (45 deg -> prints as an overhang
+// that grows inward, legal bottom-down).
+module cavity() {
+  translate([0,0,floor_t]) ex(band_hi-floor_t) cav_2d(0);
+  intersection() {
+    translate([0,0,band_hi]) ex(z_seam-band_hi+eps) cav_2d(0);
+    hull() {
+      translate([0,0,band_hi])     ex0() ext_2d(-0.2);
+      translate([0,0,z_seam-eps])  ex0() ext_2d(ins_land + rim_t);
+    }
   }
-
-// Base body: lift chamfer -> straight walls -> reveal chamfer at split.
-// Prints bottom-down: the lift is a 45-deg outward-growing overhang (OK),
-// the reveal shrinks layers going up (always OK).
-module base_solid() {
-  ext_frustum(0, base_chamfer, base_chamfer, 0);
-  translate([0,0,base_chamfer]) linear_extrude(z_split - reveal_ch - base_chamfer)
-    ext_2d(0);
-  ext_frustum(z_split - reveal_ch, z_split, 0, reveal_ch);
 }
-
-// Lid body: reveal chamfer -> straight band -> wide top facet.
-// Prints outer-face-down: facet becomes a 45-deg overhang from the plate
-// face (OK); reveal shrinks layers toward the top of the print (OK).
-module lid_solid() {
-  ext_frustum(z_split, z_split + reveal_ch, reveal_ch, 0);
-  translate([0,0,z_split + reveal_ch])
-    linear_extrude(z_top - lid_chamfer - (z_split + reveal_ch)) ext_2d(0);
-  ext_frustum(z_top - lid_chamfer, z_top, 0, lid_chamfer);
-}
-
-module cav_slab(z0, z1, inset=0)  // cavity footprint, extruded
-  translate([0,0,z0]) linear_extrude(z1-z0)
-    rrect(cav_x0+inset, cav_y0+inset, cav_x1-inset, cav_y1-inset, max(r_cav-inset, 0.5));
 
 // =====================================================================
-// [3] BASE SHELL (tub) — SPEC §5, §6.1, §6.2, §8
+// [10] BASE / TUB
 // =====================================================================
 module base() {
   difference() {
     union() {
-      // tub: exterior minus cavity
-      difference() {
-        base_solid();
-        cav_slab(floor_t, z_split + 1);
-        // NW cavity-corner relief (fit audit, TXU-9): the r2.0 fillet
-        // bulge clipped the sharp 70x50 board corner by 0.26 mm — the NW
-        // corner is the only one with 0.4 mm gaps on BOTH sides (right
-        // gap is 3.0, south is the raceway). Locally square the corner;
-        // min wall on the corner diagonal becomes 1.28 mm — accepted.
-        translate([cav_x0, cav_y1 - r_cav, floor_t])
-          cube([r_cav + eps, r_cav + eps, z_split - floor_t + 1]);
-      }
+      difference() { intersection() { body_hifi();
+                                      translate([-1,-1,-1]) cube([W+2,D+2,z_seam+1]); }
+                     cavity();
+                     // NW cavity-corner relief: the r2.0 fillet bulge clips
+                     // the sharp 70x50 board corner (0.44 mm^3, caught by
+                     // fitcheck). NW is the only corner with tight gaps on
+                     // both sides (west 0.3, north 0.4). Squaring it leaves
+                     // 1.06 mm of wall on the corner diagonal — accepted.
+                     translate([cav_x0, cav_y1-r_cav, floor_t])
+                       cube([r_cav+eps, r_cav+eps, z_seam-floor_t+1]); }
       bosses();
       battery_ribs();
+      reaction_post();
+      carrier_pocket();
     }
     usb_cutout();
     rocker_cutout();
-    insert_holes();
-    beltline();
-    sticker_outline();
+    if (wall_btn) wall_btn_bore();
+    insert_pilots_none();     // (no inserts in the tub — see §[3])
+    screw_holes_base();
+    horizon_groove();
+    birthbyte_seat();
   }
 }
+module insert_pilots_none() { }
 
-// Body beltline: one engraved line around all four walls at the rocker's
-// centerline — the horizon, carried onto the body. The rocker crown
-// interrupts it on the south face; that interruption is the point.
-module beltline()
-  translate([0, 0, belt_z - belt_w/2]) linear_extrude(belt_w)
-    difference() { ext_2d(-eps); ext_2d(belt_d); }
-
-// Debossed locating outline for the Birth Byte serial plate — the one
-// sticker on the product, recessed-marked on the underside (SPEC §9).
-module sticker_outline() {
-  cx = (ext_x0 + ext_x1)/2;  cy = (ext_y0 + ext_y1)/2;
-  translate([0, 0, -eps]) linear_extrude(sticker_ring_d + eps)
-    difference() {
-      rrect(cx - sticker_w/2 - sticker_ring_w/2, cy - sticker_h/2 - sticker_ring_w/2,
-            cx + sticker_w/2 + sticker_ring_w/2, cy + sticker_h/2 + sticker_ring_w/2, 2.4);
-      rrect(cx - sticker_w/2 + sticker_ring_w/2, cy - sticker_h/2 + sticker_ring_w/2,
-            cx + sticker_w/2 - sticker_ring_w/2, cy + sticker_h/2 - sticker_ring_w/2, 1.6);
-    }
-}
-
-// M2 bosses: floor -> board underside; heat-set insert in top (SPEC §5.1)
 module bosses()
   for (h = mount_holes)
-    translate([h[0], by(h[1]), floor_t - eps])
-      cylinder(d = boss_od, h = bay_h + eps);
+    translate([bx(h[0]), by(h[1]), floor_t-eps])
+      cylinder(d=boss_od, h=bay_h+eps);
 
-module insert_holes()
-  for (h = mount_holes)
-    translate([h[0], by(h[1]), z_board_bot - insert_depth])
-      cylinder(d = insert_hole, h = insert_depth + eps);
+module screw_holes_base()
+  for (h = mount_holes) {
+    translate([bx(h[0]), by(h[1]), -eps])
+      cylinder(d=screw_clear, h=z_board_bot+2*eps);
+    translate([bx(h[0]), by(h[1]), -eps])
+      cylinder(d1=csink_d, d2=screw_clear, h=csink_h+eps);
+  }
 
-// USB-C cutout + exterior chamfer mouth (SPEC §6.1)
+// Reaction post under the collapse switch: 0.1 below the boss datum, so
+// it carries load only when the board deflects under the ~3.2 N press.
+module reaction_post()
+  translate([bx(react_c[0]), by(react_c[1]), floor_t-eps])
+    cylinder(d=5.0, h=bay_h-0.1+eps);
+
 module usb_cutout() {
   cy = by(usb_y);
-  // through-hole
-  translate([ext_x0 - 1, cy - usb_w/2, usb_z0])
-    cube([wall_left + 1.5, usb_w, usb_h]);
-  // 45-degree chamfer, exterior face
+  translate([-1, cy-usb_w/2, usb_z-usb_h/2])
+    cube([wall_w+1.5, usb_w, usb_h]);
   hull() {
-    translate([ext_x0 - eps, cy - usb_w/2 - usb_chamfer, usb_z0 - usb_chamfer])
-      cube([eps, usb_w + 2*usb_chamfer, usb_h + 2*usb_chamfer]);
-    translate([ext_x0 + usb_chamfer, cy - usb_w/2, usb_z0])
+    translate([-eps, cy-usb_w/2-usb_chamfer, usb_z-usb_h/2-usb_chamfer])
+      cube([eps, usb_w+2*usb_chamfer, usb_h+2*usb_chamfer]);
+    translate([usb_chamfer, cy-usb_w/2, usb_z-usb_h/2])
       cube([eps, usb_w, usb_h]);
   }
 }
 
-// KCD11 snap-in cutout, south wall (SPEC §6.2) — datasheet perforate
-// + FDM shrink compensation (printed holes come out small)
 module rocker_cutout()
-  translate([rocker_x - (rocker_cut_w + rocker_fit)/2, ext_y0 - 1,
-             rocker_zc - (rocker_cut_h + rocker_fit)/2])
-    cube([rocker_cut_w + rocker_fit, wall_ns + 1.5,
-          rocker_cut_h + rocker_fit]);
+  translate([bx(rocker_bx)-(rocker_cut_w+rocker_fit)/2, -1,
+             rocker_zc-(rocker_cut_h+rocker_fit)/2])
+    cube([rocker_cut_w+rocker_fit, wall_s+1.5, rocker_cut_h+rocker_fit]);
 
-// Battery pocket ribs + labyrinth strain relief (SPEC §8)
+module horizon_groove()
+  translate([0,0,hg_z-hg_h/2]) ex(hg_h)
+    difference() { ext_2d(-0.3); ext_2d(hg_d); }
+
+module birthbyte_seat()
+  translate([W/2-bb_w/2, D/2-bb_d/2, -eps]) ex(bb_depth+eps)
+    square([bb_w, bb_d]);
+
+// Battery pocket: ribs on all four sides, lead slot + S-bend stub
 module battery_ribs() {
-  py0 = by(bat_yb1) - 0.4;   // pocket south interior edge (17.6)
-  py1 = by(bat_yb0) + 0.4;   // pocket north interior edge (48.4)
-  translate([0, 0, floor_t - eps]) {
-    // west rib
-    translate([bat_x0 - rib_w, py0, 0]) cube([rib_w, py1 - py0, rib_h]);
-    // east rib
-    translate([bat_x1, py0, 0])         cube([rib_w, py1 - py0, rib_h]);
-    // south rib, with wire slot (strain relief stage 1)
-    translate([bat_x0 - rib_w, py0 - rib_w, 0])
-      cube([slot_x0 - (bat_x0 - rib_w), rib_w, rib_h]);
-    translate([slot_x1, py0 - rib_w, 0])
-      cube([bat_x1 + rib_w - slot_x1, rib_w, rib_h]);
-    // offset stub rib (strain relief stage 2 — wire S-bends between ribs)
-    translate([slot_x0 - 2, py0 - 2*rib_w - 1.6, 0])
-      cube([(slot_x1 - slot_x0) + 4, rib_w, rib_h]);
-    // north retention posts (merge into wall)
-    for (px = [14, 38])
-      translate([px, py1 + 1.5, 0]) cylinder(d = 3, h = rib_h);
+  x0 = bat_c[0]-bat_w/2-0.4;  x1 = bat_c[0]+bat_w/2+0.4;
+  y0 = bat_c[1]-bat_d/2-0.4;  y1 = bat_c[1]+bat_d/2+0.4;
+  translate([0,0,floor_t-eps]) {
+    translate([x0-rib_w, y0, 0]) cube([rib_w, y1-y0, rib_h]);
+    translate([x1, y0, 0])       cube([rib_w, y1-y0, rib_h]);
+    translate([x0-rib_w, y0-rib_w, 0])
+      cube([bat_slot[0]-(x0-rib_w), rib_w, rib_h]);
+    translate([bat_slot[1], y0-rib_w, 0])
+      cube([x1+rib_w-bat_slot[1], rib_w, rib_h]);
+    translate([bat_slot[0]-2, y0-2*rib_w-1.6, 0])
+      cube([(bat_slot[1]-bat_slot[0])+4, rib_w, rib_h]);
+    translate([x0-rib_w, y1, 0]) cube([x1-x0+2*rib_w, rib_w, rib_h]);
+  }
+}
+
+// SE-notch pocket: two ribs form a 1.3 mm slot for the fallback
+// B3F-4005-class wall carrier. Costs nothing when unused.
+module carrier_pocket() {
+  y0 = by(notch[3]) + 0.5;  y1 = by(notch[1]) - 0.5;
+  translate([0,0,floor_t-eps]) {
+    translate([carrier_x-1.2, y0, 0]) cube([1.2, y1-y0, bay_h+eps]);
+    translate([carrier_x+carrier_t, y0, 0]) cube([1.2, y1-y0, bay_h+eps]);
+  }
+}
+module wall_btn_bore() {
+  translate([cav_x1-0.5, wb_c[0], wb_c[1]]) rotate([0,90,0])
+    linear_extrude(wall_e+1) sq2d(9.4, 2.0);
+  hull() {
+    translate([W-eps, wb_c[0], wb_c[1]]) rotate([0,90,0]) ex0() sq2d(11.0,2.5);
+    translate([W-0.9, wb_c[0], wb_c[1]]) rotate([0,90,0]) ex0() sq2d(9.4,2.0);
   }
 }
 
 // =====================================================================
-// [4] LID SHELL — SPEC §5.2, §6.4-§6.7, §7, §9
+// [11] LID
 // =====================================================================
 module lid() {
   difference() {
     union() {
-      // plate, with inner-face pockets cut before pillars are added
       difference() {
-        lid_solid();
-        led_windows();
-        foil_guide();
-      }
-      // everything below the plate stays inside the cavity, with lip clearance
-      intersection() {
-        cav_slab(z_board_top, z_split + eps, lip_clear);
         union() {
-          lip();
-          clamp_pillars();
-          shield_pillars();
+          intersection() { body_hifi();
+            translate([-1,-1,z_seam]) cube([W+2,D+2,H-z_seam+1]); }
+          translate([0,0,z_lid_in]) ex(z_seam-z_lid_in)
+            ext_2d(ins_land + rim_t + lid_clear);
+          die_plateau();
+          guide_sleeves();
         }
+        pip_dishes();
+        guide_channels();
+        cap_bore();
+        foil_outline();
+        brand_deboss();
       }
+      clamp_pillars();
+      shield_pillars();
     }
-    screw_holes();
-    porthole();
-    pinholes();
-    brand_deboss();
-    lid_engrave();
+    pillar_bores();
   }
 }
 
-// Engraved instrument lines on the lid face (all shallow, all narrow —
-// they bridge cleanly when printed face-down). One horizon groove, one
-// lens ring per aperture. Nothing else.
-module ring_groove(cx, cy, r1, r2, d)
-  translate([cx, cy, z_top - d]) linear_extrude(d + eps)
-    difference() { circle(r = r2); circle(r = r1); }
-
-module lid_engrave() {
-  // the horizon — full facet width, dead level, drawn once
-  translate([ext_x0 + lid_chamfer + 0.6, horizon_y - groove_w/2,
-             z_top - groove_d])
-    cube([(ext_x1 - lid_chamfer - 0.6) - (ext_x0 + lid_chamfer + 0.6),
-          groove_w, groove_d + eps]);
-  // porthole lens ring (the hero gets a bezel, not a drill hole)
-  ring_groove(port_c[0], by(port_c[1]), port_ring[0], port_ring[1], port_ring[2]);
-  // STATUS light framed as an event
-  ring_groove(status_led[0], by(status_led[1]),
-              status_ring[0], status_ring[1], status_ring[2]);
-  // RST/BOOT pinholes marked as intentional
-  for (b = [btn_reset, btn_boot])
-    ring_groove(b[0], by(b[1]), pin_ring[0], pin_ring[1], pin_ring[2]);
-  // CHRG/FULL pair unified behind one capsule "lens" outline
-  cwx0 = chrgfull_win[0];       cwx1 = chrgfull_win[2];
-  cwy0 = by(chrgfull_win[3]);   cwy1 = by(chrgfull_win[1]);
-  translate([0, 0, z_top - 0.3]) linear_extrude(0.3 + eps)
-    difference() {
-      rrect(cwx0 - 1.1, cwy0 - 1.1, cwx1 + 1.1, cwy1 + 1.1, 3.1);
-      rrect(cwx0 - 0.5, cwy0 - 0.5, cwx1 + 0.5, cwy1 + 0.5, 2.5);
-    }
-}
-
-// Registration lip, notched at clamp pillars (SPEC §5.2)
-module lip()
-  difference() {
-    cav_slab(z_split - lip_h, z_split + eps, lip_clear);
-    cav_slab(z_split - lip_h - eps, z_split + 2*eps, lip_clear + lip_w);
-    for (h = mount_holes)
-      translate([h[0], by(h[1]), z_split - lip_h - eps])
-        cylinder(d = pillar_od + 4, h = lip_h + 3*eps);
+module die_plateau()
+  hull() {
+    translate([die_c[0], die_c[1], H-eps]) ex0() sq2d(die_w, die_r);
+    translate([die_c[0], die_c[1], H+die_h-eps])
+      ex0() sq2d(die_w-2*die_h, die_r-0.5);
   }
 
-// Clamp pillars: lid inner face -> board top at the mounting holes.
-// One M2x12 clamps lid + board + boss insert (SPEC §5.2).
+// concave dish pips: spherical cap, mouth Ø3.2, depth 0.55
+module pip_dishes() {
+  R = (pow(pip_d/2,2) + pow(pip_dep,2)) / (2*pip_dep);
+  for (p = PIPS5)
+    translate([die_c[0]+p[0]*pip_s, die_c[1]+p[1]*pip_s,
+               H+die_h-pip_dep+R]) sphere(r=R);
+}
+
+function pipxy(i) = [die_c[0]+PIPS5[i][0]*pip_s, die_c[1]+PIPS5[i][1]*pip_s];
+// LED order west->east = LED5 LED2 LED4 LED3 LED6 = NW SW C NE SE
+// PIPS5 index:            2    0    4   1   3
+// [LED foot (over the die-face LED), channel waypoints ... pip]
+GUIDES = [
+  [ [bx(led_x[0]), by(led_y)], [[bx(led_x[0]), 33.9], pipxy(2)] ],   // NW
+  [ [bx(led_x[1]), by(led_y)], [[bx(led_x[1]), 26.1], pipxy(0)] ],   // SW
+  [ [bx(led_x[2]), by(led_y)], [[bx(led_x[2]), 30.0], pipxy(4)] ],   // C
+  [ [bx(led_x[3]), by(led_y)], [[bx(led_x[3]), 26.1], pipxy(3)] ],   // SE
+  [ [bx(led_x[4]), by(led_y)], [[43.8, 23.0], [43.8, 33.9], pipxy(1)] ]
+];                                                                    // NE
+function gentry(g) = [g[0][0], g[0][1] + gd_entry_dy];
+
+module seg2d(a, b, w)
+  hull() { translate(a) circle(d=w); translate(b) circle(d=w); }
+
+// slanted capsule from the LED foot up to the channel entry
+module gdrop(g, d)
+  hull() {
+    translate([g[0][0], g[0][1], gd_bot]) cylinder(d=d, h=0.6);
+    translate([gentry(g)[0], gentry(g)[1], gd_roof-0.6]) cylinder(d=d, h=0.6);
+  }
+
+module guide_channels() {
+  for (g = GUIDES) {
+    // horizontal groove: lid inner face -> dish floor plane
+    translate([0,0,z_lid_in-eps]) ex(gd_roof-z_lid_in+eps) {
+      pts = concat([gentry(g)], g[1]);
+      for (i = [0:len(pts)-2]) seg2d(pts[i], pts[i+1], gd_w);
+    }
+    gdrop(g, gd_bore);
+  }
+}
+module guide_sleeves()
+  for (g = GUIDES)
+    intersection() {
+      gdrop(g, gd_sleeve);
+      translate([-1,-1,gd_bot]) cube([W+2, D+2, z_lid_in-gd_bot+eps]);
+    }
+
 module clamp_pillars()
   for (h = mount_holes)
-    translate([h[0], by(h[1]), z_board_top])
-      cylinder(d = pillar_od, h = head_h + eps);
+    translate([bx(h[0]), by(h[1]), z_board_top+pillar_short])
+      cylinder(d=pillar_od, h=head_h-pillar_short+eps);
 
-// Shield ground pillars over TP8/TP9: foil strip wraps the pillar,
-// 5x5x3 conductive foam pad on the face, 50% compressed on close (SPEC §7.2)
-// Centers offset from the TP pads toward the board edges (see sp8_c/sp9_c
-// definition) to clear Q2/D2; pads remain fully covered by the foam.
+module pillar_bores()
+  for (h = mount_holes)
+    translate([bx(h[0]), by(h[1]), z_board_top+pillar_short-eps])
+      cylinder(d=insert_hole, h=insert_depth+eps);
+
+// Shield ground pillars over TP8 / TP9 (foil strip + 3 mm FoF pad)
 module shield_pillars()
-  for (c = [sp8_c, sp9_c])
-    translate([c[0] - spillar_sq/2, by(c[1]) - spillar_sq/2,
-               z_board_top + spillar_gap])
-      cube([spillar_sq, spillar_sq, head_h - spillar_gap + eps]);
+  for (s = [[sp8_c, sp8_sz], [sp9_c, sp9_sz]])
+    intersection() {
+      translate([bx(s[0][0])-s[1][0]/2, by(s[0][1])-s[1][1]/2,
+                 z_board_top+spillar_gap])
+        cube([s[1][0], s[1][1], head_h-spillar_gap+eps]);
+      translate([0,0,z_board_top]) ex(head_h+1) cav_2d(0.3);
+    }
 
-module screw_holes()
-  for (h = mount_holes) {
-    translate([h[0], by(h[1]), z_board_top - eps])
-      cylinder(d = screw_clear, h = head_h + lid_t + 2*eps);
-    translate([h[0], by(h[1]), z_top - cbore_depth])
-      cylinder(d = cbore_d, h = cbore_depth + eps);
-    // countersunk rim ring — the four screws are worn openly, as jewelry
-    translate([h[0], by(h[1]), z_top - csink])
-      cylinder(d1 = cbore_d, d2 = cbore_d + 2*csink, h = csink + eps);
-  }
-
-// Porthole with exterior chamfer bezel; foil spans it from inside (SPEC §6.7)
-module porthole() {
-  translate([port_c[0], by(port_c[1]), z_split - eps])
-    cylinder(d = port_d, h = lid_t + 2*eps);
-  translate([port_c[0], by(port_c[1]), z_top - port_chamfer])
-    cylinder(d1 = port_d, d2 = port_d + 2*port_chamfer, h = port_chamfer + eps);
-}
-
-// LED windows: lid thinned 1.6 -> 0.8 from the inside (SPEC §6.4)
-module led_windows() {
-  depth = led_windows_through ? lid_t + 2*eps : lid_t - led_win_t;
-  // CHRG + FULL shared window
-  translate([chrgfull_win[0], by(chrgfull_win[3]), z_split - eps])
-    cube([chrgfull_win[2] - chrgfull_win[0],
-          by(chrgfull_win[1]) - by(chrgfull_win[3]), depth + eps]);
-  // STATUS round window
-  translate([status_led[0], by(status_led[1]), z_split - eps])
-    cylinder(d = status_win_d, h = depth + eps);
-}
-
-// Button pinholes (SPEC §6.5) — pierce the shield foil after applying it
-module pinholes()
-  for (b = [btn_reset, btn_boot])
-    translate([b[0], by(b[1]), z_split - eps])
-      cylinder(d = pinhole_d, h = lid_t + 2*eps);
-
-// Debossed outline on the inner face marking the foil patch position (SPEC §7.2)
-module foil_guide()
-  translate([0, 0, z_split - eps]) linear_extrude(guide_depth + eps)
+module foil_outline()
+  translate([0,0,z_lid_in-eps]) ex(foil_guide_d+eps)
     difference() {
-      square_zone(0);
-      square_zone(guide_w);
+      square_zone(0); square_zone(foil_guide_w);
     }
-module square_zone(inset)
-  translate([shz_x0 + inset, by(shz_y1) + inset])
-    square([shz_x1 - shz_x0 - 2*inset, shz_y1 - shz_y0 - 2*inset]);
+module square_zone(i)
+  translate([bx(shz[0])+i, by(shz[3])+i])
+    square([shz[2]-shz[0]-2*i, shz[3]-shz[1]-2*i]);
 
-// Brand marks, debossed 0.4 into the outer face (SPEC §9).
-// Lid prints outer-face-down, so these come out crisp off the plate.
-module brand_deboss()
-  translate([0, 0, z_top - deboss]) linear_extrude(deboss + eps) {
-    // Kybos die motif: quincunx pips (or the mono SVG master)
-    if (use_logo_svg)
-      translate(pips_c) resize([logo_size, 0], auto = true)
-        import(logo_path, center = true);
-    else
-      for (o = [[0,0],[1,1],[1,-1],[-1,1],[-1,-1]])
-        translate([pips_c[0] + o[0]*pips_pitch, pips_c[1] + o[1]*pips_pitch])
-          circle(d = pips_d);
-    // Nameplate facia (south field): name / descriptor / tagline stack
-    translate(name_c)
-      text(name_text, size = name_size, font = font_name,
-           halign = "center", valign = "center");
-    if (micro_text) {  // resin service only — too fine for 0.4 mm nozzles
-      translate(desc_c)
-        text(desc_text, size = 1.4, font = font_name,
-             halign = "center", valign = "center");
-      translate(greek_c)
-        text(greek_text, size = greek_size, font = font_name,
-             halign = "center", valign = "center");
-      translate([btn_reset[0] + 4.5, by(btn_reset[1])])
-        text("RST", size = 2, font = font_name, valign = "center");
-      translate([btn_boot[0] + 4.5, by(btn_boot[1])])
-        text("BOOT", size = 2, font = font_name, valign = "center");
-    }
-  }
-
-// =====================================================================
-// [5] Occupants — the real contents of the case (SPEC §13 fit audit)
-// Used as assembly ghosts AND as the fitcheck interference bodies.
-// =====================================================================
-
-// PCB slab at its mounted height
-module occ_board()
-  translate([0, 0, z_board_bot]) cube([board_w, board_d, board_t]);
-
-// Topside component envelopes (board-frame positions)
-module occ_components() {
-  // ESP32-C6 module 13.2 x 16.6 x 2.4, antenna overhangs right edge 2.5
-  translate([board_w + 2.5 - 16.6, by(31.6), z_board_top])
-    cube([16.6, 13.2, 2.4]);
-  // USB-C receptacle 9 x 7.3 x 3.2, shell 1.0 past the left edge
-  translate([-1.0, by(31.5), z_board_top]) cube([7.3, 9, 3.2]);
-  // JST J3 (22,46) / J4 (35.5,46), bodies ~12 x 6 x 6
-  for (cx = [22, 35.5])
-    translate([cx - 6, by(49), z_board_top]) cube([12, 6, 6]);
-  // RESET / BOOT buttons 6 x 6 x 4.3
-  for (b = [btn_reset, btn_boot])
-    translate([b[0] - 3, by(b[1]) - 3, z_board_top]) cube([6, 6, 4.3]);
-  // Everything-else blanket: 2.0 mm over the whole board EXCEPT zones the
-  // PCB is verified bare (these are the *intended* shell contacts):
-  //  - O~6 annuli at the four mount holes (clamp pillars land there)
-  //  - shield-foam footprints at sp8_c/sp9_c (layout rule: parts <=1.2 mm)
-  // TP row is zero-height -> covered by the blanket, which is fine (pads).
-  difference() {
-    translate([0, 0, z_board_top]) cube([board_w, board_d, 2.0]);
-    for (h = mount_holes)
-      translate([h[0], by(h[1]), z_board_top - eps])
-        cylinder(d = pillar_od + 1, h = 2.0 + 2*eps);
-    for (c = [sp8_c, sp9_c])
-      translate([c[0] - spillar_sq/2 - 0.5, by(c[1]) - spillar_sq/2 - 0.5,
-                 z_board_top - eps])
-        cube([spillar_sq + 1, spillar_sq + 1, 2.0 + 2*eps]);
+// --- collapse button bore ---------------------------------------------
+module cap_bore() {
+  translate([cap_c[0], cap_c[1], z_lid_in-1]) ex(lid_t+1) sq2d(bore_s, bore_r);
+  hull() {
+    translate([cap_c[0], cap_c[1], H-eps])       ex0() sq2d(mouth_s, bore_r+0.5);
+    translate([cap_c[0], cap_c[1], H-mouth_h])   ex0() sq2d(bore_s, bore_r);
   }
 }
 
-// Battery pouch, nominal 40 x 30 x 10 modeled at 10.4 (fills the bay to the
-// board underside — worst legal case), centered in its rib pocket
-module occ_battery()
-  translate([bat_x0 + 0.4, by(bat_yb1) + 0.4, floor_t])
-    cube([40, 30, bay_h]);
+// --- face graphics ----------------------------------------------------
+module tb(s, sz, f, sp)
+  text(s, size=sz, font=f, halign="left", valign="baseline", spacing=sp);
+module cut(depth) translate([0,0,H-depth]) ex(depth+eps) children();
 
-// KCD11 body: snap section (datasheet 13.2 x 8.8) from the panel exterior
-// face through the wall, full datasheet depth incl. terminals (14.0)
+module brand_deboss() {
+  cut(deb_cyan) translate([KY_X, BASE_LK])   tb("KYBOS", KY_S, "Audiowide", KY_SP);
+  cut(deb_cyan) translate([QR_X, BASE_LK])   tb("QREG-2000", QR_S, "Audiowide", QR_SP);
+  cut(deb_cyan) offset(r=desc_widen) translate([DE_X, BASE_DESC])
+                  tb(DESC, DE_S, "Michroma", DE_SP);
+  cut(deb_dark) translate([GR_X, BASE_GRK])  tb(GREEK, GR_S, "Jura", GR_SP);
+}
+
+// =====================================================================
+// [12] CAP (printed, body-black) — the second plateau
+// z: plateau H..H+0.9 | skirt down to z_lid_in | flange | nub | collar
+// =====================================================================
+z_flange_t = z_lid_in;                       // flange top, at rest
+z_flange_b = z_lid_in - flange_t;
+z_plunger  = z_board_top + sw_plunger_h;     // 18.30 free plunger top
+z_nub_b    = z_plunger - cap_preload;        // 18.20 nub face at rest
+z_case_t   = z_board_top + sw_body_h;        // 17.50 switch case top
+z_collar_b = z_case_t + cap_stop;            // 17.85 hard land after travel
+nub_c      = [bx(sw3_c[0]), by(sw3_c[1])];   // (64.0, 8.9): 2.6 W, 1.1 S
+
+module cap() {
+  difference() {
+    union() {
+      hull() {                                   // plateau, 45 deg, 0.9 proud
+        translate([cap_c[0],cap_c[1],H-eps])          ex0() sq2d(cap_s, cap_r);
+        translate([cap_c[0],cap_c[1],H+cap_proud-eps])
+          ex0() sq2d(cap_face, cap_r-0.5);
+      }
+      translate([cap_c[0],cap_c[1],z_flange_b])  // skirt in the bore
+        ex(H-z_flange_b) sq2d(cap_s, cap_r);
+      translate([cap_c[0],cap_c[1],z_flange_b])  // retention flange
+        ex(flange_t) sq2d(flange_s, cap_r+0.6);
+      translate([nub_c[0],nub_c[1],z_collar_b])  // end-stop collar
+        cylinder(d=collar_d, h=z_flange_b-z_collar_b+eps);
+      translate([nub_c[0],nub_c[1],z_nub_b])     // contact nub
+        cylinder(d=nub_d, h=z_flange_b-z_nub_b+eps);
+    }
+    // concave finger dish
+    R = (pow(cap_dish_d/2,2)+pow(cap_dish_h,2))/(2*cap_dish_h);
+    translate([cap_c[0],cap_c[1],H+cap_proud-cap_dish_h+R]) sphere(r=R);
+  }
+}
+
+// =====================================================================
+// [13] Occupants — the real contents, from qreg.kicad_pcb (SPEC §13)
+// =====================================================================
+module bcube(x0,y0,x1,y1,h)                 // board-frame box, on the board
+  translate([bx(x0), by(y1), z_board_top]) cube([x1-x0, y1-y0, h]);
+
+module occ_board()
+  translate([bx(0), by(board_d), z_board_bot]) cube([board_w, board_d, board_t]);
+
+module occ_components() {
+  bcube(56.90,18.40,73.50,31.60, 2.6);      // U1 ESP32-C6-MINI-1 (+3.5 OH)
+  bcube(-0.50,22.53, 6.80,31.47, 3.3);      // J2 USB-C receptacle
+  bcube(20.05,44.65,25.95,52.25, 4.5);      // J3 JST-PH side entry
+  bcube(33.55,44.65,39.45,52.25, 4.5);      // J4 JST-PH side entry
+  bcube(48.65,44.98,52.65,49.23, 1.5);      // J5 JST-SH
+  bcube(41.00, 4.00,47.00,10.00, 4.3);      // SW1 RESET
+  bcube(41.00,11.20,47.00,17.20, 4.3);      // SW2 BOOT
+  bcube(59.50,43.10,65.50,49.10, sw_body_h);// SW3 collapse (case only —
+                                            // the plunger is a designed
+                                            // contact, see §[12])
+  // 2.0 mm everything-else blanket MINUS the documented-bare zones.
+  difference() {
+    bcube(0,0,board_w,board_d, 2.0);
+    for (h = mount_holes)
+      translate([bx(h[0]), by(h[1]), z_board_top-eps])
+        cylinder(d=pillar_od+1, h=2.0+2*eps);
+    for (s = [[sp8_c,sp8_sz],[sp9_c,sp9_sz]])
+      translate([bx(s[0][0])-s[1][0]/2-0.5, by(s[0][1])-s[1][1]/2-0.5,
+                 z_board_top-eps]) cube([s[1][0]+1, s[1][1]+1, 2.0+2*eps]);
+    for (lx = led_x)                        // guide sleeves: PCB rule is
+      hull() {                              // nothing >1.8 mm tall within
+        translate([bx(lx), by(led_y), z_board_top-eps])          // Ø4.6 of
+          cylinder(d=gd_sleeve, h=2.0+2*eps);                    // an LED,
+        translate([bx(lx), by(led_y)+gd_entry_dy, z_board_top-eps])
+          cylinder(d=gd_sleeve, h=2.0+2*eps);                    // leaning N
+      }
+    translate([bx(notch[0]), by(notch[3]), z_board_top-eps])
+      cube([notch[2]-notch[0], notch[3]-notch[1], 2.0+2*eps]);
+  }
+}
+
+module occ_battery()
+  translate([bat_c[0]-bat_w/2, bat_c[1]-bat_d/2, floor_t])
+    cube([bat_w, bat_d, bat_h]);
+
 module occ_rocker()
-  translate([rocker_x - rocker_body_w/2, ext_y0,
-             rocker_zc - rocker_body_h/2])
+  translate([bx(rocker_bx)-rocker_body_w/2, 0, rocker_zc-rocker_body_h/2])
     cube([rocker_body_w, rocker_depth, rocker_body_h]);
 
-module occupants() {
-  occ_board(); occ_components(); occ_battery(); occ_rocker();
-}
-
-module ghosts() {
-  %occ_board(); %occ_components(); %occ_battery(); %occ_rocker();
-}
+module occupants() { occ_board(); occ_components(); occ_battery(); occ_rocker(); }
+module ghosts() { %occ_board(); %occ_components(); %occ_battery(); %occ_rocker(); }
 
 // =====================================================================
-// [7] FITCHECK — permanent interference regression gate (SPEC §13)
-//
-//   openscad -o fit.stl -D 'part="fitcheck"' case.scad
-//
-// Models every real occupant at its board position and intersects with
-// both shells (whose intended penetrations — cutouts, holes — are already
-// subtracted in base()/lid()).
-//   PASS = zero enclosed volume. Intended contact planes (boss tops on
-//   the board underside, pillar feet on the board top) leave zero-volume
-//   coincident-face sheets, so read the render stats: "Volumes: 1" =
-//   nothing enclosed = PASS. Any real collision shows "Volumes: >= 2";
-//   open the exported STL to see exactly what collides and by how much.
-// Run this after ANY edit to shells, occupants, or board positions.
-// Audit baseline 2026-08-08 (TXU-9): PASS, 0.000000 mm^3 enclosed.
+// [14] FITCHECK — permanent interference regression gate (SPEC §13)
+//   openscad -o /tmp/fit.stl -D 'part="fitcheck"' case.scad
+// PASS = "Volumes: 1" (zero enclosed volume). Run after ANY geometry or
+// board-position edit.
 // =====================================================================
 module fitcheck()
-  intersection() {
-    union() { base(); lid(); }
-    occupants();
-  }
+  intersection() { union() { base(); lid(); cap(); } occupants(); }
 
 // =====================================================================
-// [7b] BEAUTY — CMF presentation scene (docs/DESIGN.md)
-// Preview/PNG renders only. Shows the finished object: clear PETG
-// shells, copper shield in the porthole, brass inserts through the
-// bosses, A2 screws, the board and cell as shadows in the frost.
+// [15] Output
 // =====================================================================
-module beauty() {
-  color(cmf_board) occ_board();
-  // ESP32-C6 module (shield can) + USB shell: real metal, real chrome
-  color(cmf_steel) translate([board_w + 2.5 - 16.6, by(31.6), z_board_top])
-    cube([16.6, 13.2, 2.4]);
-  color(cmf_steel) translate([-1.0, by(31.5), z_board_top]) cube([7.3, 9, 3.2]);
-  color([0.93, 0.93, 0.90])  // JST housings
-    for (cx = [22, 35.5]) translate([cx - 6, by(49), z_board_top]) cube([12, 6, 6]);
-  color(cmf_dark)
-    for (b = [btn_reset, btn_boot])
-      translate([b[0] - 3, by(b[1]) - 3, z_board_top]) cube([6, 6, 4.3]);
-  color(cmf_dark) translate([bat_x0 + 0.4, by(bat_yb1) + 0.4, floor_t])
-    cube([40, 30, 10]);
-  // KCD11: body inside, bezel + crown outside the south wall
-  color(cmf_dark) {
-    occ_rocker();
-    translate([rocker_x - 7.5, ext_y0 - 1.5, rocker_zc - 5.25])
-      cube([15, 1.5, 10.5]);
-    translate([rocker_x - 5.5, ext_y0 - 4.5, rocker_zc - 3.4])
-      rotate([12, 0, 0]) cube([11, 3.2, 7]);
-  }
-  // LEDs — amber doctrine: light is physically real
-  color([1.0, 0.25, 0.15]) translate([8.5, by(45), z_board_top]) cube([1, 1, 0.6]);
-  color([0.3, 1.0, 0.4])   translate([12.5, by(45), z_board_top]) cube([1, 1, 0.6]);
-  color([0.31, 0.76, 0.88]) translate([53.5, by(8), z_board_top]) cube([1, 1, 0.6]);
-  // shield foil patch on the lid inner face, spanning the porthole
-  color(cmf_copper) translate([shz_x0, by(shz_y1), z_split - 0.07])
-    cube([shz_x1 - shz_x0, shz_y1 - shz_y0, 0.07]);
-  color(cmf_copper) for (c = [sp8_c, sp9_c])
-    translate([c[0] - spillar_sq/2, by(c[1]) - spillar_sq/2, z_board_top + spillar_gap - 1.5])
-      cube([spillar_sq, spillar_sq, 1.5]);
-  // brass inserts (visible through the translucent bosses) + A2 screws
-  color(cmf_brass) for (h = mount_holes)
-    translate([h[0], by(h[1]), z_board_bot - 4]) cylinder(d = 3.6, h = 4);
-  color(cmf_steel) for (h = mount_holes) {
-    translate([h[0], by(h[1]), z_board_bot - 4]) cylinder(d = 2, h = 4 + board_t + head_h + lid_t - 0.8);
-    translate([h[0], by(h[1]), z_top - cbore_depth]) cylinder(d = 3.8, h = 1.3);
-  }
-  // the shells last, so transparency layers over the internals
-  color(cmf_shell) base();
-  color(cmf_shell) lid();
-}
+module lid_print() translate([0,0,H+die_h]) rotate([180,0,0]) lid();
+module cap_print() translate([0,0,H+cap_proud]) rotate([180,0,0])
+  translate([-cap_c[0]+8, -cap_c[1]+8, 0]) cap();
 
-// =====================================================================
-// [8] Output
-// =====================================================================
-module lid_print()  // outer face on the build plate
-  translate([0, 0, z_top]) rotate([180, 0, 0]) lid();
-
-if (part == "base")            base();
-else if (part == "lid")        lid();
-else if (part == "lid_print")  lid_print();
-else if (part == "fitcheck")   fitcheck();
-else if (part == "beauty")     beauty();
-else if (part == "plate") {    // both shells laid out for one print job
+if      (part == "base")      base();
+else if (part == "lid")       lid();
+else if (part == "lid_print") lid_print();
+else if (part == "cap")       cap_print();
+else if (part == "fitcheck")  fitcheck();
+else if (part == "plate") {
   base();
-  translate([ext_x1 - ext_x0 + 8, 0, 0]) lid_print();
+  translate([W+8, 0, 0]) lid_print();
+  translate([W+8, D+8, 0]) cap_print();
 }
-else { base(); lid(); ghosts(); }  // "assembly"
+else {                                   // "assembly"
+  color([0.13,0.13,0.14]) base();
+  color([0.16,0.16,0.17]) lid();
+  color([0.10,0.10,0.11]) cap();
+  color([0.31,0.76,0.88]) translate([0,0,hg_z-0.22]) ex(0.44)
+    difference() { ext_2d(hg_d-0.25); ext_2d(hg_d-0.05); }
+  ghosts();
+}

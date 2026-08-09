@@ -1,492 +1,576 @@
 # Kybos QREG-2000 — Enclosure rev A (printed)
 
-Design document for the rev A two-shell printed case. Companion files:
-`case.scad` (parametric OpenSCAD source, section references below;
-**render-verified** — all parts render clean, STLs in `stl/`, and the
-`fitcheck` interference gate passes at zero enclosed volume, §13) and
-`README.md` (print/order/assembly instructions).
+Engineering document for the rev A two-shell printed case. This is the
+**port of CONCEPT A "SLATE" ROUND 8** (`concepts/CONCEPTS.md`,
+`concepts/concept-a-r8.scad`) to print-ready geometry. Companion files:
+`case.scad` (parametric OpenSCAD, every dimension a top-of-file variable;
+**render-verified**, STLs in `stl/`, `fitcheck` gate passes at zero
+enclosed volume — §13) and `README.md` (print/assembly).
 
-Design mandate: **balance aesthetics, cost and function (shielding)**. Every
-decision below is argued against those three axes.
+Design mandate: **balance aesthetics, cost and function (shielding)**.
+Every decision below is argued against those three axes.
+
+> **Three concept locks did not survive contact with the routed board.**
+> They are stated up front because everything else depends on them:
+> external height (§3), the four face screws (§5), and the J3/J4 mating
+> direction (§12 Q1). Nothing else in the r6/r8 lock moved — the face
+> composition, die plateau, cyan policy, bevel stack and button are
+> carried number-for-number.
 
 ---
 
 ## 1. Overview
 
-Two shells:
+Three printed parts:
 
-- **Base ("tub")** — floor, all four walls, battery bay, M2 bosses, USB-C and
-  rocker cutouts. Prints flat on its bottom face, no supports.
-- **Lid** — near-flat plate carrying the clamp pillars, shield porthole, LED
-  windows, button pinholes, shield-foil pillars, and all brand marks. Prints
-  outer-face-down, no supports.
+- **Base ("tub")** — floor, four walls, battery bay, M2 bosses, USB-C and
+  rocker cutouts, reaction post, wall-carrier pocket, Birth Byte seat.
+  Prints flat on its bottom face, no supports.
+- **Lid** — the A-surface: die plateau, five pip dishes, light-guide
+  channels, the cyan band, the Greek line, the collapse-button bore,
+  clamp pillars, shield pillars and foil outline. Prints
+  **die-plateau-face down**, no supports.
+- **Cap** — the collapse button (§6.6). Prints plateau-face down.
 
-The split line is at the **top of the walls** (z = 20.4). The lid is the
-service door: 4 × M2 screws off → full access to the test-point row, TP4/TP5,
-and TP9 for probing. The RF shield lives on the lid's inner face and re-makes
-ground contact automatically on every close (§7).
+**The lid/tub parting line is at the bevel step, z = 19.79** — the
+bottom edge of the 0.26 mm step land. This is a **hard constraint**, not
+a preference: the whole one-swap colour scheme (§9) depends on the lid's
+*visible* exterior ending exactly there, so the filament swap that
+colours the deboss floors can run to the end of the print without a
+swap-back. Move the seam and the lid needs two swaps.
 
-Material intent: **translucent PETG** (FDM) or translucent resin (print
-service). Translucency is load-bearing for the brand ("iMac move") *and* for
-function: the charge/status LEDs need no light pipes, just locally thinned lid
-windows (§6.4).
+Material intent: opaque body filament (matte black PLA/PETG) with a
+**Quantum Cyan** swap for the deboss floors — the r6 "policy" scheme.
+Translucency is *not* used in rev A: the die plateau's five pips are fed
+by clear-filament light guides instead (§6.5).
 
-## 2. Coordinate conventions
+## 2. Coordinate conventions (read before touching a number)
 
-- **Board frame** (used by the PCB and this spec's inputs): origin at board
-  **top-left**, x → right (0–70), y → **down** (0–50). All connector/LED/TP
-  coordinates in the mandate are in this frame.
-- **SCAD frame** (used in `case.scad`): x identical; `y_scad = 50 − y_board`
-  (so +y points "north"/up-the-drawing); z up from the exterior bottom face
-  (z = 0). Helper `function by(y)` in the code does the conversion; every
-  feature in the code is written with board-frame numbers passed through
-  `by()`, so the code reads like this spec.
+- **Model frame** (`case.scad`, and the r8 face composition): x = 0 at
+  the **west** exterior face, +x east; y = 0 at the **south** exterior
+  face, +y north; z = 0 at the bottom exterior face.
+- **Board frame** (KiCad, `schematics/qreg.kicad_pcb`): origin at the
+  board's NW corner, +x east (0–70), +y **south** (0–50).
+- Conversion, implemented as `bx()` / `by()`:
 
-## 3. Z stack-up (external height 22.0 mm — on target)
+  ```
+  model x = board x + 1.5        board x = model x - 1.5
+  model y = 55.0  - board y      board y = 55  - model y
+  ```
 
-| Layer | z range (mm) | Height | Rationale |
+**The y half matches the hardware-calibrated r8 map exactly. The x half
+does not.** The r8 map assumed `board x = model x − 3.3`, i.e. a board
+centred in the 76.6 mm shell. The routed ESP32-C6-MINI-1 overhangs the
+board's east edge by **3.5 mm** (F.Fab outline spans board x 56.90–73.50),
+so the board must sit **1.8 mm west of centre** for the antenna to clear
+the east wall at all (§6.3). Consequences, both handled:
+
+1. the button cap's nub offset grows from the map's (0.8 W, 1.1 S) to
+   **(2.6 W, 1.1 S)** — §6.6;
+2. every board-relative position quoted in CONCEPTS.md ROUND 8's model
+   frame is 1.8 mm east of where it really lands. The face composition
+   itself is unaffected (it is defined in the model frame).
+
+## 3. Z stack-up — and why the case is 20.4 mm, not 18.0
+
+**The r8 18.0 mm envelope is unreachable with a panel-mount rocker.**
+The arithmetic, in full, because this is the single biggest deviation in
+the port:
+
+- The KCD11 body is **8.8 mm tall** and intrudes ~12 mm behind the wall.
+  The only volume of that depth inside the case is the **under-board
+  bay** — behind the south wall there are just 3.0 mm of raceway before
+  the board edge, and above the board there is no 8.8 mm band anywhere.
+- So the switch body must pass *under* the board: `board_bottom ≥
+  rocker_body_top`.
+- The cutout must start at the top of the bottom bevel (z 3.16) or the
+  switch's bezel lands on a 45° face and cannot seal or snap. That pins
+  the cutout at z 3.2–12.4 and the body at 3.4–12.2, so
+  **board_bottom ≥ 12.4**.
+- Above the board, the tallest routed top-side part is the **J3/J4
+  side-entry JST-PH at 4.5 mm** → `head_h` 4.8. With a 1.6 floor and a
+  1.6 lid plate: 12.4 + 1.6 + 4.8 + 1.6 = **20.4 mm**.
+
+At 18.0 mm the same chain leaves 2.84 mm of headroom — 2.0 mm short. The
+alternatives, for the record: keep the rocker **centred** on the straight
+band as r6 phrased it → 22.4 mm (the old case); keep 18.0 → the wall
+rocker must become a printed paddle over a carrier-mounted slide switch
+(new mechanism, first-print risk, ~€0.2). **Decision: 20.4 mm.** Function
+and cost beat 2.4 mm of aesthetics, the 8-round height win survives
+(22.0 → 20.4), and the bay the rocker forces is a **capacity dividend** —
+it accepts a 6.0–10.4 mm cell, i.e. the 602540's 600 mAh or ~1200 mAh
+for the same case. `H` is one parameter; every derived level follows.
+
+| Layer | z (mm) | Height | Rationale |
 |---|---|---|---|
-| Floor | 0 – 1.6 | 1.6 | 8 layers @ 0.2; stiff enough at this span |
-| Battery bay | 1.6 – 12.0 | 10.4 | 10 mm pouch + 0.4 slack (pouches must NOT be compressed) |
-| PCB | 12.0 – 13.6 | 1.6 | given |
-| Headroom | 13.6 – 20.4 | 6.8 | tallest part = JST ~6.0 → 0.8 margin; buttons 4.3, USB 3.2, ESP32 2.4 |
-| Lid plate | 20.4 – 22.0 | 1.6 | thinned to 0.8 at LED windows |
-| **Total** | | **22.0** | |
+| Floor | 0 – 1.6 | 1.6 | carries the M2 countersinks (§5) |
+| Battery bay / rocker volume | 1.6 – 12.4 | 10.8 | set by the KCD11 body, not the 6.0 mm cell |
+| PCB | 12.4 – 14.0 | 1.6 | given |
+| Headroom | 14.0 – 18.8 | 4.8 | J3/J4 4.5, SW1–SW3 4.3, J2 3.3, U1 2.6 |
+| Lid plate | 18.8 – 20.4 | 1.6 | 0.6 cyan deboss + 1.0 web |
+| Die plateau | 20.4 – 21.3 | 0.9 | locked relief |
+| **External** | | **20.4** | |
 
-## 4. Footprint (and the one target we cannot hit)
+Derived, all in `case.scad`: straight wall band 3.16–17.60; horizon
+groove at 0.49 H = **10.00**; rocker centre **7.80**; USB-C shell centre
+**15.63**; seam **19.79**; step land 19.79–20.05.
 
-Gaps (board edge → cavity wall): left 0.4 (USB), right 3.0 (antenna overhangs
-2.5 + 0.5 air), north 0.4, **south 3.0 = wire raceway** (§8). Walls: 2.0 mm
-north/south (south hosts the KCD11 snap; 2.0 is inside its 1–3 mm panel
-range), 1.6 mm left/right.
+## 4. Footprint
 
-- **External: 76.6 (W) × 57.4 (D) × 22.0 (H) mm.**
-- **Deviation from the ≤70 × 54 × 22 target:** the board itself is 70 mm wide,
-  so 70 mm external width is geometrically impossible with any wall at all
-  (minimum ≈ 70 + 0.4 + 3.0 gaps + 1.6 + 1.6 walls = 76.6). Depth exceeds 54
-  by 3.4 mm, all of it the south raceway — without it there is no legal path
-  for the rocker and battery wires to reach the topside J3/J4 connectors
-  (board-to-wall gap elsewhere is 0.4 mm; a 24 AWG wire needs ≥ 2 mm).
-  Height target met exactly. **Deviation accepted in design review**
-  (TXU-9): the board is 70 mm wide, 76.6 external is fine.
+76.6 × 57.4 locked (they are the canvas the r8 type lockup is solved on).
+The 6.6 mm of x slack and 7.4 mm of y slack are spent:
 
-Exterior corners r 3.0; cavity corners r 2.0 (keeps ≥ 1.6 mm wall on the
-corner diagonal).
+| | west | east | south | north |
+|---|---|---|---|---|
+| wall | 1.2 | 1.2 | 2.0 | 2.0 |
+| board gap | 0.3 | 3.9 | 3.0 (raceway) | 0.4 |
 
-## 5. Shells, fastening, board mounting
+The east/west walls are **1.2 mm (3 perimeters at 0.4)**, not the old
+1.6: the module's 3.5 mm overhang plus 0.4 mm of air leaves no other
+budget. Thin is fine on the east wall (it is the RF window and 1.2 mm of
+PLA costs < 0.4 dB at 2.4 GHz) and acceptable on the west (short spans,
+braced by the USB cutout's chamfer). North/south stay 2.0 — the south
+wall is the KCD11 snap panel and must be inside its 1–3 mm range.
 
-### 5.1 Fastener decision: M2 heat-set inserts (not printed threads)
+Exterior plan corners r 3.0; cavity corners r 2.0, with the **NW corner
+locally squared** (fitcheck caught the r2.0 fillet clipping the sharp
+board corner by 0.44 mm³; NW is the only corner tight on both axes).
 
-The lid is opened for **probing** — this is a bench instrument, so tens to
-hundreds of open/close cycles, and the shield contact (§7) depends on
-consistent clamp force. Thread-forming screws into printed PETG pilot holes
-cost €0 extra but strip after ~10–20 cycles and lose preload before that.
-Brass M2 heat-set inserts (Ruthex-style, M2 × 4.0 mm, Ø 3.6, into Ø 3.2
-pilot) cost ≈ €0.10/pc — **€0.40 per unit** — and are rated for the life of
-the part. Function wins at negligible cost. *Decision: heat-set.*
+## 5. Fastening — the screws moved to the underside
 
-**Screw length (fit audit)**: **M2×14**, not ×12. Stack arithmetic: 14 −
-0.8 lid web − 6.8 pillar − 1.6 PCB = 4.8 mm below the board → the **full
-4.0 mm insert is engaged** (M2×12 gave only 2.8 mm — acceptable fallback,
-not preferred for a lid opened hundreds of times). The insert pocket is
-5.5 deep, so the screw tip has 0.7 mm spare below the insert. Same price
-(DIN 7985 A2 M2×14 is stock everywhere).
+**M2 heat-set inserts, in the LID pillars, screws entering from below.**
 
-### 5.2 Clamp stack (one screw does board + lid)
-
-There are only four mounting holes, so the same M2 clamps both shells and the
-board — with the useful side effect that closing the lid also torques the
-board down onto its bosses (flat reference for the shield-foam compression):
+The r6/r8 face is a solved composition with no fasteners in it. Four
+Ø4.2 counterbores on the face collide with it — measured, not guessed:
+the NE screw (model 59.5, 52.5) lands on the Greek line's ink band
+(y 50.81–52.40, x 47.0–71.6), and the two south screws graze the
+QREG-2000 and KYBOS baselines by ~0.1 mm. Concept A said "screws from
+below (clean face)" from round 1; the port honours it.
 
 ```
-M2×14 pan head → lid counterbore (Ø4.2 × 0.8)
-  → lid pillar (Ø5, hollow Ø2.4, length 6.8, lands on board top)
-    → PCB hole (Ø2.2 plated, at (3,3) (3,47) (58,2.5) (45,47) board frame)
-      → base boss (Ø6.5, floor→z12.0) with heat-set insert in top
+M2x18 countersunk (A2) → 90-deg seat in the floor underside
+  → Ø2.4 clearance up through floor + bay (12.4)
+    → PCB hole at (3,3) (3,47) (58,2.5) (45,47) board frame
+      → M2 heat-set insert (Ø3.6 L4.0, Ø3.2 pilot) in the LID pillar
 ```
 
-Engagement: 14 − (0.8 remaining lid + 6.8 pillar + 1.6 PCB) = 4.8 → **full
-4 mm insert engaged**, tip 0.8 into the free pilot bore (pocket 5.5 deep).
-The PCB must keep a **Ø 6 mm top-side component keep-out** at each hole
-(pillar Ø 5 + tolerance) — encoded as a blanket exclusion in the fitcheck
-occupant model (§13). With the screws out, the board still sits located
-on the bosses (insert bosses double as seats), so probing with the lid off
-needs no extra fixturing; the battery is below and does not push the board.
+Engagement: the insert occupies pillar z 14.15–18.35; an M2×18 driven
+from z 0.4 reaches 18.4 → **full 4.0 mm engaged**. M2×16 is the fallback
+(2.0 mm / ~5 threads — acceptable for a lid opened tens of times, not
+preferred). `screw_len` and `insert_depth` are parameters.
 
-Bosses at (3,3) and (58,2.5) merge into the adjacent walls — intentional,
-adds stiffness. Lid registration: a 1.2-deep, 1.5-wide perimeter lip
-(0.25 clearance), notched around the two pillars that sit near walls.
+**Clamp stack.** The lid seats on the tub's rim at the seam (the visible
+seam wins), so the clamp pillars stop **0.15 mm above the board**: the
+board is held down on its bosses by the shield foam's own reaction
+(§7.3), not by an over-constrained pillar. Bosses (Ø6.5, floor → board
+underside) double as the board's seat, so probing with the lid off needs
+no fixturing.
 
-## 6. Interfaces (function checklist items)
+**Registration.** No lip: the tub's cavity ramps inward 45° above the
+band (wall thickness held at 1.0 mm to the seam) and the lid's plug is a
+constant inset 3.4 mm. The taper self-centres the lid with ≤ 0.2 mm of
+lateral play and cannot bind, because the plug is 0.2 mm smaller than the
+tightest point of the opening.
 
-### 6.1 USB-C, left wall — insertion depth ✓ (audited worst-case)
+## 6. Interfaces
 
-Cutout **10 × 4.2 mm** at board (x=0, y≈27), z 13.1–17.3 — centered on the
-plug-shell axis (receptacle center z 15.2; the old 4.0 cutout was 0.1 off
-axis). Left wall 1.6 mm; the receptacle shell protrudes 1.0 mm past the
-board edge and the board-to-wall gap is 0.4 mm, so the shell face sits
-**0.6 mm below the exterior surface**. A **1.4 mm** 45° chamfer opens the
-exterior mouth to 12.8 × 7.0. Worst-case aftermarket overmold (12 × 6.5):
-its nose sinks ~0.25 mm into the chamfer, so full seating needs only
-~6.9 mm of exposed plug barrel — typical cables expose 8–9 mm (USB spec
-minimum mating length 6.65). ✓
+### 6.1 USB-C, west wall ✓
 
-### 6.2 Power rocker, south wall — datasheet-verified ✓
+Cutout **10.0 × 3.9** centred on the receptacle shell axis
+(z 13.68–17.58, inside the straight band by 0.02 — the cutout height is
+what keeps it there), 1.4 mm 45° exterior chamfer. The routed J2 (HRO
+TYPE-C-31-M-12) shell face sits at board x −0.5, i.e. **1.0 mm inside the
+exterior surface**; with the chamfer, full seating needs ≈ 7.4 mm of
+exposed plug barrel (USB spec minimum mating length 6.65; typical cables
+expose 8–9). ✓ *Port note: the old spec assumed a 1.0 mm shell overhang;
+the routed part gives 0.5, which costs 0.5 mm of seating depth.*
 
-Panel-mount **KCD11** (KCD1-11 family / RS-001G). Datasheet numbers (§13.3
-sources): perforate **13.5 ±0.5 × 9.0 ±0.5**, bezel 15 × 10.5, overall
-rocker-top→terminal-tip 19 ±0.2, snap body ~13.2 × 8.8, terminals 2 ×
-**4.8 mm faston tabs** (0.4 thick), snap panel range 1–3 mm.
+### 6.2 Power rocker, south wall — the part survived, its height did not
 
-- Cutout printed at **13.7 × 9.2** (+0.2 FDM shrink compensation, inside
-  the +0.5 datasheet tolerance), centered at board **x = 34.0**,
-  z 2.3–11.3. *Audit fix: at the old x = 35.5 the 13.2 mm body clipped the
-  (45,47) boss by 0.35 mm (proven by fitcheck, 5.97 mm³); at 34.0 the body
-  clears it by 0.8 mm and still sits under J4 (body span x 29.5–41.5).*
-- 2.0 mm wall is inside the 1–3 mm snap range. ✓
-- Body + terminals intrude 14 − 2 (wall) = **12 mm past the interior wall
-  face** — into the under-board strip south of the battery pocket; 7 mm of
-  free run remains to the pocket's south rib. ✓
-- The bezel sits ~1.5 mm proud of the exterior wall and the rocker crown
-  ~5 mm — normal rocker-switch proudness on a **side** wall; the case
-  still sits flat. (Earlier "flush" wording corrected.)
-- **Wires (kitting decision, closes old §12 Q1)**: **hand-solder** a
-  pre-crimped JST-PH pigtail to the tabs + heatshrink. A straight fully
-  insulated 4.8 mm faston receptacle needs ~10–12 mm beyond the tab tip
-  and only 7 mm exists before the battery rib — straight faston pigtails
-  physically don't fit. Solder + heatshrink needs ~4 mm and lets the wire
-  exit sideways immediately: tabs → U-turn (24 AWG bend r ≈ 2.5 fits the
-  7 mm strip) → south raceway → **J4 (35.5, 46)**. Kitting: one JST **PHR-2
-  pre-crimped 2-pin pigtail**, 150 mm (Adafruit 261-style, ≈ €0.30; AliExpress
-  10-packs ≈ €0.10/pc), cut to length, + 2 heatshrink sleeves. No-solder
-  alternative if kits must be solderless: **flag (90°) insulated 4.8 mm
-  faston** receptacles — they turn the wire sideways within ~7 mm; test-fit
-  before committing. ✓
+Panel-mount **KCD11** (KCD1-11 / RS-001G family): perforate 13.5 ±0.5 ×
+9.0 ±0.5, bezel 15 × 10.5, overall 19 ±0.2, snap body ~13.2 × 8.8,
+terminals 2 × 4.8 mm faston, panel range 1–3 mm.
 
-### 6.3 Antenna keep-out, right side ✓
+- Cutout **13.7 × 9.2** (+0.2 FDM shrink compensation, inside the +0.5
+  datasheet tolerance) at model x 36.0 (board x 34.5), **z 3.2–12.4**.
+- **Centre z = 7.80, not the r6/r8 9.20.** 9.20 needs board_bottom ≥
+  13.8 → a 21.6 mm case (§3). 7.80 is the lowest legal seat: the cutout
+  sits *on* the bottom bevel's shoulder. The reading holds — the horizon
+  groove at z 10.0 now runs **through** the rocker aperture, so the
+  crown interrupts the line exactly as the round-3 precedent asks.
+- Body + terminals occupy model y 0–14.0 under the board; the battery
+  pocket's south rib starts at y 15.1 → **1.1 mm clear** (fitcheck).
+- Wires: hand-solder a pre-crimped JST-PH pigtail to the tabs +
+  heatshrink (straight faston receptacles need ~10–12 mm and do not
+  fit), then up the south raceway to J4. See §12 Q1 — the *mating* end
+  of that route is the open board question.
 
-Antenna position **confirmed from the board layout**: the module and its
-overhanging antenna span board y ≈ 18.4–31.6 at the right edge. Cavity
-extends 3.0 mm past the board's right edge (antenna overhang 2.5 + 0.5
-air). Wall is plain 1.6 mm PETG along the entire edge — comfortably
-covering the required y 17–33 RF-transparent band — with no metal, no
-foil, no bosses, no inserts within 8 mm of the right board edge (nearest
-metal: insert at board (58, 2.5) = 12 mm away; shield foil ends at board
-x = 45.5 = 24.5 mm away). 1.6 mm PETG at 2.4 GHz costs < 0.5 dB, so the
-wall is **not** thinned — uniform wall keeps strength and prints cleaner. ✓
+### 6.3 Antenna keep-out, east side ✓ (and it re-sized the case)
 
-### 6.4 LEDs — visibility ✓ (no purchased light pipes)
+The routed U1 (ESP32-C6-MINI-1, F.Fab board x 56.90–73.50, y 18.40–31.60)
+**overhangs the board's east edge by 3.5 mm**, not the 2.5 mm the old
+spec assumed. The cavity therefore extends 3.9 mm past the board edge and
+the east wall thins to 1.2 mm: module east face at model x 75.0, wall
+inner face 75.4, **0.4 mm of air**. Nearest metal to the radiator: the
+lid-pillar insert at model (59.5, 52.5), **18.8 mm** away; the shield
+foil ends at model x 47.0, **22.5 mm** away. Both ≫ 8 mm. ✓
+No metallic filament, paint or foil anywhere east of x 47.
 
-Primary path (translucent PETG / translucent resin): lid thinned from 1.6 to
-**0.8 mm** from the inside:
+### 6.4 Zero apertures on the A-surface ✓
 
-- CHRG red (9, 44.5) + FULL green (13, 44.5): one 10 × 4 mm window pocket.
-- STATUS blue (54, 7.5): Ø 5 round pocket.
+No porthole, no LED windows, no RST/BOOT pinholes, no port labels — the
+r6/r8 policy, carried whole. RESET and BOOT are under-lid service
+actions. The only holes in the lid are the button bore and the five pip
+dishes (which are blind pockets fed from inside).
 
-6.8 mm of air + 0.8 mm translucent wall gives a soft glow spot per LED —
-distinct at 4 mm LED pitch. Fallback for opaque filament: drill nothing —
-print the provided pockets through (`led_windows_through = true` parameter)
-and fill with hot glue, the classic zero-cost diffuser. No Ø 3 mm commercial
-light pipes fit an 0603 at this pitch anyway. ✓
+### 6.5 The five pips — light guides in foil-spanned grooves
 
-### 6.5 Buttons — pinholes
+The five die pips are firmware LEDs (board edit 0c7973f). The LEDs sit in
+one row at board y 33.7 (model y 21.3), the pips in the quincunx at model
+(37 ± 3.9, 30 ± 3.9). Every pip is inside the shield fence and no LED is;
+the guides bridge the gap.
 
-RESET (44, 8.5) and BOOT (44, 16): **Ø 1.4 mm pinholes** through the lid
-(spec said 1.2; 1.4 accommodates FDM hole shrinkage and still rejects
-fingers). Paperclip/SIM-tool travel: 6.8 headroom − 4.3 actuator = 2.5 mm
-past the lid before contact. Debossed `RST` / `BOOT` labels are in the
-`micro_text` parameter (default off for FDM, on for resin — 2 mm text does
-not survive 0.4 mm nozzles). Both pinholes pierce the shield foil; punch the
-foil through the holes after applying it (§7.4). ✓
+**Mapping** (west → east = LED5, LED2, LED4, LED3, LED6 = NW, SW, C, NE,
+SE — the firmware pin order needs no change), with the lateral offset
+each guide has to cover:
 
-### 6.6 Test access — lid removal ✓
+| Pip | LED | board x | model x | offset |
+|---|---|---|---|---|
+| NW white (IO20) | LED5 | 28.9 | 30.4 | 2.7 |
+| SW red (IO18) | LED2 | 32.0 | 33.5 | 0.4 |
+| C blue (STATUS) | LED4 | 35.1 | 36.6 | 0.4 |
+| NE emerald (IO19) | LED3 | 38.2 | 39.7 | 1.2 (to SE pip) |
+| SE white (IO21) | LED6 | 41.3 | 42.8 | 1.9 (to NE pip, via a jog) |
 
-All probing targets (TP row y=2 x 8–29, TP9 (2,16), TP4 (48.1,18.9), TP5
-(54,18.5)) are on the board top face; 4 screws off → lid off → everything
-exposed, board still seated on its bosses (§5.2). ✓
+All ≤ 3.7 mm as specified, all runs ≤ 14 mm (the r6 "25–30 mm run"
+brightness flag is retired by the new LED row). Routes are L-shaped
+except the NE guide, which jogs east to model x 43.8 before running
+north — a straight run from LED6 would pass 1.9 mm from the SE pip well
+and break into it. **No guide passes within 2.6 mm of a foreign pip.**
 
-### 6.7 Porthole (brand + honest engineering)
+**Shield-legality ruling: guides run in foil-spanned grooves, not through
+foil apertures.** The grooves are cut *into the lid's inner face*, so the
+copper patch lies flat over their mouths and the shield stays
+**aperture-free** — strictly better than five Ø3 holes over the analog
+zone, and it costs nothing (the foil is applied to the same face
+either way). Bonus: the foil is also the guide retainer — the filament
+cannot fall out of a groove the tape covers. The pip dishes are blind
+pockets *from the outside* that stop on the groove roof, so nothing ever
+pierces the copper.
 
-**Ø 14 mm** through-hole in the lid at the shield-zone centroid, board
-(23.5, 15.5), with a 1.0 mm exterior chamfer bezel. The copper foil patch on
-the lid inner face **spans the hole**, so the window shows the shield itself —
-never bare analog. (You see the adhesive side of the tape: thin clear
-acrylic over copper — reads as satin copper. Deliberate.) The porthole is
-fully inside the patch (hole edge ≥ 5 mm from every patch edge).
+Geometry: groove 2.0 wide, roof at z 20.85 (0.45 below the plateau top,
+so ≥ 0.45 mm of skin and ≥ 0.3 mm to the plateau's 45° edge); pip dish a
+spherical cap, mouth Ø3.2, depth 0.55, opening into the groove; the drop
+to each LED is a Ø2.4 slanted bore in a Ø4.6 sleeve that **leans 1.5 mm
+north** of the LED row (a vertical drop on the row itself breaks out
+through the plateau's chamfer — caught in the first render). Sleeve
+bottom z 15.8 = board + 1.8.
 
-### 6.8 Bottom window — skipped
+> **PCB rule created by this**: within Ø4.6 of each LED centre — and in
+> the 1.5 mm strip north of it — **no part taller than 1.8 mm**. Verified
+> against the routed board (R31/R35/R44/R45 are 0603 at 0.5; U4 at 1.1 is
+> outside). Encoded as an exclusion in the fitcheck blanket (§13).
 
-The board-back logo silkscreen faces the battery bay; a floor window would
-mostly show battery pouch. Optional per mandate → **skipped** for rev A.
+### 6.6 The collapse button ✓
+
+Locked: bore at model **(66.6, 10)**, beveled-square cap **10.0 → 8.2**
+face at 45°, **0.9 proud** (exactly the die plateau's relief), Ø6 × 0.35
+concave dish, blank and body-black. Square bore self-keys the cap;
+chamfered mouth (12.0) echoes the bevel stack.
+
+The switch is **SW3, PTS645SM43** (6 × 6, 320 gf, 0.25 mm travel, case
+3.5, plunger 4.3) at board (62.5, 46.1) — which in the real frame (§2) is
+**2.6 mm west and 1.1 mm south** of the cap axis, a 2.82 mm offset (the
+r8 map's 1.36 mm assumed the centred board). The cap therefore carries an
+offset **nub**, not a central plunger:
+
+| Feature | z | Function |
+|---|---|---|
+| retention flange 11.6 sq | 18.55 – 18.80 | up-stop against the lid inner face; cap cannot fall out |
+| contact nub Ø4.0, on the switch axis | 18.20 – 18.55 | presses the plunger; **0.10 mm preload** at rest (plunger free height 18.30) kills rattle |
+| end-stop collar Ø5.6, on the switch axis | 17.85 – 18.55 | after **0.35 mm** of travel (0.25 actuation + 0.10 over) it lands hard on the switch's own case top at 17.50 |
+| skirt 10.0 sq in a 10.4 bore | 18.80 – 20.40 | 0.2 mm sliding clearance per side |
+
+That is the r7 finding built as geometry: **cap mass + preload + a hard
+end-stop is most of the perceived click.** The offset nub does put a
+moment on the cap; the 1.6 mm-deep square skirt and the 0.2 mm clearance
+are what resist the tilt. First-print item: if the cap feels rocky,
+narrow `cap_fit` to 0.15 before touching anything else.
+
+### 6.7 Wall-carrier fallback pocket (dormant) ✓
+
+The board's SE notch was reshaped to board **(68→70) × (38.5→50)** for
+the r7 wall-carrier kit. The tub carries the pocket permanently — two
+ribs forming a **1.3 mm slot** for a 1.0 mm vertical carrier PCB at model
+x 70.3, spanning the notch's model y 5.5–16.0, floor to board underside.
+
+Depth budget, exactly: carrier east face at model x 71.6, wall inner face
+75.4 → **3.8 mm**, minus 0.3 assembly clearance = **3.5 mm of switch**.
+That kills the r7 primary **B3F-4055** (7.3 mm projected plunger) and
+pins the fallback to the **flat-plunger B3F-4005 class**; check the exact
+catalogue height against `carrier_x` before ordering carriers, because
+the margin is tenths. Enabling the fallback also needs the east-wall bore
+and cap: set `wall_btn = true` (bore 9.4 sq at model y 10.75, z 9.2 —
+r7's control-rail datum; the horizon groove dies into its bezel).
+
+### 6.8 Test access ✓
+
+Three screws out of four are enough to lift the lid; all probing targets
+(TP row board y 2 x 8–29, TP9, TP4, TP5) are top-face and exposed with
+the board still seated on its bosses.
 
 ## 7. Shield system (the "function" axis)
 
-Goal: a grounded conductive plane over the analog SHIELD ZONE, board rect
-(1.5, 1.5)–(45.5, 29.5), grounded at TP8 (29, 2) and TP9 (2, 16), that
-survives unlimited lid open/close cycles with no tools.
+Goal, unchanged from rev A's original pattern: a grounded conductive
+plane over the analog SHIELD ZONE — board rect **(1.5, 1.5)–(45.5,
+29.5)** — anchored at **TP8 (29, 2)** and **TP9 (2, 16)**, re-made
+automatically on every lid close, with no tools.
 
-### 7.1 Parts (purchasable)
+### 7.1 Parts
 
-| # | Part | Example | Qty/unit | Est. cost |
+| # | Part | Example | Qty/unit | Est. |
 |---|---|---|---|---|
-| S1 | Copper foil tape, **conductive adhesive**, ≥ 50 mm wide | 3M 1181 (50 mm), or generic "copper foil tape conductive adhesive 50 mm × 5 m" (~€8/roll) | 44 × 28 mm patch + 2 strips | < €0.30 |
-| S2 | Conductive fabric-over-foam EMI gasket, **3.0 mm thick**, conductive PSA one side | Würth 302x FoF series, Laird/T-Global FoF sheet, or generic "conductive foam gasket 3 mm" sheet | two 5 × 5 mm pads | < €0.20 |
-| S3 | M2 hardware from §5 | — | — | — |
+| S1 | Copper foil tape, **conductive adhesive**, ≥ 50 mm wide | 3M 1181, or generic 50 mm × 5 m (~€8/roll) | 44 × 28 patch + 2 strips | < €0.30 |
+| S2 | Conductive fabric-over-foam gasket, **3.0 mm**, conductive PSA | Würth 302x FoF, Laird/T-Global FoF sheet | 5 × 4 and 4 × 5 pads | < €0.20 |
 
 ### 7.2 Mechanism
 
-- **Patch**: 44 × 28 mm foil on the lid inner face over the zone. A 0.2 mm
-  debossed outline frame on the lid inner face marks exact placement
-  (`case.scad` §L6) — no measuring at assembly.
-- **Ground pillars**: two 5 × 5 mm square pillars molded into the lid inner
-  face over TP8 and TP9, faces at z 15.1 = **1.5 mm above the board**.
-  Pillar/foam **centers are offset from the pads toward the board edges** —
-  TP8's at board (29.0, 0.5), TP9's at board (1.2, 15.0) — because
-  centered pads would land on neighboring components (Q2, a ~1.1–1.3 mm
-  SOT-23 whose body sits 1.5 mm south of TP8's pad; D2, a SOD-123 with a
-  body edge ~2 mm from TP9). The 5 × 5 foam still fully covers both
-  Ø 1.5 mm target pads; TP8's foam overhangs the board top edge, where
-  nothing is. (`sp8_c` / `sp9_c` in `case.scad`.)
-- **Foil-down-the-pillar**: a 6 mm-wide strip of the same S1 tape runs from
-  the patch, down each pillar's side, across the pillar face (conductive
-  adhesive makes the strip-to-patch and strip-to-pillar-face joints).
-- **Contact**: a 5 × 5 × 3 mm S2 foam pad sticks (its conductive PSA) onto
-  the foil on each pillar face. On lid close the pad compresses 3.0 → 1.5 mm
-  (**50 % compression** — middle of FoF working range), pressing its
-  conductive fabric onto the TP8/TP9 pads.
+- **Patch**: 44 × 28 mm foil on the lid inner face, located by a 0.2 mm
+  debossed outline (`foil_outline`) — no measuring at assembly. Model
+  frame x 3.0–47.0, y 25.5–53.5.
+- **The patch spans the five light-guide grooves** (§6.5). This is the
+  ruling: **no apertures**. Press the tape flat across each 2.0 mm groove
+  mouth; the guides are underneath and are retained by it.
+- **Ground pillars**: two pillars moulded into the lid inner face, faces
+  at z 15.5 = **1.5 mm above the board**. Centres are offset from the
+  pads toward the board edges — TP8's pad **5 × 4 at board (29.0, 1.3)**,
+  TP9's **4 × 5 at board (1.2, 16.0)** — because centred pads would land
+  on Q2 (SOT-23, body from board y 3.55) and D2 (SOD-123, from board x
+  4.10). Clearances as routed: 0.25 mm to Q2, 0.90 mm to D2. Both Ø1.5
+  target pads stay fully covered. Pillars are clipped to the cavity, so
+  the part of each pad that overhangs the board edge is simply absent.
+- **Foil-down-the-pillar**: a 6 mm strip of the same S1 tape runs from
+  the patch, down each pillar's side, across its face.
+- **Contact**: a 3.0 mm FoF pad on each pillar face compresses to 1.5 mm
+  (**50 %**) on close, pressing its conductive fabric onto TP8/TP9.
 
-### 7.3 Reliability across cycles ✓
+### 7.3 Reliability ✓
 
-- FoF gaskets are rated > 10⁵ compression cycles; 50 % compression gives
-  ± 0.5 mm of tolerance absorption (lid bow, print error, foam set).
-- Clamp force comes from the four M2 screws through rigid pillars — the same
-  event that closes the lid creates the contact; there is no separate step
-  to forget.
-- Fabric wipes the gold/HASL TP pad slightly on each close — self-cleaning.
-- **Verified against the actual layout**: the pillar/foam offsets above
-  were set from board data so the compressed foam touches only the TP pads
-  — clear of Q2 (SOT-23) and D2 (SOD-123). Any future re-spin that moves
-  parts near TP8/TP9 must re-check the 5 × 5 foam footprints at
-  (29.0, 0.5) and (1.2, 15.0).
-- Foil sits at z 20.4, tallest part under it is a 4.3 mm button (top 17.9):
-  2.5 mm air even before considering that button tops are grounded frames.
+FoF is rated > 10⁵ cycles; 50 % compression absorbs ±0.5 mm of lid bow,
+print error and foam set. The clamp force comes from the four M2 screws —
+the same event that closes the case makes the contact. The fabric wipes
+the pad on each close (self-cleaning). The foam's reaction is also what
+**holds the board down on its bosses**, which is why the clamp pillars
+are deliberately 0.15 mm short (§5). Tallest part under the foil is a
+4.3 mm button (top z 18.3) against a foil plane at 18.8 — 0.5 mm, and
+button tops are grounded frames.
 
-### 7.4 Assembly & verification (repeated in README)
+### 7.4 Verification (repeated in README)
 
-1. Stick patch inside the debossed outline. 2. Run the two strips down the
-pillars. 3. Stick foam pads on the pillar faces. 4. Pierce the foil through
-the two button pinholes with a pin from outside. 5. **Continuity check**:
-multimeter from patch (through porthole!) to each foam pad face — < 1 Ω.
-6. Close lid, power on, re-check patch-to-board-GND through the porthole.
+1. Patch inside the outline. 2. Strips down both pillars. 3. Foam pads
+on the pillar faces. 4. **Continuity: patch → each pad face < 1 Ω.**
+5. With the board in, before final close: pad face → board GND (USB
+shell) < 1 Ω. **There is no porthole in the r8 design — this check
+happens with the lid off, not through a window.** Re-check after the
+first open/close cycle.
+
+### 7.5 The parting-line constraint, stated where the shield lives
+
+The lid–tub seam must sit at the bevel step (z 19.79, §1). The shield
+depends on it only indirectly (a two-swap lid would tempt a different
+lid split) but the **foil patch, the pillars and the guide grooves all
+live on the lid's inner face**, which exists as one continuous plane
+only because the lid is the whole top plate down to 18.8. Any future
+"split the lid at the chamfer" idea breaks the shield plane, the guides
+and the colour scheme at once.
 
 ## 8. Battery bay, retention, strain relief ✓
 
-- Pouch (30 × 40 × 10) mounts **rotated**: 40 wide × 30 deep, at board frame
-  x 7–47, y 2–32. This clears (a) the boss column at board (3, 47)… i.e. the
-  SW boss, (b) the ~14 mm rocker intrusion along the south strip.
-- **Pocket**: ribs 1.6 wide × 8 tall on west/south/east (pocket 40.8 × 30.8,
-  +0.4 slack each way); two Ø 3 posts near the north wall close the fourth
-  side. Battery drops in, cannot translate; the board 0.4 mm above it
-  prevents lift. Zero-rattle option: one 20 × 20 × 1 mm PU foam square on
-  the pocket floor (do **not** use thicker — pouches must not be compressed).
-- **Strain relief**: battery leads exit through a 6 mm slot in the south rib
-  (x 19–25) and S-bend around an offset stub rib (x 17–27, 1.6 south of the
-  main rib) — a two-wall labyrinth; a yank on the JST loads the ribs, not
-  the pouch tabs. Then along the under-board strip and up the raceway to
-  **J3 (22, 46)**.
-- **Raceway**: the 3.0 mm south gap (§4) is the vertical wire channel for
-  both the battery pair (to J3) and the rocker pair (to J4). Wires clear the
-  lid lip (lip bottom z 19.2; wires lie against the board edge below 17).
+- **602540 protected cell** (6.0 × 25 × 40), laid 40 wide × 25 deep, in a
+  ribbed pocket centred at model (32, 29.0), 0.4 mm oversize per axis.
+  The bay is 10.8 mm tall (the rocker's requirement, §3), so it also
+  accepts an **8 mm or 10 mm pouch** with no other change — the runtime
+  upside of the height decision. Do **not** stack foam to fill the extra
+  height; a pouch must never be compressed. One 20 × 20 × 1 mm PU square
+  on the pocket floor is the only sanctioned anti-rattle shim.
+- **Clear of the rocker**: the pocket's south rib face is at model y 15.1;
+  the KCD11 body owns y ≤ 14.0.
+- **Strain relief**: leads exit a 6 mm slot in the south rib (model x
+  18–24) and S-bend around an offset stub rib — a two-wall labyrinth, so
+  a yank loads printed ribs, not the pouch tabs. Wire route then runs
+  west of the rocker body to the raceway and up to J3.
+- **Raceway**: the 3.0 mm south gap is the vertical wire channel for both
+  pairs. See §12 Q1 — the raceway is 3.0 mm and the routed JST-PH
+  connectors open into it.
 
 ### 8.1 Battery safety
 
-What the geometry already provides, stated as requirements:
+- **No compression, no rattle**: pocket 0.4 mm oversize in every axis;
+  the cell is located by ribs, never squeezed.
+- **No fastener aimed at the cell**: all four screws run vertically
+  through bosses *beside* the pocket. Screw heads are on the underside
+  and their clearance bores pass nowhere near the pouch.
+- **Thermal separation**: the charger is on the PCB top face, the far
+  side of the board from the cell (< 1 W total; no vents needed).
+- **Protected cell mandatory** — the board's charger has no
+  over-discharge protection until rev H. Kit lists and the shop page must
+  state it.
+- **User-interaction surface**: rocker, USB-C, the collapse button and
+  the five pips. The battery is internal and non-user-serviceable.
 
-- **No compression, no rattle**: the pocket is 0.4 mm oversize in every
-  axis and the bay is 0.4 mm taller than the pouch — the cell is located
-  by ribs, never squeezed. The only allowed padding is the optional
-  1 mm PU foam square (§8); nothing thicker.
-- **Strain relief**: the two-rib labyrinth (§8) means a pull on the JST
-  lead loads printed ribs, not the pouch's tab welds.
-- **No fasteners aimed at the cell**: all four screws run vertically
-  through bosses *beside* the pocket; no screw tip, insert, or metal part
-  faces the pouch. The rocker body intrudes south of the pocket, clear of
-  the cell.
-- **Thermal separation**: the charger IC sits on the PCB top face — the
-  far side of the board from the cell — with the 1.6 mm FR-4 and the
-  0.4 mm air gap between them. (< 1 W total budget; no vents needed.)
-- **Protected cell mandatory** (formal requirement from design review):
-  the board's charger has **no over-discharge protection until rev H**,
-  so rev A units must ship/build with a pouch cell that has an integral
-  protection PCB (30 × 40 × 10 protected cells are standard). Kit lists
-  and the shop page must state this.
-- **User-interaction surface**: rocker, LEDs, USB-C, and porthole only.
-  The battery is internal and **non-user-serviceable in normal use**; the
-  lid opens with 4 screws for service/probing by someone who read this
-  document.
+## 9. Aesthetics — the r6/r8 language, carried number-for-number
 
-## 9. Aesthetics (design language — full rationale in `docs/DESIGN.md`)
+- **Body**: hifi stacked bevels with a **symmetric bottom** — 45° up from
+  an inset-2.9 landing to a 0.26 mm step land at inset 2.2, then to full
+  width at z 3.16; straight wall to 17.60; mirrored chamfer to the step
+  land at 19.79–20.05; small top bevel to inset 2.9 at the face. All
+  overhangs ≤ 45° in the documented print orientations.
+- **The die plateau is untouched**: 19 × 19 × 0.9 chamfered, five
+  **concave** quincunx dishes at ±3.9 and centre, Ø3.2 × 0.55.
+- **Type** (all measured, all in `case.scad` as constants): KYBOS
+  Audiowide 3.791 / sp 1.06 at X 4.6067; QREG-2000 Audiowide 1.8955 /
+  sp 1.20 at X 35.452 — cap exactly ½ KYBOS's — both on the shared
+  baseline y 10.0; descriptor Michroma, justified from x 5.00; Greek
+  ΑΝΕΡΡΙΦΘΩ ΚΥΒΟΣ in Jura 1.7 / sp 1.25 at X 47.040, baseline 50.81,
+  right-keyed NE. **NW quadrant empty.** The whole blue band is the r6
+  composition uniformly scaled by k = 0.78979 into x = 5 → 57.6, four
+  millimetres clear of the button's west flank.
+- **`desc_scale` — the ROUND 8 open decision, still open, both render**:
+  `0.8293` (default, the owner's proportional value; strokes 0.08–0.12 mm,
+  **below what a 0.4 mm nozzle resolves** — it will print as a ghost) or
+  `1.0` with spacing re-solved to `0.950` (minimum printable, ~20 %
+  oversize, visually minor). `desc_widen = 0.12` offsets the cut outward
+  in both cases. **Decide on the first print plate**, not in CAD.
+- **Cyan is policy, and depth is the selector**: 0.6 mm deboss floors
+  print cyan (KYBOS, QREG-2000, descriptor), 0.25 mm floors print body-dark
+  (Greek). Printing the lid face-down, the floors land at 1.50 mm and
+  1.15 mm of print height — one swap at 1.50 with **no swap-back**,
+  because everything above it is inside the case (§1). The tub gets one
+  swap for the horizon groove. **Two swaps for the product.**
+- **Dark step reveal** (r6 recommendation, kept): the 0.26 mm land stays
+  body-dark. Cyan there would draw a closed rectangle round the face and
+  dilute the horizon, which is the single sanctioned line.
+- **Horizon groove**: one 1.0 × 0.5 mm groove around all four walls at
+  0.49 H = 10.00, floor cyan. 0.5 deep, not the concept's 0.7 — 0.7 in a
+  1.2 mm antenna wall leaves 0.5 mm of plastic.
+- **Birth Byte**: 32 × 18 × 0.4 recessed seat on the underside for the
+  serial plate (`brand/kybos-birthbyte.svg`,
+  `KYB-2000-NNNNN · BORN bbb·bbb·bbb`). The one sticker on the product.
+- **CMF**: matte black body, Quantum Cyan floors, black cap. Amber/gold
+  only where physically real — the copper shield and the brass inserts,
+  both internal. No metallic filament anywhere (also an RF rule, §6.3).
 
-The rev A form is a **faceted ingot** with an engraved instrument face.
-All of it is exterior-additive or shallow-subtractive: no internal
-clearance changed (fitcheck re-proven, §13).
-
-- **Silhouette** (`base_chamfer`, `reveal_ch`, `lid_chamfer` in
-  `case.scad`): 1.2 mm 45° bottom lift chamfer (floats the body on a
-  shadow line), a 0.8 mm V-groove reveal at the parting line (the seam is
-  drawn, not hidden — the lid reads as a thin plate on a body), and a
-  1.0 mm 45° top facet returning the lid face like a machined cover
-  plate. All three obey the 45° rule in the documented print
-  orientations — still support-free.
-- **Engraved lines** (all shallow + narrow, so they bridge cleanly when
-  the lid prints face-down): one **horizon groove** across the lid face at
-  the 49→51 % break (the brand's chrome horizon made physical); one
-  **beltline** around the body at the rocker centerline (the rocker crown
-  interrupts it, deliberately); **lens rings** around the porthole and the
-  STATUS window; **marker rings** around the RST/BOOT pinholes; a
-  **capsule outline** unifying the CHRG/FULL window pair; a 0.4 mm
-  countersunk rim on each screw counterbore (the four A2 pan heads are
-  worn openly, as jewelry).
-- **Face composition**: the horizon splits the face ~50/50. North field =
-  instruments (porthole hero at the shield centroid; STATUS ring and
-  quincunx pips sharing the x = 54 column). South field = nameplate facia:
-  `KYBOS QREG-2000` debossed 0.4 at 3.2 mm caps; `micro_text = true`
-  (resin) adds the tier-2 descriptor, the Greek tagline `ΑΝΕΡΡΙΦΘΩ ΚΥΒΟΣ`
-  (silk/engraving only, per canon), and `RST`/`BOOT` labels.
-  `use_logo_svg = true` swaps the pips for `../brand/kybos-mark-mono.svg`
-  at 14 mm (> 12 mm brand minimum).
-- **CMF**: both shells **clear/natural translucent** (PETG frost, or
-  water-clear SLA). The second color is the truth inside: copper shield in
-  the porthole, brass inserts through the bosses, A2 screws, black rocker,
-  LED light through the thinned windows. Amber/gold only where physically
-  real. Sanctioned variant: light-smoke translucent lid over clear base.
-  Rejected: opaque shells, metallic/painted filaments, added accent
-  colors.
-- **Markings**: relief only on A-surfaces. The one sticker is the **Birth
-  Byte serial plate** (32 × 16 mm, template `brand/kybos-birthbyte.svg`,
-  serial `KYB-2000-NNNNN · BORN bbb·bbb·bbb` + regulatory text) placed in
-  a debossed locating outline on the underside (`sticker_*` params).
-- **Porthole**: stays open — the copper is touchable, and §7.4's
-  continuity check probes through it. Window over the shield, never over
-  bare analog; no other windows.
-
-## 10. Cost summary (per unit, rev A qty ~10)
+## 10. Cost (per unit, rev A qty ~10)
 
 | Item | Cost |
 |---|---|
-| PETG, ~55 g both shells | ≈ €1.40 |
-| 4 × M2×14 + 4 × M2 heat-set inserts | ≈ €0.60 |
-| Copper tape + FoF gasket cuts (§7.1) | ≈ €0.50 |
+| Filament, ~27 g total (21.8 cm³ measured from the STLs; ~1 g of it cyan) | ≈ €0.70 |
+| 4 × M2×18 A2 + 4 × M2 heat-set inserts | ≈ €0.60 |
+| Copper tape + FoF cuts (§7.1) | ≈ €0.50 |
 | KCD11 rocker | ≈ €0.40 |
-| JST PHR-2 pre-crimped pigtail + heatshrink (rocker leads, §6.2) | ≈ €0.35 |
-| **Total added by enclosure** | **≈ €3.30 (FDM)** / ≈ €10–16 (resin service, §README) |
+| JST PHR-2 pre-crimped pigtail + heatshrink | ≈ €0.35 |
+| 5 × 30 mm clear filament offcuts (light guides) | ≈ €0.00 |
+| **Total added by the enclosure** | **≈ €2.55** |
 
-No ventilation features: < 1 W dissipation, sealed case is fine (and better
-for the shield and dust).
+## 11. Height accounting
 
-## 11. Height accounting (the thinness audit)
-
-22.0 mm external, every millimeter argued: 10.0 cell + 0.4 no-compression
-slack + 1.6 PCB + 6.0 JST receptacle + 0.8 headroom margin + 1.6 floor +
-1.6 lid = 22.0. The 0.8 margin is **not free**: it is the reserve for the
-mated PHR-2 plug latch above the 6.0 mm bare receptacle (see §12). Going
-thinner means a thinner cell or side-entry JSTs — component changes, not
-enclosure changes. The design makes 22.0 *read* thinner instead: lift
-chamfer, V-reveal, top facet (§9).
+20.4 mm, every millimetre argued: 1.6 floor + 10.8 bay + 1.6 PCB + 4.8
+headroom + 1.6 lid. The bay is the expensive one and it is **not** the
+cell's fault — a 6.0 mm cell needs 6.4. It is the KCD11's 8.8 mm body
+plus the 3.16 mm bevel shoulder (§3). Ways to get the 4.4 mm back, in
+order of how much design they cost: (a) delete the wall rocker and power
+the unit from the collapse button's long-press → 16.0 mm; (b) printed
+paddle over a carrier-mounted slide switch → 18.0 mm; (c) nothing else.
+The case makes 20.4 *read* thinner the way it always did: bottom bevel,
+step reveal, horizon line at 49 %.
 
 ## 12. Open questions
 
-1. Confirm the **pouch lead exit side** of the chosen LiPo (assumed exit on
-   a 40 mm edge, toward the slot; if it exits on a 30 mm edge the leads
-   simply take one extra bend — geometry already tolerates it). Must be a
-   **protected cell** either way (§8.1).
-2. **Measure the mated J3/J4 height** (PHR-2 plug seated in the 6.0 mm
-   receptacle) on the first build. The fitcheck occupant models the bare
-   receptacle; the 0.8 mm headroom margin is the reserve for the plug
-   latch. If a mated plug exceeds 6.8 mm above the board, the fitcheck
-   occupant must be updated and the case grows — do not discover this at
-   lid-close.
+1. **BLOCKING (board, not enclosure): J3/J4 cannot be mated inside this
+   case.** The routed connectors are **side-entry JST-PH facing SOUTH**
+   (F.Fab spans board y 44.65–52.25, i.e. the mouth already overhangs
+   the board's south edge by 2.25 mm). The raceway is 3.0 mm and the
+   south wall's inner face is at board y 53.0, so a mated PHR-2 plug —
+   which needs ≈ 4–5 mm beyond the mouth plus a wire bend — has **0.75
+   mm**. No enclosure change fixes this: at D = 57.4 the plug would end
+   up outside the shell. Options for hardware, cheapest first: rotate
+   J3/J4 180° so the plugs mate northward over the board (check the plug
+   footprint against R30, R46/R47 — R30 currently sits where a rotated
+   J4's body would land); move them inboard and rotate; or go top-entry
+   B2B-PH-K, which costs +2.0 mm of case height. **The enclosure models
+   the receptacle bodies as routed (they fit); the plugs are what do
+   not.** Decide before the first build — this is a lid-close discovery
+   otherwise.
+2. **Rocker height, owner sign-off**: 20.4 mm with the KCD11 at z 7.80
+   (shipped), 22.4 mm with it centred on the band, or 18.0 mm with a
+   different switch architecture (§3, §11).
+3. **`desc_scale`**: 0.8293 proportional vs 1.0 printable — first print
+   plate decides (§9).
+4. **JST-PH side-entry height** is taken as 4.5 mm. Measure it on the
+   first build: `head_h` is a parameter, and every +0.1 there is +0.1 on
+   the case.
+5. Collapse-button feel (PTS645SM43 under the preloaded cap) vs the
+   dormant wall-carrier fallback (§6.7).
+6. Guide brightness with the white NW/SE pips fed through the two longest
+   runs — verify before committing to one white part number.
 
-Resolved: antenna y-extent confirmed at 18.4–31.6 (§6.3); TP8/TP9 foam
-footprints verified against layout via offset centers (§7.2/§7.3); the
-76.6 × 57.4 footprint deviation is accepted (§4); `case.scad`
-render-verified, STLs in `stl/`; **KCD11 wire dress decided — hand-solder
-pre-crimped JST-PH pigtail (§6.2, fit audit: straight faston pigtails
-physically don't fit)**; fit audit passed (§13).
+Resolved by this port: antenna overhang measured from the routed board
+(3.5 mm, §6.3); LED→pip mapping needs no firmware change (§6.5);
+shield-aperture question ruled in favour of foil-spanned grooves (§6.5,
+§7.2); face screws moved off the A-surface (§5); light-guide runs cut
+from 25–30 mm to ≤ 14 mm.
 
-## 13. Fit audit & regression gate (TXU-9, 2026-08-08)
-
-Product-owner mandate: *"make sure that with the enclosure design, the
-actual rocker switch dimensions and so on, everything fits together
-nicely."* Answered with math, not eyeballs: the interference check is now
-**permanent CAD**.
-
-### 13.1 The `fitcheck` gate
+## 13. Fit audit & regression gate
 
 ```sh
+cd enclosure
+OPENSCAD_FONT_PATH=../brand/fonts \
 openscad -o /tmp/fit.stl -D 'part="fitcheck"' case.scad
 ```
 
-`fitcheck` = `intersection()` of both shells with an occupant model of
-everything real inside the case. **PASS = zero enclosed volume** — the
-render stats read `Volumes: 1` (only the outer void). Intended contact
-planes (boss tops under the board, pillar feet on it) leave zero-volume
-coincident-face sheets; any *real* collision shows `Volumes: ≥ 2`, and the
-exported STL shows exactly what collides and by how much.
-**Run it after every edit to shells, occupants, or board positions.**
+`fitcheck` intersects **base ∪ lid ∪ cap** with an occupant model of
+everything real inside the case. **PASS = `Volumes: 1`** (only the
+infinite volume; nothing is enclosed). Intended contact planes leave
+zero-volume coincident sheets — the "may not be a valid 2-manifold"
+warning that comes with them is expected. Any real collision reads
+`Volumes: ≥ 2` and the exported STL shows exactly what and by how much.
+**Run it after every edit to shells, occupants or board positions.**
 
-Occupants (`occ_*` modules in `case.scad` §[5], also drawn as the assembly
-ghosts): PCB slab 70 × 50 × 1.6 at z 12.0; ESP32-C6 module 13.2 × 16.6 ×
-2.4 with its 2.5 mm right-edge overhang; USB-C 9 × 7.3 × 3.2 with 1.0 mm
-left overhang; JST J3/J4 bodies 12 × 6 × 6 at (22,46)/(35.5,46); buttons
-6 × 6 × 4.3 at (44,8.5)/(44,16); a 2.0 mm everything-else blanket over the
-whole board **minus** the documented-bare zones (Ø 6 annuli at the four
-mount holes, 6 × 6 shield-foam footprints at `sp8_c`/`sp9_c` — these are
-PCB layout rules, not modeling conveniences); battery pouch 40 × 30
-modeled at the full 10.4 bay height (worst legal case); KCD11 body
-13.2 × 8.8 × 14 deep from the panel exterior face.
+Occupants, all taken from `schematics/qreg.kicad_pcb` F.Fab outlines
+(board frame): U1 56.90–73.50 × 18.40–31.60 × 2.6; J2 −0.50–6.80 ×
+22.53–31.47 × 3.3; J3 20.05–25.95 and J4 33.55–39.45, both y
+44.65–52.25 × 4.5; J5 × 1.5; SW1/SW2 (41–47 × 4–10 / 11.2–17.2) × 4.3;
+SW3 59.50–65.50 × 43.10–49.10 × **3.5 (case only — the plunger is a
+designed 0.1 mm interference, §6.6)**; a 2.0 mm everything-else blanket
+over the whole board **minus** the documented-bare zones (Ø6.6 at the
+four mount holes, the two foam footprints, the five Ø4.6 LED sleeves
+with their 1.5 mm north lean, and the SE notch); the cell at the full
+bay height; the KCD11 body 13.2 × 8.8 × 14 deep from the exterior face.
 
-### 13.2 Findings & fixes (this audit)
+**Findings from this audit (2026-08-09):**
 
-Baseline run caught **two real collisions** (5.97 mm³ + 0.27 mm³):
+1. **Board NW corner vs cavity fillet** — 0.44 mm³. *Fixed*: NW cavity
+   corner squared locally; min corner-diagonal wall 1.06 mm, accepted.
+2. **Battery south rib coincident with the rocker body face** — zero
+   volume but zero clearance. *Fixed*: pocket moved 0.5 mm north.
+3. **Light-guide breakout** (visual, not fitcheck): a vertical drop on
+   the LED row punched through the die plateau's 45° chamfer. *Fixed*:
+   the drop leans 1.5 mm north (§6.5).
+4. Structural, from the same pass: the case height (§3), the underside
+   screws (§5), the east wall thickness (§4/§6.3), and the J3/J4 plug
+   direction (§12 Q1).
 
-1. **KCD11 body vs (45,47) boss** — at rocker x = 35.5 the 13.2 mm body
-   clipped the boss by 0.35 mm (x 41.75–42.10, z 2.4–11.2). *Fix: rocker
-   moved to x = 34.0 (0.8 mm clear, still under J4).*
-2. **Board NW corner vs cavity fillet** — the r 2.0 cavity corner bulge
-   overlapped the sharp 70 × 50 board corner by 0.26 mm; NW is the only
-   corner with 0.4 mm gaps on both sides (verified against
-   `schematics/qreg.kicad_pcb`: Edge.Cuts is a sharp rectangle). *Fix:
-   local corner relief squares that one cavity corner; min corner-diagonal
-   wall 1.28 mm, accepted.*
+Post-fix run: **PASS, `Volumes: 1`**, residual geometry entirely in the
+z = 12.40 plane (the boss-top ↔ board-underside contact). Both shells and
+the cap render `Simple: yes`; STLs in `stl/`.
 
-Non-collision fixes from the same audit:
+### 13.1 Datasheet sources
 
-3. **M2×14 replaces M2×12** — full 4.0 mm insert engagement instead of
-   2.8 (§5.1/§5.2); insert pocket deepened to 5.5 for tip clearance.
-4. **USB-C cutout** re-centered on the plug axis (z 13.1–17.3, h 4.2) and
-   chamfer widened to 1.4 for worst-case 12 × 6.5 overmolds (§6.1).
-5. **Rocker cutout** now datasheet-driven: 13.5 × 9 + 0.2 FDM shrink
-   compensation, inside the +0.5 tolerance (§6.2).
-6. **Quincunx pips moved** (57,35)→(57,33) model frame: the NW pip deboss
-   overlapped the STATUS LED window, locally thinning its 0.8 web to 0.4
-   and letting the pip glow. Cosmetic, but on the hero face.
-7. Faston size corrected in docs: KCD11 tabs are **4.8 mm**, not 2.8.
-
-Post-fix run: **PASS, 0.000000 mm³ enclosed** (volume computed from the
-exported intersection STL). Positional checks, verified against the same
-parameters the shells are built from: LED windows cover CHRG (9,44.5) and
-FULL (13,44.5) with ≥ 2 mm margin and STATUS Ø5 is centered on (54,7.5);
-porthole Ø14 at (23.5,15.5) = shield-zone centroid, edge ≥ 5 mm inside
-the foil patch; TP row (y=2, x 8–29), TP4, TP5, TP9 all top-face and
-exposed with the lid off.
-
-### 13.3 KCD11 datasheet sources
-
-Perforate 13.5 ±0.5 × 9 ±0.5 and 4.8 mm terminals: Finglai KCD1-11-2P
-(manufacturer page, 13.5×9 family). Bezel 15 ±0.1 × 10.5 ±0.1, overall
-19 ±0.2, 0.4 mm terminal stock: Jameco RS-001G (KCD11) series drawing.
-Panel range 1–3 mm: multi-source consensus (no single sheet states it) —
-**snap-fit the switch into the first printed base before building more**.
-Note the 14 × 9 / 13.8 × 9.2 cutouts quoted by some retailers are other
-KCD11 variants; buy the 13.5 × 9 perforate (KCD1-11 / KCD5-101 family).
+KCD11 perforate 13.5 ±0.5 × 9 ±0.5 and 4.8 mm terminals: Finglai
+KCD1-11-2P; bezel 15 × 10.5, overall 19 ±0.2: Jameco RS-001G drawing;
+panel range 1–3 mm is multi-source consensus — **snap-fit the switch into
+the first printed base before printing more**. PTS645Sx43 geometry (6 × 6,
+3.5 case, 4.3 plunger, 0.25 travel, 320 gf) from the footprint the board
+uses (`Button_Switch_SMD:SW_SPST_PTS645Sx43SMTR92`) plus the CUI/C&K
+datasheet family. Board positions are read directly out of
+`schematics/qreg.kicad_pcb`, not retyped.
