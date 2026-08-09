@@ -49,6 +49,7 @@
   h1 { font-size: 2.1rem; letter-spacing: -0.02em; margin: 0.4rem 0 0.8rem; }
   h2 { font-size: 1.35rem; margin: 0 0 1rem; }
   h3 { font-size: 1.02rem; margin: 1.8rem 0 0.6rem; }
+  h4 { font-size: 0.92rem; margin: 1.2rem 0 0.4rem; }
   p { margin: 0.75rem 0; }
   a { color: var(--accent); }
   code, .pin {
@@ -6059,11 +6060,10 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
   <p><strong>The rules, in order of how often they get broken:</strong></p>
   <ul>
     <li><strong>Check polarity with the meter before the connector goes anywhere.</strong> Red is
-    normally <code>+</code> and black <code>−</code> on a JST-PH pigtail — but the housing is
-    symmetrical and different suppliers crimp them differently, and this is a genuine, documented
-    hazard, not paranoia. Meter on <span class="mono">V⎓</span>, probe the two pins in the
-    connector: you want <strong>+3.0 to +4.2&nbsp;V</strong> with the red probe on the red wire's
-    pin. Reads negative? The leads are swapped — mark the connector with a pen, right now.</li>
+    normally <code>+</code> and black <code>−</code> on a JST-PH pigtail — but different suppliers
+    crimp them differently, and this is a genuine, documented hazard rather than paranoia. You
+    cannot get a meter probe into a JST-PH hole; the next section is three ways to do it properly.
+    <strong>Do that before anything in this stage gets soldered or plugged in.</strong></li>
     <li><strong>Never put the cell leads into breadboard holes.</strong> Breadboard springs make
     beautiful intermittent contacts, and an intermittent contact into a lithium cell is a spark
     generator. Use a JST socket, a screw terminal, or — least bad — a soldered joint with heatshrink
@@ -6100,6 +6100,112 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
   </ul>
   <p>Warm during charging is normal. <em>Hot</em> is not. If you can rest a finger on it
   indefinitely, carry on.</p></div>
+
+  <h3 id="s10-polarity">Which pin is positive? Three ways to find out</h3>
+
+  <p>The obvious approach does not work: a JST-PH housing has 2&nbsp;mm holes with a metal contact
+  recessed inside, and a multimeter probe tip is far too fat to reach it. Pressing harder gets you a
+  scratched housing and a reading of zero. Here are three methods that do work, best first. <strong>Do
+  one of them before you solder or connect anything.</strong></p>
+
+  <div class="note danger"><strong>Why this is worth five minutes.</strong> Reversed polarity into
+  <span class="mono">B+/B−</span> destroys the TP4056 immediately — and it can trip your cell's
+  protection board, or damage it, because a protection FET asked to conduct backwards into a
+  charger is outside everything it was designed for. There is no warning stage: it works, or a
+  €0.50 board dies and takes your confidence in the cell with it.</div>
+
+  <h4>Method 1 — the mating pigtail (do this if you can)</h4>
+
+  <p>A <strong>JST-PH 2.0 male-to-bare-wire lead</strong> is the other half of your cell's
+  connector, with two loose tinned ends. Plug it into the battery and you have turned an
+  unprobeable connector into two bare wires you can clip a meter onto. <strong>Check your packaging
+  first</strong> — these are very commonly bundled with cells and with charger kits, often taped to
+  the bag or coiled in the bottom of the box. If you have to buy one, it is about a euro.</p>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s10p1" data-key="s10p1"><label for="s10p1">Separate the pigtail's two bare ends so they cannot touch each other — twist them apart, or park them in two different bits of tape. Do this <em>before</em> plugging it into the cell, not after.</label></li>
+    <li class="step"><input type="checkbox" id="s10p2" data-key="s10p2"><label for="s10p2">Plug the lead into the battery's connector. It is keyed, so it only goes in one way.</label></li>
+    <li class="step"><input type="checkbox" id="s10p3" data-key="s10p3"><label for="s10p3">Meter on <span class="mono">V⎓ 20</span>. Touch the black probe to one bare end and the red probe to the other. A <strong>positive</strong> reading means the red probe is on the positive wire. A negative reading means swap them in your head — the reading is right, your assumption was backwards.</label></li>
+    <li class="step"><input type="checkbox" id="s10p4" data-key="s10p4"><label for="s10p4">Mark the positive wire immediately: a wrap of red tape, or a dot from a marker. Do not rely on remembering.</label></li>
+    <li class="step"><input type="checkbox" id="s10p5" data-key="s10p5"><label for="s10p5">Unplug the lead from the cell, <em>then</em> solder its two ends to the module's <span class="mono">B+</span> and <span class="mono">B−</span> pads, marked wire to <span class="mono">B+</span>. Never solder with the cell attached — a hot iron plus a live cell plus a slipping wire is the worst combination in this stage.</label></li>
+  </ol>
+
+  <div class="note"><strong>Why this method is the recommended one.</strong> You measure the exact
+  two wires you then solder. There is no step where you have to reason about which hole in a
+  connector maps to which pad — no keying logic, no mirror-image confusion, no chance to get it
+  right on paper and backwards in copper. Every other method requires at least one inference, and
+  inferences at the bench at midnight are where mistakes come from.</div>
+
+  <h4>Method 2 — probing the connector directly</h4>
+
+  <p>If you have no mating half, you can reach the contacts with something thinner than a probe
+  tip. Anything conductive and slim works: <strong>the square pin of a male-to-male Dupont
+  jumper</strong> (the best option, because the other end already fits a meter clip), a sewing
+  needle, or a single strand of solid-core wire.</p>
+
+  <div class="note danger"><strong>The two inserted pins must never touch each other.</strong>
+  Bridging them is a dead short across a lithium cell — tens of amps, instantly, through whatever
+  you are holding. Work to these rules and it is a safe procedure:
+  <ul>
+    <li><strong>Insert one pin, clip its meter lead on, and only then insert the second.</strong>
+    Never have two loose conductors in your fingers near both holes at once.</li>
+    <li><strong>Splay them apart</strong> as soon as they are seated, so they diverge rather than
+    converge. Bend them outward if they want to spring together.</li>
+    <li><strong>Do not let go of both at the same time.</strong> Release one, check it has stayed
+    put and is not leaning toward the other, then release the second.</li>
+    <li><strong>Remove them in the same discipline</strong> — one at a time, meter lead off first.</li>
+  </ul></div>
+
+  <div class="note danger"><strong>Never pierce the insulation to probe a battery lead.</strong>
+  It is a tempting shortcut and it leaves a nick in the copper and a hole in the jacket on a wire
+  that carries amps and flexes every time you move the cell. That is a latent short with a delayed
+  fuse. If a lead has already been pierced, cut that section out and re-terminate it.</div>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s10p6" data-key="s10p6"><label for="s10p6">Meter on <span class="mono">V⎓ 20</span>, leads ready, before any pin goes anywhere near the connector.</label></li>
+    <li class="step"><input type="checkbox" id="s10p7" data-key="s10p7"><label for="s10p7">Insert the first pin into the hole on the <strong>red</strong> wire's side. Clip or hold the red meter probe to its free end.</label></li>
+    <li class="step"><input type="checkbox" id="s10p8" data-key="s10p8"><label for="s10p8">Insert the second pin into the other hole, splayed away from the first. Touch the black probe to it.</label></li>
+    <li class="step"><input type="checkbox" id="s10p9" data-key="s10p9"><label for="s10p9">Read, then withdraw the pins one at a time. A <strong>positive</strong> number confirms red&nbsp;=&nbsp;positive; a negative one means the crimps are swapped, and the wire colours on your cell are lying to you.</label></li>
+    <li class="step"><input type="checkbox" id="s10p10" data-key="s10p10"><label for="s10p10">Mark the connector body with a dot of marker on the positive side, so you never have to repeat this.</label></li>
+  </ol>
+
+  <h4>Method 3 — establish the module side first, with no cell present</h4>
+
+  <p>This one has zero risk because there is no battery involved at any point, and it is the right
+  method for the question "I have soldered a socket to the module — did I get it the right way
+  round?" Your TP4056 modules are the 18650 type with bare <span class="mono">B+ B− OUT+ OUT−</span>
+  pads and no connector fitted, so this is exactly the check to run after you fit one.</p>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s10p11" data-key="s10p11"><label for="s10p11">Solder your JST socket or pigtail to the module's <span class="mono">B+</span> and <span class="mono">B−</span> pads. <strong>No cell attached, no USB in the module</strong>, nothing else connected.</label></li>
+    <li class="step"><input type="checkbox" id="s10p12" data-key="s10p12"><label for="s10p12">Meter on <span class="mono">🔊 continuity</span>. One probe on the pad silkscreened <span class="mono">B+</span>, the other touched to each pin of the fitted connector in turn.</label></li>
+    <li class="step"><input type="checkbox" id="s10p13" data-key="s10p13"><label for="s10p13"><strong>The pin that beeps is positive.</strong> Mark it. Beep from <span class="mono">B−</span> to the other pin to confirm the pair, and confirm the two pins do <em>not</em> beep to each other — if they do, you have a solder bridge, and finding it now rather than with a cell fitted is the whole point of doing this dry.</label></li>
+    <li class="step"><input type="checkbox" id="s10p14" data-key="s10p14"><label for="s10p14">Now you know the module's orientation with certainty. The remaining question is only whether the cell's plug matches when mated — and since JST-PH is keyed, it can only mate one way, so a single check with method 1 or 2 settles it permanently for that cell.</label></li>
+  </ol>
+
+  <h4>Reading the result</h4>
+
+  <div class="tablewrap"><table class="plain">
+    <tr><th>meter says</th><th>meaning</th><th>do</th></tr>
+    <tr><td class="mono">+3.2 to +4.2 V, red probe on red wire</td><td>normal, healthy cell, colours honest</td><td>carry on — mark it and move to the charging section</td></tr>
+    <tr><td class="mono">−3.2 to −4.2 V, red probe on red wire</td><td>the crimps are reversed: <strong>the black wire is positive</strong></td><td><strong>Stop and re-measure</strong> before believing it. If it repeats, mark the connector clearly and wire by your <em>measurement</em>, never by the colour.</td></tr>
+    <tr><td class="mono">+3.0 to +3.2 V</td><td>a fairly flat but usable cell</td><td>fine — charge it, supervised</td></tr>
+    <tr><td class="mono">below 3.0 V</td><td>over-discharged</td><td>charging deserves close supervision; watch for warmth, and see the safety block on puffed cells</td></tr>
+    <tr><td class="mono">below 2.5 V, or 0.00 V</td><td>the protection board has latched off, or the cell is dead</td><td>do not force it. A cell that reads zero through its own protection is not a cell you want in a device you will leave running.</td></tr>
+    <tr><td class="mono">a wandering, unstable number</td><td>your probe is not making contact</td><td>re-seat the pin; do not conclude anything from an unstable reading</td></tr>
+  </table></div>
+
+  <div class="note"><strong>When the colours and the meter disagree, the meter is right — but stop
+  anyway.</strong> Red&nbsp;=&nbsp;positive is the near-universal convention for these cells, so a
+  measurement that contradicts it is unusual enough to be worth a second run before you act on it.
+  Re-measure, ideally by a different one of the three methods above. If it repeats, you have simply
+  got a miswired pigtail: harmless once known, destructive while unknown. Label it, and consider
+  re-crimping or replacing the lead so the next person to pick it up — including you in three
+  months — is not relying on a marker dot.</div>
+
+  <div class="note"><strong>Free health check.</strong> Whichever method you used, that voltage
+  reading told you the cell's state of charge as well as its polarity — see the table above, and
+  the fuller discharge curve later in this stage. Two facts for the price of one measurement.</div>
 
   <h3 id="s10-charge">Charge current: check this resistor before you charge the small cell</h3>
 
