@@ -2,10 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 // Kybos QREG — dual-channel avalanche random event generator.
 //
-// Board: Seeed Studio XIAO ESP32-C6.
-//   - Arduino IDE: install the "esp32" boards package (3.x), pick "XIAO_ESP32C6"
-//   - USB is native (no serial driver needed); macOS port looks like /dev/cu.usbmodem...
-//   - Comparator A -> pad D0, comparator B -> pad D1, both pulled up to the 3V3 pin
+// Board profiles (compile-time, see the KYBOS_REV_A define below):
+//   KYBOS_BENCH (default) — Seeed Studio XIAO ESP32-C6 bench build.
+//     - Arduino IDE: install the "esp32" boards package (3.x), pick "XIAO_ESP32C6"
+//     - USB is native (no serial driver needed); macOS port looks like /dev/cu.usbmodem...
+//     - Comparator A -> pad D0, comparator B -> pad D1, both pulled up to the 3V3 pin
+//     - No button, no pip LEDs: the collapse-button feature is compiled out and
+//       the build behaves exactly like the validated 2026-08-07 firmware.
+//   KYBOS_REV_A — Kybos QREG-2000 rev A product board (generic ESP32-C6 profile).
+//     Adds the 5-pip LED face, the collapse button and the TP4056 charge senses.
 //
 // Hardware: TWO independent avalanche noise channels, each: noise source ->
 // band-pass amp -> comparator with self-tracking RC reference -> digital bit
@@ -38,7 +43,27 @@
 //       conditions unambiguous: power-cycle to return to radio-silent)
 //   '2'/'4'/'6'/'8'/'0'  set sample rate 20/40/60/80/100 kHz (resets counters,
 //       flushes buffers — discard ~1 s of data after switching)
-// The onboard LED lights while the health check is failing.
+// The status LED lights while the health check is failing (bench: plain LED;
+// rev A: the STATUS pip goes solid full-bright, overriding the breathing).
+//
+// ---- Collapse button (rev A only; spec: enclosure/concepts/CONCEPTS.md R7/R8) ----
+// Instant press = roll (no hold gate): 1.0 s of live conditioned bits flicker
+// the red(SW)/emerald(NE) pips, decelerating 40 -> 8 Hz; the verdict is ONE
+// fresh conditioned bit drawn at T0+1.0 s (red = 0/NO, emerald = 1/YES); the
+// winner holds 6 s, then fades out over 1.2 s. Press during a roll is ignored;
+// press during hold/fade re-rolls. Hold the button 3 s for BLE pairing
+// (start/restart advertising; the SE white pip blinks feedback).
+//
+// Bit-consumption design (NIST comparability): the roll bits come from a SIDE
+// TAP in the ISR — when the roll asks for a bit, the next conditioned output
+// bit is DIVERTED to the roll (never packed, never streamed) and the stream
+// continues with the bit after it. No bit is ever used twice, streaming never
+// stalls, and since the conditioned stream is i.i.d. by construction, deleting
+// ~15 bits out of ~25,000/s during a roll leaves the streamed statistics
+// untouched. Diverted bits still count in the health-block statistics. Rolls
+// are visible to the host as "rolls"/"last_roll" in the status JSON (additive,
+// schema-compatible) — a formal capture can verify rolls == 0. No event frames
+// are injected into the entropy stream, ever.
 
 #include "soc/gpio_struct.h"   // the GPIO register block (not auto-included on the C6)
 #include <BLEDevice.h>
@@ -46,14 +71,36 @@
 #include <BLEUtils.h>
 #include <BLE2902.h>
 
+// ---- board profile ----
+// Uncomment (or pass -DKYBOS_REV_A) for the rev A product board; the default
+// bench build compiles the collapse-button/pip feature out entirely.
+// #define KYBOS_REV_A
+#if !defined(KYBOS_REV_A)
+#define KYBOS_BENCH
+#endif
+
 // Raw GPIO numbers so the same firmware runs on the XIAO ESP32-C6 (D0=GPIO0,
 // D1=GPIO1, LED_BUILTIN=15) AND the Kybos QREG board (IO0/IO1/IO15) with any
 // generic ESP32-C6 board profile — no XIAO-only macros.
 const int BIT_PIN_A = 0;         // GPIO0 — channel A comparator (10k pullup to 3V3)
 const int BIT_PIN_B = 1;         // GPIO1 — channel B comparator (10k pullup to 3V3)
-const int LED_PIN = 15;          // GPIO15 — status LED, ACTIVE LOW (LOW = lit)
+const int LED_PIN = 15;          // GPIO15 — STATUS LED (rev A: blue center pip), ACTIVE LOW
 const int HV_EN_PIN = 3;         // GPIO3 — QREG only: TPS61040 boost enable (100k pullup;
                                  // XIAO bench build: unconnected, harmless)
+
+#ifdef KYBOS_REV_A
+// rev A face pins (ruled & final; all LEDs active-low sink)
+const int LED_ROLL0_PIN = 18;    // IO18 — red SW pip: roll result 0 / NO
+const int LED_ROLL1_PIN = 19;    // IO19 — emerald NE pip: roll result 1 / YES
+const int LED_NW_PIN = 20;       // IO20 — white NW pip: power truth-teller
+const int LED_SE_PIN = 21;       // IO21 — white SE pip: link truth-teller
+const int BUTTON_PIN = 2;        // IO2 — collapse button, active low, ext. 10k pullup + RC
+const int CHRG_SENSE_PIN = 22;   // IO22 — TP4056 CHRG, open-drain + 100k pullup (low = charging)
+const int STDBY_SENSE_PIN = 23;  // IO23 — TP4056 STDBY, open-drain + 100k pullup (low = full)
+const int VBAT_ADC_PIN = 6;      // IO6 / ADC1_CH6 — battery voltage, VBAT/2
+                                 // (1M/1M divider + 100 nF on the cell node:
+                                 // reads even with the rocker off, 2.1 uA standing)
+#endif
 
 const bool BLE_ON_BOOT = false;  // flip to true for plug-and-play BLE (radio on from boot)
 const char *BLE_NAME = "Kybos QREG";
@@ -79,6 +126,15 @@ volatile uint8_t packCount = 0;
 volatile uint32_t rawOnesA = 0, rawOnesB = 0, rawCount = 0;  // per-channel duty guard
 volatile uint32_t outOnes = 0, outCount = 0;      // post-VN+XOR, z-score check
 volatile uint32_t droppedBytes = 0;               // ring buffer overruns
+
+#ifdef KYBOS_REV_A
+// roll side tap (single-producer/single-consumer flags, one bit at a time):
+// loop() sets rollBitReq; the ISR answers by diverting the NEXT conditioned
+// output bit into rollBitVal (and NOT packing it), then sets rollBitReady.
+volatile bool rollBitReq = false;
+volatile bool rollBitReady = false;
+volatile uint8_t rollBitVal = 0;
+#endif
 
 uint32_t prngState;                      // xorshift32, seeded from esp_random()
 
@@ -115,6 +171,18 @@ void IRAM_ATTR onSample() {
   outOnes += out;
   outCount++;
 
+#ifdef KYBOS_REV_A
+  // collapse-button side tap: divert this conditioned bit to the roll instead
+  // of the stream. It is counted in the health stats above, never packed,
+  // never streamed, never reused. Streaming continues with the next bit.
+  if (rollBitReq) {
+    rollBitVal = out;
+    rollBitReq = false;
+    rollBitReady = true;
+    return;
+  }
+#endif
+
   packByte = (packByte << 1) | out;
   if (++packCount == 8) {
     uint32_t next = (rbHead + 1) & (RB_SIZE - 1);
@@ -149,18 +217,130 @@ size_t bleLen = 2;
 uint16_t bleSeq = 0;
 uint32_t lastBleFlushMs = 0;
 
-char statusBuf[256];
+#ifdef KYBOS_REV_A
+// ---- UI state (rev A face) ----
+
+// All five pips run on LEDC PWM, 8-bit duty at 5 kHz, active-low (duty is
+// inverted at the write). Brightness is always expressed 0..255 "logical" and
+// scaled per pip below.
+const uint32_t PIP_PWM_HZ = 5000;
+const uint8_t PIP_PWM_RES = 8;           // duty 0..255
+
+// Per-pip brightness calibration — the LEDs differ in mcd and light-guide
+// length, so each pip gets a 0..255 scale applied to every write (255 = full
+// drive). DEFAULTS ARE FIRST-BUILD GUESSES: tune on the first assembled board
+// by eye — bring all five up together (e.g. temporarily write 255 to each in
+// setup()) and trim until the face reads uniform at arm's length. Whites are
+// usually the offenders (start low); red tends to run hot for its mcd rating.
+uint8_t PIP_SCALE_STATUS = 180;          // blue center
+uint8_t PIP_SCALE_ROLL0 = 140;           // red SW
+uint8_t PIP_SCALE_ROLL1 = 200;           // emerald NE
+uint8_t PIP_SCALE_NW = 90;               // white NW
+uint8_t PIP_SCALE_SE = 90;               // white SE
+
+// roll state machine
+enum RollState : uint8_t { ROLL_IDLE, ROLL_ROLLING, ROLL_HOLD, ROLL_FADE };
+RollState rollState = ROLL_IDLE;
+uint32_t rollT0 = 0;                     // entry time of the current state
+uint32_t rollNextFrameMs = 0;
+bool rollVerdictRequested = false;
+uint8_t rollVerdict = 0;
+uint32_t rollsDone = 0;                  // exposed in status JSON
+int8_t lastRollResult = -1;              // -1 until the first roll
+const uint32_t ROLL_MS = 1000;           // flicker duration
+const uint32_t ROLL_HOLD_MS = 6000;      // verdict hold
+const uint32_t ROLL_FADE_MS = 1200;      // verdict fade-out
+
+// button (active-low, external 10k pullup + RC; ~20 ms firmware debounce)
+const uint32_t BTN_DEBOUNCE_MS = 20;
+const uint32_t BTN_PAIR_MS = 3000;       // long-press: BLE pairing
+bool btnLastRaw = false;
+uint32_t btnRawChangeMs = 0;
+bool btnStablePressed = false;
+uint32_t btnPressStartMs = 0;
+bool btnPairingFired = false;
+uint32_t seBlinkUntilMs = 0;             // SE pip pairing-feedback window
+
+// STATUS breathing: LEDC hardware fades scheduled back-to-back through a
+// waypoint cycle. Asymmetric exhale: rise in 0.30 of the period (two
+// segments), fall in 0.70 (four geometric segments — reads as a decaying
+// exhale). Trough is ~8% duty: never fully off while powered.
+// Core 3.x LEDC has no safe mid-fade cancel, so segments are kept short and
+// state changes (roll hold / health alarm) take effect at the next segment
+// boundary — worst case ~0.7 s at the idle period, then a 200 ms settle.
+const uint8_t STATUS_TROUGH_B = 20;      // ~8% of full scale
+const uint8_t STATUS_CYCLE_B[6] = {71, 255, 135, 71, 38, STATUS_TROUGH_B};
+const uint16_t STATUS_CYCLE_PM[6] = {150, 150, 175, 175, 175, 175};  // per-mille of period
+int8_t statusSeg = -1;                   // -1 = start of cycle (rise next)
+uint32_t statusSegEndMs = 0;             // when the in-flight fade lands
+uint8_t statusCurB = STATUS_TROUGH_B;    // brightness the last fade targeted
+bool statusParked = false;               // held at trough during a roll
+bool statusAlarm = false;                // solid full-bright while unhealthy
+
+// power pip (NW): TP4056 senses + VBAT ADC.
+// Bring-up note (from hardware): CHRG=0 AND STDBY=0 simultaneously is the
+// TP4056 no-battery oscillation — displayed as a FAULT (fast blink), never
+// interpreted as a power state.
+enum PowerState : uint8_t { PWR_BATTERY, PWR_CHARGING, PWR_FULL, PWR_FAULT };
+PowerState powerState = PWR_BATTERY;
+uint32_t uiLastMs = 0;                   // 10 ms tick for the truth-teller pips
+
+// VBAT monitor: one-shot calibrated read every few seconds (the divider's
+// 100 nF reservoir makes a plain analogRead fine), median-of-3 against ADC
+// pops, x2 for the 1M/1M divider. Li-ion low-battery threshold with
+// hysteresis so the pip doesn't flicker at the boundary — TUNING CONSTANTS
+// for first build: warn below ~3.5 V under light load; clear at 3.6 V.
+const uint32_t VBAT_PERIOD_MS = 3000;    // read cadence
+const uint32_t VBAT_LOW_MV = 3500;       // enter low-battery below this
+const uint32_t VBAT_CLEAR_MV = 3600;     // leave low-battery above this
+uint32_t vbatNextMs = 0;                 // 0 = read on the first UI tick
+uint32_t vbatMv = 0;                     // last filtered reading (battery mV)
+bool vbatLow = false;                    // hysteretic low-battery flag
+
+// active-low write with per-pip scaling
+static inline void pipWrite(int pin, uint8_t scale, uint8_t b) {
+  ledcWrite(pin, 255 - ((uint32_t)b * scale) / 255);
+}
+
+// inverted LEDC duty for a logical STATUS brightness (for hardware fades)
+static inline uint32_t statusInvDuty(uint8_t b) {
+  return 255 - ((uint32_t)b * PIP_SCALE_STATUS) / 255;
+}
+
+static inline const char *powerName() {
+  switch (powerState) {
+    case PWR_CHARGING: return "charging";
+    case PWR_FULL: return "full";
+    case PWR_FAULT: return "fault";
+    default: return "battery";
+  }
+}
+#endif  // KYBOS_REV_A
+
+char statusBuf[320];
 
 void buildStatus() {
-  snprintf(statusBuf, sizeof(statusBuf),
+  int n = snprintf(statusBuf, sizeof(statusBuf),
            "{\"raw_duty_a\":%.4f,\"raw_duty_b\":%.4f,\"z\":%.3f,\"vn_yield\":%.3f,"
            "\"healthy\":%s,\"blocks\":%lu,\"failed\":%lu,"
-           "\"dropped_bytes\":%lu,\"sample_hz\":%lu,\"ble\":\"%s\"}",
+           "\"dropped_bytes\":%lu,\"sample_hz\":%lu,\"ble\":\"%s\"",
            lastRawDutyA, lastRawDutyB, lastZ, lastYield,
            healthOK ? "true" : "false",
            (unsigned long)blocksChecked, (unsigned long)blocksFailed,
            (unsigned long)droppedBytes, (unsigned long)sampleHz,
            !bleStarted ? "off" : (bleConnected ? "connected" : "advertising"));
+  if (n < 0 || n >= (int)sizeof(statusBuf)) n = (int)sizeof(statusBuf) - 1;
+#ifdef KYBOS_REV_A
+  // additive fields only — host/capture.py parses the JSON generically, so
+  // the schema stays backward compatible. rolls lets a formal capture verify
+  // that no roll touched the session (rolls must not change mid-capture).
+  n += snprintf(statusBuf + n, sizeof(statusBuf) - n,
+                ",\"rolls\":%lu,\"last_roll\":%d,\"power\":\"%s\",\"vbat\":%.1f",
+                (unsigned long)rollsDone, (int)lastRollResult, powerName(),
+                (double)vbatMv / 1000.0);
+  if (n < 0 || n >= (int)sizeof(statusBuf)) n = (int)sizeof(statusBuf) - 1;
+#endif
+  snprintf(statusBuf + n, sizeof(statusBuf) - n, "}");
   if (statChar != nullptr) statChar->setValue((uint8_t *)statusBuf, strlen(statusBuf));
 }
 
@@ -248,6 +428,217 @@ void handleCommand(char c) {
   }
 }
 
+#ifdef KYBOS_REV_A
+// ---- UI: collapse button, roll theater, breathing, truth-tellers ----
+
+// SE = link truth-teller input: USB host has the port open and streaming is
+// on, or a BLE central is connected.
+static inline bool linkActive() {
+  return bleConnected || ((bool)Serial && streaming);
+}
+
+// show a roll frame: bit 0 = red only, bit 1 = emerald only, -1 = both off
+void rollShow(int bit) {
+  pipWrite(LED_ROLL0_PIN, PIP_SCALE_ROLL0, bit == 0 ? 255 : 0);
+  pipWrite(LED_ROLL1_PIN, PIP_SCALE_ROLL1, bit == 1 ? 255 : 0);
+}
+
+void rollStart(uint32_t now) {
+  rollState = ROLL_ROLLING;
+  rollT0 = now;
+  rollNextFrameMs = now;
+  rollVerdictRequested = false;
+  rollBitReady = false;                  // discard any stale tapped bit
+  rollBitReq = true;                     // prime the side tap for frame 1
+}
+
+void rollUpdate(uint32_t now) {
+  switch (rollState) {
+    case ROLL_IDLE:
+      break;
+
+    case ROLL_ROLLING: {
+      uint32_t e = now - rollT0;
+      if (e < ROLL_MS) {
+        // flicker: each frame shows one freshly tapped conditioned bit;
+        // frame period ramps 25 -> 125 ms (40 -> 8 Hz) across the second
+        if (now >= rollNextFrameMs && rollBitReady) {
+          uint8_t b = rollBitVal;
+          rollBitReady = false;
+          rollBitReq = true;             // tap the next bit for the next frame
+          rollShow(b);
+          rollNextFrameMs = now + 25 + (100 * e) / ROLL_MS;
+        }
+      } else {
+        // verdict: one conditioned bit drawn AT T0 + 1.0 s (any bit tapped
+        // earlier for a frame that never displayed is discarded, not reused)
+        if (!rollVerdictRequested) {
+          rollBitReady = false;
+          rollBitReq = true;
+          rollVerdictRequested = true;
+        }
+        if (rollBitReady) {              // arrives within ~4 VN pairs (<1 ms)
+          rollVerdict = rollBitVal;
+          rollBitReady = false;
+          lastRollResult = (int8_t)rollVerdict;
+          rollsDone++;
+          rollShow(rollVerdict);
+          rollState = ROLL_HOLD;
+          rollT0 = now;
+          buildStatus();                 // expose the result on STAT/status
+        }
+      }
+      break;
+    }
+
+    case ROLL_HOLD:
+      if (now - rollT0 >= ROLL_HOLD_MS) {
+        rollState = ROLL_FADE;
+        rollT0 = now;
+      }
+      break;
+
+    case ROLL_FADE: {
+      uint32_t e = now - rollT0;
+      if (e >= ROLL_FADE_MS) {
+        rollShow(-1);
+        rollState = ROLL_IDLE;           // breathing resumes from here
+      } else {
+        uint8_t b = 255 - (uint8_t)((255 * e) / ROLL_FADE_MS);
+        if (rollVerdict == 0) {
+          pipWrite(LED_ROLL0_PIN, PIP_SCALE_ROLL0, b);
+        } else {
+          pipWrite(LED_ROLL1_PIN, PIP_SCALE_ROLL1, b);
+        }
+      }
+      break;
+    }
+  }
+}
+
+void buttonUpdate(uint32_t now) {
+  bool raw = digitalRead(BUTTON_PIN) == LOW;
+  if (raw != btnLastRaw) {
+    btnLastRaw = raw;
+    btnRawChangeMs = now;
+  }
+  if (now - btnRawChangeMs >= BTN_DEBOUNCE_MS && raw != btnStablePressed) {
+    btnStablePressed = raw;
+    if (raw) {                           // debounced press edge
+      btnPressStartMs = now;
+      btnPairingFired = false;
+      // instant roll, no hold gate (R8 owner-locked). A press during an
+      // active ROLLING is ignored ("a measurement in progress can't be
+      // re-asked"); during HOLD/FADE it starts a fresh roll. The 3 s
+      // long-press fires pairing IN ADDITION to this roll — the only way to
+      // have both an instant press and a long-press on one button.
+      if (rollState != ROLL_ROLLING) rollStart(now);
+    }
+  }
+  if (btnStablePressed && !btnPairingFired && now - btnPressStartMs >= BTN_PAIR_MS) {
+    btnPairingFired = true;              // once per press
+    if (!bleStarted) startBLE();         // same one-way semantics as 'w'
+    else BLEDevice::startAdvertising();  // already up: make discoverable again
+    seBlinkUntilMs = now + 2000;         // SE white blinks feedback
+  }
+}
+
+void statusBreathe(uint32_t now) {
+  if ((int32_t)(now - statusSegEndMs) < 0) return;   // let the in-flight fade land
+
+  // health alarm outranks everything: solid full-bright (matches the bench
+  // "LED lit = alarm" semantics; never halts streaming)
+  if (!healthOK) {
+    if (!statusAlarm) {
+      ledcWrite(LED_PIN, statusInvDuty(255));
+      statusCurB = 255;
+      statusSeg = -1;
+      statusAlarm = true;
+    }
+    return;
+  }
+  statusAlarm = false;
+
+  // roll in progress (any phase): hold the breath — settle to the trough and
+  // freeze dim until the verdict fade completes
+  if (rollState != ROLL_IDLE) {
+    if (!statusParked) {
+      ledcFade(LED_PIN, statusInvDuty(statusCurB), statusInvDuty(STATUS_TROUGH_B), 200);
+      statusCurB = STATUS_TROUGH_B;
+      statusSegEndMs = now + 200;
+      statusSeg = -1;
+      statusParked = true;
+    }
+    return;
+  }
+  statusParked = false;
+
+  // schedule the next hardware-fade segment of the breathing cycle
+  uint32_t period = linkActive() ? 2000 : 4000;      // streaming vs idle
+  int8_t seg = (statusSeg < 0 || statusSeg >= 5) ? 0 : (int8_t)(statusSeg + 1);
+  uint32_t dur = ((uint32_t)STATUS_CYCLE_PM[seg] * period) / 1000;
+  ledcFade(LED_PIN, statusInvDuty(statusCurB), statusInvDuty(STATUS_CYCLE_B[seg]), (int)dur);
+  statusCurB = STATUS_CYCLE_B[seg];
+  statusSeg = seg;
+  statusSegEndMs = now + dur;
+}
+
+void vbatUpdate(uint32_t now) {
+  if (vbatNextMs != 0 && (int32_t)(now - vbatNextMs) < 0) return;
+  vbatNextMs = now + VBAT_PERIOD_MS;
+  // median of 3 calibrated reads (each ~100 us; negligible against the ring
+  // buffer's ~1.3 s of slack), then x2 for the VBAT/2 divider
+  uint32_t a = analogReadMilliVolts(VBAT_ADC_PIN);
+  uint32_t b = analogReadMilliVolts(VBAT_ADC_PIN);
+  uint32_t c = analogReadMilliVolts(VBAT_ADC_PIN);
+  uint32_t lo = min(a, b), hi = max(a, b);
+  uint32_t med = max(lo, min(hi, c));
+  vbatMv = med * 2;
+  if (vbatLow) {
+    if (vbatMv > VBAT_CLEAR_MV) vbatLow = false;
+  } else {
+    if (vbatMv < VBAT_LOW_MV) vbatLow = true;
+  }
+}
+
+void powerPipUpdate(uint32_t now) {
+  bool chrg = digitalRead(CHRG_SENSE_PIN) == LOW;    // open-drain: low = active
+  bool stdby = digitalRead(STDBY_SENSE_PIN) == LOW;
+  powerState = (chrg && stdby) ? PWR_FAULT           // both low = no battery: a FAULT, not a state
+             : chrg ? PWR_CHARGING
+             : stdby ? PWR_FULL
+             : PWR_BATTERY;
+  uint8_t b = 0;
+  switch (powerState) {
+    case PWR_CHARGING: {                 // slow software breath, 3 s triangle
+      uint32_t ph = now % 3000;
+      b = (uint8_t)(ph < 1500 ? (255 * ph) / 1500 : 255 - (255 * (ph - 1500)) / 1500);
+      break;
+    }
+    case PWR_FULL: b = 255; break;       // charge complete and plugged: solid
+    case PWR_FAULT: b = ((now / 100) & 1) ? 255 : 0; break;   // fast 5 Hz blink
+    default:                             // on battery: dark, unless running low
+      b = (vbatLow && (now % 2000) < 500) ? 255 : 0;   // slow 0.5 Hz blink
+      break;
+  }
+  pipWrite(LED_NW_PIN, PIP_SCALE_NW, b);
+}
+
+void linkPipUpdate(uint32_t now) {
+  uint8_t b;
+  if ((int32_t)(now - seBlinkUntilMs) < 0) {
+    b = ((now / 100) & 1) ? 255 : 0;     // pairing feedback: fast blink
+  } else if (linkActive()) {
+    b = 255;                             // linked: solid
+  } else if (bleStarted) {
+    b = (now % 2000) < 150 ? 255 : 0;    // advertising, nobody home: short wink
+  } else {
+    b = 0;
+  }
+  pipWrite(LED_SE_PIN, PIP_SCALE_SE, b);
+}
+#endif  // KYBOS_REV_A
+
 void checkHealth() {
   // snapshot & reset counters (ISR-safe enough: 32-bit reads, brief pause)
   noInterrupts();
@@ -271,16 +662,37 @@ void checkHealth() {
   bool zOK = fabsf(lastZ) < Z_LIMIT;
   healthOK = dutyOK && zOK;
   if (!healthOK) blocksFailed++;
+#ifdef KYBOS_BENCH
   digitalWrite(LED_PIN, healthOK ? HIGH : LOW);   // active-low LED: lit = alarm
+#endif
+  // rev A: statusBreathe() renders the alarm (STATUS solid full-bright)
   buildStatus();
 }
 
 void setup() {
   pinMode(BIT_PIN_A, INPUT);
   pinMode(BIT_PIN_B, INPUT);
-  pinMode(LED_PIN, OUTPUT);
   pinMode(HV_EN_PIN, OUTPUT);
   digitalWrite(HV_EN_PIN, HIGH);   // analog HV rail on by default
+#ifdef KYBOS_REV_A
+  pinMode(BUTTON_PIN, INPUT);        // external 10k pullup + RC
+  pinMode(CHRG_SENSE_PIN, INPUT);    // external 100k pullups on both senses
+  pinMode(STDBY_SENSE_PIN, INPUT);
+  analogReadResolution(12);          // VBAT ADC; default 12 dB attenuation
+                                     // covers VBAT/2 <= ~2.15 V with margin
+  ledcAttach(LED_PIN, PIP_PWM_HZ, PIP_PWM_RES);
+  ledcAttach(LED_ROLL0_PIN, PIP_PWM_HZ, PIP_PWM_RES);
+  ledcAttach(LED_ROLL1_PIN, PIP_PWM_HZ, PIP_PWM_RES);
+  ledcAttach(LED_NW_PIN, PIP_PWM_HZ, PIP_PWM_RES);
+  ledcAttach(LED_SE_PIN, PIP_PWM_HZ, PIP_PWM_RES);
+  ledcWrite(LED_PIN, 255);           // all off (active low) until the UI runs
+  ledcWrite(LED_ROLL0_PIN, 255);
+  ledcWrite(LED_ROLL1_PIN, 255);
+  ledcWrite(LED_NW_PIN, 255);
+  ledcWrite(LED_SE_PIN, 255);
+#else
+  pinMode(LED_PIN, OUTPUT);
+#endif
   Serial.begin(115200);
   // never block on USB writes: with no host reading (e.g. BLE-only sessions)
   // a blocked write would crawl the loop and overflow the ring buffer
@@ -328,6 +740,20 @@ void loop() {
 
   // don't sit on a partial BLE frame at low rates
   if (bleConnected && bleLen > 2 && millis() - lastBleFlushMs > 50) bleFlush();
+
+#ifdef KYBOS_REV_A
+  // face UI: never blocks, never touches the sampler or the stream
+  uint32_t now = millis();
+  buttonUpdate(now);
+  rollUpdate(now);
+  statusBreathe(now);
+  if (now - uiLastMs >= 10) {            // truth-tellers on a 10 ms tick
+    uiLastMs = now;
+    vbatUpdate(now);                     // internally gated to every 3 s
+    powerPipUpdate(now);
+    linkPipUpdate(now);
+  }
+#endif
 
   // run a health check once per calibration block
   uint32_t oc;
