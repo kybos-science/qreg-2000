@@ -203,8 +203,11 @@
 <header class="site">
   <span class="eyebrow">Bench guide · dual-channel avalanche REG · zero experience assumed</span>
   <h1>Build your quantum random number generator</h1>
-  <p class="lede">Eleven stages, each ending at a measurement that proves the stage works before
-  you touch the next one. You'll learn the electronics as you go. Total cost is about €25 including
+  <p class="lede">Eleven stages, each ending at a measurement that proves it works before you build
+  on top of it. Stages 1–7 are a strict sequence — each one is the foundation of the next. After
+  that they are modules: <strong>stage&nbsp;10 (battery power) is the one to do first</strong>, and
+  stages 8–9 (the product's buttons and lights) can wait. There is a note at the top of each
+  explaining why. You'll learn the electronics as you go. Total cost is about €25 including
   the tools, and no voltage anywhere in the build can shock you — the highest is 18&nbsp;V. Two
   things in here do need respect rather than nerve: electrolytic capacitors fitted backwards, and
   the lithium cell that arrives in stage&nbsp;10. Work through the hazard note at the end of the
@@ -5458,6 +5461,17 @@ z
   building the instrument yourself is that you can say where every bit came from. When the
   breadboard version bores you, <code>schematics/kybos_bench.net</code> imports straight into
   KiCad for a permanent soldered board.</p>
+
+  <div class="note"><strong>Where to go next.</strong> Stages 1–7 had to be done in order — each was
+  the foundation of the next. From here they are independent modules, and the recommended path is
+  <strong>stage 10 first</strong>: it swaps the 9&nbsp;V pack for the lithium and switching-converter
+  chain the product will use, and measures what that does to the entropy you have just validated.
+  That comparison is at its cleanest <em>right now</em>, while the board is in exactly the state
+  this baseline was captured in. Stages 8 and 9 add the product's buttons and lights — a couple of
+  dozen more jumpers beside your amplifier — and are better done afterwards. Stage 11 (the logic
+  analyzer) can be picked up at any point and makes everything before it more legible.
+  <strong>Whatever you do next: keep this capture and its status JSON.</strong> It is the baseline
+  every later comparison is measured against, and it cannot be re-taken once the board changes.</div>
 </section>
 
 <!-- ============================================================ -->
@@ -5474,6 +5488,28 @@ z
   <p>Everything below hangs off the same XIAO that is already reading your two noise channels.
   You are not rebuilding anything: stages 1–7 stay exactly as they are, still streaming, and the
   face gets bolted on beside them.</p>
+
+  <div class="note"><strong>Consider doing stage 10 before this one. Two reasons, and the second is
+  the stronger.</strong>
+  <p><strong>1 · It is the foundational risk.</strong> Stage 10 swaps your clean 9&nbsp;V pack for
+  the lithium-and-switching-converter chain the product actually uses, and measures what that costs
+  the entropy. If the answer is "it costs something", that is a <em>hardware</em> finding — it could
+  change the board's layout, its filtering, possibly its topology. Everything in stages 8 and 9 is
+  firmware behaviour on parts already chosen; a bug there is fixable on any evening, with no
+  consequences for what gets fabricated. Resolve the uncertainty that can move copper first.</p>
+  <p><strong>2 · Building this stage physically disturbs the experiment.</strong> The face adds five
+  LEDs, their resistors, a button with its debounce network, a divider, and a couple of dozen
+  jumpers — all of it landing beside a circuit whose entire job is amplifying microvolt-scale noise.
+  That changes stray capacitance and ground currents around the analog front end. It is not
+  <em>likely</em> to hurt anything, but it is not nothing. And here is the problem: if you build the
+  face and then swap the power, a change in entropy quality has <strong>two suspects</strong> — the
+  converter, or the new rats' nest — and no way to tell them apart. Do the power comparison while
+  the board is in exactly the state your baseline capture was taken in, and you are varying one
+  thing. That is simply a better experiment, and it costs nothing but ordering.</p>
+  <p><strong>The stages are numbered by build complexity, not by mandate.</strong> Nothing here
+  depends on stage 10, and nothing in stage 10's core experiment depends on this. If you have
+  already built the face, do not tear it out — just take a fresh baseline capture in its current
+  state before swapping the power, so your two captures still differ by one variable.</p></div>
 
   <h3>The bench pin map (read this before you strip a single wire)</h3>
 
@@ -5735,8 +5771,8 @@ PWM between them  → brightness</code></pre>
 
   <div class="tablewrap"><table class="plain">
     <tr><th>profile</th><th>what you get</th><th>when</th></tr>
-    <tr><td class="mono">(no flags)</td><td>the default bench build. Noise channels, conditioning, USB and BLE streaming, health alarm on the onboard LED. No pips, no button — that code is not even compiled.</td><td>stages 1–7, and any formal capture run</td></tr>
-    <tr><td class="mono">KYBOS_REV_A<br>+ KYBOS_BENCH_PINS</td><td>the full face on XIAO pins: button on GPIO17, battery sense on GPIO2, and pull-ups enabled internally for the button and both charge senses (the product board has those as real resistors).</td><td><strong>tonight</strong></td></tr>
+    <tr><td class="mono">(no flags)</td><td>the default bench build. Noise channels, conditioning, USB and BLE streaming, health alarm on the onboard LED. No pips, no button — that code is not even compiled.</td><td>stages 1–7, <strong>stage 10's entropy experiment</strong>, and any formal capture run</td></tr>
+    <tr><td class="mono">KYBOS_REV_A<br>+ KYBOS_BENCH_PINS</td><td>the full face on XIAO pins: button on GPIO17, battery sense on GPIO2, and pull-ups enabled internally for the button and both charge senses (the product board has those as real resistors).</td><td><strong>this stage</strong> — and it is what stage 10's pip, <code>power</code> and <code>vbat</code> readouts need</td></tr>
     <tr><td class="mono">KYBOS_REV_A</td><td>the product-board build: rev A pin map, HV_EN driven for the boost rail. Do not flash this on a XIAO.</td><td>when the rev A board exists</td></tr>
   </table></div>
 
@@ -5864,6 +5900,34 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
   <p>Read the safety block first, all of it, once. Then check the charger's charge-current resistor.
   Then set the boost converter with nothing connected to it. Then wire the chain. In that order —
   everything that goes wrong in this stage goes wrong in the first ten minutes.</p>
+
+  <div class="note"><strong>You can run this stage before stages 8 and 9, and that is the
+  recommended path.</strong> The numbering follows build complexity, not a required sequence. Coming
+  here straight from stage&nbsp;7 is deliberate and fully supported: the power architecture is the
+  foundational risk, and the entropy comparison at the heart of this stage is <em>cleanest</em> when
+  the breadboard is still in exactly the state your stage&nbsp;7 baseline was captured in — nothing
+  added, one variable changed. Building the face first means adding a few dozen jumpers beside a
+  microvolt amplifier, which gives any change in the numbers a second suspect. Stage 8's opening
+  note makes the full argument.</div>
+
+  <div class="tablewrap"><table class="plain">
+    <tr><th>section of this stage</th><th>needs</th><th>if you have not done stages 8–9 yet</th></tr>
+    <tr><td>Cell polarity · charge current · boost setup · chain wiring · the 78L05</td><td>a multimeter</td><td><strong>do it all now.</strong> No firmware involved beyond the plain bench build you already have.</td></tr>
+    <tr><td><strong>The entropy experiment</strong> — 9&nbsp;V baseline vs boost, and the escalation list</td><td>the <em>plain</em> bench firmware (no flags)</td><td><strong>do it now — this is the whole point of the stage</strong>, and it explicitly wants the plain build rather than the face profile.</td></tr>
+    <tr><td>Charge-termination tests A, B and D</td><td>a multimeter and the module's own LEDs</td><td><strong>do it now.</strong> These read the charger's red and blue LEDs directly, not the pips.</td></tr>
+    <tr><td>Runtime measurement</td><td>a multimeter in series</td><td><strong>do it now.</strong></td></tr>
+    <tr><td>CHRG/STDBY tap — the soldering and the level checks</td><td>a multimeter</td><td>do the tap and verify the voltages now; the taps are useful the moment the face exists.</td></tr>
+    <tr><td>CHRG/STDBY tap — watching the <code>power</code> field and the NW pip respond</td><td><strong>stage 9's firmware</strong> (<code>KYBOS_REV_A</code> + <code>KYBOS_BENCH_PINS</code>)</td><td><strong>defer.</strong> Nothing to observe until the face profile is flashed.</td></tr>
+    <tr><td>The VBAT gauge reading a real cell</td><td><strong>stage 9's firmware</strong> — <code>vbat</code> does not exist in the plain build</td><td><strong>defer.</strong> You can wire the divider now; it just will not report anything yet.</td></tr>
+    <tr><td>Low-battery blink · test C's pip confirmation</td><td><strong>stage 9's firmware</strong></td><td><strong>defer.</strong> Test C's charger behaviour is still visible on the module's own LEDs.</td></tr>
+  </table></div>
+
+  <div class="note"><strong>So the split is clean: everything that decides whether rev A's power
+  design works can be done today, with a meter.</strong> The parts that want the face firmware are
+  all <em>readouts</em> — the pip, the <code>power</code> field, the <code>vbat</code> number — not
+  measurements of the power chain itself. Defer those, come back after stage 9, and tick them off
+  then. The same is true one stage further on: stage 11's captures A and B, which are the valuable
+  ones, need no face either.</div>
 
   <div class="note"><strong>You have two cells, and they are not interchangeable.</strong> The
   <strong>300&nbsp;mAh</strong> one is the test instrument: it reaches the low-battery threshold in
