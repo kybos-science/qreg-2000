@@ -45,7 +45,12 @@ COMPONENTS = {
     'C15':  ('Device', 'C', '10uF', C0805, 'C15850'),
     'U3':   ('Battery_Management', 'TP4056-42-ESOP8', 'TP4056',
              'Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.81mm', 'C16581'),
-    'R43':  ('Device', 'R', '2k', R, 'C22975'),
+    # TP4056 PROG: I_chg = 1200/R(kohm) mA. 4.7k -> ~255 mA. NOT 2k/600 mA:
+    # 600 mA is 2C into the 300 mAh cell a user may fit to J3, and 600 mA of
+    # charge plus the system load exceeds the 500 mA USB-C default budget
+    # (the CC pulldowns advertise a sink but we cannot read Rp). 255 mA is
+    # 0.85C/0.21C on the 300/1200 mAh cells and halves U3 dissipation.
+    'R43':  ('Device', 'R', '4.7k', R, 'C23162'),
     # die pips (ROUND 7/8): SW=red 0/NO, NE=emerald 1/YES, C=blue STATUS,
     # NW/SE=white power/link. All GPIO-driven, active-low sink, LED4 pattern.
     'R44':  ('Device', 'R', '330', R, 'C23138'),
@@ -69,7 +74,12 @@ COMPONENTS = {
     'TP7':  ('Connector', 'TestPoint', '+5VA', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
     'TP8':  ('Connector', 'TestPoint', 'GND', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
     'TP9':  ('Connector', 'TestPoint', 'GND', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
-    'R27':  ('Device', 'R', '100k', R, 'C25803'),
+    # Q1 gate pulldown. 10k, not 100k: on USB unplug the gate rides VBUS down
+    # only as fast as R27 discharges C15 (10 uF). At 100k that is ~350 ms in
+    # which VSYS is held up by Q1's body diode (~0.8 V below VBAT) and the
+    # 3V3 rail sits near the C6's lower limit. 10k cuts it to ~35 ms; the
+    # price is 0.5 mA from VBUS while plugged in.
+    'R27':  ('Device', 'R', '10k', R, 'C25804'),
     'D3':   ('Device', 'D_Schottky', 'B5819W', SOD, 'C8598'),
     # --- regulators ---
     'U4':   ('Regulator_Linear', 'ME6211C33M5', 'ME6211C33', 'Package_TO_SOT_SMD:SOT-23-5', 'C82942'),

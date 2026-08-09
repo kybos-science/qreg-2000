@@ -8479,7 +8479,7 @@
 				)
 			)
 		)
-		(property "Value" "2k"
+		(property "Value" "4.7k"
 			(at 0 1.43 0)
 			(layer "F.Fab")
 			(uuid "32afd235-853b-4c0c-8c16-6540cf7cc71d")
@@ -11045,7 +11045,7 @@
 				)
 			)
 		)
-		(property "Value" "100k"
+		(property "Value" "10k"
 			(at 0 1.43 0)
 			(layer "F.Fab")
 			(uuid "ad26031a-cff2-432d-bef8-f94eaad31040")
