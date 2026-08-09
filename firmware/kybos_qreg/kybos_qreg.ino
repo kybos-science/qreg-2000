@@ -2,15 +2,44 @@
 // SPDX-License-Identifier: Apache-2.0
 // Kybos QREG — dual-channel avalanche random event generator.
 //
-// Board profiles (compile-time, see the KYBOS_REV_A define below):
-//   KYBOS_BENCH (default) — Seeed Studio XIAO ESP32-C6 bench build.
-//     - Arduino IDE: install the "esp32" boards package (3.x), pick "XIAO_ESP32C6"
-//     - USB is native (no serial driver needed); macOS port looks like /dev/cu.usbmodem...
-//     - Comparator A -> pad D0, comparator B -> pad D1, both pulled up to the 3V3 pin
-//     - No button, no pip LEDs: the collapse-button feature is compiled out and
-//       the build behaves exactly like the validated 2026-08-07 firmware.
-//   KYBOS_REV_A — Kybos QREG-2000 rev A product board (generic ESP32-C6 profile).
-//     Adds the 5-pip LED face, the collapse button and the TP4056 charge senses.
+// Board profiles (compile-time; two independent flags, KYBOS_REV_A selects the
+// FEATURE SET, KYBOS_BENCH_PINS relocates the two pins the XIAO can't provide):
+//
+//   (a) plain bench — no flags (the default). Seeed Studio XIAO ESP32-C6.
+//       - Arduino IDE: install the "esp32" boards package (3.x), pick "XIAO_ESP32C6"
+//       - USB is native (no serial driver needed); macOS port looks like /dev/cu.usbmodem...
+//       - Comparator A -> pad D0, comparator B -> pad D1, both pulled up to the 3V3 pin
+//       - No button, no pip LEDs: the collapse-button feature is compiled out and
+//         the build behaves exactly like the validated 2026-08-07 firmware.
+//       - This is the profile the NIST-style validation captures were taken on.
+//
+//   (b) rev A product board — -DKYBOS_REV_A (generic ESP32-C6 board profile).
+//       Adds the 5-pip LED face, the collapse button and the TP4056 charge
+//       senses, and drives HV_EN (GPIO3) high for the TPS61040 boost.
+//
+//   (c) rev A features on bench hardware — -DKYBOS_REV_A -DKYBOS_BENCH_PINS
+//       (board profile still XIAO_ESP32C6). Same feature set and same
+//       semantics as (b), with three hardware accommodations:
+//         - VBAT_ADC_PIN 6 -> 2   (GPIO6 is not broken out on the XIAO; ADC1 is
+//                                  GPIO0-6 only and the XIAO exposes just 0/1/2,
+//                                  and 0/1 are the comparator inputs.
+//                                  GPIO2 = ADC1_CH2 and is not a strapping pin)
+//         - BUTTON_PIN    2 -> 17 (displaced by VBAT; GPIO17 = UART0 RX, undriven
+//                                  and not a strapping pin. NOT GPIO16 — the boot
+//                                  ROM drives UART0 TX high at reset, so a button
+//                                  to GND there would short a driven output)
+//         - HV_EN is NOT written. GPIO3 on the XIAO is Seeed's WIFI_ENABLE (the
+//           FM8625H RF-switch enable) and must stay LOW or the radio is deaf;
+//           there is no boost converter on the bench anyway (18 V from 2x9 V).
+//       The bench has no external pullups on BUTTON/CHRG/STDBY, so this profile
+//       enables the internal ones (rev A keeps plain INPUT + its 10k/100k parts).
+//       Expect the NW "power" pip to blink slow low-battery on the bench: there
+//       is no divider on GPIO2, so the VBAT gauge reads ~0 mV. That is the
+//       feature working correctly on absent hardware, not a fault.
+//
+// Anything not listed above is identical between (b) and (c): pins BIT_A 0,
+// BIT_B 1, STATUS 15, LED_SW 18, LED_NE 19, LED_NW 20, LED_SE 21, CHRG 22,
+// STDBY 23 are broken out on the XIAO at the same GPIO numbers.
 //
 // Hardware: TWO independent avalanche noise channels, each: noise source ->
 // band-pass amp -> comparator with self-tracking RC reference -> digital bit
@@ -72,11 +101,19 @@
 #include <BLE2902.h>
 
 // ---- board profile ----
-// Uncomment (or pass -DKYBOS_REV_A) for the rev A product board; the default
+// Uncomment (or pass -DKYBOS_REV_A) for the rev A feature set; the default
 // bench build compiles the collapse-button/pip feature out entirely.
+// Add -DKYBOS_BENCH_PINS to run that feature set on XIAO bench hardware (see
+// the profile table at the top of this file).
 // #define KYBOS_REV_A
+// #define KYBOS_BENCH_PINS
 #if !defined(KYBOS_REV_A)
 #define KYBOS_BENCH
+#endif
+// True only for the real rev A product board: the one place where GPIO3 is the
+// TPS61040 boost enable rather than the XIAO's RF-switch control.
+#if defined(KYBOS_REV_A) && !defined(KYBOS_BENCH_PINS)
+#define KYBOS_PRODUCT_BOARD
 #endif
 
 // Raw GPIO numbers so the same firmware runs on the XIAO ESP32-C6 (D0=GPIO0,
@@ -85,8 +122,21 @@
 const int BIT_PIN_A = 0;         // GPIO0 — channel A comparator (10k pullup to 3V3)
 const int BIT_PIN_B = 1;         // GPIO1 — channel B comparator (10k pullup to 3V3)
 const int LED_PIN = 15;          // GPIO15 — STATUS LED (rev A: blue center pip), ACTIVE LOW
-const int HV_EN_PIN = 3;         // GPIO3 — QREG only: TPS61040 boost enable (100k pullup;
-                                 // XIAO bench build: unconnected, harmless)
+
+#ifdef KYBOS_PRODUCT_BOARD
+const int HV_EN_PIN = 3;         // GPIO3 — rev A board ONLY: TPS61040 boost enable (100k pullup)
+#else
+// XIAO bench hardware: GPIO3/GPIO14 are Seeed's FM8625H RF-switch controls
+// (WIFI_ENABLE / WIFI_ANT_CONFIG in variants/XIAO_ESP32C6/pins_arduino.h).
+// GPIO3 must be driven LOW to power the switch at all, then GPIO14 selects the
+// antenna: LOW = onboard ceramic, HIGH = u.FL. Driving GPIO3 HIGH (as the old
+// unconditional HV_EN write did) leaves the switch off and BLE degraded or dead.
+// The XIAO_ESP32C6 variant's initVariant() already sets both LOW before setup();
+// we re-assert them with raw GPIO numbers so the bench build is also correct if
+// it is ever compiled under a generic ESP32-C6 board profile.
+const int RF_SW_EN_PIN = 3;      // GPIO3 — RF switch enable, ACTIVE LOW
+const int RF_SW_ANT_PIN = 14;    // GPIO14 — LOW = onboard ceramic antenna
+#endif
 
 #ifdef KYBOS_REV_A
 // rev A face pins (ruled & final; all LEDs active-low sink)
@@ -94,12 +144,18 @@ const int LED_ROLL0_PIN = 18;    // IO18 — red SW pip: roll result 0 / NO
 const int LED_ROLL1_PIN = 19;    // IO19 — emerald NE pip: roll result 1 / YES
 const int LED_NW_PIN = 20;       // IO20 — white NW pip: power truth-teller
 const int LED_SE_PIN = 21;       // IO21 — white SE pip: link truth-teller
-const int BUTTON_PIN = 2;        // IO2 — collapse button, active low, ext. 10k pullup + RC
 const int CHRG_SENSE_PIN = 22;   // IO22 — TP4056 CHRG, open-drain + 100k pullup (low = charging)
 const int STDBY_SENSE_PIN = 23;  // IO23 — TP4056 STDBY, open-drain + 100k pullup (low = full)
+#ifdef KYBOS_BENCH_PINS
+// the only two rev A pins the XIAO cannot provide — see the profile table above
+const int BUTTON_PIN = 17;       // GPIO17 (UART0 RX, undriven) — button to GND, internal pullup
+const int VBAT_ADC_PIN = 2;      // GPIO2 / ADC1_CH2 — the only spare ADC1 pad on the XIAO
+#else
+const int BUTTON_PIN = 2;        // IO2 — collapse button, active low, ext. 10k pullup + RC
 const int VBAT_ADC_PIN = 6;      // IO6 / ADC1_CH6 — battery voltage, VBAT/2
                                  // (1M/1M divider + 100 nF on the cell node:
                                  // reads even with the rocker off, 2.1 uA standing)
+#endif
 #endif
 
 const bool BLE_ON_BOOT = false;  // flip to true for plug-and-play BLE (radio on from boot)
@@ -672,12 +728,27 @@ void checkHealth() {
 void setup() {
   pinMode(BIT_PIN_A, INPUT);
   pinMode(BIT_PIN_B, INPUT);
+#ifdef KYBOS_PRODUCT_BOARD
   pinMode(HV_EN_PIN, OUTPUT);
   digitalWrite(HV_EN_PIN, HIGH);   // analog HV rail on by default
+#else
+  // XIAO bench hardware: keep the RF switch enabled on the ceramic antenna.
+  // NEVER drive GPIO3 high here — that is HV_EN on the product board only.
+  pinMode(RF_SW_EN_PIN, OUTPUT);
+  digitalWrite(RF_SW_EN_PIN, LOW);     // enable the FM8625H RF switch
+  pinMode(RF_SW_ANT_PIN, OUTPUT);
+  digitalWrite(RF_SW_ANT_PIN, LOW);    // onboard ceramic antenna
+#endif
 #ifdef KYBOS_REV_A
+#ifdef KYBOS_BENCH_PINS
+  pinMode(BUTTON_PIN, INPUT_PULLUP);   // bench: no external pullup/RC, wire button to GND
+  pinMode(CHRG_SENSE_PIN, INPUT_PULLUP);   // bench: no TP4056, read as "not charging"
+  pinMode(STDBY_SENSE_PIN, INPUT_PULLUP);  // both high -> PWR_BATTERY, no false FAULT blink
+#else
   pinMode(BUTTON_PIN, INPUT);        // external 10k pullup + RC
   pinMode(CHRG_SENSE_PIN, INPUT);    // external 100k pullups on both senses
   pinMode(STDBY_SENSE_PIN, INPUT);
+#endif
   analogReadResolution(12);          // VBAT ADC; default 12 dB attenuation
                                      // covers VBAT/2 <= ~2.15 V with margin
   ledcAttach(LED_PIN, PIP_PWM_HZ, PIP_PWM_RES);
