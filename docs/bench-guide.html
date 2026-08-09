@@ -345,8 +345,8 @@
 
   <h3>For stage 10 only — the battery power chain</h3>
   <ol class="steps">
-    <li class="step"><input type="checkbox" id="t7" data-key="t7"><label for="t7">A single-cell LiPo with a JST-PH pigtail, 500–1000&nbsp;mAh (a 602540 is the usual shape). Buy the version <strong>with a protection board</strong> — the small rigid bump under the tape where the wires leave the pouch.</label></li>
-    <li class="step"><input type="checkbox" id="t8" data-key="t8"><label for="t8">TP4056 charger module — the ubiquitous €0.50 USB charging board, same chip as the product's U3.</label></li>
+    <li class="step"><input type="checkbox" id="t7" data-key="t7"><label for="t7">One or more single-cell 3.7&nbsp;V LiPo cells with JST-PH pigtails. This guide's numbers are worked for the pair on the bench — <strong>300&nbsp;mAh</strong> and <strong>1200&nbsp;mAh</strong> — because capacity changes both the safe charge current and the runtime. Prefer cells <strong>with a protection board</strong>: the small rigid bump under the tape where the wires leave the pouch.</label></li>
+    <li class="step"><input type="checkbox" id="t8" data-key="t8"><label for="t8">TP4056 charger module — the ubiquitous €0.50 USB charging board, same chip as the product's U3. <strong>Check its charge-current resistor before charging a small cell</strong>; stage 10 explains why that is a safety item rather than a preference.</label></li>
     <li class="step"><input type="checkbox" id="t9" data-key="t9"><label for="t9">Adjustable boost module, MT3608-class: trimmer pot plus a fat inductor, adjustable to about 28&nbsp;V.</label></li>
     <li class="step"><input type="checkbox" id="t10" data-key="t10"><label for="t10">A <strong>L7805CV</strong> (TO-220) or <strong>L78L05</strong> (TO-92) 5&nbsp;V regulator, plus a 0.33&nbsp;µF and a "104". Not needed for the first evening on battery — see stage 10's <code>+5VA</code> discussion — but it is the one part that closes the gap between the bench and rev&nbsp;A's power chain. <strong>Not</strong> an AMS1117: 15&nbsp;V input maximum.</label></li>
     <li class="step"><input type="checkbox" id="t11" data-key="t11"><label for="t11">A JST-PH socket on flying leads, or a small 2-pin screw terminal, so the cell never touches breadboard springs.</label></li>
@@ -5814,9 +5814,19 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
   modules, on the bench, so you find out what it costs <strong>before</strong> anyone orders
   copper.</p>
 
-  <p>Read the safety block first, all of it, once. Then set the boost converter with nothing
-  connected to it. Then wire the chain. In that order — the two things that go wrong in this stage
-  both go wrong in the first ten minutes.</p>
+  <p>Read the safety block first, all of it, once. Then check the charger's charge-current resistor.
+  Then set the boost converter with nothing connected to it. Then wire the chain. In that order —
+  everything that goes wrong in this stage goes wrong in the first ten minutes.</p>
+
+  <div class="note"><strong>You have two cells, and they are not interchangeable.</strong> The
+  <strong>300&nbsp;mAh</strong> one is the test instrument: it reaches the low-battery threshold in
+  a sitting instead of overnight, which is the only practical way to exercise stage 9's test 11
+  without a bench supply. It is also the cell that the stock charger module would abuse — see the
+  charge-current section, and treat that as compulsory rather than advisory. The
+  <strong>1200&nbsp;mAh</strong> one is the realistic cell: it is what a runtime figure worth
+  quoting should be measured on, and it is the one the stock module can charge safely as shipped.
+  It is also physically much bigger, which matters the moment anyone draws an enclosure around it.
+  Label them both, now, before they are two anonymous silver pouches on the same desk.</div>
 
   <h3>What rev A does, and which parts of it you can stand in for tonight</h3>
 
@@ -5893,10 +5903,15 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
   <p>A 9&nbsp;V alkaline has a couple of ohms of internal resistance. Short it and it delivers a
   few hundred milliamps, gets warm, sulks, and dies. It <em>self-limits</em> — which is why the
   first nine stages of this guide could be relaxed about mistakes.</p>
-  <p>A 600&nbsp;mAh lithium-polymer cell has on the order of a tenth of an ohm. Short it and it
-  will push <strong>ten to twenty amps</strong> through whatever is doing the shorting, and keep
-  pushing until either a protection circuit opens or the metal glows. The stored energy is about
-  2&nbsp;watt-hours — not enormous — but it can come out in seconds, and a lithium cell that is
+  <p>A lithium-polymer pouch cell has a small fraction of an ohm inside it. Your 1200&nbsp;mAh cell
+  is around a tenth of an ohm and will push <strong>tens of amps</strong> into a short; your
+  300&nbsp;mAh one is a couple of tenths and will push <strong>several amps</strong>. The smaller
+  cell is <em>not</em> the safe one — both numbers are an order of magnitude beyond what any wire on
+  that breadboard can carry, and both are far above what your fingers, a dropped screwdriver or a
+  watch strap can survive being part of. A protection board, if fitted, typically opens somewhere
+  between 2 and 6&nbsp;A, which is a long way above "warm". The stored energy is about
+  1.1&nbsp;watt-hours in the 300 and 4.4&nbsp;Wh in the 1200 — not enormous — but it can come out in
+  seconds, and a lithium cell that is
   driven into that state can vent hot gas and catch fire from its own chemistry, with no external
   oxygen needed. This is not a reason to be frightened of it. It is a reason to treat the two leads
   the way you would treat a live mains wire: never let them touch each other, never let them touch
@@ -5916,13 +5931,15 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
     <li><strong>Never charge it unattended.</strong> Not overnight, not "while I pop out". The
     TP4056 is a good chip on a €0.50 board, and the board is where the failures live. Be in the
     room.</li>
-    <li><strong>Know if your cell has its own protection board.</strong> Most 602540-class cells
-    with a pigtail do. Feel along the taped end where the wires leave the pouch: a protected cell
-    has a small rigid PCB under the tape, about 3&nbsp;×&nbsp;8&nbsp;mm, and the wires join the cell
-    tabs <em>through</em> it. Unprotected cells have the wires soldered flat to the tabs with no
-    bump. Protected is what you want: it disconnects the cell on over-discharge, over-charge and
-    short circuit. If you cannot tell, assume unprotected and be correspondingly careful — and never
-    run it below 3.0&nbsp;V.</li>
+    <li><strong>Check each cell separately for a protection board.</strong> Most pouch cells sold
+    with a JST pigtail have one, but you have two cells from potentially two sources, so check both
+    — and mark them. Feel along the taped end where the wires leave the pouch: a protected cell has
+    a small rigid PCB under the tape, roughly 3&nbsp;×&nbsp;8&nbsp;mm on the 300 and a little larger
+    on the 1200, and the wires join the cell tabs <em>through</em> it. Unprotected cells have the
+    wires soldered flat to the tabs with no bump. Protected is what you want: it disconnects the
+    cell on over-discharge, over-charge and short circuit. If you cannot tell on a given cell,
+    assume that one is unprotected and be correspondingly careful with it — and never run it below
+    3.0&nbsp;V.</li>
     <li><strong>A puffed cell is retired, permanently.</strong> Puffed means swollen, pillow-shaped,
     no longer flat and firm. It means the electrolyte has started to decompose into gas. Do not
     charge it, do not "use it up first", do not press it flat, do not puncture it. Tape over the
@@ -5938,16 +5955,50 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
   <p>Warm during charging is normal. <em>Hot</em> is not. If you can rest a finger on it
   indefinitely, carry on.</p></div>
 
-  <div class="note"><strong>One TP4056 detail worth knowing before you plug anything in.</strong>
-  The module sets its charge current with one resistor, usually marked <span class="mono">122</span>
-  (1.2&nbsp;kΩ) which means <strong>1000&nbsp;mA</strong>. That is fine for a 2000&nbsp;mAh cell and
-  is roughly <strong>1.7×</strong> the recommended rate for a 600&nbsp;mAh one. It will charge, and
-  it will run warmer than it should. Two acceptable answers: (a) leave it, charge only while you are
-  watching, and stop if the cell becomes more than hand-warm; or (b) if you are comfortable with a
-  soldering iron and an 0805 part, swap that resistor for <strong>2.4&nbsp;kΩ</strong>
-  (≈500&nbsp;mA) or <strong>4.7&nbsp;kΩ</strong> (≈255&nbsp;mA). The relationship is simply
-  1200&nbsp;÷&nbsp;kΩ&nbsp;=&nbsp;mA. Check the marking first — some modules already ship with
-  <span class="mono">202</span> (2&nbsp;kΩ, 600&nbsp;mA), which is fine as-is.</div>
+  <h3 id="s10-charge">Charge current: check this resistor before you charge the small cell</h3>
+
+  <div class="note danger"><strong>The stock TP4056 module will charge your 300&nbsp;mAh cell at
+  3.3C. Do not let it.</strong>
+  <p>The module picks its charge current with a single resistor next to the chip, usually marked
+  <span class="mono">122</span> — that is 1.2&nbsp;kΩ, and it means <strong>1000&nbsp;mA</strong>.
+  The chip does not know or care what is plugged into it; it will deliver that current to a
+  3000&nbsp;mAh pack and to a 300&nbsp;mAh pouch with equal enthusiasm. Small pouch cells are
+  normally specified for 0.5–1C charging. At 1&nbsp;A your 300&nbsp;mAh cell is being charged at
+  more than <strong>three times</strong> its own capacity per hour — that is the regime where cells
+  get hot, plate lithium metal internally, lose life permanently and, in the bad case, puff or
+  vent. This is not "it will charge faster and run a bit warm". This is the one number in the whole
+  guide that is worth checking with a magnifier.</p>
+  <p><strong>Read the marking on your module first.</strong> Three digits, the last being the number
+  of zeros, in ohms: <span class="mono">122</span> = 1.2&nbsp;kΩ, <span class="mono">202</span> =
+  2&nbsp;kΩ, <span class="mono">472</span> = 4.7&nbsp;kΩ. The relationship is
+  <strong>mA = 1200 ÷ kΩ</strong>.</p></div>
+
+  <div class="tablewrap"><table class="plain">
+    <tr><th>resistor</th><th>marking</th><th>charge current</th><th>on the 300 mAh</th><th>on the 1200 mAh</th></tr>
+    <tr><td class="mono">1.2 kΩ (stock)</td><td class="mono">122</td><td class="mono">1000 mA</td><td><strong>3.3C — no</strong></td><td>0.83C — acceptable</td></tr>
+    <tr><td class="mono">2 kΩ</td><td class="mono">202</td><td class="mono">600 mA</td><td><strong>2.0C — no</strong></td><td>0.5C — ideal</td></tr>
+    <tr><td class="mono">2.4 kΩ</td><td class="mono">242</td><td class="mono">500 mA</td><td><strong>1.7C — no</strong></td><td>0.42C — good</td></tr>
+    <tr><td class="mono">3 kΩ</td><td class="mono">302</td><td class="mono">400 mA</td><td>1.3C — still too fast</td><td>0.33C — fine</td></tr>
+    <tr><td class="mono"><strong>4.7 kΩ</strong></td><td class="mono">472</td><td class="mono">≈255 mA</td><td><strong>0.85C — safe</strong></td><td><strong>0.21C — safe, slow</strong></td></tr>
+  </table></div>
+
+  <p><strong>The recommendation, and why.</strong> Fit <strong>4.7&nbsp;kΩ</strong>. It is the one
+  value that is safe for both of your cells, so you never have to remember which cell is on the
+  charger — and "never have to remember" is worth more than a fast charge. The price is time: about
+  <strong>1.5&nbsp;h</strong> for the 300&nbsp;mAh cell and about <strong>5&nbsp;h</strong> for the
+  1200&nbsp;mAh one, versus roughly 1.5&nbsp;h at stock for the big cell. If you find yourself
+  charging the 1200 constantly and never touching the 300, 2&nbsp;kΩ (600&nbsp;mA, 0.5C) is the
+  correct value for that cell alone — but then the module is a 1200-only tool and needs labelling as
+  one.</p>
+
+  <p>It is an 0805 chip resistor. If you are not soldering tonight, here is the honest workaround,
+  and it is a real one rather than a fudge:</p>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s10z1" data-key="s10z1"><label for="s10z1">Read the marking on your module's programming resistor and write the resulting current on tape stuck to the board. Do this before anything else.</label></li>
+    <li class="step"><input type="checkbox" id="s10z2" data-key="s10z2"><label for="s10z2">If it is <span class="mono">122</span> or <span class="mono">202</span>: <strong>charge only the 1200&nbsp;mAh cell tonight</strong>, and only while you are in the room. The 300&nbsp;mAh cell stays in its bag until the resistor is swapped — you can still <em>discharge</em> it happily, so it is available for tonight's runtime and low-battery tests, just never plugged in with the charger's USB attached.</label></li>
+    <li class="step"><input type="checkbox" id="s10z3" data-key="s10z3"><label for="s10z3">Swap the resistor when you next have the iron warm: lift the old one with the tip on both ends, tack the 4.7&nbsp;k down, then verify by charging a half-empty cell with the meter in series — you want ~255&nbsp;mA, not 1&nbsp;A. Re-label the tape.</label></li>
+  </ol>
 
   <h3>Set the boost converter first, with nothing connected to it</h3>
 
@@ -6110,6 +6161,13 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
     <tr><td>protection territory</td><td class="mono">&lt; 3.00 V</td><td class="mono">&lt;1.50 V</td><td class="mono">&lt; 3.1</td><td>do not go here deliberately</td></tr>
   </table></div>
 
+  <p><strong>Those voltages are chemistry, so they are identical for both of your cells.</strong>
+  A 300&nbsp;mAh cell and a 1200&nbsp;mAh cell sitting at 3.70&nbsp;V are both about 40% full; the
+  gauge cannot tell them apart and does not need to. What differs by a factor of four is the
+  <em>time</em> each row takes to arrive — which is precisely what makes the small cell the useful
+  one for exercising the low-battery threshold, and the big one the honest one for a runtime figure.
+  See the two notes at the end of this stage.</p>
+
   <div class="note"><strong>Calibration still counts.</strong> Stage 8's advice is unchanged and now
   matters more: if <code>vbat</code> is consistently a few percent below your meter, write down the
   ratio and hand it over — the product board uses the same 1&nbsp;M/1&nbsp;M pair and will inherit
@@ -6174,24 +6232,34 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
 
   <h3>How long does it run?</h3>
 
-  <p>Nominal 600&nbsp;mAh, and roughly 80–85% of the energy comes back out through a boost
-  converter. The 18&nbsp;V side of your circuit barely sips: the two zeners together take about
-  35&nbsp;µA. The pilot LED is a glutton by comparison, and the converter itself has an appetite
-  just for being switched on.</p>
+  <p>Roughly 80–85% of a cell's energy comes back out through a boost converter. The 18&nbsp;V side
+  of your circuit barely sips: the two zeners together take about 35&nbsp;µA. The pilot LED is a
+  glutton by comparison, and the converter itself has an appetite just for being switched on. Your
+  two cells differ by a factor of four, so they give you two quite different experiments.</p>
 
   <div class="tablewrap"><table class="plain">
-    <tr><th>configuration</th><th>18 V-side draw</th><th>cell current</th><th>runtime, 600 mAh</th></tr>
-    <tr><td>tonight: 18 V on battery, XIAO + <code>+5VA</code> on USB, pilot LED at 10&nbsp;k</td><td class="mono">≈1.7 mA</td><td class="mono">15 – 25 mA</td><td class="mono">25 – 40 h</td></tr>
-    <tr><td>same, pilot LED resistor raised to 47&nbsp;k</td><td class="mono">≈0.4 mA</td><td class="mono">8 – 15 mA</td><td class="mono">40 – 75 h</td></tr>
-    <tr><td>with a 7805 added: <code>+5VA</code> also from the cell</td><td class="mono">≈9 mA</td><td class="mono">45 – 60 mA</td><td class="mono">10 – 13 h</td></tr>
-    <tr><td>rev A, everything including the MCU and BLE</td><td class="mono">—</td><td class="mono">≈90 – 130 mA</td><td class="mono">5 – 7 h</td></tr>
+    <tr><th>configuration</th><th>18 V-side draw</th><th>cell current</th><th>300 mAh</th><th>1200 mAh</th></tr>
+    <tr><td>tonight: 18 V on battery, XIAO + <code>+5VA</code> on USB, pilot LED at 10&nbsp;k</td><td class="mono">≈1.7 mA</td><td class="mono">15 – 25 mA</td><td class="mono">12 – 20 h</td><td class="mono">50 – 80 h</td></tr>
+    <tr><td>same, pilot LED resistor raised to 47&nbsp;k</td><td class="mono">≈0.4 mA</td><td class="mono">8 – 15 mA</td><td class="mono">20 – 37 h</td><td class="mono">80 – 150 h</td></tr>
+    <tr><td>with a 7805 added: <code>+5VA</code> also from the cell</td><td class="mono">≈9 mA</td><td class="mono">45 – 60 mA</td><td class="mono">5 – 7 h</td><td class="mono">20 – 27 h</td></tr>
+    <tr><td>rev A, everything including the MCU and BLE</td><td class="mono">—</td><td class="mono">≈90 – 130 mA</td><td class="mono">2 – 3 h</td><td class="mono">9 – 13 h</td></tr>
   </table></div>
+
+  <p><strong>Read the last row plainly: on the 300&nbsp;mAh cell, a finished rev&nbsp;A product would
+  run for two to three hours.</strong> That is a session, not a day — fine for a bench experiment,
+  thin for a device somebody takes to a lab and expects to sit there all afternoon. The 1200 is the
+  cell that makes the product feel like a product. Worth knowing now, because it is a
+  <em>physical</em> decision as much as an electrical one: the 1200&nbsp;mAh cell is substantially
+  larger in all three dimensions, so whichever cell you use for tonight's runtime measurement is not
+  necessarily the one the enclosure was drawn around. Measure the cell you intend to ship, and check
+  that it fits, before either number goes into a spec.</p>
 
   <p>Those ranges are wide because the dominant term is the converter's own quiescent draw, which
   varies from module to module. <strong>Measure yours instead of trusting the table:</strong> meter
   on <span class="mono">A⎓</span> (red probe moved to the mA socket — remember to move it back),
   in series between <span class="mono">OUT+</span> and S1. Do it once, write the number on tape
-  stuck to the module, move the probe back to the V socket immediately.</p>
+  stuck to the module, move the probe back to the V socket immediately. One measurement of current
+  gives you every row of that table for both cells, because runtime is just capacity divided by it.</p>
 
   <div class="note"><strong>Noticing the cell getting low, now that the gauge is real.</strong>
   The NW pip starts a slow blink below 3.5&nbsp;V and stops above 3.6&nbsp;V, so it will not
@@ -6202,6 +6270,19 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
   the last stretch goes faster than you would guess. Charge at the blink; nothing good happens
   below 3.3&nbsp;V. A capture that ends with the cell at the cliff is a capture you should throw
   away, not analyse.</div>
+
+  <div class="note"><strong>Use the small cell to test the threshold, not the big one.</strong>
+  Stage 9's test 11 wants you to walk the gauge down through 3.5&nbsp;V and back up through
+  3.6&nbsp;V to watch the hysteresis work. With a bench supply that takes a minute. Without one, on
+  the 1200&nbsp;mAh cell in tonight's configuration, it takes <em>two to three days</em> — the
+  threshold is a chemistry number, identical for both cells, but the time to reach it is not. Start
+  the 300&nbsp;mAh cell already part-discharged and it reaches the knee in a single sitting, and
+  reaches it faster still if you add load deliberately: temporarily drop the pilot LED's resistor to
+  220&nbsp;Ω, or run the boost with the 7805 configuration if you have built it. Then watch the real
+  thing happen — a pip that starts blinking because a battery is genuinely running out, which is a
+  materially better test than one triggered by a dialled-down power supply. Recharge it before it
+  goes below 3.3&nbsp;V; deliberately flattening a lithium cell to prove a point is how you turn a
+  good cell into a puffed one.</div>
 
   <details class="trouble"><summary>the battery chain misbehaves?</summary><div class="inner"><ul>
     <li><strong>Boost output sits at ~4&nbsp;V and will not rise</strong> — the converter is not switching; you are seeing the pass-through path. Check S1 is on, check <span class="mono">VIN−</span> really reaches GND, and check the cell is above 3&nbsp;V. If the module gets warm while doing this, disconnect: something downstream is loading it hard.</li>
@@ -6245,7 +6326,7 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
     <dt>open collector</dt><dd>An output that can only pull LOW; a pullup resistor supplies the HIGH. Why R13/R23 exist — and how a 5&nbsp;V chip safely talks to the 3.3&nbsp;V-only XIAO.</dd>
     <dt>boost converter</dt><dd>A circuit that makes a <em>higher</em> voltage than it is given, by switching an inductor on and off a million times a second and catching the flyback through a diode. Efficient, small, and inherently noisy — which is why stage 10 exists.</dd>
     <dt>open drain</dt><dd>See <em>open collector</em> — same idea, different transistor type. The TP4056's CHRG and STDBY pins are open drain: they pull low, a pullup supplies the high.</dd>
-    <dt>C-rate</dt><dd>Charge or discharge current expressed as a multiple of the cell's capacity. A 600&nbsp;mAh cell at 1C is 600&nbsp;mA. Most small pouch cells want charging at 0.5–1C.</dd>
+    <dt>C-rate</dt><dd>Charge or discharge current expressed as a multiple of the cell's capacity, so the same current means different things to different cells: 1&nbsp;A is 0.83C into a 1200&nbsp;mAh cell and 3.3C into a 300&nbsp;mAh one. Most small pouch cells want charging at 0.5–1C — which is why the TP4056's programming resistor is a safety item.</dd>
     <dt>z-score</dt><dd>How far a count sits from its expected value, measured in standard deviations. |z| &gt; 2.5 ≈ less than 1% by chance — the threshold the firmware's own health check uses to decide a channel has gone sick.</dd>
   </dl>
   <p style="font-size:0.85rem;color:var(--muted)">Companion files in the repo:
