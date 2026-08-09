@@ -334,12 +334,52 @@ bool statusParked = false;               // held at trough during a roll
 bool statusAlarm = false;                // solid full-bright while unhealthy
 
 // power pip (NW): TP4056 senses + VBAT ADC.
-// Bring-up note (from hardware): CHRG=0 AND STDBY=0 simultaneously is the
-// TP4056 no-battery oscillation — displayed as a FAULT (fast blink), never
-// interpreted as a power state.
+//
+// The TP4056's two open-drain status pins are mutually exclusive BY
+// CONSTRUCTION: charging = CHRG low / STDBY hi-Z; terminated = STDBY low /
+// CHRG hi-Z; unpowered = both hi-Z. "Both low at once" is therefore not a
+// state the chip produces, and testing for it (as this code used to) is a
+// test for a ~1 us race between two sequential digitalReads straddling an
+// edge. It is kept below only as a WIRING check — both senses read low when
+// the 100k pullups are missing or the pins are shorted to GND, which really
+// is a fault, and is what the bench guide's jumper-to-GND drill exercises.
+//
+// The real no-cell signature is ALTERNATION, not simultaneity. With USB in
+// and no cell fitted, the charger cycles: it charges the ~10 uF on the BAT
+// node to 4.2 V, terminates (STDBY low), the node decays to the 4.05 V
+// recharge threshold in ~0.3 s, and it recharges (CHRG low). That is ~3 Hz
+// on the product board and 1–5 Hz on a bare bench module (less capacitance
+// on that node). Rendered as power states it makes the pip flip between
+// "breathing" and "solid" several times a second — erratic, and a lie. The
+// VBAT gauge cannot catch it either: the oscillating node reads as a healthy
+// full cell. So we detect the cycling directly, by counting sense edges.
 enum PowerState : uint8_t { PWR_BATTERY, PWR_CHARGING, PWR_FULL, PWR_FAULT };
 PowerState powerState = PWR_BATTERY;
+bool usbPresent = false;                 // chrg || stdby — see powerPipUpdate()
 uint32_t uiLastMs = 0;                   // 10 ms tick for the truth-teller pips
+
+// no-cell (charger-cycling) detector — TUNING CONSTANTS, with reasoning:
+//   One no-cell cycle produces FOUR edges (CHRG falls and rises, STDBY falls
+//   and rises). At the slowest rate we expect to see anywhere (1 Hz, bare
+//   bench module) that is 8 edges per 2 s window; the product board's ~3 Hz
+//   gives 24. Legitimate transitions are one-shot: plugging USB in is at most
+//   2 edges, termination is 2, unplugging is at most 2. The worst legitimate
+//   burst is a plug-in that terminates immediately (a full cell) = 4 edges,
+//   so the test is strictly greater-than 4 and the margin to the slowest
+//   fault case is still 2x.
+//   The clear delay is longer than one full cycle at the slowest rate (1 s),
+//   so the latch cannot drop out between edges of a live oscillation, and
+//   short enough that fitting a cell clears the pip while you are still
+//   looking at it.
+const uint32_t NOCELL_WINDOW_MS = 2000;  // edge-counting window
+const uint8_t NOCELL_EDGES_MAX = 4;      // MORE than this in a window = no cell
+const uint32_t NOCELL_CLEAR_MS = 3000;   // stable (edge-free) time that unlatches
+bool noCellLatched = false;              // latched no-cell fault
+bool sensePrevChrg = false, sensePrevStdby = false;
+bool senseInit = false;                  // first tick seeds prev without an edge
+uint8_t senseEdges = 0;                  // edges seen in the current window
+uint32_t senseWindowMs = 0;              // window start
+uint32_t senseLastEdgeMs = 0;            // last edge on either sense
 
 // VBAT monitor: one-shot calibrated read every few seconds (the divider's
 // 100 nF reservoir makes a plain analogRead fine), median-of-3 against ADC
@@ -373,7 +413,14 @@ static inline const char *powerName() {
 }
 #endif  // KYBOS_REV_A
 
+#ifdef KYBOS_REV_A
+// rev A carries five extra fields; worst case is ~275 chars with every field
+// at max width, and 384 keeps headroom for the next additive one. (The plain
+// build keeps its original 320 so that profile is untouched.)
+char statusBuf[384];
+#else
 char statusBuf[320];
+#endif
 
 void buildStatus() {
   int n = snprintf(statusBuf, sizeof(statusBuf),
@@ -391,9 +438,10 @@ void buildStatus() {
   // the schema stays backward compatible. rolls lets a formal capture verify
   // that no roll touched the session (rolls must not change mid-capture).
   n += snprintf(statusBuf + n, sizeof(statusBuf) - n,
-                ",\"rolls\":%lu,\"last_roll\":%d,\"power\":\"%s\",\"vbat\":%.1f",
+                ",\"rolls\":%lu,\"last_roll\":%d,\"power\":\"%s\",\"vbat\":%.1f"
+                ",\"usb\":%s",
                 (unsigned long)rollsDone, (int)lastRollResult, powerName(),
-                (double)vbatMv / 1000.0);
+                (double)vbatMv / 1000.0, usbPresent ? "true" : "false");
   if (n < 0 || n >= (int)sizeof(statusBuf)) n = (int)sizeof(statusBuf) - 1;
 #endif
   snprintf(statusBuf + n, sizeof(statusBuf) - n, "}");
@@ -660,7 +708,35 @@ void vbatUpdate(uint32_t now) {
 void powerPipUpdate(uint32_t now) {
   bool chrg = digitalRead(CHRG_SENSE_PIN) == LOW;    // open-drain: low = active
   bool stdby = digitalRead(STDBY_SENSE_PIN) == LOW;
-  powerState = (chrg && stdby) ? PWR_FAULT           // both low = no battery: a FAULT, not a state
+
+  // Exact USB-attached indicator: an unpowered TP4056 cannot pull either
+  // open-drain pin low, so either one being low means VBUS is in. The board
+  // has no other VBUS sense, so this is the hook for any USB-attached policy.
+  usbPresent = chrg || stdby;
+
+  // transition-rate no-cell detector (see the constants above)
+  if (!senseInit) {
+    sensePrevChrg = chrg;
+    sensePrevStdby = stdby;
+    senseWindowMs = senseLastEdgeMs = now;
+    senseInit = true;
+  }
+  if (chrg != sensePrevChrg) { sensePrevChrg = chrg; senseEdges++; senseLastEdgeMs = now; }
+  if (stdby != sensePrevStdby) { sensePrevStdby = stdby; senseEdges++; senseLastEdgeMs = now; }
+  if ((uint32_t)(now - senseWindowMs) >= NOCELL_WINDOW_MS) {
+    if (senseEdges > NOCELL_EDGES_MAX) noCellLatched = true;
+    senseEdges = 0;
+    senseWindowMs = now;
+  }
+  if (noCellLatched && (uint32_t)(now - senseLastEdgeMs) >= NOCELL_CLEAR_MS) {
+    noCellLatched = false;                // settled into a real state again
+    senseEdges = 0;
+    senseWindowMs = now;
+  }
+
+  // FAULT = charger cycling with no cell fitted, or both senses pulled low
+  // (missing pullups / short to GND — not a state the TP4056 can produce).
+  powerState = (noCellLatched || (chrg && stdby)) ? PWR_FAULT
              : chrg ? PWR_CHARGING
              : stdby ? PWR_FULL
              : PWR_BATTERY;
@@ -742,8 +818,12 @@ void setup() {
 #ifdef KYBOS_REV_A
 #ifdef KYBOS_BENCH_PINS
   pinMode(BUTTON_PIN, INPUT_PULLUP);   // bench: no external pullup/RC, wire button to GND
-  pinMode(CHRG_SENSE_PIN, INPUT_PULLUP);   // bench: no TP4056, read as "not charging"
-  pinMode(STDBY_SENSE_PIN, INPUT_PULLUP);  // both high -> PWR_BATTERY, no false FAULT blink
+  // bench: no external 100k pullups. Unwired, the internal ones read both
+  // senses high -> PWR_BATTERY, no false FAULT blink. Wired to a real TP4056
+  // module's CHRG/STDBY pads, the internal ~45k pullup is a fine load for the
+  // open-drain outputs, so the no-cell detector works on the bench too.
+  pinMode(CHRG_SENSE_PIN, INPUT_PULLUP);
+  pinMode(STDBY_SENSE_PIN, INPUT_PULLUP);
 #else
   pinMode(BUTTON_PIN, INPUT);        // external 10k pullup + RC
   pinMode(CHRG_SENSE_PIN, INPUT);    // external 100k pullups on both senses
