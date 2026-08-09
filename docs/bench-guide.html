@@ -202,7 +202,7 @@
 <header class="site">
   <span class="eyebrow">Bench guide · dual-channel avalanche REG · zero experience assumed</span>
   <h1>Build your quantum random number generator</h1>
-  <p class="lede">Ten stages, each ending at a measurement that proves the stage works before
+  <p class="lede">Eleven stages, each ending at a measurement that proves the stage works before
   you touch the next one. You'll learn the electronics as you go. Total cost is about €25 including
   the tools, and no voltage anywhere in the build can shock you — the highest is 18&nbsp;V. Two
   things in here do need respect rather than nerve: electrolytic capacitors fitted backwards, and
@@ -235,6 +235,7 @@
   <a href="#s8" data-stage="8">8 face</a>
   <a href="#s9" data-stage="9">9 rev A test</a>
   <a href="#s10" data-stage="10">10 battery</a>
+  <a href="#s11" data-stage="11">11 logic analyzer</a>
   <button class="reset" type="button" id="resetBtn">reset progress</button>
 </nav>
 
@@ -348,9 +349,21 @@
     <li class="step"><input type="checkbox" id="t7" data-key="t7"><label for="t7">One or more single-cell 3.7&nbsp;V LiPo cells with JST-PH pigtails. This guide's numbers are worked for the pair on the bench — <strong>300&nbsp;mAh</strong> and <strong>1200&nbsp;mAh</strong> — because capacity changes both the safe charge current and the runtime. Prefer cells <strong>with a protection board</strong>: the small rigid bump under the tape where the wires leave the pouch.</label></li>
     <li class="step"><input type="checkbox" id="t8" data-key="t8"><label for="t8">TP4056 charger module — the ubiquitous €0.50 USB charging board, same chip as the product's U3. <strong>Check its charge-current resistor before charging a small cell</strong>; stage 10 explains why that is a safety item rather than a preference.</label></li>
     <li class="step"><input type="checkbox" id="t9" data-key="t9"><label for="t9">Adjustable boost module, MT3608-class: trimmer pot plus a fat inductor, adjustable to about 28&nbsp;V.</label></li>
-    <li class="step"><input type="checkbox" id="t10" data-key="t10"><label for="t10">A <strong>L7805CV</strong> (TO-220) or <strong>L78L05</strong> (TO-92) 5&nbsp;V regulator, plus a 0.33&nbsp;µF and a "104". Not needed for the first evening on battery — see stage 10's <code>+5VA</code> discussion — but it is the one part that closes the gap between the bench and rev&nbsp;A's power chain. <strong>Not</strong> an AMS1117: 15&nbsp;V input maximum.</label></li>
+    <li class="step"><input type="checkbox" id="t10" data-key="t10"><label for="t10">A <strong>78L05</strong> in TO-92 — the same regulator the product board uses as <code>U6</code>. It turns the boosted 18&nbsp;V into the analog rail, which is what lets the <em>whole</em> front end run off the cell. Two "104" discs go with it. <strong>Not</strong> an AMS1117: 15&nbsp;V input maximum.</label></li>
     <li class="step"><input type="checkbox" id="t11" data-key="t11"><label for="t11">A JST-PH socket on flying leads, or a small 2-pin screw terminal, so the cell never touches breadboard springs.</label></li>
   </ol>
+
+  <h3>For stage 11 — seeing the signals</h3>
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="t12" data-key="t12"><label for="t12">An 8-channel 24&nbsp;MHz USB logic analyzer — the €8 blue-or-black "Saleae clone". With free <strong>PulseView</strong> software this is the single biggest capability jump in the whole guide: it is the difference between inferring what your circuit does and watching it. Comes with a ribbon and a set of grabber clips; get the clips, breadboard jumpers into those tiny sockets are miserable.</label></li>
+    <li class="step"><input type="checkbox" id="t13" data-key="t13"><label for="t13">Nothing else. It needs no power supply and no drivers beyond what the software installs.</label></li>
+  </ol>
+
+  <div class="note"><strong>Parts that are on the bench but not in this guide.</strong> A Raspberry
+  Pi Pico 2 and a couple of dual-USB ESP dev boards are excellent things to own and are not used
+  here — this build is specifically a XIAO ESP32-C6 build, because the firmware's pin map, ADC
+  choice and USB CDC behaviour are all written against that chip. Keep them for other projects
+  rather than trying to substitute one in mid-build.</div>
 
   <h3>Know your parts on sight</h3>
   <div class="partgrid">
@@ -5282,7 +5295,9 @@ z
       <tr><td class="dial">V⎓ 20</td><td>LM393 pin 1</td><td class="val">0.8 – 2.6 V, restless</td></tr>
     </table>
   </div>
-  <p style="font-size:0.9rem;color:var(--muted)">Pin 1 is snapping between 0 and 3.3&nbsp;V thousands of times a second; a DC meter shows the time-average: 3.3&nbsp;V × the fraction of time the output is HIGH. So a steady-ish 0.95&nbsp;V means “flipping, HIGH about 29% of the time” — a pass. The range above means “your average lands somewhere in this window and jitters a little”, not that it sweeps across it. Only pinned 0.00 or 3.30 = one side stuck.</p>
+  <p style="font-size:0.9rem;color:var(--muted)">Pin 1 is snapping between 0 and 3.3&nbsp;V thousands of times a second; a DC meter shows the time-average: 3.3&nbsp;V × the fraction of time the output is HIGH. So a steady-ish 0.95&nbsp;V means “flipping, HIGH about 29% of the time” — a pass. The range above means “your average lands somewhere in this window and jitters a little”, not that it sweeps across it. Only pinned 0.00 or 3.30 = one side stuck. (Own a logic analyzer? Stage 11's capture A shows you
+  this line as an actual pulse train — and distinguishes healthy noise from a comparator that has
+  started oscillating, which this DC reading cannot do.)</p>
 
   <details class="trouble"><summary>reading is wrong?</summary><div class="inner"><ul>
     <li><strong>Pin 1 stuck at 3.3 V</strong> — comparator never fires: CMP/REF wired to the wrong pins, or no signal arriving (redo stage 3's AC check on COLL).</li>
@@ -5669,17 +5684,41 @@ PWM between them  → brightness</code></pre>
     <tr><td>both lines left alone (high)</td><td>running on the battery</td><td class="mono">battery</td><td>stay dark — unless the battery is low</td></tr>
     <tr><td class="mono">D4 → GND</td><td>charging</td><td class="mono">charging</td><td>breathe slowly, ~3 s per breath</td></tr>
     <tr><td class="mono">D5 → GND</td><td>charged, still plugged in</td><td class="mono">full</td><td>sit solid on</td></tr>
-    <tr><td class="mono">D4 and D5 → GND</td><td>no battery fitted</td><td class="mono">fault</td><td>blink fast, ~5 per second</td></tr>
+    <tr><td class="mono">D4 and D5 → GND</td><td><strong>wiring fault</strong></td><td class="mono">fault</td><td>blink fast, ~5 per second</td></tr>
+    <tr><td class="mono">alternate D4 and D5 to GND, ~1×/second</td><td>no cell fitted</td><td class="mono">fault</td><td>same fast blink, latched</td></tr>
   </table></div>
 
-  <aside class="why"><span class="k">why "both low" is a fault and not a state</span>
-  A TP4056 with no cell attached cannot decide what it is doing: it starts a charge, sees the
-  voltage shoot up instantly with nothing to absorb it, declares itself done, sees the voltage
-  collapse, starts again — several times a second, forever. Both status lines flicker low
-  together. Any firmware that treats CHRG-and-STDBY as an ordinary combination will display
-  something confidently wrong. Ours refuses to interpret it, and blinks the fault instead. It is a
-  small thing, but it is the difference between an instrument and a gadget: an instrument tells you
-  when it does not know.</aside>
+  <div class="note"><strong>There are two different faults on that last pair of rows, and the
+  firmware distinguishes them.</strong> Both end in the same fast blink, but they mean different
+  things and are detected differently:
+  <ul>
+    <li><strong>Both lines low at once = a wiring fault.</strong> A working TP4056 cannot produce
+    that: its two open-drain pins are mutually exclusive <em>by construction</em> — charging pulls
+    CHRG low with STDBY released, termination pulls STDBY low with CHRG released, and an unpowered
+    charger releases both. So "both low" is not a charger state at all. What it really means is
+    <em>missing pull-ups</em> or <em>a pin shorted to ground</em> — which is exactly what your
+    two-jumper drill simulates, and exactly the mistake worth catching on a breadboard.</li>
+    <li><strong>Alternation = no cell fitted.</strong> This is the one a real charger produces, and
+    it is a rhythm rather than a level (see below). You can fake it with the same two jumpers by
+    touching them to GND alternately about once a second — the pip should latch into the fault blink
+    within a couple of seconds and <em>stay</em> there.</li>
+  </ul></div>
+
+  <aside class="why"><span class="k">why the no-cell fault is a rhythm, not a level</span>
+  A TP4056 with no cell attached cannot settle: it charges the small capacitance sitting on the
+  battery node up to 4.2&nbsp;V almost instantly, declares itself done, watches that node decay to
+  the ~4.05&nbsp;V recharge threshold, and starts again — one to five times a second, forever. What
+  reaches the firmware is not a combination of levels but an <em>oscillation</em>: CHRG falls and
+  rises, STDBY falls and rises, four edges per cycle, indefinitely. So the firmware counts edges
+  rather than reading levels — more than four on the two lines within a two-second window latches
+  the fault, and three seconds of quiet clears it. The margin is deliberate: the worst legitimate
+  burst is plugging in an already-full cell, which produces exactly four edges and does not trip it,
+  while the slowest cycling anyone has measured is around 0.7&nbsp;Hz, which produces about six and
+  does. An earlier version of this firmware tested for both-pins-low instead; that was really a test
+  for a microsecond-wide race between two consecutive pin reads straddling an edge — it would have
+  worked on the bench and lied in the field. This is the difference between an instrument and a
+  gadget: an instrument tells you when it does not know, and it does so by a mechanism that survives
+  contact with real hardware.</aside>
 </section>
 
 <!-- ============================================================ -->
@@ -5715,7 +5754,7 @@ PWM between them  → brightness</code></pre>
 arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
   -p /dev/cu.usbmodem1101 firmware/kybos_qreg</code></pre>
       Back to the plain bench build for formal captures: same command, no <code>--build-property</code> at all.</label></li>
-    <li class="step"><input type="checkbox" id="s9d" data-key="s9d"><label for="s9d">First contact: <code>uv run host/capture.py -t usb --status</code>. The JSON now carries four extra fields — <code>rolls</code>, <code>last_roll</code>, <code>power</code>, <code>vbat</code>. If they're missing, you flashed the bench profile.</label></li>
+    <li class="step"><input type="checkbox" id="s9d" data-key="s9d"><label for="s9d">First contact: <code>uv run host/capture.py -t usb --status</code>. The JSON now carries five extra fields — <code>rolls</code>, <code>last_roll</code>, <code>power</code>, <code>vbat</code> and <code>usb</code>. (<code>usb</code> is the board's only USB-present sense: it is true whenever either charger status line is asserted, since a TP4056 can only pull one of them low when it has input power.) If they're missing, you flashed the bench profile.</label></li>
   </ol>
 
   <div class="note"><strong>Flash the bench profile back before any capture that matters.</strong>
@@ -5725,6 +5764,13 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
   capture being untouched.</div>
 
   <h3>The checklist</h3>
+
+  <div class="note"><strong>If you have the logic analyzer, do stage 11 alongside this.</strong>
+  Tests 1, 4, 5, 7 and 8 below are stopwatch-and-eyeball versions of measurements that stage 11
+  makes to the millisecond, in one capture each — and stage 11's capture&nbsp;F adds a check no
+  stopwatch can make, that the roll flicker is actually drawn from your noise source rather than
+  from a counter. Run these tests first anyway: knowing what the design is supposed to look like is
+  what makes the captures readable.</div>
 
   <p>Work down it in order — each test leaves the rig in the right state for the next. You need a
   stopwatch (your phone) and the status JSON. Everything has a number attached, because "looks
@@ -5740,7 +5786,7 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
     <li class="step"><input type="checkbox" id="s9t7" data-key="s9t7"><label for="s9t7"><strong>7 · The heartbeat holds its breath.</strong> During the whole roll — flicker, 6&nbsp;s hold and fade — the STATUS LED must <strong>park at its dim trough and stay there</strong>, then resume breathing after the fade. It may take up to about 0.7&nbsp;s to settle into the park at the start; that is by design, not a bug. <em>FAIL:</em> it keeps breathing through the verdict, which visually competes with the answer.</label></li>
     <li class="step"><input type="checkbox" id="s9t8" data-key="s9t8"><label for="s9t8"><strong>8 · The counter.</strong> <code>--status</code>, note <code>rolls</code>. Do five clean presses, waiting for each to finish. <code>rolls</code> is <strong>exactly +5</strong>. Now press twice fast, the second press <em>during</em> the flicker: the second is ignored, <code>rolls</code> goes up by <strong>1</strong>. Press again during the 6&nbsp;s hold: that one <em>does</em> re-roll, <code>rolls</code> +1. <em>FAIL:</em> a single press advancing the counter by 2 — the debounce cap is missing.</label></li>
     <li class="step"><input type="checkbox" id="s9t9" data-key="s9t9"><label for="s9t9"><strong>9 · Is it actually random?</strong> Forty presses, tally the greens. Expect <strong>20 ± 7</strong>. This is a sanity check, not a proof — a 13 or a 27 is ordinary luck. A 40, a 0, or a strict alternation is a wiring or logic fault.</label></li>
-    <li class="step"><input type="checkbox" id="s9t10" data-key="s9t10"><label for="s9t10"><strong>10 · The power pip.</strong> Walk all four states from stage 8's table with your GND jumper: dark → 3-second breath → solid → 5&nbsp;Hz fault blink. Confirm each against the <code>power</code> field: <code>battery</code>, <code>charging</code>, <code>full</code>, <code>fault</code>. <em>FAIL:</em> the both-low case showing anything other than a fast blink.</label></li>
+    <li class="step"><input type="checkbox" id="s9t10" data-key="s9t10"><label for="s9t10"><strong>10 · The power pip.</strong> Walk all five rows of stage 8's table with your GND jumpers: dark → 3-second breath → solid → 5&nbsp;Hz fault blink (both low, the wiring fault) → and then the alternating one, tapping the two jumpers to GND in turn about once a second. Confirm each against the <code>power</code> field: <code>battery</code>, <code>charging</code>, <code>full</code>, <code>fault</code>, <code>fault</code>. The alternating case is the one that matters most: the pip must <strong>latch</strong> into the fast blink within about 2&nbsp;s and stay there while you keep tapping, then clear about 3&nbsp;s after you stop. <em>FAIL:</em> a pip that flip-flops between breathing and solid while you alternate — that is the old both-low logic, and it means the fault would essentially never appear on a real charger.</label></li>
     <li class="step"><input type="checkbox" id="s9t11" data-key="s9t11"><label for="s9t11"><strong>11 · Low battery and its hysteresis.</strong> With the senses left alone (state <code>battery</code>), bring the divider's supply down through 3.5&nbsp;V: the NW pip starts a <strong>slow blink, roughly one flash every 2&nbsp;s</strong>. Now raise it back to 3.55&nbsp;V — it must <strong>keep blinking</strong>. Only above 3.60&nbsp;V does it stop. That gap is the point: without it the pip would stutter on and off at the threshold. Allow ~3&nbsp;s for each change to register; the gauge is read every 3&nbsp;s. <em>FAIL:</em> the pip toggling exactly at one voltage in both directions.</label></li>
     <li class="step"><input type="checkbox" id="s9t12" data-key="s9t12"><label for="s9t12"><strong>12 · The link pip and pairing.</strong> Nothing connected: SE dark. Start a USB capture: SE goes <strong>solid</strong>. Stop it: dark. Now <strong>hold the button for 3 seconds</strong> — SE blinks fast for 2&nbsp;s to acknowledge, then settles into a short wink every 2&nbsp;s (advertising, nobody home) and <code>ble</code> reads <code>advertising</code>. Connect with <code>uv run host/capture.py -t ble --status</code>: SE goes solid and <code>ble</code> reads <code>connected</code>. <em>Expected oddity:</em> that 3-second hold also fires a roll, because press-to-roll is instant by design — you get both at once.</label></li>
   </ol>
@@ -5767,7 +5813,7 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
       <tr><td class="mono">breath period</td><td class="val">4.0 s idle · 2.0 s linked</td><td>the heartbeat knows whether anyone is listening</td></tr>
       <tr><td class="mono">roll timing</td><td class="val">1.0 s · 6.0 s · 1.2 s</td><td>flicker, hold, fade</td></tr>
       <tr><td class="mono">last_roll ↔ colour</td><td class="val">0 = red · 1 = green</td><td>the pip is telling the truth about the bit</td></tr>
-      <tr><td class="mono">power states</td><td class="val">4 of 4</td><td>including the both-low fault blink</td></tr>
+      <tr><td class="mono">power states</td><td class="val">5 of 5</td><td>both faults: both-low (wiring) and alternating (no cell)</td></tr>
       <tr><td class="mono">vbat vs multimeter</td><td class="val">within 0.1 V</td><td>the ×2 scale is right</td></tr>
       <tr><td class="mono">dropped_bytes, both runs</td><td class="val">0</td><td class="dial">the gate — the face costs the stream nothing</td></tr>
       <tr><td class="mono">capture time, both runs</td><td class="val">within 2%</td><td class="dial">no hidden stall during the animations</td></tr>
@@ -5780,7 +5826,7 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
     <li><strong>A white pip is barely visible even at 220&nbsp;Ω</strong> — that LED needs more than 3.3&nbsp;V to turn on properly. Swap in a yellow or green one; only the pattern is under test.</li>
     <li><strong>One press counts as two rolls</strong> — the 100&nbsp;nF debounce cap is missing or in the wrong row.</li>
     <li><strong>Rolls fire on their own</strong> — the 10&nbsp;k pullup is missing and the pin is floating. Check for 3.3&nbsp;V at the button node at rest. If you wired the button to <span class="pin">D6</span> instead of <span class="pin">D7</span>, move it — the boot ROM drives D6.</li>
-    <li><strong>NW pip blinks fast and <code>power</code> says <code>fault</code>, always</strong> — the two 100&nbsp;k pullups are missing, so both senses float and read low.</li>
+    <li><strong>NW pip blinks fast and <code>power</code> says <code>fault</code>, always</strong> — the two 100&nbsp;k pullups are missing, so both senses float and read low. This is the wiring fault, not the no-cell one; a real charger never drives both lines low together.</li>
     <li><strong><code>vbat</code> reads 0.0</strong> — divider not landing on <span class="pin">D2</span>, or the supply feeding it has no shared GND with the XIAO.</li>
     <li><strong><code>vbat</code> reads exactly half the truth</strong> — you're on the wrong pin, or the firmware is still on the product's <code>IO6</code>. Re-check stage 9's first step.</li>
     <li><strong>No <code>rolls</code>/<code>vbat</code> fields in the status JSON</strong> — the bench profile is flashed. <code>KYBOS_REV_A</code> is still commented out.</li>
@@ -5839,62 +5885,156 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
   3.3&nbsp;V regulator. A PMOS switch <code>Q1</code> hands the load over to USB whenever USB is
   present, so the charger only ever sees the cell.</p>
 
-  <p>You have three of those five blocks in module form: cell, TP4056, boost. That is enough to
-  build the interesting two-thirds of the chain.</p>
+  <p>You have four of those blocks on the desk — cell, TP4056, boost, and the 78L05 itself — which
+  is the entire analog power chain. Only the PMOS handover is missing, and that one is a
+  convenience rather than an analog concern. This is close enough to the product that "does
+  rev&nbsp;A's power architecture hurt the entropy?" becomes a question you can actually answer
+  tonight.</p>
 
   <div class="tablewrap"><table class="plain">
     <tr><th>rev A block</th><th>tonight's stand-in</th><th>faithful?</th></tr>
     <tr><td>J3 cell + J4 rocker</td><td>your JST-PH cell + stage 1's slide switch S1, moved</td><td>yes — S1 gates the load exactly like the rocker does</td></tr>
     <tr><td>U3 TP4056 charger</td><td>the TP4056 module (same chip, same status pins)</td><td>yes, including the CHRG/STDBY lines</td></tr>
     <tr><td>U5 TPS61040 boost → +18&nbsp;V</td><td>the MT3608 module, trimmed to 18.0&nbsp;V</td><td><strong>electrically yes, acoustically no</strong> — see the experiment below</td></tr>
-    <tr><td>U6 78L05 → +5VA</td><td>nothing you own. Options below.</td><td>the one real gap</td></tr>
+    <tr><td>U6 78L05 → +5VA</td><td>a TO-92 78L05 — <em>the same part</em></td><td>yes, exactly — same part, same node, same job</td></tr>
     <tr><td>U4 3V3 for the MCU</td><td>the XIAO's own regulator, from USB</td><td>fine — the MCU is not the sensitive part</td></tr>
     <tr><td>Q1 PMOS handover</td><td>not replicated</td><td>no — tonight the cell always feeds the boost</td></tr>
   </table></div>
 
-  <h3>The honest answer about <code>+5VA</code></h3>
+  <h3><code>+5VA</code>: the analog rail moves onto the cell too</h3>
 
-  <p>Here is the question this stage lives or dies on, and it deserves a straight answer rather than
-  a shrug. Your bench <code>+5VA</code> rail — the one feeding both amplifier stages and the LM393 —
-  comes from the XIAO's <span class="pin">5V</span> pad through the ferrite bead FB1. That pad is
-  USB bus voltage. <strong>Unplug USB and the analog rail dies</strong>, and with it every bit of
-  your noise chain. The 18&nbsp;V rail is the only one the boost converter can replace with what
-  is on your desk right now.</p>
+  <p>This is the part of the chain that decides whether tonight is a real test or an approximation,
+  so it is worth being precise about. Your bench <code>+5VA</code> rail — the one feeding both
+  amplifier stages and the LM393 — has until now come from the XIAO's <span class="pin">5V</span>
+  pad through the ferrite bead FB1, and that pad is USB bus voltage. Unplug USB in stages 1–9 and
+  the analog rail dies, taking every bit of your noise chain with it.</p>
 
-  <p>Four ways out, weighed properly:</p>
-
-  <div class="tablewrap"><table class="plain">
-    <tr><th>option</th><th>verdict</th></tr>
-    <tr><td><strong>A 78L05 / 7805 from the boosted 18&nbsp;V</strong></td><td><strong>The right answer — and it is literally what rev A does.</strong> A 7805 accepts up to 35&nbsp;V in, so 18&nbsp;V is comfortable, and the analog side draws only a couple of milliamps, so it dissipates about 0.1&nbsp;W and stays cool bare. <strong>You do not have one.</strong> Cost: well under €1.</td></tr>
-    <tr><td><strong>Run the analog rail from 3V3 instead</strong></td><td><strong>No.</strong> The LM393's inputs are only guaranteed up to about 1.5&nbsp;V below its own supply, and its threshold divider, the transistor's collector load and the base bias all hang off <code>+5VA</code>. Drop the rail to 3.3&nbsp;V and every one of those moves at once. It might oscillate happily — but it would be a <em>different circuit</em>, so nothing you measured in stage 7 would be comparable any more, and comparability is the entire point of tonight.</td></tr>
-    <tr><td><strong>A second boost or LDO module</strong></td><td>Works, but you own one boost module and it is needed at 18&nbsp;V. Do not try to run 18&nbsp;V and 5&nbsp;V off the same one.</td></tr>
-    <tr><td><strong>Leave USB plugged in for the 5&nbsp;V, put only the 18&nbsp;V on battery</strong></td><td><strong>What you are doing tonight</strong> — and it is not a consolation prize. See below.</td></tr>
-  </table></div>
-
-  <div class="note"><strong>So: is "no more 9&nbsp;V batteries" achievable this evening? Yes.
-  Is "no cable at all"? No — and it could not have been anyway.</strong> The capture runs down the
-  USB cable to your laptop. Every measurement in this stage requires that cable to be plugged in,
-  which means the XIAO's <span class="pin">5V</span> pad is live whether you like it or not. Putting
-  <code>+5VA</code> on a regulator tonight would prove the regulator, not the power architecture.
-  The rail that actually decides whether rev A works is the 18&nbsp;V one, because that is the rail
-  the zeners drink from and the rail the switching converter sits on. That one goes fully onto
-  lithium tonight. The 9&nbsp;V batteries come out of the build and stay out.</div>
-
-  <p><strong>What to buy, so the next session closes the gap.</strong> One item, and a couple of
-  pennies of support parts:</p>
+  <p><strong>The 78L05 in your parts bag ends that.</strong> It is not a workaround or a stand-in:
+  it is <code>U6</code>, the exact same part the product board uses, doing the exact same job in the
+  exact same place in the chain. Compare the two:</p>
 
   <div class="tablewrap"><table class="plain">
-    <tr><th>part</th><th>why</th><th>notes</th></tr>
-    <tr><td><strong>L7805CV</strong> (TO-220) <em>or</em> <strong>L78L05</strong> (TO-92)</td><td>makes <code>+5VA</code> from the boosted 18&nbsp;V, exactly as rev&nbsp;A's U6 does</td><td>Either is fine; the TO-220 is easier to handle and needs no heatsink at this current. Pins, printed face towards you: <span class="mono">IN · GND · OUT</span>.</td></tr>
-    <tr><td>0.33&nbsp;µF (or a "104") on its input, 0.1&nbsp;µF on its output</td><td>regulators of this vintage oscillate without them</td><td>you already have "104" discs</td></tr>
-    <tr><td>optional: a JST-PH socket on a pigtail, or a 2-pin screw terminal</td><td>so the cell never goes near breadboard springs</td><td>see the safety block</td></tr>
+    <tr><th>rev A, from the schematic</th><th>your breadboard tonight</th></tr>
+    <tr><td>boost output net <code>+HV_RAW</code></td><td>MT3608 <span class="mono">VOUT+</span>, trimmed to 18.0&nbsp;V</td></tr>
+    <tr><td><code>+HV_RAW</code> → R1 (1k) → <code>+18V</code> → the zeners</td><td>identical: R1 and C1 are already built, from stage 1</td></tr>
+    <tr><td><code>+HV_RAW</code> → <code>U6</code> 78L05 → <code>+5VA_REG</code></td><td>the same 78L05, same node</td></tr>
+    <tr><td><code>+5VA_REG</code> → FB1 → <code>+5VA</code> → both amplifiers and the LM393</td><td>identical: FB1 is already built, from stage 1</td></tr>
   </table></div>
+
+  <p>That is the whole analog power architecture of the product, on your desk, before anyone spends
+  money on copper. The topology is not similar to rev&nbsp;A's — it <em>is</em> rev&nbsp;A's, built
+  out of modules. Which means tonight's entropy measurement is not a proxy for the product's power
+  design; it is a measurement of it.</p>
+
+  <div class="note"><strong>The cable is still attached, and that is now a detail rather than a
+  compromise.</strong> Your captures travel down the USB cable, so it stays plugged in — but from
+  this section onward it carries <em>data only</em>. Nothing in the analog chain touches the
+  XIAO's <span class="pin">5V</span> pad any more: the zeners, both amplifier stages and the
+  comparator all run on lithium, through the same converter and the same regulator the product will
+  use. The XIAO's own 3.3&nbsp;V still comes from USB, which is exactly right — rev&nbsp;A powers
+  the MCU from its own separate regulator (<code>U4</code>), because the MCU is not the sensitive
+  part. The one thing you are still not testing is <code>Q1</code>, the PMOS that hands the load
+  over when USB appears, and that is a power-path convenience rather than an analog concern.</div>
+
+  <div class="note danger"><strong>TO-92 pinouts are not standardised. Check yours before you apply
+  power.</strong>
+  <p>Three-legged parts in a TO-92 package share one body and disagree completely about what the
+  legs do. A 78L05's order is <strong>not</strong> the same as an LM317's, is not the same as a
+  transistor's, and — the one that catches people — some 5&nbsp;V regulators in this package are
+  deliberately pin-reversed variants for easier board layout. <strong>A 78L05 fed 18&nbsp;V
+  backwards dies instantly</strong>, and its failure mode is often a short from input to output,
+  which puts 18&nbsp;V onto <code>+5VA</code>, into the LM393, and — through the divider and the
+  comparator pullups — into the XIAO. One 20-second check prevents all of that.</p>
+  <p><strong>The check.</strong> Read the marking on the flat face (it will say something like
+  <span class="mono">78L05</span> or <span class="mono">L78L05ACZ</span>), then look up that exact
+  part number. For the standard L78L05 with the <strong>flat face towards you and the legs pointing
+  down</strong>, the order left to right is:</p>
+<pre><code>        ┌─────────┐
+        │  78L05  │   ← flat face, marking towards you
+        │         │
+        └─┬──┬──┬─┘
+          │  │  │
+        OUT GND IN        ← standard L78L05 (TO-92)
+
+  Beware: the TO-220 7805's order is IN · GND · OUT — the opposite way round.
+  Never assume one from the other. Confirm against the marking on YOUR part.</code></pre>
+  <p><strong>And verify it electrically before it meets your circuit</strong>, using the sequencing
+  steps below. A regulator that is in backwards will not produce 5.00&nbsp;V; it will produce
+  nonsense, or smoke, and you want to find that out with a meter on a bare part rather than with
+  your front end downstream of it.</p></div>
+
+  <p><strong>Why this part is comfortable here, in numbers.</strong> Nothing in this application is
+  near a limit, which is why it can sit bare on a breadboard and be forgotten about:</p>
+
+  <div class="tablewrap"><table class="plain">
+    <tr><th>quantity</th><th>your circuit</th><th>the part's limit</th><th>margin</th></tr>
+    <tr><td>input voltage</td><td class="mono">18 V</td><td class="mono">30 V max</td><td>comfortable</td></tr>
+    <tr><td>output current</td><td class="mono">≈2 mA</td><td class="mono">100 mA</td><td><strong>≈50×</strong></td></tr>
+    <tr><td>dissipation</td><td class="mono">13 V × 2 mA ≈ 26 mW</td><td class="mono">~600 mW free air</td><td>cold to the touch — no heatsink, ever</td></tr>
+    <tr><td>dropout</td><td class="mono">13 V of headroom</td><td class="mono">needs ~1.7 V</td><td>irrelevant here</td></tr>
+  </table></div>
+
+  <p>26&nbsp;mW is about a fortieth of a watt. You will not be able to feel it warm. If your 78L05
+  <em>does</em> get warm, that is diagnostic: something downstream is drawing far more than the
+  couple of milliamps the front end needs, and you should power down and look for it.</p>
+
+  <p><strong>The capacitors it wants.</strong> Linear regulators of this generation are only
+  unconditionally stable with a little capacitance on each side; without them they can break into
+  oscillation and put a few hundred millivolts of hash onto the rail they are supposed to be
+  cleaning — which, on this particular circuit, would be an own goal of the highest order. The
+  datasheet asks for 0.33&nbsp;µF on the input and 0.1&nbsp;µF on the output. From your kit:</p>
+
+  <div class="tablewrap"><table class="plain">
+    <tr><th>position</th><th>classic value</th><th>use from what you have</th></tr>
+    <tr><td>input (18 V side), right at the leg</td><td class="mono">0.33 µF</td><td>a "104" (100&nbsp;nF) disc — and you already have C1, 100&nbsp;µF/25&nbsp;V, as bulk a few rows away. The pair together comfortably exceed what the datasheet asks for.</td></tr>
+    <tr><td>output (5 V side), right at the leg</td><td class="mono">0.1 µF</td><td>a "104" disc — exactly the classic value</td></tr>
+    <tr><td>downstream bulk</td><td class="mono">—</td><td>already built: C2 (100&nbsp;µF) and the 100&nbsp;nF on the <code>+5VA</code> rail, from stage 1</td></tr>
+  </table></div>
+
+  <div class="note"><strong>"Right at the leg" is not a figure of speech.</strong> A decoupling cap
+  three rows away with a jumper in between has that jumper's inductance in series with it, which is
+  exactly the thing you were trying to avoid. Put each "104" into the same breadboard row as the
+  regulator leg it belongs to.</div>
+
+  <h3>Building and sequencing the analog rail</h3>
+
+  <p>The order matters, because every step below is a checkpoint that catches a specific mistake
+  before it can reach anything expensive. Do not skip ahead to "connect the front end".</p>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s10r1" data-key="s10r1"><label for="s10r1"><strong>Boost first, and settled.</strong> Do not start this section until the MT3608 is trimmed to 18.0&nbsp;V and has survived the stability check further down this page. A regulator is not a safety net for an unset converter.</label></li>
+    <li class="step"><input type="checkbox" id="s10r2" data-key="s10r2"><label for="s10r2"><strong>Identify the legs</strong> from the marking on your actual part, per the danger block above. Write <span class="mono">OUT GND IN</span> (or whatever yours is) on a scrap of tape next to it.</label></li>
+    <li class="step"><input type="checkbox" id="s10r3" data-key="s10r3"><label for="s10r3">Plant the 78L05 in three of its own rows near the boost end of board&nbsp;1, flat face towards you. Add a "104" from the <span class="mono">IN</span> row to the GND rail and another "104" from the <span class="mono">OUT</span> row to the GND rail, each in the regulator's own row. Jumper the <span class="mono">GND</span> leg's row to the GND rail.</label></li>
+    <li class="step"><input type="checkbox" id="s10r4" data-key="s10r4"><label for="s10r4"><strong>Feed it, with nothing on its output.</strong> Jumper the boost's 18&nbsp;V node (the same node that feeds R1) to the regulator's <span class="mono">IN</span> row. Leave the <span class="mono">OUT</span> row connected to nothing but its capacitor.</label></li>
+    <li class="step"><input type="checkbox" id="s10r5" data-key="s10r5"><label for="s10r5"><strong>The verification that matters.</strong> Meter on <span class="mono">V⎓ 20</span>, black on GND, red on the <span class="mono">OUT</span> row. S1 on. You want <strong>4.90 – 5.10&nbsp;V</strong>. Anything else — 0&nbsp;V, 18&nbsp;V, a wandering number — means <strong>power down immediately</strong>: it is in backwards, in the wrong rows, or faulty. <strong>18&nbsp;V on that node is the failure that would have destroyed your front end</strong>, and you have just caught it with nothing connected.</label></li>
+    <li class="step"><input type="checkbox" id="s10r6" data-key="s10r6"><label for="s10r6">Touch the regulator body after a minute. It should be at room temperature. Warm, with nothing connected, means it is oscillating or miswired.</label></li>
+    <li class="step"><input type="checkbox" id="s10r7" data-key="s10r7"><label for="s10r7"><strong>Now disconnect the old source.</strong> Pull the jumper from the XIAO's <span class="pin">5V</span> pad to FB1's input row. <strong>Two supplies must never drive the same rail</strong> — leave it connected and you have a USB port and a regulator fighting over a node, with the loser back-feeding. This jumper coming out is the moment the analog chain goes onto lithium.</label></li>
+    <li class="step"><input type="checkbox" id="s10r8" data-key="s10r8"><label for="s10r8"><strong>Connect the front end.</strong> Jumper the regulator's <span class="mono">OUT</span> row to FB1's input row — the row the XIAO's 5V pad used to occupy. Everything downstream (FB1, C2, the 100&nbsp;nF, both amplifiers, the LM393) is untouched.</label></li>
+    <li class="step"><input type="checkbox" id="s10r9" data-key="s10r9"><label for="s10r9">Re-measure with the load on: <code>+5VA</code> should read <strong>4.90 – 5.10&nbsp;V</strong>, barely different from its unloaded value — 2&nbsp;mA out of a 100&nbsp;mA part causes no measurable droop. Then re-check <code>+18V</code> is still 17.8–18.2&nbsp;V; adding the regulator's load should not have moved it either.</label></li>
+    <li class="step"><input type="checkbox" id="s10r10" data-key="s10r10"><label for="s10r10">Run a capture. The bit stream should be indistinguishable from before. If it is not, do not adjust anything — that is the finding this stage exists to produce, and the experiment further down is how you characterise it.</label></li>
+  </ol>
+
+  <div class="meter">
+    <div class="head">■ Checkpoint — the full rev A power chain, on lithium</div>
+    <table>
+      <tr><th>node</th><th>expect</th><th>source</th></tr>
+      <tr><td class="mono">cell / OUT+</td><td class="val">3.0 – 4.2 V</td><td>the cell</td></tr>
+      <tr><td class="mono">+18V rail</td><td class="val">17.8 – 18.2 V</td><td class="dial">MT3608 → R1/C1 — was 2×9 V</td></tr>
+      <tr><td class="mono">78L05 OUT, unloaded</td><td class="val">4.90 – 5.10 V</td><td>the check that catches a reversed part</td></tr>
+      <tr><td class="mono">+5VA rail, loaded</td><td class="val">4.90 – 5.10 V</td><td class="dial">78L05 → FB1 — was USB</td></tr>
+      <tr><td class="mono">XIAO 3V3</td><td class="val">3.28 – 3.32 V</td><td>still USB, by design</td></tr>
+      <tr><td class="mono">regulator body</td><td class="val">room temperature</td><td>26 mW</td></tr>
+    </table>
+  </div>
 
   <div class="note danger"><strong>Do not substitute an AMS1117 or LM1117.</strong> The little
   three-pin regulators on cheap breadboard power modules top out at 15&nbsp;V input. Feeding one
   18&nbsp;V is how you get a puff of smoke and a rail that reads 18&nbsp;V — straight into the
-  LM393 and, through the divider, into the XIAO. If a module in your kit does not say
-  <strong>35&nbsp;V</strong> on the regulator's datasheet, it is not the part.</div>
+  LM393 and, through the divider, into the XIAO. The 78L05 you have is rated to 30&nbsp;V in; use
+  that one. And do not be tempted to run the analog rail from 3V3 instead: the LM393's inputs are
+  only guaranteed to about 1.5&nbsp;V below its own supply, and the threshold divider, the collector
+  loads and the base bias all hang off <code>+5VA</code> — moving that rail changes every operating
+  point at once and makes nothing comparable to stage 7 any more.</div>
 
   <h3 id="s10-safety">Safety: why a lithium cell is a different animal</h3>
 
@@ -5939,7 +6079,13 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
     wires soldered flat to the tabs with no bump. Protected is what you want: it disconnects the
     cell on over-discharge, over-charge and short circuit. If you cannot tell on a given cell,
     assume that one is unprotected and be correspondingly careful with it — and never run it below
-    3.0&nbsp;V.</li>
+    3.0&nbsp;V. <strong>Good news on this front:</strong> the TP4056 modules you have are the
+    protected variety — the extra 6-pin chip pair beside the output (a DW01 supervisor and an FS8205
+    dual MOSFET) is a second, independent protection circuit that watches over-discharge,
+    over-charge and over-current. It guards everything drawn from <span class="mono">OUT+/OUT−</span>.
+    It does <em>not</em> guard anything you hang directly on <span class="mono">B+/B−</span>, which
+    is the electrical reason behind the wiring rule further down: those two chips sit between B and
+    OUT, so wiring your load to B walks straight past them.</li>
     <li><strong>A puffed cell is retired, permanently.</strong> Puffed means swollen, pillow-shaped,
     no longer flat and firm. It means the electrolyte has started to decompose into gas. Do not
     charge it, do not "use it up first", do not press it flat, do not puncture it. Tape over the
@@ -5991,13 +6137,31 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
   correct value for that cell alone — but then the module is a 1200-only tool and needs labelling as
   one.</p>
 
-  <p>It is an 0805 chip resistor. If you are not soldering tonight, here is the honest workaround,
-  and it is a real one rather than a fudge:</p>
+  <div class="note"><strong>You bought ten of these modules, which turns the whole problem into a
+  labelling exercise.</strong> Do not try to remember which cell may go on which charger — that is
+  exactly the kind of thing that gets forgotten at 1 a.m. with two identical silver pouches on the
+  desk. Dedicate the hardware instead:
+  <ul>
+    <li><strong>Module A</strong> — swap its resistor to 4.7&nbsp;kΩ and write
+    <span class="mono">255 mA — ANY CELL</span> on it in marker. This is the one you reach for by
+    default, and it is safe for both cells and anything smaller you buy later.</li>
+    <li><strong>Module B</strong> — leave it at stock and write
+    <span class="mono">1 A — 1200 mAh ONLY</span> on it. Use it when you want the big cell full
+    quickly and you are sitting next to it.</li>
+    <li><strong>The other eight</strong> stay in the bag, unlabelled and unused, so an unlabelled
+    module is by definition one you have not qualified — and an unlabelled module never touches a
+    cell.</li>
+  </ul>
+  A marker pen is doing real safety work here. The failure this prevents is not a wiring mistake,
+  it is a memory mistake, and memory is the component that fails most often on a late bench.</div>
+
+  <p>The resistor itself is an 0805 chip part. Two joints with a fine tip. If you are not soldering
+  tonight, here is the honest interim, and it is a real one rather than a fudge:</p>
 
   <ol class="steps">
-    <li class="step"><input type="checkbox" id="s10z1" data-key="s10z1"><label for="s10z1">Read the marking on your module's programming resistor and write the resulting current on tape stuck to the board. Do this before anything else.</label></li>
-    <li class="step"><input type="checkbox" id="s10z2" data-key="s10z2"><label for="s10z2">If it is <span class="mono">122</span> or <span class="mono">202</span>: <strong>charge only the 1200&nbsp;mAh cell tonight</strong>, and only while you are in the room. The 300&nbsp;mAh cell stays in its bag until the resistor is swapped — you can still <em>discharge</em> it happily, so it is available for tonight's runtime and low-battery tests, just never plugged in with the charger's USB attached.</label></li>
-    <li class="step"><input type="checkbox" id="s10z3" data-key="s10z3"><label for="s10z3">Swap the resistor when you next have the iron warm: lift the old one with the tip on both ends, tack the 4.7&nbsp;k down, then verify by charging a half-empty cell with the meter in series — you want ~255&nbsp;mA, not 1&nbsp;A. Re-label the tape.</label></li>
+    <li class="step"><input type="checkbox" id="s10z1" data-key="s10z1"><label for="s10z1">Read the marking on the programming resistor of the module you are about to use, and write the resulting current on it. Do this before anything else touches a cell.</label></li>
+    <li class="step"><input type="checkbox" id="s10z2" data-key="s10z2"><label for="s10z2">If it is <span class="mono">122</span> or <span class="mono">202</span>: <strong>charge only the 1200&nbsp;mAh cell with it</strong>, and only while you are in the room. The 300&nbsp;mAh cell waits for the 4.7&nbsp;k module — you can still <em>discharge</em> it happily, so it stays available for tonight's runtime and low-battery tests, just never plugged in with that module's USB attached.</label></li>
+    <li class="step"><input type="checkbox" id="s10z3" data-key="s10z3"><label for="s10z3">Do the swap on one module when you next have the iron warm: lift the old resistor with the tip across both ends, tack the 4.7&nbsp;k down, then verify by charging a half-empty cell with the meter in series — you want ~255&nbsp;mA, not 1&nbsp;A. Then label it, and let that be the default module from then on.</label></li>
   </ol>
 
   <h3>Set the boost converter first, with nothing connected to it</h3>
@@ -6072,15 +6236,24 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
                                   │               │
                         +18 V node│               └──► GND rail (both boards)
                                   │
-                    ┌─────────────┼── LED1 ──[10k]── GND     (pilot, from stage 1)
-                    │             │
-                 [R1 1k]          │
-                    │             │
-              +18V rail ──── C1 100 µF/25 V ──── GND
-                    │
-                    └──► R2 / R14 → the two zeners
+        ┌─────────────────────────┼── LED1 ──[10k]── GND    (pilot, from stage 1)
+        │                         │
+     [R1 1k]                      │                ┌──────────┐
+        │                         └────────────────┤ IN       │
+   +18V rail ── C1 100 µF/25 V ── GND              │  78L05   │
+        │                                     GND ─┤ GND  OUT ├──┬── [104] ── GND
+        └──► R2 / R14 → the two zeners              └──────────┘  │
+                                                                  │
+                                                             FB1 bead
+                                                                  │
+                                                     +5VA rail ── C2 100 µF + "104" ── GND
+                                                                  │
+                                                    both amplifier stages + LM393 pin 8
 
-  XIAO: still on the laptop's USB. 5V → FB1 → +5VA rail, 3V3 → its rail, GND → GND rail.
+  A "104" also goes from the 78L05's IN row to GND, right at the leg.
+
+  XIAO: on the laptop's USB, for DATA ONLY. 3V3 → its rail, GND → GND rail.
+  Its 5V pad now feeds NOTHING — that jumper comes out (see the sequencing steps).
   Every − in this diagram is the same node. One ground, no exceptions.</code></pre>
 
   <ol class="steps">
@@ -6088,14 +6261,14 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
     <li class="step"><input type="checkbox" id="s10i" data-key="s10i"><label for="s10i">Join the grounds properly: <span class="mono">OUT−</span>, <span class="mono">VIN−</span>, <span class="mono">VOUT−</span> and both breadboards' − rails are one node. Beep it through with continuity before you power anything.</label></li>
     <li class="step"><input type="checkbox" id="s10j" data-key="s10j"><label for="s10j"><strong>S1 OFF.</strong> Meter the cell's connector one last time for polarity, then plug the cell into the charger's <span class="mono">B+/B−</span> (via a JST socket or screw terminal, never breadboard holes). Nothing should get warm. The charger's LEDs stay dark with no USB in it.</label></li>
     <li class="step"><input type="checkbox" id="s10k" data-key="s10k"><label for="s10k">Meter <span class="mono">OUT+</span> to GND: you should read the cell's voltage, 3.0–4.2&nbsp;V. Then flip <strong>S1 ON</strong> and meter the <code>+18V</code> rail: <strong>17.8–18.2&nbsp;V</strong>, LED1 lit. The zeners are now running on lithium.</label></li>
-    <li class="step"><input type="checkbox" id="s10l" data-key="s10l"><label for="s10l">Sanity-check the analog side is unchanged: <code>+5VA</code> still 4.6–5.2&nbsp;V (it is still coming from USB), and a capture still runs. If the bit stream died, the fault is a ground that did not get joined.</label></li>
+    <li class="step"><input type="checkbox" id="s10l" data-key="s10l"><label for="s10l">Sanity-check the analog side before going further: <code>+5VA</code> still 4.6–5.2&nbsp;V (at this point still from USB — the 78L05 goes in next, in its own section) and a capture still runs. If the bit stream died, the fault is a ground that did not get joined.</label></li>
   </ol>
 
   <div class="note danger"><strong>What not to do, specifically.</strong>
   <ul>
     <li><strong>Never connect the load to B+/B−.</strong> OUT+/OUT− only, for the reason above.</li>
     <li><strong>Never connect <span class="mono">OUT+</span> to the XIAO's <span class="pin">5V</span> pad.</strong> It is 3.0–4.2&nbsp;V, it will back-feed the USB rail, and rev&nbsp;A uses a dedicated PMOS switch precisely so those two supplies never meet.</li>
-    <li><strong>Do not charge while the boost is running.</strong> The TP4056 decides the cell is full by watching the charge current fall to a tenth of its setting. A load hanging on OUT+ keeps that current up, so it may never terminate — or it will terminate, sag, restart, and cycle forever. Rev&nbsp;A solves this with the PMOS handover; on the bench you solve it with your fingers: <strong>S1 off while charging</strong>. (This is also the exact condition that produces stage 8's both-lines-low fault reading.)</li>
+    <li><strong>Do not charge while the boost is running.</strong> The TP4056 decides the cell is full by watching the charge current fall to a tenth of its setting. A load hanging on OUT+ keeps that current up, so it may never terminate — or it will terminate, sag, restart, and cycle forever. Rev&nbsp;A solves this with the PMOS handover; on the bench you solve it with your fingers: <strong>S1 off while charging</strong>. (A load that keeps the charger cycling also produces the same alternating status pattern as a missing cell, so the firmware will latch the fault at you — correctly, since a charger that cannot terminate really is not doing its job.)</li>
     <li><strong>18&nbsp;V goes nowhere near a XIAO pin.</strong> Unchanged from stage 1, still the most expensive available mistake.</li>
   </ul></div>
 
@@ -6130,15 +6303,33 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
     <tr><td>no USB in the charger — running off the cell</td><td class="mono">~3.3 V</td><td class="mono">~3.3 V</td><td class="mono">battery</td><td>dark (or slow blink if low)</td></tr>
     <tr><td>USB in, cell charging</td><td class="mono">≈0 V</td><td class="mono">~3.3 V</td><td class="mono">charging</td><td>breathes, ~3 s</td></tr>
     <tr><td>USB in, cell full</td><td class="mono">~3.3 V</td><td class="mono">≈0 V</td><td class="mono">full</td><td>solid</td></tr>
-    <tr><td>USB in, <strong>no cell fitted</strong></td><td class="mono">flickering low</td><td class="mono">flickering low</td><td class="mono">fault</td><td>fast blink, ~5 Hz</td></tr>
+    <tr><td>USB in, <strong>no cell fitted</strong></td><td class="mono">alternating</td><td class="mono">alternating</td><td class="mono">fault</td><td>fast blink, latched</td></tr>
+    <tr><td>a wiring fault (missing pullups, pin shorted to GND)</td><td class="mono">stuck ≈0 V</td><td class="mono">stuck ≈0 V</td><td class="mono">fault</td><td>fast blink</td></tr>
   </table></div>
 
-  <div class="note"><strong>That last row is the real version of stage 8's "both low" trick.</strong>
-  Pull the cell's connector with the charger's USB still in and you will see the module's two LEDs
-  fight each other, several times a second — the chip starting a charge, seeing the voltage jump
-  with nothing to absorb it, declaring itself done, watching it collapse, and starting again.
-  You predicted that behaviour in stage 8 from the datasheet. Now watch it happen. That is the
-  single most satisfying two seconds in this guide.</div>
+  <p>Note what the two fault rows do <em>not</em> have in common. A real charger with no cell
+  <strong>alternates</strong> — the two pins take turns, never low together. Both pins stuck low at
+  once is not something a TP4056 can do, and means your wiring is wrong. Same pip, same
+  <code>power</code> value, completely different repair.</p>
+
+  <div class="note"><strong>This is the payoff for stage 8's jumper drill — and it looks different
+  from what you simulated.</strong> Pull the cell's connector with the charger's USB still in and
+  the module's two LEDs start taking turns, one to five times a second: the chip charges the tiny
+  capacitance on its battery node to 4.2&nbsp;V almost instantly, declares itself done, watches that
+  node sag to the recharge threshold, and starts over. Watch the pip while it happens:
+  <strong>within about two seconds it latches into the fast fault blink and stays there</strong>,
+  steady, for as long as the cycling continues — not flip-flopping between breathing and solid, the
+  way a firmware reading levels instead of counting edges would. Then fit the cell again: the blink
+  persists for about <strong>three more seconds</strong> after the last edge before clearing. That
+  lag is the latch doing its job, not a hang. Both numbers come straight from the detector — more
+  than four edges in a two-second window latches, three quiet seconds release.</div>
+
+  <div class="note"><strong>And you can measure it rather than trust it.</strong> Stage 11's
+  capture&nbsp;C puts the logic analyzer on these two taps and reads the actual cycling frequency of
+  <em>your</em> module, then checks it against the detector's threshold with real numbers — plus the
+  other half of the claim, that ordinary events like plugging the charger in produce far too few
+  edges to trip it. If you have the analyzer, do that capture the same evening you first see this
+  blink; the two halves explain each other.</div>
 
   <h3>The battery gauge finally has a battery</h3>
 
@@ -6227,6 +6418,7 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
     <li class="step"><input type="checkbox" id="s10y3" data-key="s10y3"><label for="s10y3"><strong>More filter.</strong> You already have R1 (1&nbsp;k) into C1 (100&nbsp;µF), which is a very slow low-pass and should annihilate anything above a few hertz — <em>if</em> it is doing its job. Confirm C1 is actually across the rail and not across a dead row, then consider a second 100&nbsp;Ω + 100&nbsp;µF stage after it.</label></li>
     <li class="step"><input type="checkbox" id="s10y4" data-key="s10y4"><label for="s10y4"><strong>Check the analog side's own defences.</strong> FB1's bead and the 100&nbsp;µF + 100&nbsp;nF pair on <code>+5VA</code>, and the 100&nbsp;nF decoupling cap sitting right at the LM393's pin 8. A missing decoupler shows up as "everything got worse when the environment got noisier".</label></li>
     <li class="step"><input type="checkbox" id="s10y5" data-key="s10y5"><label for="s10y5"><strong>The shields from stage 7.</strong> If they are off, put them back and re-measure. If they are on, this result is telling you they are load-bearing rather than decorative.</label></li>
+    <li class="step"><input type="checkbox" id="s10y0" data-key="s10y0"><label for="s10y0"><strong>Before any of the above, look at the mechanism.</strong> Stage 11's capture&nbsp;B builds an interval histogram from the comparator outputs and reports how much of the pulse train is locked to the converter's switching period. That single number responds to each fix below within one capture, where the NIST battery needs a fresh 2&nbsp;MB run to notice anything. Get it first; it tells you whether you are chasing a conducted problem, a radiated one, or something that was never the boost at all.</label></li>
     <li class="step"><input type="checkbox" id="s10y6" data-key="s10y6"><label for="s10y6"><strong>Scope it, if you can borrow one.</strong> AC-coupled, 20&nbsp;MHz bandwidth limit on, probe ground spring rather than the long lead, across C1. You are looking for the switching frequency and its harmonics riding on the rail. Note the amplitude in millivolts — that single number is worth more to the board design than everything else on this page.</label></li>
   </ol>
 
@@ -6239,9 +6431,9 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
 
   <div class="tablewrap"><table class="plain">
     <tr><th>configuration</th><th>18 V-side draw</th><th>cell current</th><th>300 mAh</th><th>1200 mAh</th></tr>
-    <tr><td>tonight: 18 V on battery, XIAO + <code>+5VA</code> on USB, pilot LED at 10&nbsp;k</td><td class="mono">≈1.7 mA</td><td class="mono">15 – 25 mA</td><td class="mono">12 – 20 h</td><td class="mono">50 – 80 h</td></tr>
-    <tr><td>same, pilot LED resistor raised to 47&nbsp;k</td><td class="mono">≈0.4 mA</td><td class="mono">8 – 15 mA</td><td class="mono">20 – 37 h</td><td class="mono">80 – 150 h</td></tr>
-    <tr><td>with a 7805 added: <code>+5VA</code> also from the cell</td><td class="mono">≈9 mA</td><td class="mono">45 – 60 mA</td><td class="mono">5 – 7 h</td><td class="mono">20 – 27 h</td></tr>
+    <tr><td>18 V only on battery, <code>+5VA</code> still on USB (the state you pass through mid-build)</td><td class="mono">≈1.7 mA</td><td class="mono">15 – 25 mA</td><td class="mono">12 – 20 h</td><td class="mono">50 – 80 h</td></tr>
+    <tr><td><strong>tonight, finished: 18 V + 78L05 + <code>+5VA</code>, all on the cell</strong></td><td class="mono">≈9 mA</td><td class="mono">45 – 60 mA</td><td class="mono">5 – 7 h</td><td class="mono">20 – 27 h</td></tr>
+    <tr><td>same, pilot LED resistor raised to 47&nbsp;k</td><td class="mono">≈7.6 mA</td><td class="mono">38 – 52 mA</td><td class="mono">6 – 8 h</td><td class="mono">23 – 32 h</td></tr>
     <tr><td>rev A, everything including the MCU and BLE</td><td class="mono">—</td><td class="mono">≈90 – 130 mA</td><td class="mono">2 – 3 h</td><td class="mono">9 – 13 h</td></tr>
   </table></div>
 
@@ -6278,7 +6470,7 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
   threshold is a chemistry number, identical for both cells, but the time to reach it is not. Start
   the 300&nbsp;mAh cell already part-discharged and it reaches the knee in a single sitting, and
   reaches it faster still if you add load deliberately: temporarily drop the pilot LED's resistor to
-  220&nbsp;Ω, or run the boost with the 7805 configuration if you have built it. Then watch the real
+  220&nbsp;Ω, which roughly triples the 18&nbsp;V-side draw. Then watch the real
   thing happen — a pip that starts blinking because a battery is genuinely running out, which is a
   materially better test than one triggered by a dialled-down power supply. Recharge it before it
   goes below 3.3&nbsp;V; deliberately flattening a lithium cell to prove a point is how you turn a
@@ -6289,7 +6481,7 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
     <li><strong>Boost output climbs on its own to 25&nbsp;V+</strong> — the feedback path has lost contact, usually a scratchy trimmer wiper. Disconnect immediately; that is enough to take out C1 and anything else on the rail. Replace the module.</li>
     <li><strong>+18 V reads 18 V unloaded but sags to 12–15 V with the circuit connected</strong> — the cell is low, or the converter is current-limiting into a fault. Meter the cell: below 3.3&nbsp;V, charge it. Above, look for a short on the 18 V rail.</li>
     <li><strong>Charger's red LED never comes on</strong> — no cell detected (check polarity and the JST seating), or the USB supply is a charge-only cable. Meter <span class="mono">IN+</span> to GND: you want ~5&nbsp;V.</li>
-    <li><strong>Both charger LEDs flicker together, several times a second</strong> — no cell, or a cell whose protection board has latched off. If the cell is fitted and this happens anyway, unplug everything and measure the cell directly: below ~2.5&nbsp;V it has been over-discharged and the protection has opened. Retire it.</li>
+    <li><strong>The two charger LEDs take turns, several times a second, and <code>power</code> latches to <code>fault</code></strong> — no cell, or a cell whose protection board has latched off, or a load left on OUT+ that stops the charger terminating. (If they are both on <em>together</em> and steady, that is not the charger — that is the wiring fault: missing pullups on your sense taps.) If the cell is fitted and this happens anyway, unplug everything and measure the cell directly: below ~2.5&nbsp;V it has been over-discharged and the protection has opened. Retire it.</li>
     <li><strong>Charging never finishes</strong> — the boost is still loading OUT+. S1 off while charging.</li>
     <li><strong>Cell or charger becomes hot</strong> — USB out first, then disconnect the cell. See the safety block. Then check the charge-current resistor's marking before trying again.</li>
     <li><strong><code>vbat</code> reads 0 now that it is on the cell</strong> — the divider's top moved but its bottom or the 100&nbsp;nF got pulled out with it, or the charger's ground is not joined to the XIAO's.</li>
@@ -6314,6 +6506,384 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
 </section>
 
 <!-- ============================================================ -->
+<section class="stage" id="s11" data-stage="11">
+  <span class="eyebrow">Stage 11 · logic analyzer</span>
+  <h2>Stop inferring. Look.</h2>
+
+  <p>Every stage so far has measured this circuit through two narrow windows: a multimeter, which
+  averages everything down to one slow number, and the bit stream itself, which tells you what the
+  chip <em>concluded</em> but never what it saw. A logic analyzer removes that limitation for
+  €8. It samples eight digital lines 24 million times a second and draws them, so a comparator
+  output you have only ever known as "0.95&nbsp;V on a DC meter, restless" becomes an actual train
+  of pulses you can count, measure and compare.</p>
+
+  <p>This stage is optional in the sense that the build works without it. It is not optional in the
+  sense that it will teach you more per hour than anything else on this page, and it converts three
+  of stage&nbsp;9's stopwatch tests into a single capture with numbers attached. Do the boost-noise
+  capture in particular — it turns stage&nbsp;10's pass/fail into a picture of the mechanism.</p>
+
+  <h3>Getting the thing working</h3>
+
+  <p>The hardware is a clone of a well-known 8-channel analyzer, and every one of them runs the same
+  open-source firmware (<code>fx2lafw</code>) under the same open-source software
+  (<strong>PulseView</strong>, the GUI for sigrok). There is nothing to buy and nothing to register.</p>
+
+  <div class="tablewrap"><table class="plain">
+    <tr><th>platform</th><th>install</th><th>the gotcha</th></tr>
+    <tr><td>macOS</td><td class="mono">brew install --cask pulseview</td><td>or the official sigrok macOS bundle; on first launch, allow it in Privacy &amp; Security</td></tr>
+    <tr><td>Linux</td><td class="mono">apt install pulseview sigrok-firmware-fx2lafw</td><td><strong>the firmware package is not optional</strong> — without it the device appears and then refuses to sample. Add yourself to the <code>plugdev</code> group or the device is root-only.</td></tr>
+    <tr><td>Windows</td><td>the sigrok installer</td><td>run Zadig once to bind the device to WinUSB, or it stays invisible</td></tr>
+  </table></div>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s11a" data-key="s11a"><label for="s11a">Plug the analyzer in, open PulseView, and pick <strong>fx2lafw</strong> from the device dropdown (<em>not</em> the demo device — the demo device generates fake signals and has fooled everyone at least once).</label></li>
+    <li class="step"><input type="checkbox" id="s11b" data-key="s11b"><label for="s11b">Set samples and sample rate in the toolbar. Start with <strong>24&nbsp;MHz</strong> and <strong>1&nbsp;M samples</strong> — that is about 42&nbsp;ms of capture, which is an eternity at these speeds.</label></li>
+    <li class="step"><input type="checkbox" id="s11c" data-key="s11c"><label for="s11c">Smoke test with no wiring at all: hit Run. You should get eight flat traces and no error. If the device is not listed, it is the firmware package (Linux) or the driver binding (Windows), not the hardware.</label></li>
+  </ol>
+
+  <div class="note"><strong>Bandwidth is shared across channels.</strong> 24&nbsp;MHz on all eight
+  channels at once is more than the USB link can carry, and the symptom is a "samples dropped"
+  warning or silently mangled data. Rule of thumb: <strong>24&nbsp;MHz with 1–2 channels,
+  8–12&nbsp;MHz with four or more.</strong> Every capture below says which rate it wants, and none
+  of them needs eight channels at full speed.</div>
+
+  <div class="note"><strong>There is no hardware trigger.</strong> These clones capture blind;
+  PulseView's trigger is applied in software to a buffer it already has. In practice that means:
+  for a repeating signal, just capture and look. For a one-shot event like a button press, capture a
+  long window (drop to 1&nbsp;MHz and take 4&nbsp;M samples — four seconds) and press the button
+  during it, then hunt for the edge afterwards. Do not spend twenty minutes trying to make a trigger
+  arm perfectly; that is not what this tool is.</div>
+
+  <h3 id="s11-safety">Probing rules</h3>
+
+  <div class="note danger"><strong>This instrument is a 3.3&nbsp;V instrument. Treat every clip as
+  if it could kill it, because one of them can.</strong>
+  <ul>
+    <li><strong>Ground goes on first, and comes off last.</strong> The analyzer has several GND pins
+    on its header; clip one to your breadboard's GND rail <em>before</em> any signal probe touches
+    anything. A signal clip landing on a live node while the instrument has no ground reference
+    pushes the entire return current through whatever path it can find — typically the USB shields
+    of two different computers-worth of equipment.</li>
+    <li><strong>Never probe the 18&nbsp;V rail. Never probe the boost's output. Never probe the
+    cell.</strong> These inputs are digital buffers expecting 0–3.3&nbsp;V. 18&nbsp;V on one of them
+    destroys the analyzer instantly and can push current back down the shared ground into the XIAO.
+    One wrong clip, two dead devices. If you want to see the 18&nbsp;V rail's ripple, that is an
+    oscilloscope's job, and stage&nbsp;10 says so.</li>
+    <li><strong>Do not probe the analog nodes either</strong> — <code>COLL</code>, <code>CMP</code>,
+    <code>REF</code>, the <code>+5VA</code> rail. They will not destroy anything at 5&nbsp;V, but
+    they are analog: the analyzer will slice them at some threshold near 1.5&nbsp;V and show you a
+    confident square wave that is an artefact of the slicing, not a signal. Worse, the probe's
+    capacitance loads a high-impedance analog node and changes the circuit you were trying to
+    measure. <strong>Digital nodes only.</strong></li>
+    <li><strong>The safe list, and it is the whole list:</strong> the comparator outputs after their
+    pullups (<code>BIT_A</code>, <code>BIT_B</code>), any XIAO GPIO, the pip lines, the button node,
+    and the CHRG/STDBY taps. All of those are 3.3&nbsp;V logic by construction.</li>
+  </ul></div>
+
+  <p>Wiring, once, for everything below. Use the grabber clips, not bare jumpers — these sockets are
+  0.1&nbsp;in and a jumper wire falling out mid-capture onto the 18&nbsp;V rail is precisely the
+  accident this page is trying to prevent.</p>
+
+  <div class="tablewrap"><table class="plain">
+    <tr><th>analyzer</th><th>clip onto</th><th>what it is</th><th>used by</th></tr>
+    <tr><td class="mono">GND</td><td>the GND rail</td><td><strong>first, always</strong></td><td>everything</td></tr>
+    <tr><td class="mono">CH0</td><td>the D0 row (LM393 pin 1, after R13)</td><td><code>BIT_A</code> — channel A's raw comparator output</td><td>captures A, B</td></tr>
+    <tr><td class="mono">CH1</td><td>the D1 row (LM393 pin 7, after R23)</td><td><code>BIT_B</code> — channel B's raw comparator output</td><td>captures A, B</td></tr>
+    <tr><td class="mono">CH2</td><td><span class="pin">D4</span> / the CHRG tap</td><td>charger CHRG, open drain</td><td>capture C</td></tr>
+    <tr><td class="mono">CH3</td><td><span class="pin">D5</span> / the STDBY tap</td><td>charger STDBY, open drain</td><td>capture C</td></tr>
+    <tr><td class="mono">CH4</td><td>the button node (<span class="pin">D7</span> side)</td><td>the switch, active low</td><td>capture D</td></tr>
+    <tr><td class="mono">CH5</td><td><span class="pin">D10</span> (SW pip cathode)</td><td>red pip PWM, active low</td><td>captures E, F</td></tr>
+    <tr><td class="mono">CH6</td><td><span class="pin">D8</span> (NE pip cathode)</td><td>green pip PWM, active low</td><td>capture F</td></tr>
+    <tr><td class="mono">CH7</td><td><span class="pin">D9</span> (NW pip cathode)</td><td>power pip PWM, active low</td><td>capture E</td></tr>
+  </table></div>
+
+  <div class="note"><strong>Everything on the pip lines is upside down.</strong> The pips are
+  active-low: the pin sinks current to light the LED, so <strong>LOW = lit</strong> and a "90% duty"
+  reading on the analyzer means the LED is at 90% brightness while the line spends 90% of its time
+  <em>low</em>. Set this straight in your head before capture E or you will read every measurement
+  backwards.</div>
+
+  <h3>Capture A — the avalanche, finally visible</h3>
+
+  <p>This is the one. Since stage 4 you have known <code>BIT_A</code> as a DC meter reading of
+  "0.95&nbsp;V, restless" and taken it on faith that underneath was a dense irregular pulse train
+  driven by electrons tunnelling through a reverse-biased junction. Now you get to look at it.</p>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s11d" data-key="s11d"><label for="s11d">CH0 and CH1 only, <strong>24&nbsp;MHz, 4&nbsp;M samples</strong> (≈170&nbsp;ms). Everything powered normally, capture running or not — the comparator output does not care whether the MCU is sampling it.</label></li>
+    <li class="step"><input type="checkbox" id="s11e" data-key="s11e"><label for="s11e">Run, then zoom out fully, then zoom in until individual pulses resolve. Look at it for a minute before measuring anything. Irregular widths, irregular spacing, no repeating motif — that texture <em>is</em> the physics.</label></li>
+    <li class="step"><input type="checkbox" id="s11f" data-key="s11f"><label for="s11f">Numbers, per channel: PulseView's cursors give you edge counts and intervals directly. Divide the edge count by the window length for the <strong>mean toggle rate</strong>, and get the <strong>duty</strong> (fraction of time HIGH) from the same window.</label></li>
+    <li class="step"><input type="checkbox" id="s11g" data-key="s11g"><label for="s11g">Compare the two channels. They must look like siblings, not twins: similar statistics, <strong>no visible alignment between their edges</strong>. Zoom until you can see both traces' individual pulses and slide along. If A and B are transitioning together, they are not independent, and the XOR that the entire design rests on has nothing to cancel.</label></li>
+  </ol>
+
+  <div class="tablewrap"><table class="plain">
+    <tr><th>what you see</th><th>verdict</th></tr>
+    <tr><td>Dense irregular train, mean toggle rate in the <strong>tens of kHz</strong>, pulse widths ranging from a microsecond or two to a few hundred, smoothly distributed</td><td><strong>Healthy.</strong> This is band-limited avalanche noise crossing its own tracking reference.</td></tr>
+    <tr><td>Duty anywhere from <strong>25% to 75%</strong>, stable across the window</td><td><strong>Normal — and expected to be lopsided.</strong> Stage 4 predicted this: avalanche noise is spiky rather than symmetric, so a channel sitting at 30% HIGH is doing its job. The conditioning stage is what removes the bias; the raw line is allowed to lean.</td></tr>
+    <tr><td>Flat line, no transitions at all</td><td><strong>Dead channel.</strong> Same faults stage 4 lists: comparator stuck, no avalanche (check the 18&nbsp;V rail), or the pullup missing.</td></tr>
+    <tr><td>A clean, near-constant period — a square wave with a recognisable frequency</td><td><strong>Oscillation, not noise.</strong> Something in the amplifier or comparator is ringing. This is the failure mode that a DC meter <em>cannot</em> distinguish from healthy noise, and the single best reason to own this tool.</td></tr>
+    <tr><td>Very slow toggling — kHz or below, long flat stretches</td><td><strong>Suspicious.</strong> The reference network (R12 10&nbsp;k with C7 100&nbsp;nF, about a millisecond) is designed to cancel anything slower than a few hundred hertz. A comparator crawling along at 1&nbsp;kHz is not tracking avalanche noise; look for a lost coupling capacitor.</td></tr>
+    <tr><td>A and B edges visibly coinciding</td><td><strong>Common-mode intrusion.</strong> Both channels are listening to the same external thing — supply coupling, a shared wire, hand capacitance. Investigate before trusting any entropy number.</td></tr>
+  </table></div>
+
+  <aside class="why"><span class="k">the number that decides your sample rate</span>
+  Compare your measured mean pulse width against <strong>10&nbsp;µs</strong> — the interval between
+  samples at the firmware's default 100&nbsp;kHz. If the typical pulse is comfortably shorter than
+  that, each sample lands on fresh noise and consecutive bits are close to independent. If your
+  pulses are mostly <em>longer</em> than 10&nbsp;µs, the sampler is taking several looks at the same
+  pulse, consecutive bits are correlated, and the conditioning stage has to work harder for the same
+  entropy. The firmware exposes exactly this knob: the single-character commands
+  <code>2 4 6 8 0</code> set 20, 40, 60, 80 and 100&nbsp;kHz. So the analyzer does not just describe
+  your circuit — it tells you which rate your particular pair of zeners should be run at, which is a
+  question the bit stream alone can only answer by trial and error.</aside>
+
+  <h3>Capture B — the boost experiment, made visual</h3>
+
+  <p>Stage 10 asked whether the switching converter contaminates the entropy, and answered it with
+  a NIST battery: pass or fail, no mechanism. This capture goes after the mechanism directly, per
+  channel, <em>before</em> the XOR gets a chance to hide it.</p>
+
+  <p>The logic is simple. Avalanche noise has no preferred timescale, so the gaps between comparator
+  transitions should form one broad, smooth, featureless distribution. A switching converter has
+  exactly one timescale: its switching period. If converter noise is reaching the comparator, some
+  transitions get nudged into alignment with that period, and the interval distribution grows a
+  <strong>comb</strong> — a spike at the switching period and smaller ones at its multiples. An
+  MT3608 runs near <strong>1.2&nbsp;MHz</strong>, a period of about <strong>833&nbsp;ns</strong>,
+  which at 24&nbsp;MHz gives you around twenty samples per cycle. Marginal, but enough.</p>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s11h" data-key="s11h"><label for="s11h"><strong>Baseline, on the 9&nbsp;V pack.</strong> CH0/CH1, 24&nbsp;MHz, 4&nbsp;M samples. Save the session, then <em>File → Export → CSV</em> as <code>captures/la-9v.csv</code>.</label></li>
+    <li class="step"><input type="checkbox" id="s11i" data-key="s11i"><label for="s11i"><strong>The same capture on boost power.</strong> Change nothing else — same clips, same rate, same window. Export as <code>captures/la-boost.csv</code>.</label></li>
+    <li class="step"><input type="checkbox" id="s11j" data-key="s11j"><label for="s11j">Look first, before any arithmetic. Zoom to a few tens of microseconds on the boost capture. If the contamination is gross you will simply <em>see</em> it: a periodic tick in the pulse train that was not there before.</label></li>
+    <li class="step"><input type="checkbox" id="s11k" data-key="s11k"><label for="s11k">Then run the interval histogram below on both files, one channel at a time, and compare the shapes and the comb figure.</label></li>
+  </ol>
+
+  <p>PulseView's built-in analysis will not build an interval histogram for you, so here is a small
+  script that will. Standard library only, no installs — save it as <code>host/intervals.py</code>:</p>
+
+<pre><code>#!/usr/bin/env python3
+"""Inter-transition interval histogram from a PulseView CSV export.
+
+usage:  python3 host/intervals.py capture.csv 24000000 1
+        (csv file, sample rate in Hz, which column holds the channel)
+
+Avalanche noise gives one broad smooth hump. A switching converter
+leaking in gives a spike at its period and smaller ones at multiples.
+"""
+import math
+import sys
+
+path = sys.argv[1]
+rate = float(sys.argv[2])
+col  = int(sys.argv[3])
+BOOST_HZ = float(sys.argv[4]) if len(sys.argv) &gt; 4 else 1.2e6
+
+vals = []
+for line in open(path):
+    line = line.strip()
+    if not line or line[0] in ';#':          # PulseView comment header
+        continue
+    parts = line.split(',')
+    if col &gt;= len(parts):
+        continue
+    try:
+        vals.append(1 if float(parts[col]) &gt; 0.5 else 0)
+    except ValueError:
+        continue                              # the column-name row
+
+edges = [i for i in range(1, len(vals)) if vals[i] != vals[i - 1]]
+if len(edges) &lt; 3:
+    sys.exit("fewer than 3 transitions — wrong column, or the line is stuck")
+
+us = sorted((edges[i] - edges[i - 1]) * 1e6 / rate
+            for i in range(1, len(edges)))
+n = len(us)
+mean = sum(us) / n
+print("%d edges in %.1f ms" % (len(edges) + 1, len(vals) * 1e3 / rate))
+print("mean interval %.2f us  ->  %.1f k transitions/s, %.1f kHz cycle rate"
+      % (mean, 1e3 / mean, 1e3 / (2 * mean)))
+print("  (compare the mean interval against 10 us, the 100 kHz sample period)")
+print("median %.2f us   min %.2f   max %.2f" % (us[n // 2], us[0], us[-1]))
+print("duty (fraction HIGH) %.3f" % (sum(vals) / float(len(vals))))
+
+# log-spaced histogram: smooth and wide is good, spiky is not
+lo, hi = max(us[0], 1e-3), us[-1]
+NB = 24
+counts = [0] * NB
+for v in us:
+    k = int(NB * math.log(max(v, lo) / lo) / math.log(hi / lo))
+    counts[min(k, NB - 1)] += 1
+peak = max(counts) or 1
+print("\ninterval distribution:")
+for k in range(NB):
+    left = lo * (hi / lo) ** (float(k) / NB)
+    print("%9.2f us |%-50s %d"
+          % (left, '#' * int(50 * counts[k] / peak), counts[k]))
+
+# comb test against the converter's period
+period = 1e6 / BOOST_HZ
+near = sum(1 for v in us
+           if v &gt; period * 0.5
+           and abs(v / period - round(v / period)) &lt; 0.1)
+print("\nintervals within +-10%% of a multiple of %.3f us: %.1f%%"
+      % (period, 100.0 * near / n))
+print("chance level is 20% — above ~30% is a real comb, and a finding")
+</code></pre>
+
+  <div class="tablewrap"><table class="plain">
+    <tr><th>result</th><th>reading</th></tr>
+    <tr><td>Both files: one broad smooth hump, comb figure near <strong>20%</strong> in both</td><td><strong>Clean.</strong> The converter is not reaching the comparator. Combined with a NIST pass, this is strong evidence for rev A's power architecture — you have checked the mechanism, not just the outcome.</td></tr>
+    <tr><td>Boost file grows a spike at ≈0.83&nbsp;µs, or comb figure climbs above <strong>30%</strong></td><td><strong>Found it.</strong> Switching noise is modulating the comparator. Work stage 10's escalation list and re-run this capture after each step — you now have a number that responds to your fixes, which the NIST battery is far too slow and coarse to give you.</td></tr>
+    <tr><td>Comb appears on one channel but not the other</td><td>Layout, not architecture: that channel's wiring is picking it up. Compare lead dress between the two — and note that this asymmetry is invisible in the XORed output, which is exactly why this capture is per-channel.</td></tr>
+    <tr><td>Both files look identical and both are ugly</td><td>Whatever it is, it is not the boost — it was there on the 9&nbsp;V pack too. Suspect mains hum, a nearby switching supply, or your amplifier oscillating (capture A's fourth row).</td></tr>
+  </table></div>
+
+  <div class="note"><strong>Sanity-check the tool before you trust its verdict.</strong> Run the
+  script on the 9&nbsp;V baseline first. If it reports a comb where no converter exists, your
+  threshold or column index is wrong, and any conclusion drawn from the boost file would be
+  imaginary. A measurement you have not tried to fool yourself with is not a measurement.</div>
+
+  <h3>Capture C — the no-cell oscillation, and the firmware that catches it</h3>
+
+  <p>Stage 10 had you watch the charger's two LEDs fight each other with no cell fitted. The
+  firmware detects that condition by <strong>counting edges</strong>: more than four on the two
+  sense lines within a two-second window latches the fault, and three edge-free seconds clear it
+  again. Now you can measure the thing that detector is looking at, instead of trusting the pip.</p>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s11l" data-key="s11l"><label for="s11l">CH2 and CH3 on the two sense taps. This one is slow: <strong>1&nbsp;MHz, 4&nbsp;M samples</strong> gives you a four-second window, which is two of the firmware's detection windows.</label></li>
+    <li class="step"><input type="checkbox" id="s11m" data-key="s11m"><label for="s11m">Charger's USB in, <strong>no cell fitted</strong>. Run. You should see both lines cycling — CHRG falling and rising, STDBY falling and rising — repeatedly.</label></li>
+    <li class="step"><input type="checkbox" id="s11n" data-key="s11n"><label for="s11n">Measure the cycle frequency with the cursors. Predicted <strong>1–5&nbsp;Hz</strong> on a bare bench module: it charges the module's output capacitance to the termination threshold in a fraction of a second, terminates, sags, and restarts. Write your number down — it is a real characterisation of your specific module.</label></li>
+    <li class="step"><input type="checkbox" id="s11o" data-key="s11o"><label for="s11o"><strong>Do the arithmetic the firmware does.</strong> One cycle produces four edges (each line falls once and rises once). At your measured rate, how many edges land in a 2&nbsp;s window? At 1&nbsp;Hz that is 8; at 3&nbsp;Hz, 24. The threshold is "more than 4". Confirm your module clears it by a wide margin — if your measured rate were below 0.5&nbsp;Hz, the detector would miss it, and that is worth knowing before the product board is built.</label></li>
+    <li class="step"><input type="checkbox" id="s11p" data-key="s11p"><label for="s11p"><strong>Then check the other side: no false positives.</strong> Fit a cell and capture the same window during normal charging. You should see a <em>flat</em> pair of lines — CHRG low, STDBY high, no edges at all. Plug and unplug the charger's USB during a capture and count the edges that produces: two at most per event, comfortably under the threshold. That is the test that proves the detector will not cry fault at an ordinary plug-in.</label></li>
+  </ol>
+
+  <div class="note"><strong>Why this is worth doing rather than assuming.</strong> The edge-rate
+  detector replaced an earlier "both lines low at once" test, which was really a test for a
+  microsecond-wide race between two consecutive pin reads — the kind of thing that works on the
+  bench and fails in the field once every few hundred plug-ins. The replacement is only correct if
+  the real oscillation is fast enough to trip it and ordinary events are slow enough not to. Those
+  are two measurable claims, and this capture measures both in ten minutes.</div>
+
+  <h3>Capture D — how much does your button actually bounce?</h3>
+
+  <p>The firmware waits <strong>20&nbsp;ms</strong> for the button line to settle before it believes
+  a press. That number is a guess made in advance of any hardware. Your switch, with your RC, has a
+  real bounce duration, and it takes one capture to find it.</p>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s11q" data-key="s11q"><label for="s11q">CH4 on the button node. <strong>1&nbsp;MHz, 4&nbsp;M samples</strong> (4&nbsp;s). Run, then press the button once, firmly, about a second in.</label></li>
+    <li class="step"><input type="checkbox" id="s11r" data-key="s11r"><label for="s11r">Zoom into the falling edge until the transition fills the screen. Measure from the <strong>first</strong> edge to the <strong>last</strong> before the line settles low. That span is your bounce.</label></li>
+    <li class="step"><input type="checkbox" id="s11s" data-key="s11s"><label for="s11s">Do the same for the release — bounce on release is often worse than on press, and it is the one people forget to check.</label></li>
+    <li class="step"><input type="checkbox" id="s11t" data-key="s11t"><label for="s11t">Repeat with ten presses of varying firmness, including a deliberately soft, slow one. Record the <strong>worst</strong> figure, not the typical one.</label></li>
+  </ol>
+
+  <div class="tablewrap"><table class="plain">
+    <tr><th>worst bounce measured</th><th>what it means for the 20 ms debounce</th></tr>
+    <tr><td>under 1 ms</td><td>The 100&nbsp;nF and the 1&nbsp;k are doing their job; 20&nbsp;ms is 20× margin. Nothing to do.</td></tr>
+    <tr><td>1 – 5 ms</td><td>Perfectly ordinary for a tactile switch. Still 4× margin. Nothing to do.</td></tr>
+    <tr><td>5 – 15 ms</td><td>A tired or cheap switch. It works, but the margin is thin enough to note in the build log — and to re-check on the product board's PTS645.</td></tr>
+    <tr><td>over 20 ms</td><td><strong>A real finding.</strong> Stage 9's test 8 (one press must advance <code>rolls</code> by exactly 1) would fail intermittently — the kind of bug that appears once in thirty presses and wastes an evening. The debounce constant needs raising, and now you know by how much rather than guessing.</td></tr>
+  </table></div>
+
+  <h3>Capture E — verifying the heartbeat numerically</h3>
+
+  <p>Stage 9's first test has you timing ten breaths with a phone stopwatch. That works, but it
+  cannot check the <em>shape</em> of a breath, and the shape is where the design intent lives: the
+  rise is meant to be quicker than the fall, and the trough is meant to dim without ever going
+  dark. The LED runs on hardware PWM at <strong>5&nbsp;kHz</strong>, so at 24&nbsp;MHz each PWM
+  period is about 4800 samples wide — you can read its duty to a fraction of a percent.</p>
+
+  <p>The onboard STATUS LED is not brought out to a pin you can clip, so use the <strong>NW power
+  pip</strong> on <span class="pin">D9</span> instead: in the <code>charging</code> state it runs the
+  same style of software breath, and every pip shares the PWM configuration.</p>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s11u" data-key="s11u"><label for="s11u">CH7 on <span class="pin">D9</span>. <strong>2&nbsp;MHz, 8&nbsp;M samples</strong> — four seconds, one full idle breath cycle, and still 400 samples per PWM period.</label></li>
+    <li class="step"><input type="checkbox" id="s11v" data-key="s11v"><label for="s11v">Zoom in first and confirm the carrier: a clean square wave at <strong>5&nbsp;kHz</strong> (200&nbsp;µs period). A wobbling or absent carrier means the pin is not on LEDC at all.</label></li>
+    <li class="step"><input type="checkbox" id="s11w" data-key="s11w"><label for="s11w">Now zoom out and read the <em>envelope</em> — how the low-time per period changes across the breath. Remember the inversion: <strong>more time LOW = brighter</strong>.</label></li>
+    <li class="step"><input type="checkbox" id="s11x" data-key="s11x"><label for="s11x"><strong>Check the asymmetry.</strong> Measure the time from the dimmest point to the brightest, then from brightest back to dimmest. The design is a 30/70 split — at the 4&nbsp;s idle period that is <strong>1.2&nbsp;s rising, 2.8&nbsp;s falling</strong>. A 50/50 breath is a bug that the eye barely notices and this capture catches instantly.</label></li>
+    <li class="step"><input type="checkbox" id="s11y" data-key="s11y"><label for="s11y"><strong>Check the trough never reaches zero.</strong> At the dimmest point the duty should settle around <strong>8%</strong> brightness, never 0%. If the line goes fully HIGH (fully off) at the bottom of a breath, the "always alive" property is broken — the device would look dead once per cycle.</label></li>
+    <li class="step"><input type="checkbox" id="s11z" data-key="s11z"><label for="s11z"><strong>Watch it freeze.</strong> Start a capture, press the button during it, and find the roll in the trace: the breathing must settle to the trough within about 200&nbsp;ms and then <em>hold flat</em> for the whole verdict, resuming only after the fade. A breath continuing underneath the roll is the failure stage 9's test 7 is looking for, and here you can see the exact moment it fails to park.</label></li>
+  </ol>
+
+  <div class="note"><strong>Verify the link tempo while you are here.</strong> The breath period
+  halves — 4&nbsp;s to 2&nbsp;s — when a host is streaming. Capture once idle, start
+  <code>host/capture.py</code>, capture again, and measure both. Two numbers, one minute, and it
+  replaces a stopwatch estimate with a measurement.</div>
+
+  <h3>Capture F — the roll, in one shot</h3>
+
+  <p>Stage 9 spends three separate stopwatch tests on the roll: the 1.0&nbsp;s flicker with its
+  deceleration, the 6.0&nbsp;s hold, and the 1.2&nbsp;s fade. One capture measures all three at once,
+  to the millisecond, and adds a check the stopwatch cannot do at all.</p>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s11aa" data-key="s11aa"><label for="s11aa">CH5 and CH6 on the red and green pips, CH4 on the button. <strong>1&nbsp;MHz, 16&nbsp;M samples</strong> — sixteen seconds, enough for the press plus the whole performance with room to spare.</label></li>
+    <li class="step"><input type="checkbox" id="s11ab" data-key="s11ab"><label for="s11ab">Run, press once, wait for the pip to fade, stop. Use the button edge on CH4 as your time zero.</label></li>
+    <li class="step"><input type="checkbox" id="s11ac" data-key="s11ac"><label for="s11ac"><strong>The flicker.</strong> From the button edge, the two pip lines alternate. Measure the <em>first</em> frame and the <em>last</em> frame of that second: the design ramps the frame period from <strong>25&nbsp;ms to 125&nbsp;ms</strong> — 40&nbsp;Hz decelerating to 8&nbsp;Hz. Watching a smooth ramp between those two numbers is a far better test than "it audibly slows down".</label></li>
+    <li class="step"><input type="checkbox" id="s11ad" data-key="s11ad"><label for="s11ad"><strong>Count the frames.</strong> With that ramp, the second should contain about <strong>16</strong> frames — not 40, not 8. A count far off 16 means the ramp arithmetic is wrong even if the endpoints look right.</label></li>
+    <li class="step"><input type="checkbox" id="s11ae" data-key="s11ae"><label for="s11ae"><strong>The hold and the fade.</strong> From the moment one pip latches: <strong>6000&nbsp;ms</strong> at constant duty, then a fade to fully off over <strong>1200&nbsp;ms</strong>. Read both from the cursors. The fade should be a smooth duty ramp, not a step.</label></li>
+    <li class="step"><input type="checkbox" id="s11af" data-key="s11af"><label for="s11af"><strong>The check a stopwatch cannot make: is the flicker actually random?</strong> Write down the sequence of which pip is lit in each of the ~16 frames — R, G, G, R, R, R, G… Each frame is a freshly drawn conditioned bit, so the sequence should look like coin flips: runs of two and three are normal, strict alternation is not. A perfect R-G-R-G pattern means the animation is driven by a counter rather than by your noise source — a bug that looks completely convincing to the naked eye and is obvious here.</label></li>
+  </ol>
+
+  <div class="meter">
+    <div class="head">■ Checkpoint — stage 11, numbers off the wire</div>
+    <table>
+      <tr><th>measurement</th><th>expect</th><th>source of truth</th></tr>
+      <tr><td class="mono">BIT_A / BIT_B toggle rate</td><td class="val">tens of kHz</td><td>your front end</td></tr>
+      <tr><td class="mono">BIT duty, per channel</td><td class="val">0.25 – 0.75</td><td>lopsided is normal</td></tr>
+      <tr><td class="mono">A/B edge alignment</td><td class="val">none visible</td><td class="dial">the XOR's whole premise</td></tr>
+      <tr><td class="mono">comb figure, 9 V vs boost</td><td class="val">both ≈20%</td><td class="dial">stage 10's mechanism</td></tr>
+      <tr><td class="mono">no-cell cycle rate</td><td class="val">1 – 5 Hz (&gt; 4 edges / 2 s)</td><td>the fault detector's input</td></tr>
+      <tr><td class="mono">button bounce, worst of ten</td><td class="val">&lt; 20 ms</td><td>the debounce constant</td></tr>
+      <tr><td class="mono">pip PWM carrier</td><td class="val">5 kHz</td><td>LEDC config</td></tr>
+      <tr><td class="mono">breath rise / fall</td><td class="val">1.2 s / 2.8 s</td><td>the 30/70 waypoint table</td></tr>
+      <tr><td class="mono">breath trough</td><td class="val">≈8%, never 0</td><td>"never fully dark"</td></tr>
+      <tr><td class="mono">roll frame period</td><td class="val">25 ms → 125 ms, ~16 frames</td><td>the deceleration ramp</td></tr>
+      <tr><td class="mono">hold / fade</td><td class="val">6000 ms / 1200 ms</td><td>replaces two stopwatch tests</td></tr>
+    </table>
+  </div>
+
+  <h3>What this tool cannot do</h3>
+
+  <p>Worth reading before you spend an evening trying. None of these are faults in your analyzer;
+  they are category errors.</p>
+
+  <div class="tablewrap"><table class="plain">
+    <tr><th>you might try</th><th>why it will not work</th></tr>
+    <tr><td>Decoding the USB traffic from the XIAO</td><td>USB CDC here is high-speed differential signalling at 480&nbsp;Mbit/s on a pair that never presents clean logic levels to a single-ended probe. You are three orders of magnitude short, and clipping onto the data pair will disturb the link you are trying to observe. Use <code>capture.py</code>'s own counters instead — they are the honest instrument for that layer.</td></tr>
+    <tr><td>Watching BLE</td><td>It is radio. There is no wire to clip onto. A phone's BLE scanner app tells you more in ten seconds.</td></tr>
+    <tr><td>Anything above roughly 10&nbsp;MHz</td><td>Nominal 24&nbsp;MHz sampling means you need ~10 samples per cycle to characterise a waveform honestly, so useful ceiling is a couple of MHz, stretching to maybe 10 for pure edge-timing. The 1.2&nbsp;MHz boost work in capture B sits right at the edge of what is defensible, which is why that capture looks for a <em>statistical</em> comb rather than trying to draw the converter's waveform.</td></tr>
+    <tr><td>Measuring the 18 V rail's ripple</td><td>Wrong instrument and a destructive mistake. Analyzers answer "when", oscilloscopes answer "how much". Stage 10's escalation list is where the scope belongs.</td></tr>
+    <tr><td>Looking at the analog nodes to "see the noise"</td><td>It only knows above-threshold and below-threshold. Feeding it an analog signal produces a square wave that is an artefact of the slicing. The comparator is already doing that job, deliberately and properly — capture A is how you watch its output.</td></tr>
+  </table></div>
+
+  <details class="trouble"><summary>the analyzer misbehaves?</summary><div class="inner"><ul>
+    <li><strong>Device not listed in PulseView</strong> — Linux: the <code>sigrok-firmware-fx2lafw</code> package is missing. Windows: run Zadig. macOS: check the Privacy prompt. It is essentially never the hardware.</li>
+    <li><strong>"Samples dropped" or traces that look chopped</strong> — too many channels at too high a rate. Disable the channels you are not using (they still cost bandwidth if enabled) and drop the rate.</li>
+    <li><strong>All channels show identical activity</strong> — no ground connection. The inputs are floating and coupling into each other. Ground first, always.</li>
+    <li><strong>A trace sits at a constant mid-level or looks fuzzy</strong> — you have clipped onto an analog node. Move to a digital one; see the probing rules.</li>
+    <li><strong>BIT_A looks like a clean square wave</strong> — do not celebrate, investigate. That is oscillation, not noise. Capture A's table, fourth row.</li>
+    <li><strong>The bit stream degrades the moment you clip the probes on</strong> — probe capacitance loading a node that is higher impedance than it looks. Note which channel; it is a real finding about that node, and the product board's layout should keep that trace short.</li>
+    <li><strong>The interval script prints "fewer than 3 transitions"</strong> — wrong column index. Open the CSV and count the columns: if you exported with a time column, the first channel is column 1, otherwise column 0.</li>
+    <li><strong>The comb figure is high on <em>both</em> the 9 V and boost captures</strong> — the script is finding structure that has nothing to do with the converter. Check the column and the sample rate you passed it before believing any of it.</li>
+    <li><strong>PulseView runs out of memory</strong> — sample count × channels is the whole cost. 16&nbsp;M samples on three channels is fine; 16&nbsp;M on eight at 24&nbsp;MHz is not.</li>
+  </ul></div></details>
+
+  <aside class="why"><span class="k">why eight euros changes the project</span>
+  Up to this stage every conclusion in this guide has been indirect. The multimeter gave you
+  averages; the NIST battery gave you a verdict on a file. Both are real evidence and neither can
+  tell you <em>why</em>. A design that is going to be published as open hardware, and used by other
+  people to make claims about randomness, needs a third kind of evidence: the mechanism, observed.
+  "Our entropy passed the test suite" is a result. "Our entropy passed, and here is the interval
+  distribution on both supplies showing no periodic structure at the converter's switching
+  frequency" is an argument — one that a sceptical reader can check, and one that would have caught
+  a contaminated design that happened to pass a test battery by luck. That is the difference this
+  stage buys, and it is the cheapest instrument on the bench.</aside>
+</section>
+
+<!-- ============================================================ -->
 <section class="stage" id="gloss">
   <span class="eyebrow">Appendix</span>
   <h2>Tiny glossary</h2>
@@ -6324,6 +6894,8 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
     <dt>coupling capacitor</dt><dd>A cap in the signal path: passes wiggles, blocks steady DC — lets each stage keep its own bias.</dd>
     <dt>duty cycle</dt><dd>Fraction of time a digital signal spends HIGH. A fair bit stream has duty ≈ 0.5.</dd>
     <dt>open collector</dt><dd>An output that can only pull LOW; a pullup resistor supplies the HIGH. Why R13/R23 exist — and how a 5&nbsp;V chip safely talks to the 3.3&nbsp;V-only XIAO.</dd>
+    <dt>logic analyzer</dt><dd>An instrument that records many digital lines at once and draws them against time. It only ever answers "high or low, and when" — never "how many volts". That restriction is why it costs €8 and why it must never touch an analog or high-voltage node.</dd>
+    <dt>comb</dt><dd>In a distribution of time intervals, a series of evenly spaced spikes — the fingerprint of something periodic hiding inside a signal that should have no preferred timescale. Stage 11's capture B hunts for one at the boost converter's switching period.</dd>
     <dt>boost converter</dt><dd>A circuit that makes a <em>higher</em> voltage than it is given, by switching an inductor on and off a million times a second and catching the flyback through a diode. Efficient, small, and inherently noisy — which is why stage 10 exists.</dd>
     <dt>open drain</dt><dd>See <em>open collector</em> — same idea, different transistor type. The TP4056's CHRG and STDBY pins are open drain: they pull low, a pullup supplies the high.</dd>
     <dt>C-rate</dt><dd>Charge or discharge current expressed as a multiple of the cell's capacity, so the same current means different things to different cells: 1&nbsp;A is 0.83C into a 1200&nbsp;mAh cell and 3.3C into a 300&nbsp;mAh one. Most small pouch cells want charging at 0.5–1C — which is why the TP4056's programming resistor is a safety item.</dd>
@@ -6331,7 +6903,8 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
   </dl>
   <p style="font-size:0.85rem;color:var(--muted)">Companion files in the repo:
   <code>firmware/kybos_qreg/kybos_qreg.ino</code> · <code>host/capture.py</code> ·
-  <code>host/validate.py</code> · <code>schematics/kybos_bench.svg</code> ·
+  <code>host/validate.py</code> · <code>host/intervals.py</code> (stage 11, type it in) ·
+  <code>schematics/kybos_bench.svg</code> ·
   <code>schematics/kybos_bench.net</code> · <code>README.md</code>.</p>
 </section>
 </main>
