@@ -202,9 +202,13 @@
 <header class="site">
   <span class="eyebrow">Bench guide · dual-channel avalanche REG · zero experience assumed</span>
   <h1>Build your quantum random number generator</h1>
-  <p class="lede">Seven stages, each ending at a measurement that proves the stage works before
+  <p class="lede">Ten stages, each ending at a measurement that proves the stage works before
   you touch the next one. You'll learn the electronics as you go. Total cost is about €25 including
-  the tools, and the voltages stay low throughout — the highest in the whole build is the 18&nbsp;V of two 9&nbsp;V batteries in series, well under the range that can shock you. Work through the hazard note at the end of the theory section before you power anything up.</p>
+  the tools, and no voltage anywhere in the build can shock you — the highest is 18&nbsp;V. Two
+  things in here do need respect rather than nerve: electrolytic capacitors fitted backwards, and
+  the lithium cell that arrives in stage&nbsp;10. Work through the hazard note at the end of the
+  theory section before you power anything up, and read stage&nbsp;10's safety block before you
+  unwrap a cell.</p>
   <div class="flowchain" aria-label="signal chain">
     <span class="node q">zener avalanche&nbsp;⚛</span><span class="arrow">→</span>
     <span class="node">amplifier ×30</span><span class="arrow">→</span>
@@ -230,6 +234,7 @@
   <a href="#s7" data-stage="7">7 validate</a>
   <a href="#s8" data-stage="8">8 face</a>
   <a href="#s9" data-stage="9">9 rev A test</a>
+  <a href="#s10" data-stage="10">10 battery</a>
   <button class="reset" type="button" id="resetBtn">reset progress</button>
 </nav>
 
@@ -314,10 +319,13 @@
   are connected by a wire — your best debugging friend. Always: black probe in COM, red probe
   in the V socket.</p>
 
-  <div class="note danger"><strong>The one real hazard:</strong> electrolytic capacitors (the
+  <div class="note danger"><strong>The hazard in stages 0–9:</strong> electrolytic capacitors (the
   little cans) explode with a pop and a bad smell if you insert them backwards and power up.
   Long leg = <code>+</code>. The stripe marks the <em>negative</em> leg. Check twice. Everything
-  else in this build survives mistakes — worst case a part gets warm.</div>
+  else up to stage&nbsp;9 survives mistakes — worst case a part gets warm.<br><br>
+  <strong>Stage 10 is different</strong>, because it introduces a lithium cell, which stores real
+  energy and can release it fast. It has its own safety block; read that one before you open the
+  cell's bag.</div>
 </section>
 
 <!-- ============================================================ -->
@@ -331,8 +339,17 @@
     <li class="step"><input type="checkbox" id="t2" data-key="t2"><label for="t2">Two of your small breadboards (rows a–j, columns 1–30, a +/− rail pair along each side)</label></li>
     <li class="step"><input type="checkbox" id="t3" data-key="t3"><label for="t3">Jumper wire kit (male–male, plus a few female–male for the XIAO's header pins)</label></li>
     <li class="step"><input type="checkbox" id="t4" data-key="t4"><label for="t4">Seeed Studio XIAO ESP32-C6 (buy the version with pre-soldered headers) + a USB-C data cable (not charge-only)</label></li>
-    <li class="step"><input type="checkbox" id="t5" data-key="t5"><label for="t5">2× 9&nbsp;V battery + 2 battery snap connectors (your Elegoo kit includes one snap; a second costs pennies)</label></li>
+    <li class="step"><input type="checkbox" id="t5" data-key="t5"><label for="t5">2× 9&nbsp;V battery + 2 battery snap connectors (your Elegoo kit includes one snap; a second costs pennies) — the 18&nbsp;V supply for stages 1–9, and the clean baseline stage 10 measures against</label></li>
     <li class="step"><input type="checkbox" id="t6" data-key="t6"><label for="t6">Optional: adhesive copper foil tape (for the shields in stage 7)</label></li>
+  </ol>
+
+  <h3>For stage 10 only — the battery power chain</h3>
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="t7" data-key="t7"><label for="t7">A single-cell LiPo with a JST-PH pigtail, 500–1000&nbsp;mAh (a 602540 is the usual shape). Buy the version <strong>with a protection board</strong> — the small rigid bump under the tape where the wires leave the pouch.</label></li>
+    <li class="step"><input type="checkbox" id="t8" data-key="t8"><label for="t8">TP4056 charger module — the ubiquitous €0.50 USB charging board, same chip as the product's U3.</label></li>
+    <li class="step"><input type="checkbox" id="t9" data-key="t9"><label for="t9">Adjustable boost module, MT3608-class: trimmer pot plus a fat inductor, adjustable to about 28&nbsp;V.</label></li>
+    <li class="step"><input type="checkbox" id="t10" data-key="t10"><label for="t10">A <strong>L7805CV</strong> (TO-220) or <strong>L78L05</strong> (TO-92) 5&nbsp;V regulator, plus a 0.33&nbsp;µF and a "104". Not needed for the first evening on battery — see stage 10's <code>+5VA</code> discussion — but it is the one part that closes the gap between the bench and rev&nbsp;A's power chain. <strong>Not</strong> an AMS1117: 15&nbsp;V input maximum.</label></li>
+    <li class="step"><input type="checkbox" id="t11" data-key="t11"><label for="t11">A JST-PH socket on flying leads, or a small 2-pin screw terminal, so the cell never touches breadboard springs.</label></li>
   </ol>
 
   <h3>Know your parts on sight</h3>
@@ -391,8 +408,10 @@
       <p>A thumbnail-sized board with a USB-C connector and 7 pins per side. You only use five of
       them: <span class="pin">5V</span> <span class="pin">GND</span> <span class="pin">3V3</span>
       (the three pins nearest the USB connector on one side) and <span class="pin">D0</span>
-      <span class="pin">D1</span> (the two nearest USB on the other side). Its tiny user LED (yellow or red, depending on revision) is the health alarm. No boost module needed — the high voltage comes from two 9&nbsp;V
-      batteries snapped in series (red lead of one twisted to the black lead of the other).</p>
+      <span class="pin">D1</span> (the two nearest USB on the other side). Its tiny user LED (yellow or red, depending on revision) is the health alarm. For stages 1–9 the
+      high voltage comes from two 9&nbsp;V batteries snapped in series (red lead of one twisted to
+      the black lead of the other) — no boost module involved. Stage 10 replaces that pack with the
+      lithium cell and boost converter, which is how the product board does it.</p>
     </div>
     <div class="part">
       <h4>Capacitors</h4>
@@ -5099,7 +5118,10 @@ z
   the quiet version. <code>+18V</code> is the battery pack, because the zener only avalanches
   above ~10&nbsp;V. Batteries are perfect here: the zeners sip ~35&nbsp;µA, so the pack lasts
   about as long as the batteries' shelf life — and batteries make <em>zero</em> electrical
-  noise, which a noise circuit deeply appreciates.</p>
+  noise, which a noise circuit deeply appreciates. (The product board makes its 18&nbsp;V a harder
+  way, from a lithium cell and a switching converter. Stage&nbsp;10 builds that version on this same
+  breadboard and measures what it costs — but start here, because this supply is the clean
+  yardstick everything else gets compared against.)</p>
 
   <ol class="steps">
     <li class="step"><input type="checkbox" id="s1a" data-key="s1a"><label for="s1a">Sit the XIAO just left of board&nbsp;1, USB-C facing away — it stays off the board, as in fig.&nbsp;2. With female-to-male jumpers on its pins: <span class="pin">5V</span> → the row at <strong>column 1</strong> of the top block (this row is your <code>5V</code> node), and <span class="pin">GND</span> → the top blue/− rail.</label></li>
@@ -5136,7 +5158,8 @@ z
   into the noise measurement. (Commercial REGs spend serious money filtering their supplies;
   you get it free.) R1 and C1 are cheap insurance on top: a low-pass filter that swallows any
   spike from wiggling leads. The pack sags from ~19&nbsp;V toward ~15&nbsp;V as the batteries
-  age and nothing downstream cares — the zener just needs comfortable headroom above its
+  age and nothing downstream cares — which is also why stage&nbsp;10 can swap the whole pack for a
+  lithium cell and a boost converter without touching a single component value. The zener just needs comfortable headroom above its
   ~10&nbsp;V breaking point, and the comparator's self-tracking reference absorbs slow drift.
   LED1 taps the raw battery side <em>before</em> R1, so its ~1.6&nbsp;mA never rides on the filtered rail the zeners drink from — but it does out-eat the rest of the circuit 45-to-1, which is exactly why S1 exists: off means truly off, zero current, batteries untouched. Flip it off when you're done for the day.</aside>
   </section>
@@ -5469,9 +5492,10 @@ z
 
   <div class="note"><strong>One pin still to sort out — the antenna.</strong> The firmware drives
   GPIO3 high at boot as the "HV enable" for the product board's boost converter. On a XIAO, GPIO3
-  is not free: it is the RF switch enable for the antenna, and it wants to be <em>low</em>. Your
-  bench build has no boost converter (the 18&nbsp;V comes from two 9&nbsp;V batteries), so nothing
-  is lost by leaving GPIO3 alone. If Bluetooth is weak or refuses to be found in the tests below,
+  is not free: it is the RF switch enable for the antenna, and it wants to be <em>low</em>. Nothing
+  on the bench needs that enable: the 18&nbsp;V comes from two 9&nbsp;V batteries, and when
+  stage&nbsp;10 swaps them for a boost module, that module has its own always-on trimmer rather than
+  an enable pin. So nothing is lost by leaving GPIO3 alone. If Bluetooth is weak or refuses to be found in the tests below,
   this is the first suspect — the bench firmware profile should not touch GPIO3 at all.</div>
 
   <p><span class="mono">D6</span> (GPIO16) stays free. Nothing in this build is on a strapping pin
@@ -5595,12 +5619,12 @@ PWM between them  → brightness</code></pre>
     <li class="step"><input type="checkbox" id="s8j" data-key="s8j"><label for="s8j"><strong>The real sweep, if you own a bench supply:</strong> set it to 4.2&nbsp;V, current limit 50&nbsp;mA, ground tied to the XIAO's GND, and walk it down to 3.0&nbsp;V in 0.1&nbsp;V steps. This is the only way to watch the low-battery threshold and its hysteresis behave properly.</label></li>
   </ol>
 
-  <div class="note danger"><strong>If you use an actual lithium cell.</strong> You do not need one
-  tonight and the three options above are better tests. If you insist: use a cell with a protection
-  board, never let the two leads touch each other or anything metal, never charge it unattended,
-  keep it off the breadboard (breadboard springs are a fine way to make an intermittent short into
-  a lithium cell), and connect its negative to the XIAO's GND before its positive to the divider.
-  A 4.2&nbsp;V cell is a small blowtorch waiting for an excuse; a 3V3 pad is not.</div>
+  <div class="note danger"><strong>Not the lithium cell yet — that is stage 10's job.</strong> The
+  three options above prove the divider's <em>scale</em> against known, harmless voltages, which is
+  what this stage is for, and they do it without a cell anywhere near the bench. When you do hook
+  the gauge to a real cell in stage&nbsp;10, it is a two-wire change and everything you calibrate
+  here still holds. Read stage&nbsp;10's safety block first; the short version is that a 4.2&nbsp;V
+  lithium cell will push twenty amps into a short and a 3V3 pad will not.</div>
 
   <p><strong>Expected readings.</strong> Multimeter on the midpoint node, <code>vbat</code> from the
   status JSON:</p>
@@ -5630,7 +5654,10 @@ PWM between them  → brightness</code></pre>
   <p>The product board has a TP4056 charge controller with two status outputs, CHRG and STDBY. Both
   are "open drain", which is the same trick as the LM393's output back in stage 4: the chip can
   only pull the line <em>down</em>, and a pullup resistor supplies the high. Low means active. You
-  do not need the chip to test the firmware — you need two pullups and a jumper.</p>
+  do not need the chip to test the firmware — you need two pullups and a jumper. (You <em>do</em>
+  own a TP4056 module, and stage&nbsp;10 taps its two status pads for real. Do it the cheap way
+  first: proving the firmware against a jumper you control is a better first test than proving it
+  against a chip whose state you can only ask nicely for.)</p>
 
   <ol class="steps">
     <li class="step"><input type="checkbox" id="s8k" data-key="s8k"><label for="s8k">100&nbsp;k from <span class="pin">D4</span> to the 3V3 rail, and another 100&nbsp;k from <span class="pin">D5</span> to 3V3. No 100&nbsp;k in the kit? 10&nbsp;k is perfectly fine here — nothing else is driving these lines.</label></li>
@@ -5775,6 +5802,437 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
 </section>
 
 <!-- ============================================================ -->
+<section class="stage" id="s10" data-stage="10">
+  <span class="eyebrow">Stage 10 · battery power</span>
+  <h2>Cut the cord: a lithium cell, a charger, a boost converter</h2>
+
+  <p>Until now the 18&nbsp;V came from two 9&nbsp;V batteries, which is the quietest and safest
+  supply in the world and is exactly why the guide started there. The product board does something
+  harder: one small lithium cell, charged over USB, stepped <em>up</em> to 18&nbsp;V by a switching
+  converter. That converter is the single noisiest thing on the whole board, sitting a couple of
+  centimetres from an amplifier that magnifies microvolts. This stage builds the same chain out of
+  modules, on the bench, so you find out what it costs <strong>before</strong> anyone orders
+  copper.</p>
+
+  <p>Read the safety block first, all of it, once. Then set the boost converter with nothing
+  connected to it. Then wire the chain. In that order — the two things that go wrong in this stage
+  both go wrong in the first ten minutes.</p>
+
+  <h3>What rev A does, and which parts of it you can stand in for tonight</h3>
+
+  <p>The product board's power chain, in order: the cell arrives on <code>J3</code> (a JST-PH
+  socket) → a rocker switch <code>J4</code> gates the load path → <code>U3</code>, a TP4056
+  charger, keeps the cell topped up from USB → <code>U5</code>, a TPS61040 boost converter with a
+  4.7&nbsp;µH inductor and a Schottky diode, lifts it to <strong>17.7&nbsp;V</strong> (set by a
+  1&nbsp;M / 75&nbsp;k feedback pair) → and from that high rail, <code>U6</code>, a 78L05, makes
+  the <code>+5VA</code> analog supply. The MCU is fed separately by <code>U4</code>, a small
+  3.3&nbsp;V regulator. A PMOS switch <code>Q1</code> hands the load over to USB whenever USB is
+  present, so the charger only ever sees the cell.</p>
+
+  <p>You have three of those five blocks in module form: cell, TP4056, boost. That is enough to
+  build the interesting two-thirds of the chain.</p>
+
+  <div class="tablewrap"><table class="plain">
+    <tr><th>rev A block</th><th>tonight's stand-in</th><th>faithful?</th></tr>
+    <tr><td>J3 cell + J4 rocker</td><td>your JST-PH cell + stage 1's slide switch S1, moved</td><td>yes — S1 gates the load exactly like the rocker does</td></tr>
+    <tr><td>U3 TP4056 charger</td><td>the TP4056 module (same chip, same status pins)</td><td>yes, including the CHRG/STDBY lines</td></tr>
+    <tr><td>U5 TPS61040 boost → +18&nbsp;V</td><td>the MT3608 module, trimmed to 18.0&nbsp;V</td><td><strong>electrically yes, acoustically no</strong> — see the experiment below</td></tr>
+    <tr><td>U6 78L05 → +5VA</td><td>nothing you own. Options below.</td><td>the one real gap</td></tr>
+    <tr><td>U4 3V3 for the MCU</td><td>the XIAO's own regulator, from USB</td><td>fine — the MCU is not the sensitive part</td></tr>
+    <tr><td>Q1 PMOS handover</td><td>not replicated</td><td>no — tonight the cell always feeds the boost</td></tr>
+  </table></div>
+
+  <h3>The honest answer about <code>+5VA</code></h3>
+
+  <p>Here is the question this stage lives or dies on, and it deserves a straight answer rather than
+  a shrug. Your bench <code>+5VA</code> rail — the one feeding both amplifier stages and the LM393 —
+  comes from the XIAO's <span class="pin">5V</span> pad through the ferrite bead FB1. That pad is
+  USB bus voltage. <strong>Unplug USB and the analog rail dies</strong>, and with it every bit of
+  your noise chain. The 18&nbsp;V rail is the only one the boost converter can replace with what
+  is on your desk right now.</p>
+
+  <p>Four ways out, weighed properly:</p>
+
+  <div class="tablewrap"><table class="plain">
+    <tr><th>option</th><th>verdict</th></tr>
+    <tr><td><strong>A 78L05 / 7805 from the boosted 18&nbsp;V</strong></td><td><strong>The right answer — and it is literally what rev A does.</strong> A 7805 accepts up to 35&nbsp;V in, so 18&nbsp;V is comfortable, and the analog side draws only a couple of milliamps, so it dissipates about 0.1&nbsp;W and stays cool bare. <strong>You do not have one.</strong> Cost: well under €1.</td></tr>
+    <tr><td><strong>Run the analog rail from 3V3 instead</strong></td><td><strong>No.</strong> The LM393's inputs are only guaranteed up to about 1.5&nbsp;V below its own supply, and its threshold divider, the transistor's collector load and the base bias all hang off <code>+5VA</code>. Drop the rail to 3.3&nbsp;V and every one of those moves at once. It might oscillate happily — but it would be a <em>different circuit</em>, so nothing you measured in stage 7 would be comparable any more, and comparability is the entire point of tonight.</td></tr>
+    <tr><td><strong>A second boost or LDO module</strong></td><td>Works, but you own one boost module and it is needed at 18&nbsp;V. Do not try to run 18&nbsp;V and 5&nbsp;V off the same one.</td></tr>
+    <tr><td><strong>Leave USB plugged in for the 5&nbsp;V, put only the 18&nbsp;V on battery</strong></td><td><strong>What you are doing tonight</strong> — and it is not a consolation prize. See below.</td></tr>
+  </table></div>
+
+  <div class="note"><strong>So: is "no more 9&nbsp;V batteries" achievable this evening? Yes.
+  Is "no cable at all"? No — and it could not have been anyway.</strong> The capture runs down the
+  USB cable to your laptop. Every measurement in this stage requires that cable to be plugged in,
+  which means the XIAO's <span class="pin">5V</span> pad is live whether you like it or not. Putting
+  <code>+5VA</code> on a regulator tonight would prove the regulator, not the power architecture.
+  The rail that actually decides whether rev A works is the 18&nbsp;V one, because that is the rail
+  the zeners drink from and the rail the switching converter sits on. That one goes fully onto
+  lithium tonight. The 9&nbsp;V batteries come out of the build and stay out.</div>
+
+  <p><strong>What to buy, so the next session closes the gap.</strong> One item, and a couple of
+  pennies of support parts:</p>
+
+  <div class="tablewrap"><table class="plain">
+    <tr><th>part</th><th>why</th><th>notes</th></tr>
+    <tr><td><strong>L7805CV</strong> (TO-220) <em>or</em> <strong>L78L05</strong> (TO-92)</td><td>makes <code>+5VA</code> from the boosted 18&nbsp;V, exactly as rev&nbsp;A's U6 does</td><td>Either is fine; the TO-220 is easier to handle and needs no heatsink at this current. Pins, printed face towards you: <span class="mono">IN · GND · OUT</span>.</td></tr>
+    <tr><td>0.33&nbsp;µF (or a "104") on its input, 0.1&nbsp;µF on its output</td><td>regulators of this vintage oscillate without them</td><td>you already have "104" discs</td></tr>
+    <tr><td>optional: a JST-PH socket on a pigtail, or a 2-pin screw terminal</td><td>so the cell never goes near breadboard springs</td><td>see the safety block</td></tr>
+  </table></div>
+
+  <div class="note danger"><strong>Do not substitute an AMS1117 or LM1117.</strong> The little
+  three-pin regulators on cheap breadboard power modules top out at 15&nbsp;V input. Feeding one
+  18&nbsp;V is how you get a puff of smoke and a rail that reads 18&nbsp;V — straight into the
+  LM393 and, through the divider, into the XIAO. If a module in your kit does not say
+  <strong>35&nbsp;V</strong> on the regulator's datasheet, it is not the part.</div>
+
+  <h3 id="s10-safety">Safety: why a lithium cell is a different animal</h3>
+
+  <div class="note danger"><strong>Read this once, properly. It is short and it is the only
+  genuinely dangerous part of the whole project.</strong>
+  <p>A 9&nbsp;V alkaline has a couple of ohms of internal resistance. Short it and it delivers a
+  few hundred milliamps, gets warm, sulks, and dies. It <em>self-limits</em> — which is why the
+  first nine stages of this guide could be relaxed about mistakes.</p>
+  <p>A 600&nbsp;mAh lithium-polymer cell has on the order of a tenth of an ohm. Short it and it
+  will push <strong>ten to twenty amps</strong> through whatever is doing the shorting, and keep
+  pushing until either a protection circuit opens or the metal glows. The stored energy is about
+  2&nbsp;watt-hours — not enormous — but it can come out in seconds, and a lithium cell that is
+  driven into that state can vent hot gas and catch fire from its own chemistry, with no external
+  oxygen needed. This is not a reason to be frightened of it. It is a reason to treat the two leads
+  the way you would treat a live mains wire: never let them touch each other, never let them touch
+  anything metal, and never leave them where they could.</p>
+  <p><strong>The rules, in order of how often they get broken:</strong></p>
+  <ul>
+    <li><strong>Check polarity with the meter before the connector goes anywhere.</strong> Red is
+    normally <code>+</code> and black <code>−</code> on a JST-PH pigtail — but the housing is
+    symmetrical and different suppliers crimp them differently, and this is a genuine, documented
+    hazard, not paranoia. Meter on <span class="mono">V⎓</span>, probe the two pins in the
+    connector: you want <strong>+3.0 to +4.2&nbsp;V</strong> with the red probe on the red wire's
+    pin. Reads negative? The leads are swapped — mark the connector with a pen, right now.</li>
+    <li><strong>Never put the cell leads into breadboard holes.</strong> Breadboard springs make
+    beautiful intermittent contacts, and an intermittent contact into a lithium cell is a spark
+    generator. Use a JST socket, a screw terminal, or — least bad — a soldered joint with heatshrink
+    on it. The cell lies flat <em>beside</em> the boards, not on them.</li>
+    <li><strong>Never charge it unattended.</strong> Not overnight, not "while I pop out". The
+    TP4056 is a good chip on a €0.50 board, and the board is where the failures live. Be in the
+    room.</li>
+    <li><strong>Know if your cell has its own protection board.</strong> Most 602540-class cells
+    with a pigtail do. Feel along the taped end where the wires leave the pouch: a protected cell
+    has a small rigid PCB under the tape, about 3&nbsp;×&nbsp;8&nbsp;mm, and the wires join the cell
+    tabs <em>through</em> it. Unprotected cells have the wires soldered flat to the tabs with no
+    bump. Protected is what you want: it disconnects the cell on over-discharge, over-charge and
+    short circuit. If you cannot tell, assume unprotected and be correspondingly careful — and never
+    run it below 3.0&nbsp;V.</li>
+    <li><strong>A puffed cell is retired, permanently.</strong> Puffed means swollen, pillow-shaped,
+    no longer flat and firm. It means the electrolyte has started to decompose into gas. Do not
+    charge it, do not "use it up first", do not press it flat, do not puncture it. Tape over the
+    connector and take it to a battery recycling point.</li>
+    <li><strong>If anything gets hot:</strong> pull the charger's USB cable first — that removes the
+    energy source you can remove instantly — then disconnect the cell. If the <em>cell itself</em>
+    is too hot to hold comfortably, do not pick it up: put it on something non-flammable (a ceramic
+    plate, a metal tin, the sink), open a window, and leave it alone for twenty minutes. Never use
+    water. Never put a suspect cell in the household bin.</li>
+    <li><strong>Store it disconnected</strong>, connector taped or in its bag, away from coins,
+    keys, wire offcuts and your side-cutters.</li>
+  </ul>
+  <p>Warm during charging is normal. <em>Hot</em> is not. If you can rest a finger on it
+  indefinitely, carry on.</p></div>
+
+  <div class="note"><strong>One TP4056 detail worth knowing before you plug anything in.</strong>
+  The module sets its charge current with one resistor, usually marked <span class="mono">122</span>
+  (1.2&nbsp;kΩ) which means <strong>1000&nbsp;mA</strong>. That is fine for a 2000&nbsp;mAh cell and
+  is roughly <strong>1.7×</strong> the recommended rate for a 600&nbsp;mAh one. It will charge, and
+  it will run warmer than it should. Two acceptable answers: (a) leave it, charge only while you are
+  watching, and stop if the cell becomes more than hand-warm; or (b) if you are comfortable with a
+  soldering iron and an 0805 part, swap that resistor for <strong>2.4&nbsp;kΩ</strong>
+  (≈500&nbsp;mA) or <strong>4.7&nbsp;kΩ</strong> (≈255&nbsp;mA). The relationship is simply
+  1200&nbsp;÷&nbsp;kΩ&nbsp;=&nbsp;mA. Check the marking first — some modules already ship with
+  <span class="mono">202</span> (2&nbsp;kΩ, 600&nbsp;mA), which is fine as-is.</div>
+
+  <h3>Set the boost converter first, with nothing connected to it</h3>
+
+  <p>An MT3608 module leaves the factory at whatever the trimmer happened to be set to, and its
+  adjustment range runs up to about <strong>28&nbsp;V</strong>. If you wire it in first and adjust
+  afterwards, your first act will be to put an unknown voltage — possibly 28&nbsp;V — across a
+  100&nbsp;µF capacitor rated for 25&nbsp;V, an LM393 rated for 36&nbsp;V but fed through a
+  divider, and whatever else is downstream. Set it in isolation.</p>
+
+  <div class="note danger"><strong>Three properties of boost converters that surprise everyone the
+  first time.</strong>
+  <ul>
+    <li><strong>The output can never go below the input.</strong> Even switched off, even with the
+    chip completely idle, there is a straight path from input through the inductor and the diode to
+    the output. So a boost fed 4.2&nbsp;V will always show at least ~3.9&nbsp;V out. "The output
+    shows voltage" is therefore <em>not</em> proof that it is running, and there is no such thing as
+    an output-off state. The only real off switch is on the <em>input</em> side.</li>
+    <li><strong>The trimmer is a single-turn pot with about 270° of travel covering 5–28&nbsp;V.</strong>
+    That is roughly a volt per 10° of rotation. Turn it in tiny increments — think minutes on a
+    clock face, not fractions of a turn — and let the meter settle between moves.</li>
+    <li><strong>Spinning it fast can spike the output.</strong> The regulator's control loop has to
+    catch up with the new setpoint; a sudden move can overshoot well past where you stopped. Slow
+    and small, always, and never adjust it while it is connected to your circuit.</li>
+  </ul></div>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s10a" data-key="s10a"><label for="s10a"><strong>Take the 9&nbsp;V pack out of the build entirely.</strong> Unclip both snaps, put the batteries in a drawer. Nothing in this stage should be able to back-feed into them.</label></li>
+    <li class="step"><input type="checkbox" id="s10b" data-key="s10b"><label for="s10b">Identify the module's four pads — usually <span class="mono">VIN+ VIN− VOUT+ VOUT−</span> silkscreened on the underside. The inductor is the fat black block; the trimmer is the tiny blue or white square with a cross-slot.</label></li>
+    <li class="step"><input type="checkbox" id="s10c" data-key="s10c"><label for="s10c">Power it from the safest thing on the desk — <strong>not the cell yet</strong>. Run the XIAO's <span class="pin">5V</span> pad to <span class="mono">VIN+</span> and its <span class="pin">GND</span> to <span class="mono">VIN−</span>, with the output going <strong>nowhere</strong>: both output wires floating, not touching each other, not in a rail.</label></li>
+    <li class="step"><input type="checkbox" id="s10d" data-key="s10d"><label for="s10d">Meter on <span class="mono">V⎓ 200</span>, black on <span class="mono">VOUT−</span>, red on <span class="mono">VOUT+</span>. Plug in the XIAO. Read whatever it says — anywhere from 5&nbsp;V to 28&nbsp;V is a normal factory state. <strong>If it reads above 20&nbsp;V, turn it down before doing anything else.</strong></label></li>
+    <li class="step"><input type="checkbox" id="s10e" data-key="s10e"><label for="s10e">Learn which way is up: a tiny nudge of the trimmer, then read. Clockwise is usually up, but confirm it on your own module rather than trusting that. Now walk it to <strong>18.0&nbsp;V ± 0.2</strong>, in small steps, letting the meter settle each time.</label></li>
+    <li class="step"><input type="checkbox" id="s10f" data-key="s10f"><label for="s10f">Stability check: watch the reading for a full 30&nbsp;s without touching anything. It should sit still to within a few tens of millivolts. Then unplug and re-plug the USB — it must come back up to the same 18.0&nbsp;V on its own. Wandering, or a different number on each power-up, means the trimmer's wiper is not making solid contact: tap it gently, re-set, and if it persists the module is faulty. Do not wire a faulty one in.</label></li>
+    <li class="step"><input type="checkbox" id="s10g" data-key="s10g"><label for="s10g">Unplug USB. <strong>Now stop touching the trimmer.</strong> A blob of nail varnish or hot glue over it is a legitimate and reversible way to stop tomorrow-you from nudging it.</label></li>
+  </ol>
+
+  <div class="meter">
+    <div class="head">■ Checkpoint — boost module, output floating</div>
+    <table>
+      <tr><th>condition</th><th>expect</th></tr>
+      <tr><td class="dial">5 V in, set and settled</td><td class="val">18.0 V ± 0.2</td></tr>
+      <tr><td class="dial">drift over 30 s</td><td class="val">&lt; 0.05 V</td></tr>
+      <tr><td class="dial">after a power cycle</td><td class="val">same 18.0 V</td></tr>
+      <tr><td class="dial">later, on the cell (3.7 V in)</td><td class="val">still 18.0 V ± 0.3</td></tr>
+    </table>
+  </div>
+
+  <h3>Wiring the chain</h3>
+
+  <p>The chain is short and there is exactly one junction that matters: the load hangs off the
+  charger's <span class="mono">OUT</span> pads, never off <span class="mono">B</span>. On a
+  protected TP4056 module the cell's protection MOSFETs sit <em>between</em> B− and OUT−; wire your
+  load to B− and you have quietly bypassed the protection you paid for.</p>
+
+<pre><code>  USB 5 V (phone charger or a laptop port)
+        │
+   ┌────┴─────────────────────────────────┐
+   │  TP4056 module                       │
+   │   IN+   IN−        B+   B−  OUT+ OUT−│
+   └────────────────────┬────┬────┬────┬──┘
+                        │    │    │    │
+   cell + (red, JST) ───┘    │    │    └──────────┐
+   cell − (black)  ──────────┘    │               │
+                                  │               │
+                                [S1]  ← stage 1's slide switch, moved here
+                                  │               │
+                             ┌────┴───────────────┴────┐
+                             │  MT3608 boost           │
+                             │  VIN+   VIN−            │
+                             │  VOUT+  VOUT−           │
+                             └────┬───────────────┬────┘
+                                  │               │
+                        +18 V node│               └──► GND rail (both boards)
+                                  │
+                    ┌─────────────┼── LED1 ──[10k]── GND     (pilot, from stage 1)
+                    │             │
+                 [R1 1k]          │
+                    │             │
+              +18V rail ──── C1 100 µF/25 V ──── GND
+                    │
+                    └──► R2 / R14 → the two zeners
+
+  XIAO: still on the laptop's USB. 5V → FB1 → +5VA rail, 3V3 → its rail, GND → GND rail.
+  Every − in this diagram is the same node. One ground, no exceptions.</code></pre>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s10h" data-key="s10h"><label for="s10h">Move S1 upstream. In stage 1 it gated the 18&nbsp;V side; now it goes between <span class="mono">OUT+</span> and the boost's <span class="mono">VIN+</span>, which is exactly what rev&nbsp;A's rocker does — it kills the load path <em>and</em> the converter's own idle draw. Everything downstream of the old <code>+18V_SW</code> node (LED1, R1, C1) stays untouched: the boost's <span class="mono">VOUT+</span> simply takes the place of the battery pack's red lead.</label></li>
+    <li class="step"><input type="checkbox" id="s10i" data-key="s10i"><label for="s10i">Join the grounds properly: <span class="mono">OUT−</span>, <span class="mono">VIN−</span>, <span class="mono">VOUT−</span> and both breadboards' − rails are one node. Beep it through with continuity before you power anything.</label></li>
+    <li class="step"><input type="checkbox" id="s10j" data-key="s10j"><label for="s10j"><strong>S1 OFF.</strong> Meter the cell's connector one last time for polarity, then plug the cell into the charger's <span class="mono">B+/B−</span> (via a JST socket or screw terminal, never breadboard holes). Nothing should get warm. The charger's LEDs stay dark with no USB in it.</label></li>
+    <li class="step"><input type="checkbox" id="s10k" data-key="s10k"><label for="s10k">Meter <span class="mono">OUT+</span> to GND: you should read the cell's voltage, 3.0–4.2&nbsp;V. Then flip <strong>S1 ON</strong> and meter the <code>+18V</code> rail: <strong>17.8–18.2&nbsp;V</strong>, LED1 lit. The zeners are now running on lithium.</label></li>
+    <li class="step"><input type="checkbox" id="s10l" data-key="s10l"><label for="s10l">Sanity-check the analog side is unchanged: <code>+5VA</code> still 4.6–5.2&nbsp;V (it is still coming from USB), and a capture still runs. If the bit stream died, the fault is a ground that did not get joined.</label></li>
+  </ol>
+
+  <div class="note danger"><strong>What not to do, specifically.</strong>
+  <ul>
+    <li><strong>Never connect the load to B+/B−.</strong> OUT+/OUT− only, for the reason above.</li>
+    <li><strong>Never connect <span class="mono">OUT+</span> to the XIAO's <span class="pin">5V</span> pad.</strong> It is 3.0–4.2&nbsp;V, it will back-feed the USB rail, and rev&nbsp;A uses a dedicated PMOS switch precisely so those two supplies never meet.</li>
+    <li><strong>Do not charge while the boost is running.</strong> The TP4056 decides the cell is full by watching the charge current fall to a tenth of its setting. A load hanging on OUT+ keeps that current up, so it may never terminate — or it will terminate, sag, restart, and cycle forever. Rev&nbsp;A solves this with the PMOS handover; on the bench you solve it with your fingers: <strong>S1 off while charging</strong>. (This is also the exact condition that produces stage 8's both-lines-low fault reading.)</li>
+    <li><strong>18&nbsp;V goes nowhere near a XIAO pin.</strong> Unchanged from stage 1, still the most expensive available mistake.</li>
+  </ul></div>
+
+  <h3>Making the charger status real</h3>
+
+  <p>In stage 8 you faked CHRG and STDBY with a jumper to ground. There is nothing wrong with that
+  test — but the module in front of you has the real thing, and the module's two LEDs are driven by
+  precisely the same open-drain pins the product board wires to GPIO22 and GPIO23. The LED's
+  <em>cathode</em> side is that pin.</p>
+
+<pre><code>  on the TP4056 module:
+
+    IN+ (5 V) ──[ 1k ]──►|─── CHRG  pin (open drain, low = charging)
+                       red LED        │
+                                      └──── tap here ──► D4 (GPIO22)
+
+    IN+ (5 V) ──[ 1k ]──►|─── STDBY pin (open drain, low = full)
+                     blue/green         │
+                                        └──── tap here ──► D5 (GPIO23)
+
+    module GND ─────────────────────────────── the shared GND rail</code></pre>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s10m" data-key="s10m"><label for="s10m">Find the pads. Each status LED has two ends; the one <em>away</em> from its series resistor is the open-drain side. Confirm with the meter, USB plugged into the charger and no cell fitted: probe both ends of each LED to GND — the resistor side sits near 5&nbsp;V, the pin side is the one that swings.</label></li>
+    <li class="step"><input type="checkbox" id="s10n" data-key="s10n"><label for="s10n"><strong>Measure before you connect.</strong> With the cell fitted and charging, read the CHRG pin side to GND: it should be near <strong>0&nbsp;V</strong>. With charging finished (or the cell unplugged), read it again: it will sit somewhere between <strong>2.5&nbsp;V and 3.3&nbsp;V</strong>, held up by the LED and, once connected, by the XIAO's internal pullup. <strong>If either pad ever reads above 3.4&nbsp;V, do not connect it to a GPIO</strong> — put a 10&nbsp;k / 20&nbsp;k divider in between instead.</label></li>
+    <li class="step"><input type="checkbox" id="s10o" data-key="s10o"><label for="s10o">Solder a thin wire to each of those two pads — this is the only soldering in the whole guide, and it is two joints on a €0.50 board. Tape the wires down for strain relief so a tug lands on the tape, not on the pad. Remove stage 8's two 100&nbsp;k pullups; the firmware's <code>INPUT_PULLUP</code> is doing that job, and the module supplies its own high through the LED.</label></li>
+    <li class="step"><input type="checkbox" id="s10p" data-key="s10p"><label for="s10p">Not soldering tonight? Keep stage 8's jumper simulation and skip to the next section. Nothing else in this stage depends on it — this step upgrades test 10 from "the firmware reads the pins right" to "the firmware reads a real charger right", which is worth doing, just not worth rushing.</label></li>
+  </ol>
+
+  <div class="tablewrap"><table class="plain">
+    <tr><th>charger state</th><th>CHRG pin</th><th>STDBY pin</th><th><code>power</code> field</th><th>NW pip</th></tr>
+    <tr><td>no USB in the charger — running off the cell</td><td class="mono">~3.3 V</td><td class="mono">~3.3 V</td><td class="mono">battery</td><td>dark (or slow blink if low)</td></tr>
+    <tr><td>USB in, cell charging</td><td class="mono">≈0 V</td><td class="mono">~3.3 V</td><td class="mono">charging</td><td>breathes, ~3 s</td></tr>
+    <tr><td>USB in, cell full</td><td class="mono">~3.3 V</td><td class="mono">≈0 V</td><td class="mono">full</td><td>solid</td></tr>
+    <tr><td>USB in, <strong>no cell fitted</strong></td><td class="mono">flickering low</td><td class="mono">flickering low</td><td class="mono">fault</td><td>fast blink, ~5 Hz</td></tr>
+  </table></div>
+
+  <div class="note"><strong>That last row is the real version of stage 8's "both low" trick.</strong>
+  Pull the cell's connector with the charger's USB still in and you will see the module's two LEDs
+  fight each other, several times a second — the chip starting a charge, seeing the voltage jump
+  with nothing to absorb it, declaring itself done, watching it collapse, and starting again.
+  You predicted that behaviour in stage 8 from the datasheet. Now watch it happen. That is the
+  single most satisfying two seconds in this guide.</div>
+
+  <h3>The battery gauge finally has a battery</h3>
+
+  <p>Stage 8's divider was fed from the 3V3 pad and the 5V pad, which proved the <em>scale</em> but
+  could never prove the <em>gauge</em>. Move its top end to the real thing.</p>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s10q" data-key="s10q"><label for="s10q">Move the 1&nbsp;M/1&nbsp;M divider's top from the XIAO's 3V3 pad to the charger's <span class="mono">OUT+</span>. Bottom stays on GND, midpoint stays on <span class="pin">D2</span>, the 100&nbsp;nF stays across the bottom resistor. Nothing else changes.</label></li>
+    <li class="step"><input type="checkbox" id="s10r" data-key="s10r"><label for="s10r">Meter the midpoint and read <code>vbat</code> from <code>uv run host/capture.py -t usb --status</code>. Midpoint should be half of whatever <span class="mono">OUT+</span> reads, and <code>vbat</code> should be twice the midpoint, within about 0.1&nbsp;V.</label></li>
+    <li class="step"><input type="checkbox" id="s10s" data-key="s10s"><label for="s10s">Watch it move: plug USB into the charger. <code>vbat</code> climbs toward 4.15–4.20&nbsp;V and <code>power</code> reads <code>charging</code>. Unplug it and it settles back a little. That is a working fuel gauge, on the actual fuel.</label></li>
+  </ol>
+
+  <div class="tablewrap"><table class="plain">
+    <tr><th>cell state</th><th><span class="mono">OUT+</span></th><th>midpoint</th><th><code>vbat</code></th><th>what it means</th></tr>
+    <tr><td>full, just off the charger</td><td class="mono">4.15 – 4.20 V</td><td class="mono">≈2.08 V</td><td class="mono">4.1 – 4.3</td><td>100%</td></tr>
+    <tr><td>comfortably charged</td><td class="mono">3.90 V</td><td class="mono">1.95 V</td><td class="mono">3.8 – 4.0</td><td>~70%</td></tr>
+    <tr><td>the long flat middle</td><td class="mono">3.70 V</td><td class="mono">1.85 V</td><td class="mono">3.6 – 3.8</td><td>~40% — a lithium cell spends most of its life here</td></tr>
+    <tr><td>getting low</td><td class="mono">3.50 V</td><td class="mono">1.75 V</td><td class="mono">3.4 – 3.6</td><td>NW pip starts its slow blink</td></tr>
+    <tr><td>stop using it</td><td class="mono">3.30 V</td><td class="mono">1.65 V</td><td class="mono">3.2 – 3.4</td><td>recharge now</td></tr>
+    <tr><td>protection territory</td><td class="mono">&lt; 3.00 V</td><td class="mono">&lt;1.50 V</td><td class="mono">&lt; 3.1</td><td>do not go here deliberately</td></tr>
+  </table></div>
+
+  <div class="note"><strong>Calibration still counts.</strong> Stage 8's advice is unchanged and now
+  matters more: if <code>vbat</code> is consistently a few percent below your meter, write down the
+  ratio and hand it over — the product board uses the same 1&nbsp;M/1&nbsp;M pair and will inherit
+  the same offset. What you can check <em>now</em> that you could not before: does the error stay
+  constant as the cell discharges from 4.2 down to 3.5&nbsp;V? A constant offset is one firmware
+  constant. An offset that grows as the voltage falls is the divider loading the source, and that
+  is a different fix.</div>
+
+  <h3>The measurement that actually matters</h3>
+
+  <p>Everything above is plumbing. This is the experiment, and it is a real one — nobody knows the
+  answer yet, including whoever wrote this page.</p>
+
+  <p>Your 2×9&nbsp;V pack was, electrically, the best 18&nbsp;V supply money can buy: chemistry in
+  a can, no switching, no ripple, nothing to leak into a microvolt-scale amplifier. What you have
+  just replaced it with is a converter switching about a million times a second, on a breadboard,
+  with an unshielded inductor radiating into wires you routed by hand. If avalanche noise
+  measurement is sensitive to supply quality — and the design has always assumed it is, which is why
+  rev&nbsp;A has an R1/C1 filter on the high rail and a ferrite bead on the analog one — then this
+  swap is exactly where it shows up.</p>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s10t" data-key="s10t"><label for="s10t"><strong>Baseline first, and do it properly.</strong> If you have not captured on the 9&nbsp;V pack tonight, put it back for twenty minutes and do it now — a baseline from last week, on a different bench layout, is not a control. Flash the <em>plain</em> bench profile (no <code>KYBOS_REV_A</code>), then: <code>uv run host/capture.py -t usb -n 2000000 -o captures/pwr-9v.bin</code></label></li>
+    <li class="step"><input type="checkbox" id="s10u" data-key="s10u"><label for="s10u">Swap to the boost chain. Change <strong>nothing else</strong> — not the wire routing, not the shields, not the sample rate, not the room. Let it run five minutes so everything reaches temperature, then: <code>uv run host/capture.py -t usb -n 2000000 -o captures/pwr-boost.bin</code></label></li>
+    <li class="step"><input type="checkbox" id="s10v" data-key="s10v"><label for="s10v">Judge them side by side, in one table: <code>uv run host/validate.py --file captures/pwr-9v.bin --file captures/pwr-boost.bin</code></label></li>
+    <li class="step"><input type="checkbox" id="s10w" data-key="s10w"><label for="s10w">Also grab <code>--status</code> under each supply and write down the per-channel duty figures <em>before</em> the XOR. This is the more sensitive instrument: the XOR is specifically designed to cancel anything that hits both channels equally, so the combined stream can look perfect while both channels are individually leaning. That is the design working — and it is still a number worth having.</label></li>
+    <li class="step"><input type="checkbox" id="s10x" data-key="s10x"><label for="s10x">And the cheap trick with no oscilloscope: meter on <span class="mono">V~ (AC volts)</span>, across the <code>+18V</code> rail, under each supply. It only sees up to a few kHz so it will badly under-report a 1&nbsp;MHz converter — but a reading that goes from "nothing" to "something" is still evidence, and it costs you fifteen seconds.</label></li>
+  </ol>
+
+  <div class="meter">
+    <div class="head">■ Checkpoint — power architecture, 9 V vs boost</div>
+    <table>
+      <tr><th>what</th><th>expect</th><th>meaning</th></tr>
+      <tr><td class="mono">NIST battery, 9 V baseline</td><td class="val">pass</td><td>the control — if this fails, fix that first</td></tr>
+      <tr><td class="mono">NIST battery, boost</td><td class="val">pass</td><td class="dial">the actual question</td></tr>
+      <tr><td class="mono">spectral (DFT) test</td><td class="val">p ≥ 0.01</td><td>the one that catches a periodic intruder</td></tr>
+      <tr><td class="mono">per-channel duty, both supplies</td><td class="val">within 0.5%</td><td>the sensitive instrument, before the XOR hides things</td></tr>
+      <tr><td class="mono">dropped_bytes</td><td class="val">0</td><td>a sagging rail can reset the MCU mid-capture</td></tr>
+      <tr><td class="mono">+18 V under load</td><td class="val">17.8 – 18.2 V</td><td>the converter is regulating, not just conducting</td></tr>
+    </table>
+  </div>
+
+  <p><strong>Read the result honestly, whichever way it lands.</strong></p>
+
+  <div class="tablewrap"><table class="plain">
+    <tr><th>outcome</th><th>what it means</th><th>what to do</th></tr>
+    <tr><td><strong>Boost passes as well as the 9&nbsp;V baseline</strong></td><td>The strongest possible de-risking of rev&nbsp;A's power architecture, because your breadboard MT3608 is a <em>worse</em> converter, worse laid out, than the TPS61040 that will be on the board. If the sloppy version is clean, the designed version has margin.</td><td>Record it in <code>docs/VALIDATION.md</code> with both capture files. This is evidence, not a vibe.</td></tr>
+    <tr><td><strong>Boost degrades the stream</strong></td><td><strong>A finding, and a valuable one — found for €3 instead of after a fab run.</strong> It does not automatically condemn rev&nbsp;A, because the two are not the same circuit: the product board has a ground plane, a switching loop a few millimetres across instead of a hand-wired one, the 1&nbsp;k/100&nbsp;µF filter physically adjacent to the rail it filters, and a 78L05 with real ripple rejection standing between the high rail and the analog one. Tonight's number is closer to a worst case than a prediction.</td><td>Work the list below, in order, and record which step fixed it — <em>that</em> is what tells the board design what it needs.</td></tr>
+  </table></div>
+
+  <p>If the boost-powered stream is worse, escalate in this order and re-run the capture after each
+  change, so you learn which one mattered:</p>
+
+  <ol class="steps">
+    <li class="step"><input type="checkbox" id="s10y1" data-key="s10y1"><label for="s10y1"><strong>Geometry, first and free.</strong> Move the boost module physically away from both breadboards and lie it flat with its inductor pointing away. Keep its input and output leads short and twist each pair. Half of a switching converter's mischief is radiated, not conducted, and the fix costs nothing.</label></li>
+    <li class="step"><input type="checkbox" id="s10y2" data-key="s10y2"><label for="s10y2"><strong>Bulk, right at the source.</strong> A 100&nbsp;µF/25&nbsp;V electrolytic across <span class="mono">VOUT+/VOUT−</span> at the module itself, plus a "104" beside it. Watch the polarity — this is the hazard from stage 0, at 18&nbsp;V.</label></li>
+    <li class="step"><input type="checkbox" id="s10y3" data-key="s10y3"><label for="s10y3"><strong>More filter.</strong> You already have R1 (1&nbsp;k) into C1 (100&nbsp;µF), which is a very slow low-pass and should annihilate anything above a few hertz — <em>if</em> it is doing its job. Confirm C1 is actually across the rail and not across a dead row, then consider a second 100&nbsp;Ω + 100&nbsp;µF stage after it.</label></li>
+    <li class="step"><input type="checkbox" id="s10y4" data-key="s10y4"><label for="s10y4"><strong>Check the analog side's own defences.</strong> FB1's bead and the 100&nbsp;µF + 100&nbsp;nF pair on <code>+5VA</code>, and the 100&nbsp;nF decoupling cap sitting right at the LM393's pin 8. A missing decoupler shows up as "everything got worse when the environment got noisier".</label></li>
+    <li class="step"><input type="checkbox" id="s10y5" data-key="s10y5"><label for="s10y5"><strong>The shields from stage 7.</strong> If they are off, put them back and re-measure. If they are on, this result is telling you they are load-bearing rather than decorative.</label></li>
+    <li class="step"><input type="checkbox" id="s10y6" data-key="s10y6"><label for="s10y6"><strong>Scope it, if you can borrow one.</strong> AC-coupled, 20&nbsp;MHz bandwidth limit on, probe ground spring rather than the long lead, across C1. You are looking for the switching frequency and its harmonics riding on the rail. Note the amplitude in millivolts — that single number is worth more to the board design than everything else on this page.</label></li>
+  </ol>
+
+  <h3>How long does it run?</h3>
+
+  <p>Nominal 600&nbsp;mAh, and roughly 80–85% of the energy comes back out through a boost
+  converter. The 18&nbsp;V side of your circuit barely sips: the two zeners together take about
+  35&nbsp;µA. The pilot LED is a glutton by comparison, and the converter itself has an appetite
+  just for being switched on.</p>
+
+  <div class="tablewrap"><table class="plain">
+    <tr><th>configuration</th><th>18 V-side draw</th><th>cell current</th><th>runtime, 600 mAh</th></tr>
+    <tr><td>tonight: 18 V on battery, XIAO + <code>+5VA</code> on USB, pilot LED at 10&nbsp;k</td><td class="mono">≈1.7 mA</td><td class="mono">15 – 25 mA</td><td class="mono">25 – 40 h</td></tr>
+    <tr><td>same, pilot LED resistor raised to 47&nbsp;k</td><td class="mono">≈0.4 mA</td><td class="mono">8 – 15 mA</td><td class="mono">40 – 75 h</td></tr>
+    <tr><td>with a 7805 added: <code>+5VA</code> also from the cell</td><td class="mono">≈9 mA</td><td class="mono">45 – 60 mA</td><td class="mono">10 – 13 h</td></tr>
+    <tr><td>rev A, everything including the MCU and BLE</td><td class="mono">—</td><td class="mono">≈90 – 130 mA</td><td class="mono">5 – 7 h</td></tr>
+  </table></div>
+
+  <p>Those ranges are wide because the dominant term is the converter's own quiescent draw, which
+  varies from module to module. <strong>Measure yours instead of trusting the table:</strong> meter
+  on <span class="mono">A⎓</span> (red probe moved to the mA socket — remember to move it back),
+  in series between <span class="mono">OUT+</span> and S1. Do it once, write the number on tape
+  stuck to the module, move the probe back to the V socket immediately.</p>
+
+  <div class="note"><strong>Noticing the cell getting low, now that the gauge is real.</strong>
+  The NW pip starts a slow blink below 3.5&nbsp;V and stops above 3.6&nbsp;V, so it will not
+  stutter at the boundary. <code>vbat</code> in the status JSON is the precise version. Two things
+  worth knowing about lithium chemistry: the voltage sits almost flat between 3.9 and 3.6&nbsp;V —
+  most of the run — and then falls off a cliff. So the slow blink is not "getting there", it is
+  "shortly". And because the boost converter draws <em>more</em> input current as the cell sags,
+  the last stretch goes faster than you would guess. Charge at the blink; nothing good happens
+  below 3.3&nbsp;V. A capture that ends with the cell at the cliff is a capture you should throw
+  away, not analyse.</div>
+
+  <details class="trouble"><summary>the battery chain misbehaves?</summary><div class="inner"><ul>
+    <li><strong>Boost output sits at ~4&nbsp;V and will not rise</strong> — the converter is not switching; you are seeing the pass-through path. Check S1 is on, check <span class="mono">VIN−</span> really reaches GND, and check the cell is above 3&nbsp;V. If the module gets warm while doing this, disconnect: something downstream is loading it hard.</li>
+    <li><strong>Boost output climbs on its own to 25&nbsp;V+</strong> — the feedback path has lost contact, usually a scratchy trimmer wiper. Disconnect immediately; that is enough to take out C1 and anything else on the rail. Replace the module.</li>
+    <li><strong>+18 V reads 18 V unloaded but sags to 12–15 V with the circuit connected</strong> — the cell is low, or the converter is current-limiting into a fault. Meter the cell: below 3.3&nbsp;V, charge it. Above, look for a short on the 18 V rail.</li>
+    <li><strong>Charger's red LED never comes on</strong> — no cell detected (check polarity and the JST seating), or the USB supply is a charge-only cable. Meter <span class="mono">IN+</span> to GND: you want ~5&nbsp;V.</li>
+    <li><strong>Both charger LEDs flicker together, several times a second</strong> — no cell, or a cell whose protection board has latched off. If the cell is fitted and this happens anyway, unplug everything and measure the cell directly: below ~2.5&nbsp;V it has been over-discharged and the protection has opened. Retire it.</li>
+    <li><strong>Charging never finishes</strong> — the boost is still loading OUT+. S1 off while charging.</li>
+    <li><strong>Cell or charger becomes hot</strong> — USB out first, then disconnect the cell. See the safety block. Then check the charge-current resistor's marking before trying again.</li>
+    <li><strong><code>vbat</code> reads 0 now that it is on the cell</strong> — the divider's top moved but its bottom or the 100&nbsp;nF got pulled out with it, or the charger's ground is not joined to the XIAO's.</li>
+    <li><strong><code>vbat</code> tracks but reads high by 0.5&nbsp;V or more</strong> — you are measuring on <span class="mono">B+</span> rather than <span class="mono">OUT+</span>, so you are reading the charger's output during charging instead of the cell.</li>
+    <li><strong>Bit stream dies the instant the boost comes on</strong> — grounds not joined, or the XIAO is browning out. Confirm the XIAO's own 5&nbsp;V is still 4.6–5.2&nbsp;V; the boost's inrush should not touch it, and if it does, they are sharing a supply they should not be.</li>
+    <li><strong>Health alarm (STATUS solid) appears only on boost power</strong> — that is not a wiring fault, that is the finding this stage exists to produce. Do not "fix" it by unplugging things. Record it, then work the escalation list above one step at a time.</li>
+    <li><strong>Everything works but the numbers are marginally worse and you cannot tell if it is real</strong> — capture again, both supplies, and a third time. One marginal p-value in a battery this size is ordinary luck. A difference that survives three alternating runs is a result.</li>
+  </ul></div></details>
+
+  <aside class="why"><span class="k">why this stage is worth an evening</span>
+  There is a specific failure mode this stage is built to prevent, and it goes like this: the board
+  is designed, fabricated, assembled, and only then does someone discover that the boost converter
+  three centimetres from the amplifier has been quietly adding structure to the noise for the whole
+  time. At that point the fix is a respin — new layout, new order, weeks. Tonight the same question
+  costs one evening and three modules that cost less than a coffee, and it is asked under conditions
+  deliberately <em>worse</em> than the real board will face. There is also a second, quieter reason.
+  A device claiming to produce quantum randomness has to be able to say where each part of its
+  entropy comes from and what could have contaminated it. "We tested it against a chemically clean
+  supply and here are both files" is the kind of sentence that separates an instrument from a
+  gadget. You are not just checking whether it still works on a battery. You are producing the
+  evidence that it does.</aside>
+</section>
+
+<!-- ============================================================ -->
 <section class="stage" id="gloss">
   <span class="eyebrow">Appendix</span>
   <h2>Tiny glossary</h2>
@@ -5785,6 +6243,9 @@ arduino-cli upload -b esp32:esp32:XIAO_ESP32C6 \
     <dt>coupling capacitor</dt><dd>A cap in the signal path: passes wiggles, blocks steady DC — lets each stage keep its own bias.</dd>
     <dt>duty cycle</dt><dd>Fraction of time a digital signal spends HIGH. A fair bit stream has duty ≈ 0.5.</dd>
     <dt>open collector</dt><dd>An output that can only pull LOW; a pullup resistor supplies the HIGH. Why R13/R23 exist — and how a 5&nbsp;V chip safely talks to the 3.3&nbsp;V-only XIAO.</dd>
+    <dt>boost converter</dt><dd>A circuit that makes a <em>higher</em> voltage than it is given, by switching an inductor on and off a million times a second and catching the flyback through a diode. Efficient, small, and inherently noisy — which is why stage 10 exists.</dd>
+    <dt>open drain</dt><dd>See <em>open collector</em> — same idea, different transistor type. The TP4056's CHRG and STDBY pins are open drain: they pull low, a pullup supplies the high.</dd>
+    <dt>C-rate</dt><dd>Charge or discharge current expressed as a multiple of the cell's capacity. A 600&nbsp;mAh cell at 1C is 600&nbsp;mA. Most small pouch cells want charging at 0.5–1C.</dd>
     <dt>z-score</dt><dd>How far a count sits from its expected value, measured in standard deviations. |z| &gt; 2.5 ≈ less than 1% by chance — the threshold the firmware's own health check uses to decide a channel has gone sick.</dd>
   </dl>
   <p style="font-size:0.85rem;color:var(--muted)">Companion files in the repo:
