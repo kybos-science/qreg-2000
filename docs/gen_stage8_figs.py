@@ -1,5 +1,19 @@
 #!/usr/bin/env python3
-"""Generate the stage-8 (battery power) breadboard figures for docs/bench-guide.html.
+"""Generate the breadboard figures for docs/bench-guide.html.
+
+NAMING CONVENTION (applies to the guide and to every label in these figures):
+    never a bare part number or reference designator.  Always pair it with what
+    the thing DOES, at least on first mention in a section and wherever a label
+    has room:
+        "the 78L05, the 5 V regulator"      not "the 78L05"
+        "FB1, the ferrite bead"             not "FB1"
+        "Q1, the PMOS load switch"          not "Q1"
+        "the LM393 dual comparator"         not "the LM393"
+        "the MMSZ5240B zeners - the noise source itself"
+    This is a beginner-facing document; a bare code forces a lookup mid-task,
+    often with a soldering iron in the other hand.  In figures, where space is
+    tight, put the function in the caption or a nearby annotation instead.
+
 
 Reproduces the drawing conventions of figs. 2-7 exactly: same palette, same
 geometry (columns 9.5 px apart from x=92, row blocks a-e / f-j), same glyphs,
@@ -301,3 +315,309 @@ if __name__ == '__main__':
     open(os.path.join(d, 'fig8.svg'), 'w').write(fig8())
     open(os.path.join(d, 'fig9.svg'), 'w').write(fig9())
     print('fig8', len(fig8()), 'bytes;  fig9', len(fig9()), 'bytes')
+
+
+# ---------------------------------------------------------------------------
+# Detail-view helpers (zoomed board, oversized holes) - the fig. 9 idiom.
+# ---------------------------------------------------------------------------
+def detail(cols, x0=74.0, pitch=30.0, rows=('f','g','h','i','j'),
+           top_y=96, row_pitch=32, bx=40, bw=250, by=40, bh=250,
+           gap=True, rails=(None, None), lab_y=None, gap_h=24):
+    """Frame for a zoomed block view. Returns (svg_parts, cx(), RY, rail_y)."""
+    RY = {r: top_y + i * row_pitch for i, r in enumerate(rows)}
+    rp, rn = rails
+    def cx(c): return round(x0 + pitch * (c - 1 - (cols[0] - 1)), 1)
+    o = ['<rect x="%s" y="%s" width="%s" height="%s" rx="6" fill="%s" stroke="%s"/>'
+         % (bx, by, bw, bh, BOARD, BOARD_E)]
+    if gap:
+        o.append('<rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>'
+                 % (bx, by, bw, gap_h, GAP))
+        o.append(t(bx + bw + 4, by + gap_h / 2 + 3, 'centre gap', 7, '#8A8578', 'start', bold=False))
+    for ry, col, lab in ((rp, RED, '+18V rail'), (rn, BLUE, 'GND rail')):
+        if ry is None: continue
+        o.append('<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s" stroke-width="2" '
+                 'opacity="0.75"/>' % (bx + 12, ry, bx + bw - 12, ry, col))
+        o.append(t(bx + bw + 4, ry + 3, lab, 7.5, col, 'start'))
+    for c in range(cols[0], cols[1] + 1):
+        for ry in RY.values():
+            o.append('<circle cx="%s" cy="%s" r="4.4" fill="%s"/>' % (cx(c), ry, HOLE))
+        o.append(t(cx(c), lab_y if lab_y else by + 40, str(c), 8, '#999', bold=False, halo=False))
+    for r, ry in RY.items():
+        o.append(t(bx + 16, ry + 3, r, 8, '#999', bold=False, halo=False))
+    return o, cx, RY
+
+
+def footer(o, title, *lines):
+    y = 0
+    for i, l in enumerate(lines):
+        y = 306 + i * 13
+    o.append(t(8.0, 306.0, title, 8.5, '#222', 'start'))
+    for i, l in enumerate(lines):
+        o.append(t(8.0, 320.0 + i * 10, l, 7, '#666', 'start', bold=False, halo=False))
+
+
+# ============================ FIGURE 10 ======================================
+def fig10():
+    """Charger status tap - a module diagram, not a breadboard."""
+    W, H, Y0 = 470, 350, -10
+    o = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 %s %s %s" role="img" '
+         'aria-label="Stage 8 — tapping the TP4056 charger module CHRG and STDBY pins">'
+         % (Y0, W, H),
+         '<rect y="%s" width="%s" height="%s" fill="#FFFFFF"/>' % (Y0, W, H)]
+
+    # the module
+    o.append('<rect x="20" y="30" width="190" height="200" rx="6" fill="%s" stroke="%s"/>'
+             % (MOD, MOD_E))
+    o.append(t(115.0, 50.0, 'TP4056 charger module', 8.5, '#FFF', halo=False))
+    o.append(t(115.0, 62.0, 'the €0.50 USB charging board', 6.5, '#AAB', bold=False, halo=False))
+    o.append('<rect x="8" y="76" width="24" height="20" rx="3" fill="#8A93A6"/>')
+    o.append(t(44.0, 90.0, 'USB in (power only)', 6.5, '#D8DEE9', 'start', halo=False))
+
+    # the two LED branches drawn schematically inside the module
+    for i, (yy, name, colr, pin, gpio, mean) in enumerate((
+            (128, 'red LED', '#D0342C', 'CHRG', 'D4 / GPIO22', 'low = charging'),
+            (186, 'blue LED', '#3B72C4', 'STDBY', 'D5 / GPIO23', 'low = full'))):
+        o.append(t(44.0, yy - 18, '5 V', 7, '#D8DEE9', 'start', halo=False))
+        o.append('<line x1="44" y1="%s" x2="66" y2="%s" stroke="#9AA0A6" stroke-width="1.5"/>'
+                 % (yy, yy))
+        o.append(resistor(78.0, yy, 0, ('#7B3F00', '#111111', '#D0342C', '#C9A227')))
+        o.append(t(78.0, yy - 12, '1k', 6.5, '#D8DEE9', halo=False))
+        o.append('<line x1="90" y1="%s" x2="112" y2="%s" stroke="#9AA0A6" stroke-width="1.5"/>'
+                 % (yy, yy))
+        o.append('<polygon points="112,%s 112,%s 128,%s" fill="%s"/>'
+                 % (yy - 7, yy + 7, yy, colr))
+        o.append('<line x1="128" y1="%s" x2="128" y2="%s" stroke="%s" stroke-width="2"/>'
+                 % (yy - 7, yy + 7, colr))
+        o.append(t(120.0, yy + 22, name, 6.5, '#AAB', halo=False))
+        o.append('<line x1="128" y1="%s" x2="176" y2="%s" stroke="#9AA0A6" stroke-width="1.5"/>'
+                 % (yy, yy))
+        # the tap point
+        o.append('<circle cx="176" cy="%s" r="5" fill="#E8B15C" stroke="#8A6520"/>' % yy)
+        o.append(t(176.0, yy - 12, 'tap here', 6.5, '#E8B15C', halo=False))
+        o.append(t(196.0, yy + 3, pin, 7, '#FFF', halo=False))
+        # out to the MCU
+        o.append(wire(176, yy, 300, yy, '#6B7280'))
+        o.append(t(238.0, yy - 8, gpio, 7, '#333'))
+        o.append(t(238.0, yy + 14, mean, 6.5, '#666', bold=False))
+
+    # the MCU
+    o.append('<rect x="300" y="86" width="86" height="150" rx="4" fill="%s" stroke="%s"/>'
+             % (DARK, DARK_E))
+    o.append(t(343.0, 106.0, 'XIAO', 9, '#FFF', halo=False))
+    o.append(t(343.0, 118.0, 'ESP32-C6', 7, '#AAB', bold=False, halo=False))
+    for yy, lab in ((128, 'D4'), (186, 'D5'), (214, 'GND')):
+        o.append('<circle cx="300" cy="%s" r="2.5" fill="%s"/>' % (yy, PIN))
+        o.append(t(314.0, yy + 3, lab, 7, PIN, 'start', halo=False))
+    o.append(wire(115, 230, 300, 214, WIRE_G))
+    o.append(t(200.0, 250.0, 'module GND → the shared GND rail → XIAO GND', 7, '#333'))
+
+    o.append(t(396.0, 150.0, 'no pull-up', 7, '#2E7D5B', 'start'))
+    o.append(t(396.0, 160.0, 'resistors: the', 7, '#2E7D5B', 'start'))
+    o.append(t(396.0, 170.0, 'firmware turns', 7, '#2E7D5B', 'start'))
+    o.append(t(396.0, 180.0, 'on the chip’s', 7, '#2E7D5B', 'start'))
+    o.append(t(396.0, 190.0, 'internal ones', 7, '#2E7D5B', 'start'))
+
+    footer(o, 'Stage 8 — tapping the charger’s two status pins',
+           'both pins are open-drain: the chip can only pull them LOW; nothing drives them high',
+           'the LED’s far end (away from its 1k resistor) IS the pin — that is the pad you solder to')
+    o.append('</svg>')
+    return ''.join(o)
+
+
+# ============================ FIGURE 11 ======================================
+def fig11():
+    """The four LED pips, board 2 lower block, columns 19-29."""
+    W, H, Y0 = 470, 356, -10
+    o = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 %s %s %s" role="img" '
+         'aria-label="Stage 9 — the four LED pips on board 2, lower block, columns 19 to 29">'
+         % (Y0, W, H),
+         '<rect y="%s" width="%s" height="%s" fill="#FFFFFF"/>' % (Y0, W, H)]
+    parts, cx, RY = detail((19, 29), x0=52.0, pitch=29.0, bx=26, bw=330, by=40, bh=232,
+                           top_y=100, row_pitch=32, rails=(None, 250))
+    o += parts
+
+    rows = (('f', 22, '1k', 'red', 'SW · roll 0', 'D10', LED_F, LED_E),
+            ('g', 24, '1k', 'green', 'NE · roll 1', 'D8', '#2E9E5B', '#1B6B3C'),
+            ('h', 26, '220', 'yellow', 'NW · power', 'D9', '#D9A44A', '#A87A2E'),
+            ('i', 28, '220', 'blue', 'SE · link', 'D3', '#3B72C4', '#24508F'))
+    new = []
+    for r, c, rv, colour, name, padname, lf, le in rows:
+        y = RY[r]
+        new.append(leg(cx(20), y, cx(c), y))
+        new.append(resistor(round((cx(20) + cx(c)) / 2, 1), y, 0,
+                            ('#7B3F00', '#111111', '#D0342C', '#C9A227')))
+        new.append(leg(cx(c), y, cx(c + 1), y))
+        new.append('<circle cx="%s" cy="%s" r="5" fill="%s" stroke="%s" stroke-width="0.8"/>'
+                   % (round((cx(c) + cx(c + 1)) / 2, 1), y, lf, le))
+        new.append(wire(cx(c + 1), y, 366, y, '#6B7280'))
+    # the 3V3 bus
+    new.append(leg(cx(19), RY['j'], cx(20), RY['j']))
+    new.append(wire(20, RY['j'], cx(19), RY['j'], RED))
+    o.append(g('1', *new))
+
+    lab = [t(cx(20) + 26, RY['j'] + 4, '3V3 bus = columns 19 + 20', 7, '#A02C2C', 'start'),
+           t(6.0, RY['j'] - 12, '3V3 in', 7, '#A02C2C', 'start')]
+    for r, c, rv, colour, name, padname, lf, le in rows:
+        y = RY[r]
+        lab.append(t(round((cx(20) + cx(c)) / 2, 1), y - 12, rv, 6.5))
+        lab.append(t(372.0, y - 5, padname, 7.5, '#333', 'start'))
+        lab.append(t(372.0, y + 6, name, 6.5, '#666', 'start', bold=False))
+        lab.append(t(round((cx(c) + cx(c + 1)) / 2, 1), y - 13, colour, 6, '#666', bold=False))
+    lab.append(t(190.0, 30.0, 'resistor → anode (long leg) → cathode (short leg) → the pin',
+                 7, '#8E1F14'))
+    o.append(g('1', *lab))
+
+    footer(o, 'Stage 9 — the four LED pips: board 2, lower block, columns 19–29',
+           'ACTIVE LOW: the short leg (cathode) goes to the XIAO pin, the long leg (anode) to the '
+           'resistor.',
+           'Wired the familiar way round — anode to the pin — every pip stays dark all evening.')
+    o.append('</svg>')
+    return ''.join(o)
+
+
+# ============================ FIGURE 12 ======================================
+def fig12():
+    """Button + battery-sense divider, board 2 lower block, columns 1-8."""
+    W, H, Y0 = 470, 370, -10
+    BX, BW = 54, 300
+    RY = {'f': 116, 'g': 148, 'h': 180, 'i': 212, 'j': 244}
+    GAPT, GAPB, ROWE, URAIL, LRAIL = 52, 80, 30, 14, 268
+    def cx(c): return round(88.0 + 34.0 * (c - 1), 1)
+    o = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 %s %s %s" role="img" '
+         'aria-label="Stage 9 — the collapse button and the battery-sense divider on board 2, '
+         'columns 1 to 8">' % (Y0, W, H),
+         '<rect y="%s" width="%s" height="%s" fill="#FFFFFF"/>' % (Y0, W, H),
+         '<rect x="%s" y="4" width="%s" height="%s" rx="6" fill="%s" stroke="%s"/>'
+         % (BX, BW, 284, BOARD, BOARD_E),
+         '<rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>'
+         % (BX, GAPT, BW, GAPB - GAPT, GAP),
+         t(BX + BW + 4, GAPT + 18, 'centre gap', 7, '#8A8578', 'start', bold=False),
+         '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s" stroke-width="2" opacity="0.75"/>'
+         % (BX + 12, URAIL, BX + BW - 12, URAIL, BLUE),
+         t(BX + BW + 4, URAIL + 3, 'upper GND rail', 7.5, BLUE, 'start'),
+         '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s" stroke-width="2" opacity="0.75"/>'
+         % (BX + 12, LRAIL, BX + BW - 12, LRAIL, BLUE),
+         t(BX + BW + 4, LRAIL + 3, 'lower GND rail', 7.5, BLUE, 'start')]
+    for c in range(1, 9):
+        o.append('<circle cx="%s" cy="%s" r="4.4" fill="%s"/>' % (cx(c), ROWE, HOLE))
+        for ry in RY.values():
+            o.append('<circle cx="%s" cy="%s" r="4.4" fill="%s"/>' % (cx(c), ry, HOLE))
+        o.append(t(cx(c), 98.0, str(c), 8, '#999', bold=False, halo=False))
+    o.append(t(BX + 16, ROWE + 3, 'e', 8, '#999', bold=False, halo=False))
+    for r, ry in RY.items():
+        o.append(t(BX + 16, ry + 3, r, 8, '#999', bold=False, halo=False))
+
+    new = []
+    # 3V3 in at col 1, pull-up to the button node at col 2
+    new.append(wire(16, RY['j'], cx(1), RY['j'], RED))
+    new.append(leg(cx(1), RY['f'], cx(2), RY['f']))
+    new.append(resistor(round((cx(1) + cx(2)) / 2, 1), RY['f'], 0,
+                        ('#7B3F00', '#111111', '#E8956B', '#C9A227')))
+    # debounce cap, button node -> lower GND rail
+    new.append(leg(cx(2), RY['j'], cx(2), LRAIL))
+    new.append(ceramic(cx(2), 256))
+    # series resistor into the switch
+    new.append(leg(cx(2), RY['g'], cx(4), RY['g']))
+    new.append(resistor(round((cx(2) + cx(4)) / 2, 1), RY['g'], 0,
+                        ('#7B3F00', '#111111', '#D0342C', '#C9A227')))
+    new.append(leg(cx(4), RY['g'], cx(4), RY['f']))
+    # the tactile switch, straddling the gap
+    new.append('<rect x="%s" y="%s" width="%s" height="%s" rx="3" fill="#5A6470" '
+               'stroke="#3E464F"/>' % (cx(4) - 13, 44, (cx(5) - cx(4)) + 26, 44))
+    new.append('<circle cx="%s" cy="66" r="8" fill="#D8DEE9" stroke="#9AA0A6"/>'
+               % round((cx(4) + cx(5)) / 2, 1))
+    for c in (4, 5):
+        new.append('<line x1="%s" y1="88" x2="%s" y2="%s" stroke="%s" stroke-width="1.5"/>'
+                   % (cx(c), cx(c), RY['f'], LEG))
+        new.append('<line x1="%s" y1="44" x2="%s" y2="%s" stroke="%s" stroke-width="1.5"/>'
+                   % (cx(c), cx(c), ROWE, LEG))
+        new.append('<circle cx="%s" cy="%s" r="1.9" fill="%s"/>' % (cx(c), RY['f'], LEGDOT))
+        new.append('<circle cx="%s" cy="%s" r="1.9" fill="%s"/>' % (cx(c), ROWE, LEGDOT))
+    new.append(leg(cx(5), ROWE, cx(5), URAIL))
+    # out to the MCU
+    new.append(wire(cx(2), RY['h'], 24, RY['h'], '#6B7280'))
+    # ---- the battery-sense divider, columns 6-8
+    new.append(wire(16, RY['i'], cx(6), RY['j'], CELLW, bow=6))
+    new.append(leg(cx(6), RY['g'], cx(7), RY['g']))
+    new.append(resistor(round((cx(6) + cx(7)) / 2, 1), RY['g'], 0,
+                        ('#7B3F00', '#111111', '#2E9E5B', '#C9A227')))
+    new.append(leg(cx(7), RY['i'], cx(7), LRAIL))
+    new.append(resistor(cx(7), 232.0, 90, ('#7B3F00', '#111111', '#2E9E5B', '#C9A227')))
+    new.append(leg(cx(7), RY['j'], cx(8), RY['j']))
+    new.append(leg(cx(8), RY['j'], cx(8), LRAIL))
+    new.append(ceramic(cx(8), 256))
+    new.append(wire(cx(7), RY['h'], 380, RY['h'], '#6B7280'))
+    o.append(g('1', *new))
+
+    lab = [t(10.0, RY['j'] + 4, '3V3', 7, '#A02C2C', 'start'),
+           t(round((cx(1) + cx(2)) / 2, 1), RY['f'] - 12, '10k pull-up', 6.5),
+           t(cx(2) + 14, 260.0, '100nF debounce', 6.5, anchor='start'),
+           t(round((cx(2) + cx(4)) / 2, 1), RY['g'] - 12, '1k', 6.5),
+           t(cx(5) + 22, 62.0, 'tactile button', 7, anchor='start'),
+           t(cx(5) + 22, 72.0, 'straddles the gap', 6.5, '#666', 'start', bold=False),
+           t(20.0, RY['h'] - 8, 'D7', 7.5, '#333', 'start'),
+           t(20.0, RY['h'] + 4, 'button', 6, '#666', 'start', bold=False),
+           t(10.0, RY['i'] - 8, 'OUT+ from', 6.5, '#A8632C', 'start'),
+           t(10.0, RY['i'] + 1, 'the charger', 6.5, '#A8632C', 'start'),
+           t(round((cx(6) + cx(7)) / 2, 1), RY['g'] - 12, '1M', 6.5),
+           t(cx(7) + 13, 232.0, '1M', 6.5, anchor='start'),
+           t(cx(8) + 12, 260.0, '100nF', 6.5, anchor='start'),
+           t(384.0, RY['h'] - 6, 'D2', 7.5, '#333', 'start'),
+           t(384.0, RY['h'] + 5, 'battery sense', 6.5, '#666', 'start', bold=False),
+           t(cx(6) + 6, ROWE + 3, 'upper half → GND', 6.5, BLUE, 'start')]
+    o.append(g('1', *lab))
+
+    o.append(t(8.0, 322.0, 'Stage 9 — the collapse button and the battery-sense divider '
+               '(board 2, columns 1–8)', 8.5, '#222', 'start'))
+    o.append(t(8.0, 336.0, 'the switch’s two internal nodes end up in different blocks: '
+               'lower half = the 1k, upper half = GND', 7, '#666', 'start',
+               bold=False, halo=False))
+    o.append(t(8.0, 346.0, 'the divider’s midpoint sits at half the cell voltage; the firmware '
+               'reads it and doubles it', 7, '#666', 'start', bold=False, halo=False))
+    o.append('</svg>')
+    return ''.join(o)
+
+
+# ============================ FIGURE 13 ======================================
+def fig13():
+    """Logic-analyzer probe map - a labelled diagram."""
+    W, H, Y0 = 470, 330, -10
+    o = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 %s %s %s" role="img" '
+         'aria-label="Stage 11 — which logic-analyzer probe clips onto which node">'
+         % (Y0, W, H),
+         '<rect y="%s" width="%s" height="%s" fill="#FFFFFF"/>' % (Y0, W, H)]
+    o.append('<rect x="14" y="34" width="104" height="220" rx="5" fill="%s" stroke="%s"/>'
+             % (DARK, DARK_E))
+    o.append(t(66.0, 54.0, '8-ch analyzer', 8.5, '#FFF', halo=False))
+    o.append(t(66.0, 66.0, '24 MHz · fx2lafw', 6.5, '#AAB', bold=False, halo=False))
+
+    chans = (('GND', 'the GND rail  ← FIRST, ALWAYS', '#333', 'all'),
+             ('CH0', 'BIT_A — channel A comparator out', '#6B7280', 'A, B'),
+             ('CH1', 'BIT_B — channel B comparator out', '#6B7280', 'A, B'),
+             ('CH2', 'CHRG tap  (D4)', '#D0342C', 'C'),
+             ('CH3', 'STDBY tap  (D5)', '#3B72C4', 'C'),
+             ('CH4', 'button node  (D7)', '#8A6520', 'D, F'),
+             ('CH5', 'SW pip, red  (D10)', LED_F, 'E, F'),
+             ('CH6', 'NE pip, green  (D8)', '#2E9E5B', 'F'),
+             ('CH7', 'NW pip, power  (D9)', '#D9A44A', 'E'))
+    y = 88
+    for name, target, colr, cap in chans:
+        o.append('<circle cx="118" cy="%s" r="2.5" fill="%s"/>' % (y, PIN))
+        o.append(t(104.0, y + 3, name, 7, PIN, 'end', halo=False))
+        o.append(wire(118, y, 236, y, colr))
+        o.append(t(244.0, y + 3, target, 7, '#333', 'start'))
+        o.append(t(414.0, y + 3, cap, 6.5, '#666', 'start', bold=False))
+        y += 20
+    o.append(t(414.0, 78.0, 'capture', 6.5, '#999', 'start', bold=False))
+    o.append(t(244.0, 78.0, 'clip onto', 6.5, '#999', 'start', bold=False))
+
+    o.append('<rect x="236" y="264" width="228" height="30" rx="4" fill="#F6E7E2" '
+             'stroke="#B3402F"/>')
+    o.append(t(244.0, 276.0, 'NEVER the 18 V rail, the boost output, or the cell.', 6.5,
+               '#B3402F', 'start'))
+    o.append(t(244.0, 286.0, 'These are 3.3 V inputs — one wrong clip kills two devices.',
+               6.5, '#B3402F', 'start'))
+    o.append(t(8.0, 276.0, 'Stage 11 — the probe map', 8.5, '#222', 'start'))
+    o.append(t(8.0, 290.0, 'ground first, off last', 7, '#666', 'start', bold=False, halo=False))
+    o.append('</svg>')
+    return ''.join(o)
