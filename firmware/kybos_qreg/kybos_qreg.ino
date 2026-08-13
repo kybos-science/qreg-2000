@@ -16,6 +16,11 @@
 //   (b) rev A product board — -DKYBOS_REV_A (generic ESP32-C6 board profile).
 //       Adds the 5-pip LED face, the collapse button and the TP4056 charge
 //       senses, and drives HV_EN (GPIO3) high for the TPS61040 boost.
+//       *** This profile REQUIRES USB CDC On Boot enabled (CDCOnBoot=cdc). ***
+//       rev A wires the C6's native USB (USB_DP/USB_DN) to the USB-C connector,
+//       so Serial must be the USB peripheral. Built without it, Serial maps to
+//       a UART: the sketch fails to compile on setTxTimeoutMs(), and if that
+//       call were removed it would build and then not stream over USB at all.
 //
 //   (c) rev A features on bench hardware — -DKYBOS_REV_A -DKYBOS_BENCH_PINS
 //       (board profile still XIAO_ESP32C6). Same feature set and same
@@ -93,6 +98,23 @@
 // are visible to the host as "rolls"/"last_roll" in the status JSON (additive,
 // schema-compatible) — a formal capture can verify rolls == 0. No event frames
 // are injected into the entropy stream, ever.
+//
+// Verified build invocations (arduino-cli 1.5.1, esp32 core 3.3.11, 2026-08-13 —
+// all three compile clean):
+//
+//   (a) arduino-cli compile -b esp32:esp32:XIAO_ESP32C6 firmware/kybos_qreg
+//
+//   (b) arduino-cli compile -b esp32:esp32:esp32c6:CDCOnBoot=cdc \
+//         --build-property "compiler.cpp.extra_flags=-DKYBOS_REV_A" \
+//         firmware/kybos_qreg
+//
+//   (c) arduino-cli compile -b esp32:esp32:XIAO_ESP32C6 \
+//         --build-property "compiler.cpp.extra_flags=-DKYBOS_REV_A -DKYBOS_BENCH_PINS" \
+//         firmware/kybos_qreg
+//
+//   Upload: same board argument, `upload -p /dev/cu.usbmodemXXXX`.
+//   In the Arduino IDE, (b) needs Tools > USB CDC On Boot > Enabled.
+//
 
 #include "soc/gpio_struct.h"   // the GPIO register block (not auto-included on the C6)
 #include <BLEDevice.h>
