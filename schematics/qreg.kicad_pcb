@@ -298,6 +298,7 @@
 		(property "LCSC" "C22935"
 			(at 0 0 0)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "67dc752c-45ed-416c-9984-cee1b9d31e79")
 			(effects
 				(font
@@ -447,6 +448,7 @@
 		(property "LCSC" "C221880"
 			(at 0 0 0)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "6fb5f978-eb3b-4cdc-857d-c76bf3b609fb")
 			(effects
 				(font
@@ -1057,7 +1059,7 @@
 		(descr "SOT, 5 Pin (JEDEC MO-178 Var AA https://www.jedec.org/document_search?search_api_views_fulltext=MO-178)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "U4"
-			(at 0 -2.4 0)
+			(at -4 0 0)
 			(layer "F.SilkS")
 			(uuid "b8c64046-836a-4a0f-bffc-532a1b964cd9")
 			(effects
@@ -2973,6 +2975,7 @@
 		(property "LCSC" "C2687129"
 			(at 0 0 0)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "b88b0a8b-787f-4f99-9dc4-ec0ccb53c5bf")
 			(effects
 				(font
@@ -3404,6 +3407,7 @@
 		(property "LCSC" "C22808"
 			(at 0 0 270)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "fd959ad2-4422-4042-b4ba-bff7d5d80d67")
 			(effects
 				(font
@@ -3707,6 +3711,7 @@
 		(property "LCSC" "C25803"
 			(at 0 0 0)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "bb34af92-f19c-4245-a229-19ffe8ac9b2c")
 			(effects
 				(font
@@ -6463,6 +6468,7 @@
 		(property "LCSC" "C22935"
 			(at 0 0 0)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "23ab8fcf-ceed-4c76-b891-891cbf75d856")
 			(effects
 				(font
@@ -7486,7 +7492,7 @@
 		(descr "Resistor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R28"
-			(at 0 -1.43 0)
+			(at 0 1.43 0)
 			(layer "F.SilkS")
 			(uuid "3729ed42-d258-47b3-beed-664f5f022a0d")
 			(effects
@@ -8819,6 +8825,7 @@
 		(property "LCSC" "C23138"
 			(at 0 0 270)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "94ced187-4d1f-46e4-97b7-915d90dd1c30")
 			(effects
 				(font
@@ -10186,6 +10193,7 @@
 		(property "LCSC" "C160402"
 			(at 0 0 0)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "bb4ebedc-8cc2-4dbf-952d-5c48bb8b27c7")
 			(effects
 				(font
@@ -10741,6 +10749,7 @@
 		(property "LCSC" "C965804"
 			(at 0 0 270)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "18b4f928-6e99-4f74-83db-a3613cfb72ce")
 			(effects
 				(font
@@ -12155,7 +12164,7 @@
 		(descr "Resistor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R162"
-			(at 0 -1.43 0)
+			(at 0 -3 0)
 			(layer "F.SilkS")
 			(uuid "117f1f59-5408-4a09-b4bb-8c806b06634c")
 			(effects
@@ -12797,6 +12806,7 @@
 		(property "LCSC" "C14663"
 			(at 0 0 270)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "37cae5db-6106-45e6-9acb-fd2ec1c03509")
 			(effects
 				(font
@@ -13100,6 +13110,7 @@
 		(property "LCSC" "C2286"
 			(at 0 0 270)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "37d226f2-1d08-4c1d-b0eb-af04dc7fd45b")
 			(effects
 				(font
@@ -14710,7 +14721,7 @@
 		(descr "Capacitor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf, https://docs.google.com/spreadsheets/d/1BsfQQcO9C6DZCsRaXUlFlo91Tg2WpOkGARC1WS5S8t0/edit?usp=sharing)")
 		(tags "capacitor")
 		(property "Reference" "C18"
-			(at 0 -1.68 0)
+			(at 0 1.68 0)
 			(layer "F.SilkS")
 			(uuid "54c680e1-abce-45c9-84ff-877e8e18c50a")
 			(effects
@@ -15060,6 +15071,7 @@
 		(property "LCSC" "C2290"
 			(at 0 0 270)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "c9b5bbdd-bd66-4b87-b67d-ab88184d46de")
 			(effects
 				(font
@@ -15208,7 +15220,7 @@
 		(descr "JST PH series connector, S2B-PH-K (http://www.jst-mfg.com/product/pdf/eng/ePH.pdf)")
 		(tags "connector JST PH horizontal")
 		(property "Reference" "J3"
-			(at 1 -2.55 270)
+			(at -1 -2.55 270)
 			(layer "F.SilkS")
 			(uuid "99b19e29-d471-4972-b44b-76e926fd8003")
 			(effects
@@ -16085,6 +16097,7 @@
 		(property "LCSC" "C21190"
 			(at 0 0 270)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "e50c6271-e615-46d6-9001-13f3a032f61f")
 			(effects
 				(font
@@ -16635,6 +16648,7 @@
 		(property "LCSC" "C22808"
 			(at 0 0 270)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "640459d7-4205-40ae-acf8-1ea1715be860")
 			(effects
 				(font
@@ -17503,9 +17517,10 @@
 				)
 			)
 		)
-		(property "LCSC" "C105588"
+		(property "LCSC" "C22775"
 			(at 0 0 270)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "8986af7d-e498-4754-80da-d6569a43f129")
 			(effects
 				(font
@@ -19042,6 +19057,7 @@
 		(property "LCSC" "C25804"
 			(at 0 0 0)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "c5db4ce5-b98d-4b39-894d-00f24e52f464")
 			(effects
 				(font
@@ -19609,6 +19625,7 @@
 		(property "LCSC" "C22808"
 			(at 0 0 270)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "e474a867-d502-47d5-b56b-32b855e425ba")
 			(effects
 				(font
@@ -20204,6 +20221,7 @@
 		(property "LCSC" "C25803"
 			(at 0 0 0)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "443e05d4-f917-48ea-8ccc-1f635859de19")
 			(effects
 				(font
@@ -20303,7 +20321,7 @@
 		(descr "Bourns SRN4018 series SMD inductor, https://www.bourns.com/docs/Product-Datasheets/SRN4018.pdf")
 		(tags "Bourns SRN4018 SMD inductor")
 		(property "Reference" "L1"
-			(at 0 3.1 0)
+			(at 0 -3.5 0)
 			(layer "F.SilkS")
 			(uuid "6682c160-5370-48c3-895f-b4bc723fda88")
 			(effects
@@ -21053,6 +21071,7 @@
 		(property "LCSC" "C14663"
 			(at 0 0 0)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "f0c9c7fc-7a79-42a6-929d-46739b8a451b")
 			(effects
 				(font
@@ -21356,6 +21375,7 @@
 		(property "LCSC" "C2290"
 			(at 0 0 270)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "0eb24d82-cccb-4acc-9a91-834a82c0df6e")
 			(effects
 				(font
