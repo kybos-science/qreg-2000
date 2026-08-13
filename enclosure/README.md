@@ -142,7 +142,8 @@ groove in the lid's inner face.
 
 ### 4.4 Rocker, cell, board
 
-1. **Rocker**: solder the JST-PH pigtail to the KCD11's 4.8 mm tabs and
+1. **Rocker**: solder the JST-PH pigtail to the switch's two 0.40 mm solder blades
+   (terminals 1 and 2; the third is unused) and
    heatshrink the joints **before** snapping the switch into the
    south-wall cutout from outside. Its body runs 14 mm back under where
    the board will sit — check it is fully snapped and square.

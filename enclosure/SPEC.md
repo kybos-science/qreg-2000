@@ -197,7 +197,11 @@ the routed part gives 0.5, which costs 0.5 mm of seating depth.*
 
 Panel-mount **KCD11** (KCD1-11 / RS-001G family): perforate 13.5 ±0.5 ×
 9.0 ±0.5, bezel 15 × 10.5, overall 19 ±0.2, snap body ~13.2 × 8.8,
-terminals 2 × 4.8 mm faston, panel range 1–3 mm.
+terminals 3 × 0.40 mm solder blades on 5.00 mm pitch (only two are used;
+the third serves the illuminated variant), panel range 0.7–2.0 mm.
+**Corrected 2026-08-13 from the RS601HL-1010011BB datasheet** — earlier
+revisions of this document claimed 4.8 mm faston tabs, which this part
+does not have.
 
 - Cutout **13.7 × 9.2** (+0.2 FDM shrink compensation, inside the +0.5
   datasheet tolerance) at model x 36.0 (board x 34.5), **z 3.2–12.4**.
@@ -209,7 +213,8 @@ terminals 2 × 4.8 mm faston, panel range 1–3 mm.
 - Body + terminals occupy model y 0–14.0 under the board; the battery
   pocket's south rib starts at y 15.1 → **1.1 mm clear** (fitcheck).
 - Wires: hand-solder a pre-crimped JST-PH pigtail to the tabs +
-  heatshrink (straight faston receptacles need ~10–12 mm and do not
+  heatshrink (the terminals are 0.40 mm solder blades, so wires attach
+  directly; no faston receptacles, which would need ~10–12 mm and do not
   fit), then up the south raceway around board x 38–41 and west into
   J4's east-facing plug (§8).
 
