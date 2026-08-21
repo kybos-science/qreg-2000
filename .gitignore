@@ -46,3 +46,6 @@ logs/
 
 # sigrok/PulseView, downloaded locally
 sigrok-cli.app/
+
+# macOS
+.DS_Store

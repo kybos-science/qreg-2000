@@ -146,6 +146,25 @@ fitcheck:
 stl-check:
     uv run python3 host/stlcheck.py enclosure/stl/*.stl
 
+# Regenerate every image in docs/img from the current sources. Slow.
+render:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd enclosure
+    for spec in "hero:38,28.7,10,62,0,28,230" "face:38,28.7,10,0,0,0,190" "edge:38,28.7,10,78,0,0,215"; do
+      n=${spec%%:*}; cam=${spec#*:}
+      OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "../docs/img/qreg2000-$n.png" \
+        --imgsize=1600,1100 --camera=$cam --colorscheme=Tomorrow -D 'part="assembly"' case.scad
+    done
+    cd ../schematics
+    {{KICAD}} pcb render -o ../docs/img/pcb-front.png --side top -w 1800 -h 1300 \
+        --quality high --background opaque --zoom 1.05 qreg.kicad_pcb
+    {{KICAD}} pcb render -o ../docs/img/pcb-back.png --side bottom -w 1800 -h 1300 \
+        --quality high --background opaque --zoom 1.05 qreg.kicad_pcb
+    {{KICAD}} sch export svg -o /tmp/kybos-sch --exclude-drawing-sheet qreg.kicad_sch
+    cp /tmp/kybos-sch/qreg.svg ../docs/img/schematic.svg
+    echo "docs/img refreshed"
+
 # ------------------------------------------------------------------ fab --
 
 # Regenerate BOM + CPL + rotation audit from the board.
