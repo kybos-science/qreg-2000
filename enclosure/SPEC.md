@@ -22,16 +22,40 @@ Every decision below is argued against those three axes.
 
 ## 1. Overview
 
-Three printed parts:
+Four printed parts:
 
 - **Base ("tub")** — floor, four walls, battery bay, M2 bosses, USB-C and
   rocker cutouts, reaction post, wall-carrier pocket, Birth Byte seat.
   Prints flat on its bottom face, no supports.
-- **Lid** — the A-surface: die plateau, five pip dishes, light-guide
-  channels, the cyan band, the Greek line, the collapse-button bore,
-  clamp pillars, shield pillars and foil outline. Prints
-  **die-plateau-face down**, no supports.
-- **Cap** — the collapse button (§6.6). Prints plateau-face down.
+- **Lid** — the A-surface: the face graphics, the light-guide slots, the
+  collapse-button bore, clamp pillars, shield pillars and foil outline.
+  Prints **face down, flat on the bed**, no supports.
+- **Die** — the 19 × 19 × 0.9 plateau with the five pip dishes, as a
+  separate insert bonded onto the face (KYB-26 — see below). Prints
+  dish-face down, no supports.
+- **Cap** — the collapse button (§6.6). Prints plateau-face down, no
+  supports — the retention flange carries a 45° back-taper for it.
+
+**Why the die is a separate part (KYB-26).** The plateau is 0.9 mm proud
+of the face, so a one-piece lid flipped for printing rested on the
+plateau's 17 mm square while 79 % of the part — the entire A-surface —
+floated 0.9 mm above the bed (measured from the STL: 246 mm² of bed
+contact against 3,073 mm² of unsupported face). That cannot bridge, and
+support under the face lands on the fine recessed type. Splitting the
+plateau off lets **both visible faces print directly on the bed** — and
+the type improves for free: the deboss floors become short bridges over
+1–1.5 mm strokes, anchored both sides by face skin, which FDM renders
+cleanly. The joint is designed, not hidden: the insert sits inside a
+0.1 mm reveal (the same hairline the button cap already puts on the
+face) over a 0.6 × 0.2 mm shadow-gap moat that locates it by eye and
+swallows adhesive squeeze-out. On the aesthetics/cost/function triangle
+this buys printability and type quality for one glue step and one
+deliberate hairline; the alternatives priced worse — printing face-up
+breaks the one-swap colour scheme (§9), a sacrificial rim cannot anchor
+the 71 × 52 mm interior, and support tuning is not available at a
+bureau. Face-on-bed also moves the colour swap from 1.50 to 0.60 mm of
+print height (§9); the depth-selects-colour mechanism itself survives
+unchanged.
 
 **The lid/tub parting line is at the bevel step, z = 20.09** — the
 bottom edge of the 0.26 mm step land. This is a **hard constraint**, not
@@ -115,7 +139,7 @@ for the same case. `H` is one parameter; every derived level follows.
 | PCB | 12.4 – 14.0 | 1.6 | given |
 | Headroom | 14.0 – 19.1 | 5.1 | J3/J4 **4.8** + 0.3, SW1–SW3 4.3, J2 3.3, U1 2.6 |
 | Lid plate | 19.1 – 20.7 | 1.6 | 0.6 cyan deboss + 1.0 web |
-| Die plateau | 20.7 – 21.6 | 0.9 | locked relief |
+| Die plateau | 20.7 – 21.6 | 0.9 | locked relief — a bonded insert since KYB-26 (§1) |
 | **External** | | **20.7** | |
 
 Derived, all in `case.scad`: straight wall band 3.16–17.90; horizon
@@ -174,11 +198,23 @@ board is held down on its bosses by the shield foam's own reaction
 underside) double as the board's seat, so probing with the lid off needs
 no fixturing.
 
-**Registration.** No lip: the tub's cavity ramps inward 45° above the
-band (wall thickness held at 1.0 mm to the seam) and the lid's plug is a
-constant inset 3.4 mm. The taper self-centres the lid with ≤ 0.2 mm of
-lateral play and cannot bind, because the plug is 0.2 mm smaller than the
-tightest point of the opening.
+**Registration.** No lip: the tub's cavity ramps inward at a true 45°
+from z 16.09, ends 0.4 mm below the seam, and finishes in a **0.4 mm
+vertical land at 1.2 mm wall** — exactly 3 perimeters at 0.4. The land
+is a print-bureau finding: the first article's rim terminated its taper
+at 1.0 mm, which slices as 2 perimeters plus an orphan 0.2 mm gap-fill
+bead at the free top edge; the bead detached at the corners. Ending the
+taper in a constant 3-perimeter band removes the failure mode instead
+of moving it. *(The first cut of this ramp started at the top of the
+band, z 17.90 — a measured 60–64° interior overhang, fixed in the KYB-26
+audit; the ramp's hull also carries an oversized plan-corner radius,
+because a matched-inset hull that is 45° on the flats runs ~48° on the
+corner diagonals.)* The lid's plug is a constant inset 3.6 mm. The taper
+self-centres the lid with ≤ 0.2 mm of lateral play and cannot bind,
+because the plug is 0.2 mm smaller than the tightest point of the
+opening. Occupant clearance at the ramp is gated by fitcheck (nearest:
+the J3/J4 mated plugs' top corners, 2.15 mm perpendicular off the south
+ramp plane).
 
 ## 6. Interfaces
 
@@ -262,22 +298,33 @@ north — a straight run from LED6 would pass 1.9 mm from the SE pip well
 and break into it. **No guide passes within 2.6 mm of a foreign pip.**
 
 **Shield-legality ruling: guides run in foil-spanned grooves, not through
-foil apertures.** The grooves are cut *into the lid's inner face*, so the
+foil apertures.** The grooves open on the lid's inner face, so the
 copper patch lies flat over their mouths and the shield stays
 **aperture-free** — strictly better than five Ø3 holes over the analog
 zone, and it costs nothing (the foil is applied to the same face
 either way). Bonus: the foil is also the guide retainer — the filament
-cannot fall out of a groove the tape covers. The pip dishes are blind
-pockets *from the outside* that stop on the groove roof, so nothing ever
-pierces the copper.
+cannot fall out of a groove the tape covers. The pip dishes reach the
+guides only through the die's Ø1.8 light holes, entirely inside the
+foil-spanned footprint — nothing ever pierces the copper.
 
-Geometry: groove 2.0 wide, roof at z 20.85 (0.45 below the plateau top,
-so ≥ 0.45 mm of skin and ≥ 0.3 mm to the plateau's 45° edge); pip dish a
-spherical cap, mouth Ø3.2, depth 0.55, opening into the groove; the drop
-to each LED is a Ø2.4 slanted bore in a Ø4.6 sleeve that **leans 1.5 mm
-north** of the LED row (a vertical drop on the row itself breaks out
-through the plateau's chamfer — caught in the first render). Sleeve
-bottom z 15.8 = board + 1.8.
+Geometry (since the KYB-26 die split): the groove is a 2.0 mm slot open
+**through** the lid plate (19.10 → 20.70), roofed by the bonded die's
+underside, which carries a matching 0.15 mm relief along every run —
+1.75 mm total over the Ø1.75 filament, so the guide lies exactly flush
+with the inner face, snug under the foil. Every run and every slot mouth
+stays ≥ 1.0 mm inside the die's footprint (die south edge y 20.5,
+nearest slot edge y 21.6): nothing opens on the visible face. Pip dish a
+spherical cap, mouth Ø3.2, depth 0.55, fed through a Ø1.8 light hole in
+the die (0.2 under the slot width on purpose: at Ø2.0 the hole wall
+coincided exactly with the slot's end-cap cylinder — a non-manifold seam
+in the die's mesh; Ø1.8 still passes the full Ø1.75 filament), coaxial
+with the pip, slot to dish floor; the drop to each LED is a Ø2.4 slanted
+bore in a Ø4.0 sleeve (wall 0.8 = 2 perimeters; the old Ø4.6 gave a
+1.1 mm wall — 2 perimeters plus an orphan bead at the sleeve's free rim,
+the same failure class as the tub rim) that **leans 1.5 mm north** of
+the LED row (a vertical drop on the row itself would surface at y 20.1 —
+outside the die, a hole in the visible face). Sleeve bottom z 15.8 =
+board + 1.8.
 
 > **PCB rule created by this**: within Ø4.6 of each LED centre — and in
 > the 1.5 mm strip north of it — **no part taller than 1.8 mm**. Verified
@@ -299,14 +346,40 @@ offset **nub**, not a central plunger:
 
 | Feature | z | Function |
 |---|---|---|
-| retention flange 11.6 sq | 18.85 – 19.10 | up-stop against the lid inner face; cap cannot fall out |
-| contact nub Ø4.0, on the switch axis | 18.20 – 18.85 | presses the plunger; **0.10 mm preload** at rest (plunger free height 18.30) kills rattle |
-| end-stop collar Ø5.6, on the switch axis | 17.85 – 18.85 | after **0.35 mm** of travel (0.25 actuation + 0.10 over) it lands hard on the switch's own case top at 17.50 |
+| retention flange 11.6 sq, 0.4 thick | 18.70 – 19.10 | hard up-stop: its flat top lands on a **0.4 mm annulus of lid inner face** left outboard of the bore flare — this is what reacts the preload and holds the cap at exactly 0.9 proud. A 45° back-taper (10.4 → 10.0 over 19.10–19.30) supports the print's down-face from 10.4 inward, leaving a 0.6 mm cantilever ring |
+| contact nub Ø4.0, on the switch axis | 18.20 – 18.70 | presses the plunger; **0.10 mm preload** at rest (plunger free height 18.30) kills rattle |
+| end-stop collar Ø6.0 **ring, Ø4.4 plunger passage** through its protruding lip (17.85–18.20; ring wall 0.8 = 2 perimeters) | 17.85 – 18.70 | after **0.35 mm** of travel (0.25 actuation + 0.10 over) it lands hard on the switch's own case top at 17.50 |
 | skirt 10.0 sq in a 10.4 bore | 19.10 – 20.70 | 0.2 mm sliding clearance per side |
 
 All four rows are derived from the board plane and the lid inner face, so
 they track `H` and `head_h` automatically — the cap simply grows 0.3 mm
 longer at 20.7.
+
+Two corrections from the KYB-26 print audit, both in the table above:
+
+1. **The flange could not print.** Its up-stop face is the print's
+   down-face, and it overhung the skirt by 0.8 mm all round — measured on
+   the exported STL as 32 mm² floating flat at 2.50 mm of print height.
+   It now tapers back at 45° from 10.4 to the skirt, and the lid's bore
+   mouth flares to match on the inner face (10.8 at 19.10 → 10.4 at
+   19.30): 0.2 mm clearance between the parallel 45° faces at rest,
+   growing with travel. **The flare must stop 0.4 short of the flange
+   per side** — the first KYB-26 cut flared to 12.0, wider than the
+   11.6 flange, which deleted the up-stop entirely: the cap could float
+   ~0.2 mm up on the parallel tapers, the preload vanished, and the cap
+   rattled face-down. The 10.8 flare leaves a flat 0.4 mm landing
+   annulus, verified by interference sweep (hard contact at +0.01 mm of
+   up-travel, free through the full 0.35 down-travel). Local cost: the
+   lid plug's wall is 1.0 mm over the flare's 0.2 mm-tall band at the SE
+   corner (1.2 = 3 perimeters above it) — the plug is a registration
+   feature, not a load path (the lid seats on the tub rim, §5),
+   accepted.
+2. **The collar was solid — a functional bug, not a print one.** A solid
+   collar face at 17.85 would hold the plunger (free top 18.30) 0.45 mm
+   depressed: the switch permanently actuated, the preload mechanism
+   never engaged. The collar's protruding 0.35 is now a Ø6.0/Ø4.4 ring;
+   the plunger passes through it and meets the Ø4.4 contact disc at
+   18.20, which restores the 0.10 preload exactly as specified above.
 
 That is the r7 finding built as geometry: **cap mass + preload + a hard
 end-stop is most of the perceived click.** The offset nub does put a
@@ -461,8 +534,12 @@ the lid's inner face before torquing anything.
   width at z 3.16; straight wall to 17.90; mirrored chamfer to the step
   land at 20.09–20.35; small top bevel to inset 2.9 at the face. All
   overhangs ≤ 45° in the documented print orientations.
-- **The die plateau is untouched**: 19 × 19 × 0.9 chamfered, five
-  **concave** quincunx dishes at ±3.9 and centre, Ø3.2 × 0.55.
+- **The die plateau's form is untouched**: 19 × 19 × 0.9 chamfered, five
+  **concave** quincunx dishes at ±3.9 and centre, Ø3.2 × 0.55. Since
+  KYB-26 it is a separate bonded insert (§1), seated inside a 0.1 mm
+  reveal over a shadow-gap moat — the hairline reads as the same seam
+  family as the button cap's, and the shadow gap is what makes the joint
+  look drawn rather than glued.
 - **Type** (all measured, all in `case.scad` as constants): KYBOS
   Audiowide 3.791 / sp 1.06 at X 4.6067; QREG-2000 Audiowide 1.8955 /
   sp 1.20 at X 35.452 — cap exactly ½ KYBOS's — both on the shared
@@ -479,10 +556,16 @@ the lid's inner face before torquing anything.
   in both cases. **Decide on the first print plate**, not in CAD.
 - **Cyan is policy, and depth is the selector**: 0.6 mm deboss floors
   print cyan (KYBOS, QREG-2000, descriptor), 0.25 mm floors print body-dark
-  (Greek). Printing the lid face-down, the floors land at 1.50 mm and
-  1.15 mm of print height — one swap at 1.50 with **no swap-back**,
-  because everything above it is inside the case (§1). The tub gets one
-  swap for the horizon groove. **Two swaps for the product.**
+  (Greek). Printing the lid face-on-bed, the floors land at 0.60 mm and
+  0.25 mm of print height — one swap at 0.60 with **no swap-back**,
+  because everything above it is inside the case (§1; the seam at 20.09
+  puts the last visible exterior layer just under the swap, exactly as
+  before — the pivot and the swap plane moved together by the plateau's
+  0.9). The tub gets one swap for the horizon groove. **Two swaps for
+  the product** — with one new rule: the lid must be **alone on its
+  plate** for the swap. The die and the cap have visible 45° chamfers in
+  print z 0–0.9, and everything above 0.60 on that plate prints cyan;
+  they print body-black with the base.
 - **Dark step reveal** (r6 recommendation, kept): the 0.26 mm land stays
   body-dark. Cyan there would draw a closed rectangle round the face and
   dilute the horizon, which is the single sanctioned line.
@@ -500,7 +583,7 @@ the lid's inner face before torquing anything.
 
 | Item | Cost |
 |---|---|
-| Filament, ~27 g total (22.0 cm³ measured from the STLs; ~1 g of it cyan) | ≈ €0.70 |
+| Filament, ~27 g total (22.3 cm³ measured from the STLs; ~1 g of it cyan) | ≈ €0.70 |
 | 4 × M2×18 A2 + 4 × M2 heat-set inserts | ≈ €0.60 |
 | Copper tape + FoF cuts (§7.1) | ≈ €0.50 |
 | KCD11 rocker | ≈ €0.40 |
@@ -554,8 +637,8 @@ OPENSCAD_FONT_PATH=../brand/fonts \
 openscad -o /tmp/fit.stl -D 'part="fitcheck"' case.scad
 ```
 
-`fitcheck` intersects **base ∪ lid ∪ cap** with an occupant model of
-everything real inside the case. **PASS = `Volumes: 1`** (only the
+`fitcheck` intersects **base ∪ lid ∪ die ∪ cap** with an occupant model
+of everything real inside the case. **PASS = `Volumes: 1`** (only the
 infinite volume; nothing is enclosed). Intended contact planes leave
 zero-volume coincident sheets — the "may not be a valid 2-manifold"
 warning that comes with them is expected. Any real collision reads
@@ -596,6 +679,94 @@ the nearest shell feature is the H4 clamp pillar, 4.25 mm east of J4's
 plug. **PASS, `Volumes: 1`**, residual geometry entirely in the z = 12.40
 plane (the boss-top ↔ board-underside contact). Both shells and the cap
 render `Simple: yes`; STLs in `stl/`.
+
+**Third pass (2026-08-21, the KYB-26 print audit)** — triggered by a
+print bureau, who were right and the repo was wrong: the exported STLs
+had never been measured against the "no supports" claim. Every facet of
+every part was then measured directly (down-facing horizontal area by
+height above part minimum, plus a census of sloped overhangs past 45°).
+Findings, all fixed and re-measured on regenerated STLs:
+
+1. **The one-piece lid could not print face-down**: 246 mm² of bed
+   contact (the die plateau) against 3,073 mm² of face floating 0.9 mm
+   above the bed — 79 % of the part unbridgeable. Fixed by the die split
+   (§1). Re-measured: the lid now beds on **3,271 mm²** (the face minus
+   its designed recesses); the largest remaining down-face is an 89 mm²
+   set of deboss floors bridging 1–1.5 mm strokes at 0.60 mm of print
+   height. (The third pass claimed "zero sloped facets past 45°" —
+   overstated: the r8 top bevel, ins 2.2 → 2.9 over 0.35, is a 63°
+   surface around the whole face perimeter, ~190 mm² in the first
+   0.35 mm of the face-down print. Per-layer step 0.30 mm at 0.15
+   layers; prints unsupported with slight edge softness. Locked r8
+   exterior — accepted, and present in every export since r8.)
+2. **Cap retention flange**: 32 mm² up-stop face floating flat at
+   2.50 mm of print height. Fixed with the 45° back-taper and matching
+   bore flare (§6.6). Re-measured: gone; worst residue is 47.8° on the
+   taper's corner arcs (radius mismatch, mm²-scale, accepted).
+3. **Cap collar** — functional, found while fixing 2: a solid collar
+   face would hold the plunger 0.45 mm depressed, switch permanently
+   actuated. Fixed with the Ø4.4 passage (§6.6).
+4. **Tub cavity ramp**: documented 45°, measured **60–64°** over
+   ~450 mm² at the rim — sag risk exactly where the lid plug seats, and
+   bait for a bureau's auto-support filling the tub. Fixed: the ramp is
+   a true 45° starting at z 16.09, terminating in the 0.4 mm rim land
+   (§5); the hull's oversized plan-corner radius keeps even the corner
+   diagonals under 45° (fourth pass — the first fix left them at ~48°).
+   Re-measured: 46–55° census on the whole tub is 4.8 mm², all of it
+   the r8 bottom bevel's plan corners in the first 0.5 mm. Nearest
+   occupants, the J3/J4 mated plug tops, clear the ramp plane by
+   2.15 mm.
+5. **Light-guide slot depth**, introduced by the first cut of the die
+   split: 1.60 mm over a Ø1.75 filament. Fixed with the 0.15 mm die
+   underside relief (§6.5).
+
+Bridges that are *supposed* to be there, measured and accepted: the
+Birth Byte seat roof (576 mm² at Z+0.40, an 18 mm two-side bridge, hidden
+under the plate), the rocker roof (27 mm² over 13.7 mm), the horizon
+groove roof (124 mm² × 0.5 mm deep), the finger and pip dish domes
+(18–21 mm² each, shallow spherical closures over their own recesses),
+the die-moat roof ring (41 mm², a 0.6 mm bridge over the 0.2 mm shadow
+gap), the cap flange's 0.6 mm cantilever ring (25 mm², §6.6), and the
+pillars' 0.2 mm micro-bridges where they stand across the foil guide
+trench (~14 mm²). The USB opening has no flat roof at all — its 1.4 mm
+chamfer swallows it. **PASS, `Volumes: 1`, die included in the union.**
+
+**Fourth pass (2026-08-21, bureau feedback on the first article)** —
+three findings from real slicing and print, all in the tub-rim /
+thin-feature class, plus two regressions caught in adversarial review
+of the third pass:
+
+1. **Tub rim orphan bead** (bureau, on a real slicer): rim terminated
+   its taper at 1.0 mm = 2 perimeters + a detached 0.2 mm gap-fill bead
+   at the free edge. Fixed: rim_t 1.2 (3 perimeters) + the 0.4 mm
+   vertical land (§5). Same rule then applied everywhere a thin free
+   edge existed: guide sleeve OD 4.6 → 4.0 (wall 0.8), collar ring
+   Ø5.6 → Ø6.0 over Ø4.4 (wall 0.8).
+2. **NW corner notch** (found while re-slicing the rim): the NW
+   cavity-corner relief cube ran to the seam and breached the exterior
+   top bevel above z 19.1 — an open notch in the visible NW corner,
+   present in every rev A export including the first article. Fixed:
+   relief capped at z 16.1 (blanket top 16.0 + 0.1).
+3. **Floating pillar bases** (bureau: "zonas flotantes"): the NW/SW/NE
+   clamp pillars and both shield pillars overhang the lid plug's
+   footprint by 1.0–2.1 mm; face-down those overhangs are crescents
+   floating 1.0–1.6 mm over the body or bed. Fixed: two 45° half-space
+   chamfers trim every pillar to its supported footprint
+   (`pillar_trims`); pad faces and insert bores untouched. The
+   sleeve-over-slot crossings got the same treatment: a 45° cone-swept
+   arch (`guide_arches`) under every groove run replaces the 2.0 mm
+   bridges whose sag would have intruded into the filament slots, and
+   doubles as a lead-in chamfer at the groove mouths.
+4. **Regression: the first KYB-26 bore flare deleted the cap's
+   up-stop** (12.0 flare vs 11.6 flange — §6.6). Fixed with the 10.8
+   flare and the 0.4 landing annulus, verified by interference sweep.
+5. **Non-manifold seam in the die** (hole ≡ slot end-cap at Ø2.0).
+   Fixed: light hole Ø1.8. All five STLs now pass an exact
+   edge-manifold census except one knife-edge tangency line per
+   north-trimmed pillar where the trim plane hinges on the inner face
+   (2 edges in the lid — zero-volume, slicer-invisible, accepted).
+
+Total printed volume ~22.3 cm³; the plate stays 159 × 118.5 mm.
 
 ### 13.1 Datasheet sources
 

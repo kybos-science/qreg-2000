@@ -3,7 +3,9 @@
 For a Bambu Lab printer, Bambu Studio (or Orca). Everything here is FDM,
 no resin, no exotic filament.
 
-Three printed parts make one unit. All three print **without supports**.
+Four printed parts make one unit. All four print **without supports** in
+the exported orientations — verified against the actual STL geometry,
+facet by facet, not assumed.
 
 ## Files and quantities
 
@@ -13,12 +15,13 @@ STLs live in `enclosure/stl/`.
 |---|---|---|---|
 | `qreg2000-base.stl` | the tub — floor, walls, battery bay, USB and switch cutouts | 1 | 5 |
 | `qreg2000-lid.stl` | the top — the visible face with all the graphics. **Already flipped for printing** | 1 | 5 |
+| `qreg2000-die.stl` | the small 19 × 19 mm dice plateau — a separate insert we glue onto the lid afterwards. **Also already flipped** | 1 | 5 |
 | `qreg2000-cap.stl` | the small square button cap. **Also already flipped** | 1 | 5 |
-| `qreg2000-plate.stl` | all three arranged on one 159 × 118.5 mm plate | one complete unit per print | — |
+| `qreg2000-plate.stl` | all four arranged on one 159 × 118.5 mm plate | one complete unit per print | — |
 
-`plate` isn't a fourth part — it's the other three already positioned, for
-running one whole unit at a time. To batch (five bases at once), use the
-individual files.
+`plate` isn't a fifth part — it's the other four already positioned, for
+running one whole unit at a time (single colour only — see below). To
+batch (five bases at once), use the individual files.
 
 Roughly **27 g and 2.5 h per unit**, so about 150 g of black plus 5 g of
 cyan for the whole run.
@@ -38,30 +41,33 @@ a functional requirement — nothing about fit or assembly depends on it.
 
 ## The colour changes
 
-The lid prints **face-down**, so **depth selects colour**. Recesses cut
-0.60 mm into the face have their floors at 1.50 mm of print height;
-recesses cut 0.25 mm have theirs at 1.15 mm. Two tiers, one filament
-change.
+The lid prints **face-down, flat on the plate**, so **depth selects
+colour**. Recesses cut 0.60 mm into the face have their floors at
+0.60 mm of print height; recesses cut 0.25 mm have theirs at 0.25 mm.
+Two tiers, one filament change.
 
 **With an AMS**, this is just a filament assignment by height — no pauses
 needed. **Without one**, use Bambu Studio's layer slider: right-click at
 the target height and add a colour change (`M600`).
 
-- **Lid — one change, no change back.** Change to cyan at **Z = 1.50 mm**
-  (layer 10 at 0.15 mm layer height). Everything before stays black: the
-  die plateau, the five pip dishes, the face skin, the Greek line's
-  floor at 1.15. Everything after is cyan — the wordmark and descriptor
-  floors, and then the rest of the lid, which is inside the case where
-  nobody sees it. **The visible exterior ends one layer after the change,
-  so don't move the seam and don't swap back.**
-- **Tub — one cyan band.** Change to cyan at **Z = 9.50 mm**, back to
-  black at **Z = 10.50 mm**. That band is the groove running around all
+- **Lid — one change, no change back, and the lid must be ALONE on its
+  plate.** Change to cyan at **Z = 0.60 mm** (after 4 layers at 0.15 mm
+  layer height). Everything before stays black: the face skin and the
+  Greek line's floor at 0.25. Everything after is cyan — the wordmark
+  and descriptor floors, and then the rest of the lid, which is inside
+  the case where nobody sees it. **The visible exterior ends at the
+  change layer, so don't move the seam and don't swap back.** The die
+  and the cap must not share this plate: their visible bevelled edges
+  occupy the first 0.9 mm of print height and would come out
+  two-coloured.
+- **Tub — one cyan band.** Change to cyan at **Z = 9.60 mm**, back to
+  black at **Z = 10.60 mm**. That band is the groove running around all
   four walls.
-- **Cap** — single colour, black.
+- **Die and cap** — single colour, black.
 
 ## Settings
 
-| | Base + cap | Lid |
+| | Base + cap | Lid + die |
 |---|---|---|
 | Nozzle | 0.4 mm | 0.4 mm |
 | Layer height | 0.2 mm | **0.15 mm** |
@@ -70,20 +76,34 @@ the target height and add a colour change (`M600`).
 | Supports | none | none |
 
 The lid needs 0.15 mm for two reasons: the colour change has to land
-exactly on 1.50 mm (10 × 0.15), and the fine text prefers it. At 0.2 mm
-the change would fall mid-layer at 7.5.
+exactly on 0.60 mm (4 × 0.15), and the fine text prefers it. At 0.2 mm
+the change would fall mid-layer at 3. The die shares the lid's 0.15 mm —
+a functional 0.15 mm step in its glue face is exactly one layer — but
+never the lid's colour plate (see above).
 
 ## Orientation — the one that matters
 
 - **Base**: as exported, bottom face down.
 - **Lid**: as exported. The STL is **already flipped so the graphics face
-  lands on the plate.** Don't re-orient it — printing the lid the other
-  way up puts the entire visible surface on supports and ruins it.
+  lands flat on the plate** — the visible surface takes the bed finish.
+  Don't re-orient it: any other way up puts supports on that surface and
+  ruins it.
+- **Die**: as exported, dish face down — same logic as the lid.
 - **Cap**: as exported.
 
-All overhangs are 45° or shallower in these orientations. The switch
-opening, the USB opening and the pip dishes all bridge; stock settings
-cope.
+Overhangs are 45° or shallower in these orientations, with two known,
+deliberate exceptions that print fine without supports: the lid's
+outermost edge bevel is steeper than 45° for its first 0.35 mm (a
+0.3 mm per-layer step — expect very slight edge softness there, it is
+the design's profile), and the button cap has a small internal
+overhanging ring under its flange (hidden inside the case). The switch
+opening, a shallow pocket under the base's floor, the recessed text
+floors on the lid and the small dish domes all bridge over their own
+recesses; stock settings cope. The USB opening needs nothing — its
+chamfer self-supports. **Keep supports OFF for all four parts** — every
+remaining overhang is designed to print unsupported, and auto-supports
+would fill the tub and the light-guide slots with material that is very
+hard to remove.
 
 ## Please print two lids on the first plate
 
@@ -112,9 +132,10 @@ One of each on the first plate settles it.
 Printed internal pockets usually come out 0.1–0.2 mm undersize, and this
 design spends its clearances in tenths.
 
-1. **Battery pocket in the base** — should be **40.4 × 25.4 mm**. Under
-   40.0 × 25.0 and the cell gets compressed, which is a safety problem
-   rather than a fit problem. Fix with XY hole compensation in the
+1. **Battery pocket in the base** — should be **40.8 × 25.8 mm**
+   (measured between the rib faces on the STL). Under 40.0 × 25.0 and
+   the cell gets compressed, which is a safety problem rather than a
+   fit problem. Fix with XY hole compensation in the
    slicer, or by adjusting `bat_w` / `bat_d` in `case.scad`.
 2. **Switch cutout in the south wall** — should be **13.7 × 9.2 mm**. Try
    snapping the real switch in **before printing the other four bases**.
@@ -124,6 +145,13 @@ design spends its clearances in tenths.
 3. **Overall**: the finished case should be **76.6 × 57.4 × 20.7 mm**, and
    the circuit board (70 × 50 mm) should drop onto its four internal
    posts without forcing — the gap on one side is only 0.3 mm.
+4. **The die insert** sits proud on the lid's face over a shallow
+   shadow-gap groove — nothing frames it laterally; it is aligned by
+   eye and glued later. What matters is that it sits dead flat and that
+   a hairline gap reads all round when centred. If its edge lands on
+   the groove's outer shoulder (printed oversize), XY contour
+   compensation or scaling the die 99.5 % in the slicer restores the
+   gap.
 
 ## Afterwards (not the printer's job, but the holes are)
 

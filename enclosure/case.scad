@@ -32,9 +32,12 @@
 //   the button nub offset in §6.6 — this is the one calibration the
 //   concept could not carry.
 //
-// PARTS: base (tub), lid, cap — all print support-free.
+// PARTS: base (tub), lid, die, cap — all print support-free.
 //   base : as modelled, bottom face on the plate
-//   lid  : part="lid_print", die-plateau face on the plate
+//   lid  : part="lid_print", FACE on the plate (the die is separate — a
+//          face-down lid with the plateau attached rests on a 17 mm pad
+//          with 79% of the part floating 0.9 mm in the air; KYB-26)
+//   die  : part="die", the plateau insert, top face on the plate
 //   cap  : part="cap", plateau face on the plate
 //
 // Fonts: OPENSCAD_FONT_PATH=brand/fonts
@@ -43,7 +46,7 @@
 // ---------------------------------------------------------------------
 // [0] Part selector
 // ---------------------------------------------------------------------
-part = "assembly";  // "base" | "lid" | "lid_print" | "cap" | "plate"
+part = "assembly";  // "base" | "lid" | "lid_print" | "die" | "cap" | "plate"
                     // | "assembly" | "fitcheck"  <- interference gate, §[9]
 
 // ---------------------------------------------------------------------
@@ -67,12 +70,12 @@ bev_lo_1 = 0.70;       // bottom: inset 2.9 -> 2.2
 bev_lo_2 = 0.26;       // bottom: step land at inset 2.2
 band_lo  = 3.16;       // straight wall starts (bottom bevel ends)
 bev_hi   = 2.80;       // top stack height: band_hi = H - bev_hi
-band_hi  = H - bev_hi; // straight wall ends            17.60
+band_hi  = H - bev_hi; // straight wall ends            17.90
 z_seam   = H - 0.61;   // LID/TUB PARTING LINE = bottom of the step land
-                       // 19.79. HARD CONSTRAINT (CONCEPTS r6 "cyan top
+                       // 20.09. HARD CONSTRAINT (CONCEPTS r6 "cyan top
                        // step?"): the entire one-swap colour scheme
                        // depends on the seam sitting exactly here.
-z_step_t = H - 0.35;   // top of the step land (20.05)
+z_step_t = H - 0.35;   // top of the step land (20.35)
 ins_land = 2.2;        // inset of the step land / chamfer top
 ins_top  = 2.9;        // inset of the outermost top+bottom faces
 
@@ -99,14 +102,18 @@ head_h  = 5.1;         // board top -> lid inner face. Tallest verified
                        // seats inside the shroud) + 0.3 clearance. The
                        // 4.5 the first port assumed would have parked
                        // the connectors ON the lid inner face.
-z_lid_in = z_board_top + head_h;      // 18.80
+z_lid_in = z_board_top + head_h;      // 19.10
 lid_t    = H - z_lid_in;              // 1.60 lid plate
 
 // cavity (tub interior) extents, model frame
 cav_x0 = wall_w;  cav_x1 = W - wall_e;
 cav_y0 = wall_s;  cav_y1 = D - wall_n;
 r_cav  = 2.0;
-rim_t     = 1.0;   // tub wall thickness left at the seam
+rim_t     = 1.2;   // tub wall thickness left at the seam = EXACTLY 3
+                   // perimeters @ 0.4 (same rule as wall_w). 1.0 made the
+                   // bureau's slicer lay 2 perimeters + an orphan 0.2 mm
+                   // gap-fill bead at the rim's free top edge, which
+                   // detached at the corners ("se imprime separado").
 lid_clear = 0.2;   // lid plug -> tub opening clearance (per side)
 
 // ---------------------------------------------------------------------
@@ -170,7 +177,7 @@ rocker_zc     = band_lo + (rocker_cut_h + rocker_fit)/2;  // 7.80 — the
                        // (SPEC §3, §6.2). The horizon groove crosses it.
 
 // Horizon groove (the one sanctioned line), all four walls
-hg_z   = 0.49*H;       // 10.00
+hg_z   = 0.49*H;       // 10.14
 hg_h   = 1.0;
 hg_d   = 0.5;          // 0.5 into a 1.2 wall leaves 0.7 (r8 massing said
                        // 0.7 — illegal in the thinned antenna wall)
@@ -194,43 +201,88 @@ bore_r    = cap_r + cap_fit;
 mouth_s   = 12.0;                 // chamfered mouth, echoes the bevel stack
 mouth_h   = 0.8;
 flange_s  = bore_s + 1.2;         // 11.6 retention flange under the lid
-flange_t  = 0.25;
+flange_t  = 0.4;                  // 2 layers @ 0.2 (0.25 quantised to a
+                                  // single layer and left the ring floppy)
 // PTS645SM43: 6x6 body 3.5 tall, plunger 4.3, travel 0.25, 320 gf
 sw_body_h = 3.5;  sw_plunger_h = 4.3;  sw_travel = 0.25;
 cap_preload = 0.10;               // plunger pre-depressed at rest
 cap_stop    = 0.35;               // travel to the hard land on the case
 nub_d       = 4.0;                // contact boss on the switch axis
-collar_d    = 5.6;                // hard end-stop ring, lands on the case
+collar_d    = 6.0;                // hard end-stop ring, lands on the 6x6
+                                  // switch case. OD 6.0 with ID 4.4 makes
+                                  // the ring wall 0.8 = 2 perimeters (5.6
+                                  // gave 0.6 = an orphan-bead wall)
+collar_id   = 4.4;                // plunger passage through the collar's
+                                  // protruding 0.35: the collar is a RING,
+                                  // not a slug — a solid collar face at
+                                  // 17.85 would hold the plunger (free top
+                                  // 18.30) 0.45 depressed and the nub/preload
+                                  // mechanism would never engage (KYB-26)
 
 // ---------------------------------------------------------------------
 // [6] Die plateau + pips (LOCKED GEOMETRY — do not edit)
+// The plateau's FORM is locked; since KYB-26 it is a separate printed
+// insert ("die"), bonded onto the face. A face-down lid with the plateau
+// attached rests on a 17 mm pad while 79% of the part floats 0.9 mm in
+// the air — unprintable without supports on the A-surface. Split, both
+// parts print with their visible face on the bed.
 // ---------------------------------------------------------------------
 die_c = [37, 30];  die_w = 19;  die_r = 4.0;  die_h = 0.9;
 pip_s = 3.9;  pip_d = 3.2;  pip_dep = 0.55;
 PIPS5 = [[-1,-1],[1,1],[-1,1],[1,-1],[0,0]];
 
-// light guides: 1.75 mm clear filament, groove in the lid inner face,
-// roof = the pip dish floor plane. Foil spans the grooves (SPEC §7.5).
+die_fit    = 0.1;   // insert play per side -> the ~0.1 seam reveal, the
+                    // same hairline the button cap already puts on the face
+die_moat_w = 0.6;   // shadow-gap moat under the insert's perimeter: locates
+die_moat_d = 0.2;   // it by eye and swallows adhesive squeeze-out
+die_hole_d = 1.8;   // light hole under each pip dish, coaxial with the
+                    // groove end (clear filament is 1.75 — full aperture).
+                    // Deliberately 0.2 UNDER gd_w: at 2.0 the hole wall
+                    // exactly coincided with the groove's end-cap cylinder
+                    // (non-manifold seam in the die STL); 1.8 leaves a 0.1
+                    // shelf at the groove roof and a clean mesh
+
+// light guides: 1.75 mm clear filament, groove in the lid inner face.
+// Since KYB-26 the grooves are open slots through the plate — the bonded
+// die's underside is the roof. The plate alone is 1.60 deep (z_lid_in
+// 19.10 -> H), which is LESS than the filament Ø, so the same channel
+// cut also relieves 0.15 into the die's underside: 1.75 total, the
+// filament exactly flush with the inner face, snug under the foil.
+// Foil spans the groove mouths on the INNER face as before (SPEC §7.5)
+// — the shield stays aperture-free.
 gd_w    = 2.0;                    // groove width
-gd_roof = H + die_h - 0.45;       // 20.85 - 0.45 below the plateau top
+gd_roof = H + 0.15;               // slot roof: through the plate plus a
+                                  // 0.15 relief in the bonded die (one
+                                  // 0.15 layer on the die print; leaves
+                                  // 0.20 under a dish floor where a run
+                                  // crosses its own dish's rim). Was
+                                  // H + die_h - 0.45, inside the plateau,
+                                  // when lid and die were one part.
 gd_bore = 2.4;                    // drop bore (1.75 filament + bend slop)
-gd_sleeve = 4.6;                  // sleeve OD around the drop
+gd_sleeve = 4.0;                  // sleeve OD around the drop: wall
+                                  // (4.0-2.4)/2 = 0.8 = 2 perimeters.
+                                  // 4.6 gave a 1.1 wall — 2 perimeters
+                                  // plus an orphan bead at the sleeve's
+                                  // free rim (the tub-rim failure class).
+                                  // Still inside the Ø4.6 LED keep-out
 gd_bot  = z_board_top + 1.8;      // 15.80 sleeve/bore bottom (PCB rule:
                                   // nothing over 1.8 mm within Ø4.6 of an LED)
 gd_entry_dy = 1.5;                // the drop leans 1.5 mm NORTH of the LED.
-                                  // At the channel roof the plateau's 45 deg
-                                  // chamfer has already pulled its south edge
-                                  // in to y 20.95; a groove centred on the
-                                  // LED row (y 21.3) would break out through
-                                  // the bevel. Leaning the drop keeps every
-                                  // channel under 0.3+ mm of plateau skin.
+                                  // The slot mouths open at the face and must
+                                  // stay under the bonded die (south edge
+                                  // y 20.5); a drop on the LED row itself
+                                  // (y 21.3, bore r 1.2) would surface at
+                                  // y 20.1 — outside the die, a hole in the
+                                  // visible face. The lean keeps every mouth
+                                  // >= 1.0 mm inside the die footprint.
 
 // ---------------------------------------------------------------------
 // [7] Face graphics — r8 candidate A metrics (measured, not eyeballed)
 // ---------------------------------------------------------------------
 MARG = 5.0;  LX = MARG;  RX = W - MARG;
-deb_cyan = 0.6;    // cyan tier  (floor prints at 1.50 mm print height)
-deb_dark = 0.25;   // dark tier  (floor prints at 1.15 mm, before the swap)
+deb_cyan = 0.6;    // cyan tier  (floor prints at 0.60 mm print height —
+                   // face-on-bed since KYB-26; the swap moved 1.50 -> 0.60)
+deb_dark = 0.25;   // dark tier  (floor prints at 0.25 mm, before the swap)
 
 KY_S = 3.791;   KY_SP = 1.06;   KY_X = 4.6067;   BASE_LK  = 10.0;
 QR_S = 1.8955;  QR_SP = 1.20;   QR_X = 35.452;
@@ -309,18 +361,38 @@ module body_hifi() {
   ext_frus(z_step_t, H, ins_land, ins_top);
 }
 
-// Cavity: straight to band_hi, then ramps inward so the tub keeps rim_t
-// of wall all the way up to the seam (45 deg -> prints as an overhang
-// that grows inward, legal bottom-down).
+// Cavity: straight walls, a TRUE 45 deg ramp inward, then a 0.4 mm
+// VERTICAL LAND at full rim_t up to the seam. The land is the bureau
+// lesson: a taper that terminates AT the free edge parks the last layers
+// at whatever fractional bead count the terminal thickness happens to
+// hit; ending the taper 0.4 below the seam gives the slicer two constant
+// 1.2 mm (= 3-perimeter) layers at the top instead. The ramp covers
+// 3.6 mm of inset (-0.2 -> ins_land + rim_t) at 45 deg, so it starts
+// 3.6 mm below the land (16.09). Occupant clearance is gated by fitcheck
+// (nearest: the J3/J4 mated plugs' top corners at (y 5.55, z 18.8),
+// 2.15 mm perpendicular off the south ramp plane; the blanket top at
+// 16.0 clears z_ramp0 by 0.09).
+ramp_land = 0.4;
+z_land  = z_seam - ramp_land;                  // 19.69
+z_ramp0 = z_land - (ins_land + rim_t + 0.2);   // 16.09
+// The ramp hull's bottom profile gets an OVERSIZED plan corner radius
+// (r_pl + 1.5, not ext_2d's clamped max(r_pl+0.2, 0.6)): with the top
+// profile's radius clamped at 0.6, a matched-inset hull is 45 deg on the
+// flats but ~48 deg on the corner diagonals (the radius shrink adds
+// radial travel). Widening the bottom arcs brings the corners back
+// under 45. The profile is larger than the exterior everywhere, so the
+// cav_2d intersection is unchanged at the ramp foot.
+module ramp_2d() rrect(-0.2, -0.2, W+0.2, D+0.2, r_pl+1.5);
 module cavity() {
-  translate([0,0,floor_t]) ex(band_hi-floor_t) cav_2d(0);
+  translate([0,0,floor_t]) ex(z_ramp0-floor_t) cav_2d(0);
   intersection() {
-    translate([0,0,band_hi]) ex(z_seam-band_hi+eps) cav_2d(0);
+    translate([0,0,z_ramp0]) ex(z_land-z_ramp0+eps) cav_2d(0);
     hull() {
-      translate([0,0,band_hi])     ex0() ext_2d(-0.2);
-      translate([0,0,z_seam-eps])  ex0() ext_2d(ins_land + rim_t);
+      translate([0,0,z_ramp0])     ex0() ramp_2d();
+      translate([0,0,z_land-eps])  ex0() ext_2d(ins_land + rim_t);
     }
   }
+  translate([0,0,z_land-eps]) ex(z_seam-z_land+2*eps) ext_2d(ins_land + rim_t);
 }
 
 // =====================================================================
@@ -337,8 +409,14 @@ module base() {
                      // fitcheck). NW is the only corner with tight gaps on
                      // both sides (west 0.3, north 0.4). Squaring it leaves
                      // 1.06 mm of wall on the corner diagonal — accepted.
+                     // HEIGHT IS CAPPED at 16.1 (component blanket top 16.0
+                     // + 0.1): the relief is only needed alongside the board
+                     // stack. Run to the seam (as it was through rev A) it
+                     // breaches the exterior above z 19.1, where the top
+                     // bevel insets past the cube's west face — an open
+                     // notch in the visible NW corner of the tub rim.
                      translate([cav_x0, cav_y1-r_cav, floor_t])
-                       cube([r_cav+eps, r_cav+eps, z_seam-floor_t+1]); }
+                       cube([r_cav+eps, r_cav+eps, 16.1-floor_t]); }
       bosses();
       battery_ribs();
       reaction_post();
@@ -437,6 +515,8 @@ module wall_btn_bore() {
 // =====================================================================
 // [11] LID
 // =====================================================================
+// The lid no longer carries the plateau (KYB-26): it prints face-on-bed,
+// and the die is a separate bonded insert. pip_dishes moved to die().
 module lid() {
   difference() {
     union() {
@@ -446,21 +526,50 @@ module lid() {
             translate([-1,-1,z_seam]) cube([W+2,D+2,H-z_seam+1]); }
           translate([0,0,z_lid_in]) ex(z_seam-z_lid_in)
             ext_2d(ins_land + rim_t + lid_clear);
-          die_plateau();
           guide_sleeves();
         }
-        pip_dishes();
+        die_moat();
         guide_channels();
+        guide_arches();
         cap_bore();
         foil_outline();
         brand_deboss();
       }
-      clamp_pillars();
-      shield_pillars();
+      difference() {
+        union() { clamp_pillars(); shield_pillars(); }
+        pillar_trims();
+      }
     }
     pillar_bores();
   }
 }
+
+// The lid plug's footprint is inset 3.6 (ins_land + rim_t + lid_clear);
+// the NW/SW/NE clamp pillars and both shield pillars overhang it to the
+// west/north by 1.0-2.1 mm. Printed face-down those overhangs are
+// crescents floating 1.0-1.6 mm in the air at the pillar bases — the
+// bureau's circled "zonas flotantes". These two 45-deg half-space cuts
+// chamfer every pillar back to its supported footprint; the cut planes
+// pass through the plug's west (x 3.6) and north (y 53.8) faces at the
+// inner face, so anything inside the plug is untouched. The worst cut
+// clears the insert bores' top (18.35) by 0.05 at the bore wall. Pad
+// faces (15.5) and pillar end faces are unaffected.
+module pillar_trims() {
+  translate([3.6, -1, z_lid_in]) rotate([0,45,0])       // z >= x + 15.5
+    translate([-100, 0, -100]) cube([100, D+2, 200]);
+  translate([-1, D-3.6, z_lid_in]) rotate([45,0,0])     // z >= 72.9 - y
+    translate([0, 0, -100]) cube([W+2, 100, 200]);
+}
+
+// Shadow-gap moat under the die insert's perimeter: outer wall locates
+// the insert by eye (die_fit reveal), trench swallows glue squeeze-out.
+// The insert seats on the face field inboard of it.
+module die_moat()
+  translate([0,0,H-die_moat_d]) ex(die_moat_d+eps)
+    translate([die_c[0], die_c[1]]) difference() {
+      sq2d(die_w + 2*die_fit,               die_r + die_fit);
+      sq2d(die_w + 2*die_fit - 2*die_moat_w, die_r - 0.5);
+    }
 
 module die_plateau()
   hull() {
@@ -517,6 +626,27 @@ module guide_sleeves()
       translate([-1,-1,gd_bot]) cube([W+2, D+2, z_lid_in-gd_bot+eps]);
     }
 
+// 45 deg V-relief under every groove run (LID ONLY — not part of the
+// die's channel relief). The slots are open through the plate, so
+// anything that crosses one at the inner face — the guide sleeves'
+// bases — would otherwise print as a 2.0 mm bridge whose sag droops
+// INTO the slot, exactly where the filament must later sit flush.
+// A 45 deg cone swept along the path (hulled cones, mirroring seg2d)
+// arches those crossings and doubles as a lead-in chamfer for filament
+// insertion. Width at the inner face = gd_w exactly, so the foil-side
+// groove mouth is unchanged; it cuts only air and sleeve shoulder.
+// Cone top is gd_w + 0.4 and pierces 0.1 INTO the plate: at exactly gd_w
+// the cone's top rim coincides with the slot walls (non-manifold seam);
+// oversizing it converts that to a 0.1 x 0.1 lead-in chamfer on the
+// groove mouth at the inner face. The foil spans the mouths regardless.
+module gv(p) translate([p[0], p[1], z_lid_in+0.1-(gd_w+0.4)/2])
+  cylinder(d1=0, d2=gd_w+0.4, h=(gd_w+0.4)/2+eps);
+module guide_arches()
+  for (g = GUIDES) {
+    pts = concat([gentry(g)], g[1]);
+    for (i = [0:len(pts)-2]) hull() { gv(pts[i]); gv(pts[i+1]); }
+  }
+
 module clamp_pillars()
   for (h = mount_holes)
     translate([bx(h[0]), by(h[1]), z_board_top+pillar_short])
@@ -547,11 +677,28 @@ module square_zone(i)
     square([shz[2]-shz[0]-2*i, shz[3]-shz[1]-2*i]);
 
 // --- collapse button bore ---------------------------------------------
+// The inner mouth flares 45 deg to clear the cap flange's print-support
+// taper. SIZING IS LOAD-BEARING: the flange's flat top against the lid
+// inner face is the cap's hard UP-STOP — it is what reacts the 0.10
+// plunger preload and holds the cap at exactly 0.9 proud. The flare
+// mouth must therefore stop 2 x 0.4 SHORT of flange_s, leaving a flat
+// 0.4 annulus of inner face for the flange to land on. (The first
+// KYB-26 cut used flare_s = 12.0 > flange 11.6: no land at all — the
+// cap could float up ~0.2 mm on parallel 45 deg tapers, preload gone,
+// 0.1 mm of face-down rattle.) The cap's taper starts at cap_taper_s,
+// 0.4 inside the flare mouth for sliding clearance.
+flare_s = flange_s - 0.8;          // 10.8 at the inner face: 0.4 land/side
+flare_h = (flare_s - bore_s)/2;    // 0.2 -> 45 deg
+cap_taper_s = flare_s - 2*cap_fit; // 10.4: cap taper start (0.2 clear/side)
 module cap_bore() {
   translate([cap_c[0], cap_c[1], z_lid_in-1]) ex(lid_t+1) sq2d(bore_s, bore_r);
   hull() {
     translate([cap_c[0], cap_c[1], H-eps])       ex0() sq2d(mouth_s, bore_r+0.5);
     translate([cap_c[0], cap_c[1], H-mouth_h])   ex0() sq2d(bore_s, bore_r);
+  }
+  hull() {
+    translate([cap_c[0], cap_c[1], z_lid_in-eps])     ex0() sq2d(flare_s, bore_r+0.2);
+    translate([cap_c[0], cap_c[1], z_lid_in+flare_h]) ex0() sq2d(bore_s, bore_r);
   }
 }
 
@@ -567,6 +714,23 @@ module brand_deboss() {
                   tb(DESC, DE_S, "Michroma", DE_SP);
   cut(deb_dark) translate([GR_X, BASE_GRK])  tb(GREEK, GR_S, "Jura", GR_SP);
 }
+
+// =====================================================================
+// [11b] DIE — the plateau, as a bonded insert (KYB-26)
+// Form is the locked r6/r8 plateau, carried number-for-number. Five
+// Ø1.8 light holes (see die_hole_d: 0.2 under the groove width, coaxial
+// with the pips) feed each dish from the open groove slot below.
+// Prints top-face on the bed.
+// =====================================================================
+module die()
+  difference() {
+    die_plateau();
+    pip_dishes();
+    guide_channels();  // the 0.15 roof relief along every run — see gd_roof
+    for (p = PIPS5)
+      translate([die_c[0]+p[0]*pip_s, die_c[1]+p[1]*pip_s, H-1])
+        cylinder(d=die_hole_d, h=1 + die_h - pip_dep + eps);
+  }
 
 // =====================================================================
 // [12] CAP (printed, body-black) — the second plateau
@@ -592,11 +756,30 @@ module cap() {
         ex(H-z_flange_b) sq2d(cap_s, cap_r);
       translate([cap_c[0],cap_c[1],z_flange_b])  // retention flange
         ex(flange_t) sq2d(flange_s, cap_r+0.6);
+      hull() {                                   // print-support taper: the
+        // flange's up-stop face is the print's DOWN face; the 45 deg
+        // back-taper from cap_taper_s supports it from 10.4 inward,
+        // leaving a 0.6 mm cantilever ring (10.4 -> 11.6) instead of the
+        // 0.8 all-round flat (32 mm² floating, KYB-26). It must NOT
+        // start at flange_s: the matching lid flare then eats the whole
+        // stop land (see cap_bore). The land's inner, taper-supported
+        // edge is the working stop face; outer-ring droop only adds
+        // preload margin, bounded by flange_t.
+        translate([cap_c[0],cap_c[1],z_flange_t])
+          ex0() sq2d(cap_taper_s, cap_r+0.2);
+        translate([cap_c[0],cap_c[1],z_flange_t+(cap_taper_s-cap_s)/2])
+          ex0() sq2d(cap_s, cap_r);
+      }
       translate([nub_c[0],nub_c[1],z_collar_b])  // end-stop collar
         cylinder(d=collar_d, h=z_flange_b-z_collar_b+eps);
       translate([nub_c[0],nub_c[1],z_nub_b])     // contact nub
         cylinder(d=nub_d, h=z_flange_b-z_nub_b+eps);
     }
+    // plunger passage: the collar's protruding 0.35 is a RING (see
+    // collar_id). The disc it leaves at z_nub_b is the contact face —
+    // 0.10 preload against the plunger's 18.30 free height, per SPEC §6.6.
+    translate([nub_c[0],nub_c[1],z_collar_b-eps])
+      cylinder(d=collar_id, h=z_nub_b-z_collar_b+eps);
     // concave finger dish
     R = (pow(cap_dish_d/2,2)+pow(cap_dish_h,2))/(2*cap_dish_h);
     translate([cap_c[0],cap_c[1],H+cap_proud-cap_dish_h+R]) sphere(r=R);
@@ -641,10 +824,11 @@ module occ_components() {
     for (lx = led_x)                        // guide sleeves: PCB rule is
       hull() {                              // nothing >1.8 mm tall within
         translate([bx(lx), by(led_y), z_board_top-eps])          // Ø4.6 of
-          cylinder(d=gd_sleeve, h=2.0+2*eps);                    // an LED,
+          cylinder(d=gd_sleeve, h=2.0+2*eps);                    // an LED;
         translate([bx(lx), by(led_y)+gd_entry_dy, z_board_top-eps])
-          cylinder(d=gd_sleeve, h=2.0+2*eps);                    // leaning N
-      }
+          cylinder(d=gd_sleeve, h=2.0+2*eps);       // the carve is the
+      }                                     // sleeve's own OD (4.0),
+                                            // inside that rule, leaning N
     translate([bx(notch[0]), by(notch[3]), z_board_top-eps])
       cube([notch[2]-notch[0], notch[3]-notch[1], 2.0+2*eps]);
   }
@@ -668,28 +852,35 @@ module ghosts() { %occ_board(); %occ_components(); %occ_battery(); %occ_rocker()
 // board-position edit.
 // =====================================================================
 module fitcheck()
-  intersection() { union() { base(); lid(); cap(); } occupants(); }
+  intersection() { union() { base(); lid(); die(); cap(); } occupants(); }
 
 // =====================================================================
 // [15] Output
 // =====================================================================
-module lid_print() translate([0,0,H+die_h]) rotate([180,0,0]) lid();
+module lid_print() translate([0,0,H]) rotate([180,0,0]) lid();
+                                     // face on the bed (pivot H, not
+                                     // H+die_h — the plateau is separate)
+module die_print() translate([0,0,H+die_h]) rotate([180,0,0])
+  translate([-die_c[0]+12, -die_c[1]+12, 0]) die();
 module cap_print() translate([0,0,H+cap_proud]) rotate([180,0,0])
   translate([-cap_c[0]+8, -cap_c[1]+8, 0]) cap();
 
 if      (part == "base")      base();
 else if (part == "lid")       lid();
 else if (part == "lid_print") lid_print();
+else if (part == "die")       die_print();
 else if (part == "cap")       cap_print();
 else if (part == "fitcheck")  fitcheck();
 else if (part == "plate") {
   base();
   translate([W+8, 0, 0]) lid_print();
   translate([W+8, D+8, 0]) cap_print();
+  translate([38, -20, 0]) die_print();
 }
 else {                                   // "assembly"
   color([0.13,0.13,0.14]) base();
   color([0.16,0.16,0.17]) lid();
+  color([0.15,0.15,0.16]) die();
   color([0.10,0.10,0.11]) cap();
   color([0.31,0.76,0.88]) translate([0,0,hg_z-0.22]) ex(0.44)
     difference() { ext_2d(hg_d-0.25); ext_2d(hg_d-0.05); }

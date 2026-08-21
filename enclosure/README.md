@@ -1,13 +1,17 @@
 # Kybos QREG-2000 — rev A enclosure
 
-Three-part printed case for the 70 × 50 mm QREG-2000 board — the
+Four-part printed case for the 70 × 50 mm QREG-2000 board — the
 engineering build of CONCEPT A "SLATE" ROUND 8. Design rationale lives in
 [`SPEC.md`](SPEC.md); geometry in [`case.scad`](case.scad) (parametric
 OpenSCAD — every dimension is a top-of-file variable). The concept trail
 is in [`concepts/CONCEPTS.md`](concepts/CONCEPTS.md).
 
-External size: **76.6 × 57.4 × 20.7 mm**. All three parts print **without
-supports**. (20.7, not the concept's 18.0 — SPEC §3 does that arithmetic.)
+External size: **76.6 × 57.4 × 20.7 mm**. All four parts print **without
+supports** — verified facet-by-facet against the exported STLs (KYB-26),
+not assumed. (20.7, not the concept's 18.0 — SPEC §3 does that
+arithmetic. Four parts, not three: the die plateau is a separate insert
+bonded onto the lid face, which is what makes the lid printable — SPEC
+§1.)
 
 > After ANY geometry edit, run the interference gate (SPEC §13):
 > `OPENSCAD_FONT_PATH=../brand/fonts openscad -o /tmp/fit.stl -D 'part="fitcheck"' case.scad`
@@ -22,9 +26,10 @@ Install [OpenSCAD](https://openscad.org) (macOS:
 cd enclosure
 export OPENSCAD_FONT_PATH=../brand/fonts      # Audiowide / Michroma / Jura
 openscad -o stl/qreg2000-base.stl  -D 'part="base"'      case.scad
-openscad -o stl/qreg2000-lid.stl   -D 'part="lid_print"' case.scad  # pre-flipped
+openscad -o stl/qreg2000-lid.stl   -D 'part="lid_print"' case.scad  # pre-flipped, face down
+openscad -o stl/qreg2000-die.stl   -D 'part="die"'       case.scad  # pre-flipped, dish-face down
 openscad -o stl/qreg2000-cap.stl   -D 'part="cap"'       case.scad  # pre-flipped
-openscad -o stl/qreg2000-plate.stl -D 'part="plate"'     case.scad  # all three
+openscad -o stl/qreg2000-plate.stl -D 'part="plate"'     case.scad  # all four
 ```
 
 Checked-in STLs in `stl/` are current. Preview the whole thing (board,
@@ -47,40 +52,56 @@ cell and rocker ghosts included) with `part="assembly"`.
 swap.** Rev A is *not* translucent — the pips are fed by clear-filament
 light guides (§4.3), so the shells can be properly opaque.
 
-| Setting | Base + cap | Lid |
+| Setting | Base + cap | Lid + die |
 |---|---|---|
 | Nozzle | 0.4 mm | 0.4 mm |
-| Layer | 0.2 mm | **0.15 mm** (the swap must land exactly on 1.50 — see below — and the fine type prefers it) |
+| Layer | 0.2 mm | **0.15 mm** (the swap must land exactly on 0.60 — see below — the fine type prefers it, and the die's 0.15 underside relief is exactly one layer) |
 | Perimeters | 3 (walls are 1.2 = exactly 3) | 3 |
 | Infill | 25 % | 25 % |
 | Supports | **None** | **None** |
-| Orientation | as exported (bottom on plate) | as exported (**die-plateau face on the plate**) |
+| Orientation | as exported (bottom on plate) | as exported (lid: **face on the plate**; die: **dish face on the plate**) |
 
-Bridging: the rocker (13.7 mm) and USB (10 mm) wall openings bridge, and
-the five pip dishes bridge over their guide grooves. Stock settings cope.
-Add a 0.2 mm first-layer chamfer relief if your printer's elephant foot
-shows on the visible bottom bevel.
+The lid and die share settings but **never the colour plate** — see the
+swap rules below. For an all-black run they can share a plate freely.
 
-~27 g / ~2.5 h for the set (22.0 cm³ of geometry; the plate layout is
-159 × 118.5 mm, so all three fit any 180 mm bed).
+Bridging: the rocker opening (13.7 mm) and the Birth Byte seat roof
+(32 × 18, under the floor) bridge; the USB opening needs nothing — its
+1.4 mm chamfer self-supports at 45°. On the lid the deboss floors bridge
+their own 1–1.5 mm strokes and the die-moat ring bridges its 0.6 mm
+shadow gap; on the die the dish floors close over their Ø1.8 light
+holes. The lid's outermost face bevel is steeper than 45° for its first
+0.35 mm (a 0.30 mm per-layer step at 0.15 layers — it prints, with
+slight edge softness; that is the r8 profile). Stock settings cope with
+all of it. Add a 0.2 mm first-layer chamfer relief if your printer's
+elephant foot shows on the visible bottom bevel.
+
+~27 g / ~2.5 h for the set (22.3 cm³ of geometry; the plate layout is
+159 × 118.5 mm, so all four fit any 180 mm bed).
 
 ### Filament swaps (this is the whole colour scheme — SPEC §9)
 
-The lid prints face-down, so **depth selects colour**: recesses cut
-0.60 mm into the face have their floors at **1.50 mm of print height**,
-recesses cut 0.25 mm have theirs at **1.15 mm**.
+The lid prints face-down flat on the bed, so **depth selects colour**:
+recesses cut 0.60 mm into the face have their floors at **0.60 mm of
+print height**, recesses cut 0.25 mm have theirs at **0.25 mm**. (Before
+the KYB-26 die split these were 1.50 and 1.15 — the plateau used to hold
+the face 0.9 mm off the bed. The mechanism is unchanged; only the pivot
+moved.)
 
-- **Lid — one swap, no swap-back.** Pause at **Z = 1.50 mm** (layer 10 at
-  0.15) and load cyan. Everything printed before it — the die plateau,
-  the pip dishes (0.55), the face skin (0.90), the Greek line's floor
-  (1.15) — is body-black. Everything after is cyan: the KYBOS,
-  QREG-2000 and descriptor floors, and then the rest of the lid, which is
-  *inside the case where nobody sees it*. **That is why the lid–tub
-  parting line sits at the bevel step (1.51 mm of print height):** the
-  lid's visible exterior ends exactly one layer after the swap. Do not
-  move the seam.
-- **Tub — one cyan insert.** Pause at **Z = 9.50**, load cyan, pause at
-  **Z = 10.50**, load body colour. That band is the horizon groove floor.
+- **Lid — one swap, no swap-back, alone on its plate.** Pause at
+  **Z = 0.60 mm** (after 4 layers at 0.15) and load cyan. Everything
+  printed before it — the face skin and the Greek line's floor (0.25) —
+  is body-black. Everything after is cyan: the KYBOS, QREG-2000 and
+  descriptor floors, and then the rest of the lid, which is *inside the
+  case where nobody sees it*. **That is why the lid–tub parting line
+  sits at the bevel step (0.61 mm of print height):** the lid's visible
+  exterior ends exactly at the swap layer. Do not move the seam. And do
+  not add the die or the cap to this plate — their visible 45° chamfers
+  live in print 0–0.9 and everything above 0.60 would come out cyan.
+  They print body-black, with the base.
+- **Tub — one cyan insert.** Pause at **Z = 9.60**, load cyan, pause at
+  **Z = 10.60**, load body colour. That band is the horizon groove floor
+  (z 9.64–10.64; the old 9.50/10.50 numbers predate the 20.7 case).
+- **Die and cap — single colour, body-black.**
 
 ## 3. Hardware per unit
 
@@ -92,6 +113,7 @@ recesses cut 0.25 mm have theirs at **1.15 mm**.
 | 1 | JST PHR-2 pre-crimped 2-pin pigtail + 2 heatshrink | rocker leads |
 | 1 | 602540 **protected** LiPo (6.0 × 25 × 40) | bay also takes 8 or 10 mm cells |
 | ~150 mm | clear 1.75 mm filament | five light guides |
+| — | a few drops of CA (or thin epoxy) | bonds the die insert (§4.2) |
 | — | copper foil tape, conductive adhesive, ≥ 50 mm wide | 44 × 28 patch + two 6 mm strips |
 | — | conductive fabric-over-foam gasket, 3.0 mm | one 5 × 4 and one 4 × 5 pad |
 
@@ -105,28 +127,42 @@ pillar end. Keep them square — the pillar is Ø5.6 and the insert Ø3.6,
 so there is little wall to forgive a crooked push. The tub has **no**
 inserts: its bosses are plain seats and its floor carries the countersinks.
 
-### 4.2 Light guides (×5) — do this before the foil
+### 4.2 Die insert, then light guides (×5) — do this before the foil
 
-Each pip is fed by one bent stub of clear 1.75 mm filament running in a
-groove in the lid's inner face.
+The die is a separate printed insert (SPEC §1) and the five guide slots
+run open through the lid plate — the die's underside is their roof, so
+**bond the die first**.
 
-1. Cut five pieces ~25 mm long.
-2. Warm each about 5 mm from one end (hot-air, or hold it near a
+1. Dry-fit the die on its seat on the face, dishes out. Nothing frames
+   it laterally — it sits proud on the face field, aligned by eye to a
+   0.1 mm reveal over the 0.6 mm shadow-gap moat; the hairline is the
+   design, the same family as the button cap's. Centre it so the reveal
+   reads even on all four sides before the glue goes anywhere near it.
+2. A few small drops of CA (or a thin bead of epoxy) on the face field
+   *inboard* of the moat — never in the slots. Seat the die, hold a
+   moment; squeeze-out goes into the moat, which is what it is for.
+
+Each pip is then fed by one bent stub of clear 1.75 mm filament laid
+into its slot from the inner face.
+
+3. Cut five pieces ~25 mm long.
+4. Warm each about 5 mm from one end (hot-air, or hold it near a
    soldering iron tip — do not char it) and bend ~70–80°, with a radius
-   of roughly 3 mm. That bend is the drop from the groove into the
+   of roughly 3 mm. That bend is the drop from the slot into the
    sleeve over the LED.
-3. Push the short leg down its sleeve until it stops (the sleeve ends
+5. Push the short leg down its sleeve until it stops (the sleeve ends
    1.8 mm above the board; the filament may protrude a little — good,
    it wants to sit close to the LED, and it must not touch it).
-4. Lay the long leg into the groove and follow the groove to the pip.
-   The NE guide (the longest, from the easternmost LED) jogs east before
+6. Lay the long leg into the slot — the die's underside relief holds it
+   flush with the inner face — and follow the slot to the pip. The NE
+   guide (the longest, from the easternmost LED) jogs east before
    turning north — follow the channel, don't shortcut it.
-5. **Trim flush at the pip dish**, then dress the cut with fine
-   sandpaper and, if you have it, a drop of clear glue to polish it. A
-   frosted end scatters light and reads *softer*, which is fine — a
-   torn end reads dirty.
-6. Check from the outside: each dish should show one clean clear
-   window, no filament proud of the dish surface.
+7. **Trim so the end sits under the pip's Ø1.8 light hole**, then dress
+   the cut with fine sandpaper and, if you have it, a drop of clear
+   glue to polish it. A frosted end scatters light and reads *softer*,
+   which is fine — a torn end reads dirty.
+8. Check from the outside: each dish should show one clean clear
+   window in its floor opening, nothing proud of the dish surface.
 
 ### 4.3 Shield (SPEC §7)
 
@@ -169,10 +205,11 @@ groove in the lid's inner face.
 3. Close the case (§4.6). The cap's flange stops against the lid's inner
    face; the switch's plunger holds it there with **0.1 mm of preload**,
    which is what stops it rattling.
-4. Test: the press should be short and hard-stopping — 0.25 mm of switch
-   travel, then 0.1 mm more, then the cap's collar lands on the switch's
-   own case. If it feels mushy the collar is not landing; if it feels
-   rocky, re-print the cap with `cap_fit = 0.15`.
+4. Test: the press should be short and hard-stopping — 0.15 mm of cap
+   travel to the click (0.10 of the switch's 0.25 mm stroke is already
+   spent as preload), then 0.20 mm more until the cap's collar lands on
+   the switch's own case. If it feels mushy the collar is not landing;
+   if it feels rocky, re-print the cap with `cap_fit = 0.15`.
 
 ### 4.6 Close
 
@@ -194,13 +231,17 @@ bite:
 1. **KCD11 snap** into the printed 13.7 × 9.2 cutout in a 2.0 mm wall.
 2. **`desc_scale`**: print the lid once at 0.8293 and once at 1.0 and
    pick with your eyes (SPEC §9).
-3. **Button feel** under the preloaded cap, and whether the 2.82 mm
+3. **The die insert's seat**: an even ~0.1 hairline all round, no proud
+   edge, and the shadow gap reading as a drawn line — if the reveal
+   pinches, scale the die 99.5 % in the slicer before touching
+   `die_fit`.
+4. **Button feel** under the preloaded cap, and whether the 2.82 mm
    offset nub makes it tilt (SPEC §6.6).
-4. **Guide brightness**, especially the two whites on the longest runs.
-5. **Wire-exit bends at J3/J4** — the tightest clearance in the case
+5. **Guide brightness**, especially the two whites on the longest runs.
+6. **Wire-exit bends at J3/J4** — the tightest clearance in the case
    (SPEC §8.2); it is a first-fit check, not something CAD can prove.
-6. **Shield continuity** before and after the first open/close cycle.
-7. Elephant-foot on the visible bottom bevel; first-layer chamfer relief
+7. **Shield continuity** before and after the first open/close cycle.
+8. Elephant-foot on the visible bottom bevel; first-layer chamfer relief
    if needed.
 
 ## 6. Design language
