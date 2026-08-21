@@ -3,8 +3,9 @@
 The QREG's analog front-end and conditioning stack were first validated on the
 breadboard prototype (XIAO ESP32-C6, dual avalanche channels — electrically
 identical topology to the rev A product board) on 2026-08-07. Everything from
-"Live radio" onward was measured on **assembled rev A hardware**, on battery,
-from 2026-08-21.
+"Live radio" onward was measured on **assembled rev A hardware** from
+2026-08-21. Power source differs by section and is stated in each: the live-radio
+captures ran on battery, the pre-XOR capture on USB.
 
 Method: capture conditioned output, run the NIST SP 800-22-style battery
 (randomness_testsuite submodule) — today both steps are one command,
@@ -234,6 +235,12 @@ Method: 8-channel USB logic analyzer at **24 MHz**, grabber clips on **TP4**
 assembled rev A board, boost running, radio idle. Analysis over the first
 4.19 M samples (175 ms), which resolves to ~6 Hz.
 
+**Powered from USB, with no cell fitted.** This matters and is not a detail:
+the boost's input is then ~5 V from VBUS rather than 3.7-4.2 V from a cell,
+which changes its conversion ratio, its duty and therefore its burst
+signature. **This capture characterises the converter on USB power, not in
+the product's normal operating mode.** See the open items.
+
 | | BIT_A | BIT_B |
 |---|---|---|
 | raw duty | 0.3736 | 0.4210 |
@@ -279,9 +286,10 @@ decorrelation assumption the sample rate rests on — about ten transitions
 between consecutive samples.
 
 Not claimed: that coupling is *absent*, only that none is detectable at this
-capture length and resolution, with the boost in its light-load burst mode.
-Charging, or a heavier analog load, changes the converter's behaviour and has
-not been swept.
+capture length and resolution, **on USB power**, with the boost in its
+light-load burst mode and the pips idle. Battery power, charging, a heavier
+analog load and a lit pip all change the converter's behaviour and none has
+been swept.
 
 ## Open items
 
@@ -296,9 +304,16 @@ Still open:
   so this is now measurable for the first time — USB-C plugged in and
   charging, capturing over BLE.
 - ~~**The per-channel, pre-XOR check** (bench guide, stage 11).~~ **Closed
-  2026-08-21** — see "Pre-XOR, per-channel" above. Not swept while charging
-  or under a heavier analog load, both of which change the converter's
-  behaviour.
+  2026-08-21 for USB power** — see "Pre-XOR, per-channel" above.
+- **Pre-XOR on battery power has not been captured.** The stage 11 run was
+  made with no cell fitted, so the boost was converting from ~5 V VBUS rather
+  than 3.7-4.2 V. Different input, different duty, different burst signature —
+  and battery is the product's normal operating mode, so this is the case that
+  actually matters. Repeat the capture on a cell. Same clips, same analysis;
+  ten minutes.
+- **Nor while charging, under a heavier analog load, or with a pip lit.** Each
+  changes what the converter does. The lit pip is the most interesting of the
+  three, since the LED PWM is already known to interact with the boost.
 - **The pip LEDs audibly change the converter's burst character** on a bare
   board — moving the LED PWM carrier from 5 kHz to 25 kHz made it worse, not
   better, which is the signature of intermodulation rather than a carrier you
