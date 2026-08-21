@@ -25,7 +25,7 @@ see [`docs/VALIDATION.md`](docs/VALIDATION.md).
 | `host/` | `validate.py` — one command: capture over USB/BLE and run the full randomness battery with a verdict; `capture.py` — capture-only tool (sweeps, status, raw sessions); `monitor.py` — live terminal monitor (braille bit texture, monobit z, histogram, throughput) for watching the stream while poking at the hardware |
 | `captures/` | The reference captures behind the validation record (`usb.bin`, `ble.bin`) — committed so the results are verifiable from a bare clone, overwritten by each validation run |
 | `brand/` | Kybos visual identity (see its README for mark licensing) |
-| `docs/` | `VALIDATION.md` — the measurement record; `DESIGN.md` — the design language (board, enclosure, brand); `img/` — renders, tracked so the repo presents without opening CAD tools (regenerable from `enclosure/case.scad` and `schematics/`) |
+| `docs/` | `VALIDATION.md` — the measurement record; `DESIGN.md` — the design language (board, enclosure, brand); `firmware-platform-notes.md` — why the firmware is an Arduino sketch, and what an ESP-IDF/Zig port would cost; `img/` — renders, tracked so the repo presents without opening CAD tools (regenerable from `enclosure/case.scad` and `schematics/`) |
 | `randomness_testsuite/` | NIST battery implementation (git submodule) |
 
 ## Quickstart

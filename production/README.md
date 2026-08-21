@@ -120,7 +120,33 @@ Paste into the order remarks:
 5. J3 and J4 are through-hole JST-PH; J2's shield legs are through-hole.
    8 through-hole joints in total.
 6. Please place the JLCPCB order number on the BOTTOM side.
+7. D1 and D2 are MMSZ5240B zeners in SOD-123. Pin 1 is the cathode and must
+   connect to the R2/R14 side (the 18 V rail through a 1 MOhm resistor), not
+   to ground. Please confirm the placement orientation matches the board
+   silkscreen. These are polarity-critical.
 ```
+
+### Why note 7 exists — check D1/D2 on every order
+
+**D1 and D2 are the avalanche noise sources. They are the product.** Reversed,
+the board still powers up, enumerates and lights its pips; only the entropy is
+wrong, and you would suspect firmware for a week before suspecting a diode.
+
+They ride out at rotation 0 because JLCPCB's datum is per LCSC part number
+(tape/reel orientation, not footprint), and SOD-123 is a part the community
+rotation tables disagree about — so `rotation_audit.csv`, which only corrects
+the 11 parts where the tables *agree*, leaves these two to the placement
+preview.
+
+**Verify on arrival, before powering anything.** The reliable method needs no
+interpretation of the silkscreen bar: meter on continuity, one probe on the
+silver end cap of **R2** nearest D1 (the component's own end cap is
+electrically its pad and far easier to hit than a 1.6 mm target), the other on
+**D1's striped end**. A beep means the stripe is on the rail side, which is
+correct. Repeat for **R14 → D2**. Then check the remaining boards by eye
+against the first.
+
+The 2026-08-21 batch came back correct.
 
 ---
 
