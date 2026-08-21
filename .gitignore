@@ -40,3 +40,6 @@ captures/*
 
 # freerouting run logs (build artifact)
 logs/
+
+# Stage 11 logic captures (pre-XOR channel evidence)
+!captures/*-stage11-*.sr

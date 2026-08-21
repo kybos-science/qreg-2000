@@ -114,7 +114,8 @@ stream, downstream of an XOR whose purpose is cancelling interference common
 to both channels — which is exactly what converter noise coupling into both
 would be. Passing is real but is not proof of absence. The per-channel,
 pre-XOR check is a logic-analyzer capture looking for a comb at the converter's
-switching period; see the bench guide, stage 11.
+switching period; see the bench guide, stage 11. **That check was run on rev A
+hardware on 2026-08-21 and found none — see "Pre-XOR, per-channel" below.**
 
 ### Onod3000 second opinion, and a defect in it
 
@@ -215,8 +216,72 @@ adjacent avalanche nodes is precisely the class of disturbance that XOR is
 designed to remove. Passing is real and it is the right test for the
 question "does the shipped output degrade" — it is not proof that nothing
 reaches the analog front end. The per-channel, pre-XOR logic-analyzer check
-(bench guide, stage 11) remains the only measurement that would settle that,
-and it has not been run.
+(bench guide, stage 11) is the only measurement that would settle that.
+**It was run the same evening and found no periodic component in either raw
+channel, and nothing common to both — see "Pre-XOR, per-channel" below.**
+
+## Pre-XOR, per-channel — the common-mode check, 2026-08-21
+
+Every result above runs on the **conditioned** stream, downstream of
+`BIT_A XOR BIT_B`. That XOR exists to cancel whatever is common to both
+channels, which is exactly what converter or RF coupling would be — so no
+amount of passing downstream can establish that nothing reaches the analog
+front end. This is the measurement that looks upstream of the cancellation,
+and it is the one the boost and live-radio sections both defer to.
+
+Method: 8-channel USB logic analyzer at **24 MHz**, grabber clips on **TP4**
+(`BIT_A`) and **TP5** (`BIT_B`), ground on TP8. 800 ms captured on the
+assembled rev A board, boost running, radio idle. Analysis over the first
+4.19 M samples (175 ms), which resolves to ~6 Hz.
+
+| | BIT_A | BIT_B |
+|---|---|---|
+| raw duty | 0.3736 | 0.4210 |
+| transitions | 766,386 | 833,489 |
+| rate | 957 k/s | 1041 k/s |
+| mean interval | 1.045 µs | 0.961 µs |
+| median / min / max | 0.833 / 0.042 / 13.0 µs | 0.750 / 0.042 / 12.8 µs |
+
+**Test 1 — interval histogram.** Both channels give a single broad hump with
+a smooth monotonic tail: each 0.25 µs bin is ~0.74× the previous, holding to
+within a couple of percent across a decade. That is an exponential interval
+distribution, i.e. a Poisson process, i.e. threshold crossings of shot noise.
+A switching converter leaking in would put a spike at its period and smaller
+ones at multiples. There is none, in either channel.
+
+(The first bin is *lower* than the second in both channels — comparator
+hysteresis suppressing the shortest intervals. Expected, not a defect.)
+
+**Test 2 — spectral, against a local background.** The raw channels are
+random telegraph signals with a ~1 µs correlation time, so the spectrum is
+Lorentzian and rolls off; comparing peaks against a *global* median is
+meaningless and will manufacture alarming-looking ratios in the low-frequency
+region. Compared against a locally-averaged background instead:
+
+| | largest peak / local background |
+|---|---|
+| BIT_A | 14.9× |
+| BIT_B | 15.6× |
+| **expected max by chance** (2²¹ bins) | **~14.6×** |
+
+Both sit at the chance level for the largest of that many exponential draws.
+**And no frequency appears in the top peaks of both channels.** A common-mode
+disturbance would land at the same frequency in each — that is what makes it
+invisible to the XOR. The peaks are scattered and disjoint.
+
+**Verdict: no detectable periodic component in either raw channel, and
+nothing common to both.** The structural caveat carried by the boost and
+live-radio results is now discharged: those tests could not have seen
+common-mode coupling, and this one looked for it and did not find it.
+
+Mean interval ~1 µs against the 10 µs sampling period also confirms the
+decorrelation assumption the sample rate rests on — about ten transitions
+between consecutive samples.
+
+Not claimed: that coupling is *absent*, only that none is detectable at this
+capture length and resolution, with the boost in its light-load burst mode.
+Charging, or a heavier analog load, changes the converter's behaviour and has
+not been swept.
 
 ## Open items
 
@@ -230,15 +295,16 @@ Still open:
   disconnected while charging. Rev A's Q1 handover removes that restriction,
   so this is now measurable for the first time — USB-C plugged in and
   charging, capturing over BLE.
-- **The per-channel, pre-XOR check** (bench guide, stage 11). A logic-analyzer
-  capture of TP4 (`BIT_A`) and TP5 (`BIT_B`) looking for a comb at the boost's
-  switching period. This is the only measurement that speaks to common-mode
-  coupling, which every battery result above is structurally unable to
-  address. Conditions on rev A are better than the bench ever offered: the
-  converter's burst rate is *audible* on a bare board, so there is a cue for
-  where in the spectrum to look, and the pip LEDs were observed to change that
-  sound — evidence that LED drive and boost switching share a path
-  acoustically, whatever that implies electrically.
+- ~~**The per-channel, pre-XOR check** (bench guide, stage 11).~~ **Closed
+  2026-08-21** — see "Pre-XOR, per-channel" above. Not swept while charging
+  or under a heavier analog load, both of which change the converter's
+  behaviour.
+- **The pip LEDs audibly change the converter's burst character** on a bare
+  board — moving the LED PWM carrier from 5 kHz to 25 kHz made it worse, not
+  better, which is the signature of intermodulation rather than a carrier you
+  can simply relocate. So LED drive and boost switching demonstrably share a
+  path acoustically. Stage 11 above was captured with the pips idle; it has
+  not been repeated with a pip held solid. See KYB-28.
 
 ## Reproducing
 
