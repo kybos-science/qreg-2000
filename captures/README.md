@@ -1,23 +1,48 @@
 # Reference captures
 
-`usb.bin` and `ble.bin` are the conditioned-output captures behind the
-results in [`docs/VALIDATION.md`](../docs/VALIDATION.md): 500 kB each,
-100 kHz sampling, one per transport. They are committed so the validation
-record is verifiable from a bare clone:
+The conditioned-output captures behind [`docs/VALIDATION.md`](../docs/VALIDATION.md).
+500 kB each, 100 kHz sampling, one per transport. Committed so every result
+in the record is verifiable from a bare clone:
 
 ```sh
 uv run host/validate.py --file captures/usb.bin --file captures/ble.bin
 ```
 
-> **Note on `ble.bin`:** it was captured with the BLE stack running but
-> the radio's antenna path disabled by a firmware bug (see the correction
-> in `docs/VALIDATION.md`; fixed in a58aced). It is a valid capture of the
-> BLE *transport*, not a test of RF interference from an actively
-> radiating transmitter. Re-capture on RF-switch-enabled firmware before
-> citing it as one.
+## Two kinds of file here
 
-They are living files — `uv run host/validate.py -t both` overwrites them
-with a fresh capture from the connected device, and each design revision's
-captures get committed over the previous ones (git history keeps every
-generation). Anything else written into this directory (sweeps, scratch
-sessions) is gitignored.
+**`usb.bin` and `ble.bin` are living files.** `uv run host/validate.py -t both`
+overwrites them with a fresh capture from whatever device is connected. They
+always hold the most recent validation run.
+
+**Everything named after a hardware generation is an archive.** Those are
+snapshots, never overwritten, kept so a superseded result stays checkable
+after the living files have moved on. Git history alone is not enough for
+this: a binary blob replaced ten times is technically recoverable and
+practically invisible.
+
+| File | Hardware | Date | What it backs |
+|---|---|---|---|
+| `bench-20260807-usb.bin` | breadboard, XIAO ESP32-C6, 2×9 V | 2026-08-07 | "Confirmation, 100 kHz" |
+| `bench-20260807-ble.bin` | same, **radio-quiet** (see below) | 2026-08-07 | same |
+| `reva-20260821-usb.bin` | **assembled rev A board**, USB power | 2026-08-21 | "Live radio" USB baseline |
+| `reva-20260821-ble.bin` | **assembled rev A board**, battery, **radio live** | 2026-08-21 | "Live radio" BLE run 3 |
+
+> **`bench-20260807-ble.bin` is not an RF-interference test.** It was captured
+> with the BLE stack running but the antenna path disabled by a firmware bug —
+> GPIO3 was driven for `HV_EN`, which on the XIAO is `WIFI_ENABLE` (fixed in
+> a58aced). It is a valid capture of the BLE *transport* and a genuinely useful
+> radio-quiet reference. It is not evidence about a transmitting radio.
+>
+> For that, use **`reva-20260821-ble.bin`** — captured on the product board,
+> on battery, through the board's own boost, with the transmitter actually
+> radiating 25 mm from the avalanche nodes.
+
+Anything else written into this directory — sweeps, scratch sessions,
+intermediate runs like the `boost-*` and `baseline-9v-*` files behind the
+2026-08-09 gating experiment — is gitignored.
+
+## Naming
+
+`<generation>-<YYYYMMDD>-<transport>.bin`. Add a new pair rather than
+overwriting an old one whenever a capture backs a conclusion that the record
+will still be citing after the next hardware revision.

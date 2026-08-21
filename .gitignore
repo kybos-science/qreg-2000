@@ -31,6 +31,10 @@ captures/*
 !captures/README.md
 !captures/usb.bin
 !captures/ble.bin
+# Archived generations: kept forever under their own names so a superseded
+# result stays verifiable after validate.py overwrites the living files.
+!captures/bench-*.bin
+!captures/reva-*.bin
 .history/
 .claude/
 
