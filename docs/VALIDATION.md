@@ -235,19 +235,36 @@ Method: 8-channel USB logic analyzer at **24 MHz**, grabber clips on **TP4**
 assembled rev A board, boost running, radio idle. Analysis over the first
 4.19 M samples (175 ms), which resolves to ~6 Hz.
 
-**Powered from USB, with no cell fitted.** This matters and is not a detail:
-the boost's input is then ~5 V from VBUS rather than 3.7-4.2 V from a cell,
-which changes its conversion ratio, its duty and therefore its burst
-signature. **This capture characterises the converter on USB power, not in
-the product's normal operating mode.** See the open items.
+Three captures, 800 ms each, covering the conditions that change what the
+converter and the radio are doing:
 
-| | BIT_A | BIT_B |
-|---|---|---|
-| raw duty | 0.3736 | 0.4210 |
-| transitions | 766,386 | 833,489 |
-| rate | 957 k/s | 1041 k/s |
-| mean interval | 1.045 µs | 0.961 µs |
-| median / min / max | 0.833 / 0.042 / 13.0 µs | 0.750 / 0.042 / 12.8 µs |
+| | power | boost input | radio |
+|---|---|---|---|
+| `…-usb-idle.sr` | USB, no cell | ~5 V VBUS | off |
+| `…-battery-idle.sr` | battery | 3.7-4.2 V cell | enabled, not advertising |
+| `…-battery-ble-live.sr` | battery | 3.7-4.2 V cell | **connected and streaming** |
+
+Power source matters here and is not bookkeeping: on USB the boost converts
+from ~5 V rather than a cell's 3.7-4.2 V, which changes its conversion ratio,
+duty and burst signature. The third capture is the product's actual operating
+mode — on the cell, with a 2.4 GHz transmitter 25 mm from the avalanche nodes
+pushing notification frames continuously.
+
+| | USB, idle | Battery, idle | **Battery, streaming** |
+|---|---|---|---|
+| BIT_A raw duty | 0.3736 | 0.3721 | 0.3707 |
+| BIT_B raw duty | 0.4210 | 0.4210 | 0.4200 |
+| BIT_A mean interval | 1.045 µs | 1.029 µs | 1.035 µs |
+| BIT_B mean interval | 0.961 µs | 0.951 µs | 0.953 µs |
+| interval decay / bin, A | 0.758 | 0.754 | 0.754 |
+| interval decay / bin, B | 0.749 | 0.746 | 0.747 |
+| largest peak, A | 14.9× | 16.8× | 15.3× |
+| largest peak, B | 15.6× | 16.0× | 14.3× |
+| **frequencies shared A∩B** | **none** | **none** | **none** |
+
+Duty moves by 0.3% across every condition and the interval decay constant is
+stable to three decimals. Switching on a transmitter 25 mm from the avalanche
+nodes changes nothing measurable in either raw channel.
 
 **Test 1 — interval histogram.** Both channels give a single broad hump with
 a smooth monotonic tail: each 0.25 µs bin is ~0.74× the previous, holding to
@@ -265,31 +282,47 @@ Lorentzian and rolls off; comparing peaks against a *global* median is
 meaningless and will manufacture alarming-looking ratios in the low-frequency
 region. Compared against a locally-averaged background instead:
 
-| | largest peak / local background |
-|---|---|
-| BIT_A | 14.9× |
-| BIT_B | 15.6× |
-| **expected max by chance** (2²¹ bins) | **~14.6×** |
-
-Both sit at the chance level for the largest of that many exponential draws.
+Largest peaks are tabulated above. The reference point: the maximum of 2²¹
+exponential draws follows a Gumbel distribution with **mean ≈ 15.2× and
+σ ≈ 1.28×**. Every value observed across all three captures falls between
+14.3× and 16.8×, i.e. within about 1.3σ of exactly what noise produces.
 **And no frequency appears in the top peaks of both channels.** A common-mode
 disturbance would land at the same frequency in each — that is what makes it
 invisible to the XOR. The peaks are scattered and disjoint.
 
-**Verdict: no detectable periodic component in either raw channel, and
-nothing common to both.** The structural caveat carried by the boost and
-live-radio results is now discharged: those tests could not have seen
-common-mode coupling, and this one looked for it and did not find it.
+**Verdict: no detectable periodic component in either raw channel, under any
+of the three conditions, and nothing common to both.** The structural caveat
+carried by the boost and live-radio results is discharged: those tests could
+not have seen common-mode coupling, and this one looked for it — on battery,
+with the radio actually transmitting — and did not find it.
+
+The radio-streaming capture is the upstream half of the live-radio result
+above. That one showed the *conditioned* output is clean with the transmitter
+on, which by construction cannot see common-mode disturbance; this one shows
+the raw channels are clean too. Together they answer the question, rather than
+each answering half of it.
+
+If BLE were coupling, the expected signature was a comb at the connection
+interval (7.5-50 ms, i.e. 20-133 Hz — an 800 ms window resolves to ~1.25 Hz,
+so it would have been visible) or at the notification rate, appearing at the
+**same** frequency in both channels. Neither appears.
 
 Mean interval ~1 µs against the 10 µs sampling period also confirms the
 decorrelation assumption the sample rate rests on — about ten transitions
 between consecutive samples.
 
 Not claimed: that coupling is *absent*, only that none is detectable at this
-capture length and resolution, **on USB power**, with the boost in its
-light-load burst mode and the pips idle. Battery power, charging, a heavier
-analog load and a lit pip all change the converter's behaviour and none has
-been swept.
+capture length and resolution, with the pips idle and the battery not
+charging. Both remain unswept, and the lit pip is the more interesting of the
+two — the LED PWM is known to intermodulate with the boost audibly (KYB-28),
+so it is the condition most likely to show something.
+
+One observation, recorded rather than chased: a peak near 0.39 kHz appears in
+**BIT_B only** on both battery captures, and not on USB. It is not
+common-mode, so the XOR would not remove it and the conditioned stream would
+carry it — and that stream passes 16/16. So it is either below the battery's
+sensitivity or an artefact of detrending at the very bottom of the band.
+Worth a look if channel B ever misbehaves; not worth acting on now.
 
 ## Open items
 
@@ -304,16 +337,13 @@ Still open:
   so this is now measurable for the first time — USB-C plugged in and
   charging, capturing over BLE.
 - ~~**The per-channel, pre-XOR check** (bench guide, stage 11).~~ **Closed
-  2026-08-21 for USB power** — see "Pre-XOR, per-channel" above.
-- **Pre-XOR on battery power has not been captured.** The stage 11 run was
-  made with no cell fitted, so the boost was converting from ~5 V VBUS rather
-  than 3.7-4.2 V. Different input, different duty, different burst signature —
-  and battery is the product's normal operating mode, so this is the case that
-  actually matters. Repeat the capture on a cell. Same clips, same analysis;
-  ten minutes.
-- **Nor while charging, under a heavier analog load, or with a pip lit.** Each
-  changes what the converter does. The lit pip is the most interesting of the
-  three, since the LED PWM is already known to interact with the boost.
+  2026-08-21** across three conditions — USB idle, battery idle, and battery
+  with the radio connected and streaming. See "Pre-XOR, per-channel" above.
+- **Not captured while charging, under a heavier analog load, or with a pip
+  lit.** Each changes what the converter does. The lit pip is the most
+  interesting, since the LED PWM is already known to intermodulate with the
+  boost audibly (KYB-28) — it is the condition most likely to show coupling
+  and the one not yet measured.
 - **The pip LEDs audibly change the converter's burst character** on a bare
   board — moving the LED PWM carrier from 5 kHz to 25 kHz made it worse, not
   better, which is the signature of intermodulation rather than a carrier you
