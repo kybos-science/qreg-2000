@@ -1,11 +1,18 @@
-# Validation record — Kybos QREG-2000 bench circuit
+# Validation record — Kybos QREG-2000
 
-The QREG's analog front-end and conditioning stack were validated on the
+The QREG's analog front-end and conditioning stack were first validated on the
 breadboard prototype (XIAO ESP32-C6, dual avalanche channels — electrically
-identical topology to the rev G product board) on 2026-08-07. Method: capture
-conditioned output, run the NIST SP 800-22-style battery
+identical topology to the rev A product board) on 2026-08-07. Everything from
+"Live radio" onward was measured on **assembled rev A hardware**, on battery,
+from 2026-08-21.
+
+Method: capture conditioned output, run the NIST SP 800-22-style battery
 (randomness_testsuite submodule) — today both steps are one command,
 `host/validate.py`. Pass threshold p ≥ 0.01 per test.
+
+Sections are in the order they were measured, and superseded conclusions are
+struck through rather than deleted: what was believed and then withdrawn is
+part of the record.
 
 ## Transport equivalence, 20 kHz sampling (500 kB each)
 
@@ -31,7 +38,11 @@ conditioned output, run the NIST SP 800-22-style battery
 reproduce at 100 kHz, below).
 
 > **CORRECTION (2026-08-09) — this comparison does not test radio
-> interference, and its original conclusion is withdrawn.**
+> interference, and its original conclusion is withdrawn.** *(Superseded
+> 2026-08-21: the test has now been run, on rev A hardware — see "Live
+> radio" below. This correction stands as an accurate description of what
+> these 20 kHz captures are: radio-quiet references, not interference
+> tests.)*
 >
 > The firmware drove GPIO3 HIGH at startup for `HV_EN`. On the XIAO
 > ESP32-C6 that pin is `WIFI_ENABLE`, the FM8625H RF-switch enable, which
@@ -128,15 +139,106 @@ Ignoring that one test, the device is statistically indistinguishable from
 Monobit (z = −2.78) — a useful reminder of the false-positive rate when reading
 any single flag.
 
-## Open item
+## Live radio, 100 kHz, rev A board on battery — 2026-08-21
 
-BLE on boost power has not been measured. It is now a genuinely new experiment
-rather than a repeat: until the RF-switch fix in a58aced the radio was never
-actually transmitting, so no capture in this project's history has had a live
-2.4 GHz transmitter beside the analog front end. Charging-while-capturing on
-the product's topology also remains untested, and cannot be tested on the
-bench — the charger module has no power path, so the load must be disconnected
-while charging (rev A's Q1 handover is what removes that restriction).
+**The open item below is now closed.** This is the first measurement in the
+project's history taken with the 2.4 GHz transmitter actually radiating.
+Every earlier "BLE" capture had the antenna path switched off by the
+GPIO3/`WIFI_ENABLE` collision described in the correction above.
+
+Conditions: **assembled rev A product board** — not the breadboard — running
+on a lithium cell through the board's own TPS61040 boost, BLE started by the
+3 s button hold, host capturing over BLE. 500 kB per capture, 100 kHz.
+The USB baseline was taken the same evening on the same board.
+
+| Test | USB baseline | BLE run 1 | BLE run 2 | BLE run 3 |
+|---|---|---|---|---|
+| Frequency | 0.726 | 0.654 | 0.208 | 0.758 |
+| Block Frequency | 0.373 | 0.726 | 0.719 | 0.763 |
+| Runs | 0.713 | 0.181 | **0.008** | 0.122 |
+| Longest Run of Ones | 0.138 | 0.503 | 0.889 | 0.167 |
+| Binary Matrix Rank | 0.281 | 0.903 | 0.968 | 0.497 |
+| Spectral (DFT) | 0.070 | 0.500 | 0.080 | 0.371 |
+| Non-overlapping Template | 0.424 | 0.076 | 0.655 | 0.195 |
+| Overlapping Template | 0.621 | 0.436 | 0.141 | 0.339 |
+| Universal Statistical | 0.032 | 0.259 | 0.744 | 0.200 |
+| Linear Complexity | 0.277 | 0.856 | 0.370 | 0.738 |
+| Serial | 0.173 | 0.050 | 0.060 | 0.639 |
+| Approximate Entropy | 0.761 | 0.510 | 0.806 | 0.257 |
+| Cumulative Sums (fwd/bwd) | 0.454 / 0.762 | 0.933 / 0.624 | 0.063 / 0.384 | 0.920 / 0.675 |
+| Random Excursions (worst) | 0.040 | **0.007** | 0.230 | 0.119 |
+| Excursions Variant (worst) | 0.166 | 0.015 | 0.166 | 0.012 |
+| **verdict** | 16/16 | 15/16 | 15/16 | **16/16** |
+| **mean p** | **0.376** | **0.452** | **0.406** | **0.423** |
+
+**Verdict: an actively radiating 2.4 GHz transmitter 25 mm from the
+avalanche nodes costs no measurable entropy.**
+
+Two independent reasons to read the two flags as chance rather than signal:
+
+1. **They moved.** Run 1 flagged Random Excursions, run 2 flagged Runs, run
+   3 flagged nothing. A real interference mechanism produces a consistent
+   signature; chance wanders. Note also that two of the sixteen reported
+   "tests" are worst-of-N — Random Excursions is the minimum of 8 state
+   p-values, Excursions Variant the minimum of 18 — so the per-file
+   probability of at least one sub-0.01 flag is roughly 25–30%, not 6%.
+   Two flags in three runs is unremarkable at that rate.
+2. **Mean p is higher with the radio on.** 0.427 across the three BLE runs
+   against 0.376 for the radio-silent USB baseline. Interference would push
+   BLE *below* the baseline; it sits above. (All four means are under 0.5,
+   as the boost captures also were. Sixteen tests computed on the same bytes
+   are not independent and the sample is small — no weight should be put on
+   that.)
+
+Worth recording that `Serial` read 0.050 and 0.060 on the first two runs,
+which looked like the beginning of a trend in exactly the
+correlation-sensitive test one would expect RF to disturb. Run 3 returned
+0.639. That is what a false alarm looks like, and it is the reason the
+third run happened.
+
+### Two limits on this result, stated because they are real
+
+**The comparison confounds transport with power source.** The BLE captures
+ran on battery; the USB baseline ran on USB power. Two variables differ, so
+a difference between them would not identify its own cause. The 2026-08-09
+boost experiment covers the power variable independently — on USB transport
+— so the confound is mitigated but not eliminated. A properly matched
+control is awkward to reach on rev A: plugging USB for the transport hands
+the power path back to USB through Q1, so "battery power, USB transport" is
+not directly obtainable.
+
+**The battery cannot demonstrate the absence of common-mode coupling.**
+Same structural caveat as the boost result: these tests run on the
+**conditioned** stream, downstream of an XOR whose purpose is cancelling
+interference common to both channels. Radiated RF coupling equally into two
+adjacent avalanche nodes is precisely the class of disturbance that XOR is
+designed to remove. Passing is real and it is the right test for the
+question "does the shipped output degrade" — it is not proof that nothing
+reaches the analog front end. The per-channel, pre-XOR logic-analyzer check
+(bench guide, stage 11) remains the only measurement that would settle that,
+and it has not been run.
+
+## Open items
+
+~~BLE on boost power has not been measured.~~ **Closed 2026-08-21** — see
+"Live radio" above.
+
+Still open:
+
+- **Charging while capturing.** Never tested. It could not be tested on the
+  bench, because the charger module has no power path and the load must be
+  disconnected while charging. Rev A's Q1 handover removes that restriction,
+  so this is now measurable for the first time — USB-C plugged in and
+  charging, capturing over BLE.
+- **The per-channel, pre-XOR check** (bench guide, stage 11). A logic-analyzer
+  capture of TP4 (`BIT_A`) and TP5 (`BIT_B`) looking for a comb at the boost's
+  switching period. This is the only measurement that speaks to common-mode
+  coupling, which every battery result above is structurally unable to
+  address. Conditions on rev A are better than the bench ever offered: the
+  converter's burst rate is *audible* on a bare board, so there is a cue for
+  where in the spectrum to look, and the pip LEDs were observed to change that
+  sound — evidence that LED drive and boost switching share a path
+  acoustically, whatever that implies electrically.
 
 ## Reproducing
 

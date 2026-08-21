@@ -147,10 +147,20 @@ it does not wobble side to side. Do this **before** you open the other 19.
 
 ## The polarity trap
 
-**Two cells on this bench arrived with mirrored pin assignments in
-identical PH 2.0 housings.** Same connector, same wire colours, opposite
-pinout. This is not rare and it is not a defect the seller will
+**Four cells on this bench have now arrived with mirrored pin assignments
+in identical PH 2.0 housings.** Same connector, same wire colours,
+opposite pinout. This is not rare and it is not a defect the seller will
 acknowledge.
+
+**Including the EEMB 562438 recommended below.** Two arrived 2026-08-20
+and both were mirrored, despite the listing naming the exact mating
+housing ("JST-PHR-02") — which was the whole reason this doc preferred it
+over a dozen near-identical listings. Naming the connector correctly says
+nothing about which cavity is positive. Both were re-pinned by swapping
+the contacts in the housing (below) and re-measured before first plug-in.
+
+Treat this as settled: **there is no listing you can trust on polarity,
+including the good ones. Measure every cell, every time.**
 
 **Reversed polarity destroys U3, the TP4056 charger** (and possibly Q1
 and the cell). There is no reverse-protection diode in the battery path.
