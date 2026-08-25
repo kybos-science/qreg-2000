@@ -195,8 +195,11 @@ SPEC §6.3:
   1.2 mm of PLA against the radiator. εr ≈ 2.6–3.0 pressed onto a PCB
   antenna detunes it, and it is a documented deviation from the module's
   integration conditions. **Target ≥ 3 mm of air between the antenna and
-  any plastic, and no local wall thickening there** — which specifically
-  forbids the kind of local relief pocket rev A used at `mod_relief`.
+  any plastic, and no local wall thickening there**.
+  Note this does *not* forbid tonight's `mod_relief` pocket — that thins
+  the wall 1.2 → 0.8 and doubles the air, both directionally right. It is
+  simply **nowhere near enough**: 0.8 mm against a 3 mm target. Rev B's
+  east_air 4.0 supersedes it, and the pocket disappears with it.
 
 Two consequences elsewhere: the **cell pocket's 40 mm rib limit is now an
 RF requirement**, not a mechanical convenience (it holds the cell 17.6 mm
