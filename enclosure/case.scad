@@ -1008,7 +1008,10 @@ module die_print() translate([0,0,H+die_h]) rotate([180,0,0])
 module cap_print() translate([0,0,H+cap_proud]) rotate([180,0,0])
   translate([-cap_c[0]+8, -cap_c[1]+8, 0]) cap();
 
-if      (part == "base")      base();
+if      (part == "none")      ;   // renders nothing: lets other
+                                  // files include case.scad for its
+                                  // modules (see render_parts.scad)
+else if (part == "base")      base();
 else if (part == "lid")       lid();
 else if (part == "lid_print") lid_print();
 else if (part == "die")       die_print();

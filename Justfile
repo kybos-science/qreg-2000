@@ -188,6 +188,24 @@ fitcheck:
 stl-check:
     uv run python3 host/stlcheck.py enclosure/stl/*.stl
 
+# Export the render groups (black body / cyan / lit pips) for Blender.
+render-parts:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p /tmp/kybos-render
+    cd enclosure
+    for g in black cyan pips; do
+      OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "/tmp/kybos-render/$g.stl" \
+        -D "group=\"$g\"" render_parts.scad
+      echo "/tmp/kybos-render/$g.stl"
+    done
+
+# Marketing render via Blender/Cycles. Views: hero face edge three-quarter.
+# `just marketing hero docs/img/qreg2000-marketing.png 512`
+marketing view="hero" out="docs/img/qreg2000-marketing.png" samples="256":
+    blender -b -P tools/render.py -- \
+      --view {{view}} --out {{out}} --samples {{samples}}
+
 # Regenerate every image in docs/img from the current sources. Slow.
 render:
     #!/usr/bin/env bash
