@@ -56,17 +56,37 @@ the PCB, and `part="internal"` and `part="minclear"` were added.
   That mismatch is the *entire reason* the light guides exist. Placing the
   LEDs under the pips deletes the grooves, drop bores, sleeves, arches and
   the five hand-cut filament offcuts per unit.
-- **Keep the module's overhang.** The MINI-1's antenna is designed to hang
-  off the board edge; moving it inboard would demote RF, and r8 already
-  rejected that trade. Buy the clearance from the case instead.
+- **Keep the module's overhang, and grow it.** *(Certification session,
+  2026-08-25.)* The MINI-1 is the one fixed part in rev B — the whole CE
+  strategy inherits its RED Art. 3(2) spectrum assessment, which evaporates
+  if the part or the antenna changes. No external/U.FL antenna.
+  Rev A is also **defective here**: 1.90 mm of the antenna keep-out sits
+  over the board (keep-out boundary at board x 68.10, board edge 70.00) and
+  the ground pour fills to x 69.4995 on **both** layers, so there is copper
+  under the antenna's feed end in the fabricated gerbers. Rev B moves the
+  module east until no board material sits under any part of the radiator:
+  **overhang 3.65 → 5.55 mm** (silkscreen). Take the full 1.90; 1.40 is the
+  absolute floor and only if mechanical support demands it.
 
 *Proposed:*
 
-- **Board 90 × 60** (was 70 × 50). Still far inside JLCPCB's 100 × 100
-  price tier, so the fab cost is essentially unchanged.
+- **Board 88 × 60** (was 70 × 50) — see §4.1, this is what lands the case
+  on A7. Still far inside JLCPCB's 100 × 100 price tier, so fab cost is
+  unchanged. **If layout needs 90 × 60, take it** and the case becomes
+  ~107 × 76; no board gets shrunk to hit an aesthetic.
 - **Replace the RS601HL mains rocker.** A 3 A 250 VAC panel switch is
   switching a 3.7 V LiPo, and it single-handedly sets `bay_h` = 10.8 —
   over half the internal height. It also causes F5 and F6.
+  A **genuine mechanical disconnect must remain**: deep sleep is not off
+  (35–90 µA board floor, dominated by LDO quiescent, drains a cell into
+  deep-discharge in 8–24 months). The proposal is a **board-mounted switch
+  actuated through a side-wall slot**, which deletes J4, the PHR-2 plug and
+  two hand-soldered leads. Mechanically this is strongly preferred:
+  **J4 is the direct cause of F5** — its solder joints land on the rocker
+  body, 10.4 mm³ of interference on the new `internal` gate — and removing
+  it removes the need for `bay_h` +2.36. Conflicts with DESIGN.md §2.2,
+  where the rocker crown interrupts the beltline deliberately: a
+  product-designer call, not a mechanical one.
 - **Kailh Choc v1, tactile, for the collapse button.** Mounted on the PCB,
   stem and keycap through the lid. This deletes the entire cap mechanism
   (bore, retention flange, back-taper, end-stop collar, plunger passage,
@@ -103,7 +123,7 @@ could not be inserted by any motion.
 
 | | rev A | rev B | why |
 |---|---|---|---|
-| W | 76.6 | **105** | mouth 96.6 vs a 93.65 span — 3 mm margin |
+| W | 76.6 | **105** | mouth 96.60 vs a 93.55 span — 3.05 mm margin |
 | D | 57.4 | **74** | **A7 exactly** — see below; mouth 65.6 vs a 60 mm board |
 | H | 20.7 | **~26** | see below |
 | `ins_top` | 2.9 | **~4.5** | the bigger bevel stack |
@@ -133,10 +153,57 @@ what happens when they are not. A blank commercial Choc cap with a printed
 shell over it is the low-risk variant; a fully printed cap risks the
 sub-millimetre stem retention at a 0.4 nozzle.
 
-### 4.1 Footprint: A7, not the golden ratio
+### 4.1 Footprint: A7, and the width budget that produces it
 
-105 × 74 mm **is A7 paper**, and it comes free — the mechanically-derived
-numbers were already 105 × 73, so it costs one millimetre of depth.
+The east side is governed by certification, not by preference:
+
+```
+W_min = board + 5.55 (module overhang) + 3.0 (mouth insertion margin)
+              + 8.4 (2 x (ins_land 3.0 + rim_t 1.2))
+      = board + 16.95
+```
+
+| board | W required | |
+|---|---|---|
+| 88 × 60 | **104.95** | **lands on A7, 105 × 74** |
+| 90 × 60 | 106.95 | A7 lost; ~107 × 76 keeps √2 |
+
+At 88 × 60 in 105 × 74: mouth 96.60 against a 93.55 span (**3.05 mm**), D
+gives **5.60**. The free x budget is 9.05 mm, spent as **east_air 4.0** —
+clearing the ≥ 3 mm dielectric rule below with a millimetre spare — and
+**west_gap 5.05**.
+
+105 × 74 mm **is A7 paper.** Preferred over φ deliberately: a real
+standard, self-similar (two A7s make an A6), and "the instrument is a
+sheet of paper" reads as laboratory equipment in a way φ does not. φ would
+need **118 × 73**, growing the width 13 mm for a number nobody can see.
+
+**But the board decides, not the paper size.** Principle 1 cuts both ways:
+if layout needs 90 × 60, the case follows to ~107 × 76. A7 is a windfall
+if 88 works, never a constraint on the PCB.
+
+### 4.1b Antenna clearance — dielectric, not just metal
+
+*Established (certification session, 2026-08-25).* Two corrections to
+SPEC §6.3:
+
+- **The keep-out radius is 15 mm, not 8.** Espressif specifies at least
+  15 mm in all directions inside the housing. Where SPEC's 8 mm came from
+  is unknown. The foil (22.5 mm) and the nearest brass insert (18.8 mm)
+  both clear it — but **re-verify after relayout; do not inherit the ✓**.
+- **"All directions" includes plastic.** Rev A leaves 0.4 mm of air then
+  1.2 mm of PLA against the radiator. εr ≈ 2.6–3.0 pressed onto a PCB
+  antenna detunes it, and it is a documented deviation from the module's
+  integration conditions. **Target ≥ 3 mm of air between the antenna and
+  any plastic, and no local wall thickening there** — which specifically
+  forbids the kind of local relief pocket rev A used at `mod_relief`.
+
+Two consequences elsewhere: the **cell pocket's 40 mm rib limit is now an
+RF requirement**, not a mechanical convenience (it holds the cell 17.6 mm
+off the antenna feed) and must be annotated as such so nobody optimises it
+away; and the finished case must be **range-tested after housing
+integration** — the enclosure is inside the RED campaign, not downstream
+of it.
 
 Preferred over φ deliberately. A7 is a real standard, it is self-similar
 (two A7s make an A6), and "the instrument is a sheet of paper" reads as
@@ -193,6 +260,36 @@ new canvas, and it should be solved **once**, after two things are known:
 
 Both are out with the other sessions working on rev B. Solving the
 composition before they answer would mean solving it twice.
+
+### 4.5 Marking area — the Birth Byte plate is too small
+
+*Established (certification session).* Minimum marking set on the product:
+**CE ≥ 5 mm** (the reduced-size option is unavailable — RED Guide §2.6(f)
+denies it where RoHS also applies, and it does), the WEEE crossed-out bin
+at comparable size, manufacturer name and **full postal address**,
+model/type identifier and serial. Markings must be indelible and durable.
+
+The current seat is **32 × 18 × 0.4**. **Reserve ≥ 45 × 30 mm** on the
+underside. Deboss the fixed content into the shell — permanent, free on
+FDM, and it makes the permanence argument by itself — leaving only the
+serial on an applied plate. Band and max RF power are documentation, not
+product marking, so they don't compete for the space.
+
+The top face staying free of apertures and labels is confirmed fine.
+
+### 4.6 The case is user-openable by design
+
+*Established (certification session).* Rev B ships **no cell** — the owner
+fits their own — so opening the case is an intended user action, not
+service. That makes the opening procedure a **GPSR deliverable**, and the
+case must open and reclose without damage or marring tools. SPEC §8.1's
+claim that the battery is "internal and non-user-serviceable" has already
+been corrected there.
+
+Rev A's four M2 countersunk screws from below into brass heat-set inserts
+are tool-based but non-marring, and heat-set inserts survive repeated
+cycles — I read that as satisfying the requirement. Open question whether
+GPSR wants tool-free.
 
 ## 5. Open decisions
 
