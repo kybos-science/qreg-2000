@@ -70,10 +70,18 @@ the PCB, and `part="internal"` and `part="minclear"` were added.
 
 *Proposed:*
 
-- **Board 88 × 60** (was 70 × 50) — see §4.1, this is what lands the case
-  on A7. Still far inside JLCPCB's 100 × 100 price tier, so fab cost is
-  unchanged. **If layout needs 90 × 60, take it** and the case becomes
-  ~107 × 76; no board gets shrunk to hit an aesthetic.
+- **Board 88 × 60 or 90 × 60 — the layout owner decides.** 88 lands the
+  case on A7 (§4.1); 90 puts it at ~107 × 76. There is **no cost or
+  compliance argument either way**: 52.8 and 54.0 cm² both sit inside the
+  50.5–80 cm² window that is simultaneously optimal at Beta LAYOUT,
+  Eurocircuits and AISLER.
+  **Do not bet on 88.** Rev B's electronics are growing, not shrinking: the
+  HV rail likely moves from an inductive boost to a five-stage charge pump
+  (**net +10 parts**), four layers are recommended for the analogue return
+  paths, and the pump wants its own ground-fenced compartment **≥ 25 mm
+  from the analogue front end**. A7 is a windfall if 88 survives layout,
+  never a target. A cramped analogue section is a worse outcome than an
+  enclosure that misses a paper size.
 - **Replace the RS601HL mains rocker.** A 3 A 250 VAC panel switch is
   switching a 3.7 V LiPo, and it single-handedly sets `bay_h` = 10.8 —
   over half the internal height. It also causes F5 and F6.
@@ -93,8 +101,11 @@ the PCB, and `part="internal"` and `part="minclear"` were added.
   off-axis nub) which produced three of the KYB-26 audit's findings, and
   the `reaction_post` with it — at ~50–60 gf the board no longer deflects
   the way it does under the PTS645's 320 gf.
-  *Note:* SW3 currently sits 8–11 mm from the antenna radiator against an
-  8 mm metal keep-out. On a 90 × 60 board, move it clear.
+  *Antenna:* a keyswitch contains metal, so it is squarely inside what the
+  **15 mm** keep-out is about (§4.1b). Rev A's SW3 measures **15.30 mm**
+  radially from the antenna region — it clears, by 0.30 mm. An earlier
+  figure of "8–11 mm" in this brief was **wrong**: it was an x-projection,
+  not a radial distance. See §4.3 for the rev B numbers.
 - **Piezo on a gated GPIO**, driven by LEDC PWM. The C6 has no DAC, so
   samples would need I2S plus an amp — not worth the area or the current.
   **Hard requirement: silent during acquisition.** This instrument
@@ -242,8 +253,25 @@ On a new board **the switch follows the face** instead. The button goes
 where the composition wants it and the PCB places the switch to suit.
 Three constraints on the result:
 
-- ≥ 8 mm from the antenna radiator — trivial at a corner, since the
-  radiator sits at the east edge's midpoint;
+- **Antenna distance — a number to measure, not a rule to satisfy.**
+  Espressif's wording is "a clearance of at least 15 mm is *recommended* in
+  all directions". It is not a limit in a harmonised standard, there is no
+  pass/fail line at 15.00, and nothing in the RED file turns on which side
+  of it you land. (Rev A's 8 mm is folklore and appears in no Espressif
+  document — do not use it.) A keyswitch does contain metal, so this is the
+  metal case rather than a dielectric argument.
+  Indicative rev B layout (88 × 60 in 105 × 74, module at the east edge
+  midpoint, cap 17.5 mm on a 5 mm margin): **SE corner 16.5 mm, NE 16.5 mm,
+  SW 81.9 mm**; rev A's SW3 is 15.30 mm.
+  **Do not let this drive the industrial design.** Clearing 15 by 0.3 mm
+  and missing it by 0.3 mm are the same engineering situation and resolve
+  the same way — the post-integration range test — and the east wall is
+  already a far larger deviation than anything the button does. If a future
+  layout puts the button at 13 mm, that is an input to the range test, not
+  a violation to redesign the face around.
+  **What is real is the sensitivity:** the SE margin depends on the
+  module's y-position and moves by millimetres when someone nudges the
+  layout. Record and re-measure that; treat the 15 itself as soft;
 - clear of the shield foil, since a keyswitch needs a lid aperture and the
   foil is on the lid's inner face. Keeping the switch in the east half
   also keeps a mechanical press away from the analog front end;
@@ -289,10 +317,23 @@ case must open and reclose without damage or marring tools. SPEC §8.1's
 claim that the battery is "internal and non-user-serviceable" has already
 been corrected there.
 
-Rev A's four M2 countersunk screws from below into brass heat-set inserts
-are tool-based but non-marring, and heat-set inserts survive repeated
-cycles — I read that as satisfying the requirement. Open question whether
-GPSR wants tool-free.
+**GPSR does not require tool-free**, and the four M2 countersunk screws
+into brass heat-set inserts are fine — arguably better, since they
+discourage casual opening of a lithium compartment. GPSR requires that the
+product be safe and the procedure documented, not that it be toolless.
+
+Battery Regulation Art. 11 (the rule that *does* carry removability
+language) **is not engaged**: it binds those placing products
+*incorporating* portable batteries on the market, and rev B ships no cell.
+Even if that changed, Art. 11 permits commercially available tools and
+bars adhesives and soldering, not screws. **The screws are therefore safe
+under either posture**, so this decision never has to be revisited if the
+cell strategy changes.
+
+What does follow: the opening procedure, the compatible-cell specification
+and the polarity check are **manual deliverables**, and repeated opening
+must not degrade safety — so the inserts must survive the cycle count,
+which brass heat-sets comfortably do.
 
 ## 5. Open decisions
 
@@ -305,10 +346,16 @@ GPSR wants tool-free.
 - Whether the face keeps SPEC §6.4's zero-apertures rule. A keyswitch
   needs a real hole. Break it deliberately or not at all.
 - USB-C on the north wall (§4.2) — proposed, not settled.
-- Coordination, outstanding: `kybos-8f` on components/standards, and the
-  ESP32 module certification session on whether the module (hence the
-  3.65 mm overhang the width budget rests on), the 8 mm antenna keep-out,
-  or a required marking area change anything here.
+- Board 88 × 60 vs 90 × 60 — layout owner's call, and it sets whether the
+  case is A7 or ~107 × 76.
+- Whether the SE corner button survives the final module placement (§4.3).
+- Choc v1 distributor availability — may end up consigned or hand-fitted,
+  which is fine if deliberate. The v1 and v2 footprints are **not**
+  interchangeable, so the footprint must be specified explicitly.
+- Coordination: the ESP32 module certification session has answered in
+  full (folded in above; underlying citations in `docs/EU-COMPLIANCE.md`
+  §3.1 and §3.11 on main). `kybos-8f` on components/standards is still
+  outstanding.
 
 ## 6. Do not change
 
