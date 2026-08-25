@@ -205,12 +205,31 @@ usb_w       = 10.0;
 usb_h       = 3.9;                  // 13.68..17.58, inside the straight band
 usb_chamfer = 1.4;
 
-// KCD11 rocker, south wall (datasheet: perforate 13.5x9, body 13.2x8.8,
-// 19 overall rocker-top -> terminal-tip, panel 1-3 mm)
+// Rocker, south wall. Numbers now read off the datasheet the repo
+// actually holds -- docs/datasheets/RS601HL-rocker.pdf (RS601H) -- not
+// from SPEC 13.1's "KCD11 / KCD1-11-2P / Jameco RS-001G" citation, which
+// disagrees with it. Flagged, not silently reconciled: the part name in
+// SPEC and the datasheet on disk are not the same part.
+//
+// RS601H: bezel 15.00 x 10.50 x 1.50; body cross-section 13.70 x 9.00;
+// body 11.70 deep overall, so 10.20 behind the panel face; terminals a
+// further 5.00 (16.70 total); blades 0.40 thick, 3.70 tall, 13.20 across.
+// Panel cut-out 13.60-13.70 x 9.00-9.10 for a 1.25-2.00 mm panel.
+//
+// TWO CORRECTIONS THIS FORCED:
+//  * the switch is 15.20 deep behind the face, not the 14.0 modelled --
+//    and SPEC 8 puts the battery pocket's south rib face at y 15.1, so
+//    the terminals now foul the rib by 0.10 mm;
+//  * the datasheet's panel range is 0.70-2.00 mm, NOT the "1-3 mm
+//    multi-source consensus" in SPEC 13.1. wall_s 2.0 is at the very top
+//    of the range, not comfortably inside it.
 rocker_cut_w  = 13.5;  rocker_cut_h = 9.0;
 rocker_fit    = 0.2;                       // FDM hole-shrink compensation
-rocker_body_w = 13.2;  rocker_body_h = 8.8;
-rocker_depth  = 14.0;                      // behind the exterior face
+                                           // NB 9.0+0.2 = 9.2 exceeds the
+                                           // datasheet's 9.10 cut-out max
+rocker_body_w = 13.7;  rocker_body_h = 9.0;   // datasheet cross-section
+rocker_body_d = 10.2;                      // body behind the panel face
+rocker_depth  = 15.2;                      // body + terminals behind face
 rocker_zc     = band_lo + (rocker_cut_h + rocker_fit)/2;  // 7.80 — the
                        // cutout SITS ON the bottom bevel's shoulder; the
                        // r8 "z = 9.2, centred on the band" is unreachable
@@ -863,32 +882,33 @@ module cap() {
   }
 }
 
+include <occupants.scad>   // GENERATED from qreg.kicad_pcb by
+                           // gen_occupants.py -- do not hand-edit
+
 // =====================================================================
 // [13] Occupants — the real contents, from qreg.kicad_pcb (SPEC §13)
 // =====================================================================
+// Clearance margin. fitcheck asks "does anything COLLIDE"; part="minclear"
+// asks "does anything come within occ_grow of touching", which is the
+// question that would have caught F1 (0.25 mm), F5 (0.24 mm) and the
+// 0.30 mm over the JST plugs before a board was ever printed.
+clear_margin = 0.3;
+occ_grow = (part == "minclear") ? clear_margin : 0;
+
 module bcube(x0,y0,x1,y1,h)                 // board-frame box, on the board
-  translate([bx(x0), by(y1), z_board_top]) cube([x1-x0, y1-y0, h]);
+  translate([bx(x0)-occ_grow, by(y1)-occ_grow, z_board_top-occ_grow])
+    cube([x1-x0+2*occ_grow, y1-y0+2*occ_grow, h+2*occ_grow]);
 
 module occ_board()
   translate([bx(0), by(board_d), z_board_bot]) cube([board_w, board_d, board_t]);
 
 module occ_components() {
-  bcube(56.90,18.40,73.50,31.60, 2.6);      // U1 ESP32-C6-MINI-1 (+3.5 OH)
-  bcube(-0.50,22.53, 6.80,31.47, 3.3);      // J2 USB-C receptacle
-  // J3/J4 after board commit 3856e1d: back-to-back in the south lane,
-  // mouths pointing OUTWARD (west/east), fully inboard — the 3.0 mm
-  // raceway is free along its whole length. Mated PHR-2 plugs add 2.0 mm
-  // beyond each mouth and are modelled: they are what used to not fit.
-  bcube(18.75,43.55,26.35,49.45, 4.8);      // J3 body   (rot 270, mouth W)
-  bcube(16.75,43.55,18.75,49.45, 4.8);      // J3 mated plug
-  bcube(28.35,43.55,35.95,49.45, 4.8);      // J4 body   (rot  90, mouth E)
-  bcube(35.95,43.55,37.95,49.45, 4.8);      // J4 mated plug
-  bcube(48.65,44.98,52.65,49.23, 1.5);      // J5 JST-SH
-  bcube(41.00, 4.00,47.00,10.00, 4.3);      // SW1 RESET
-  bcube(41.00,11.20,47.00,17.20, 4.3);      // SW2 BOOT
-  bcube(59.50,43.10,65.50,49.10, sw_body_h);// SW3 collapse (case only —
-                                            // the plunger is a designed
-                                            // contact, see §[12])
+  // Bodies now come from OCC_TOP, generated from the PCB. The old
+  // hand-typed list had nine boxes; the board has 119 footprints, and the
+  // list also carried U1 at 73.50 when the silkscreen says 73.65 (which
+  // is 0.25 mm of air to the east wall, not 0.40 -- KYB fit test F1).
+  for (o = OCC_TOP) bcube(o[1], o[2], o[3], o[4], o[5]);
+
   // 2.0 mm everything-else blanket MINUS the documented-bare zones.
   difference() {
     bcube(0,0,board_w,board_d, 2.0);
@@ -916,11 +936,41 @@ module occ_battery()
     cube([bat_w, bat_d, bat_h]);
 
 module occ_rocker()
-  translate([bx(rocker_bx)-rocker_body_w/2, 0, rocker_zc-rocker_body_h/2])
-    cube([rocker_body_w, rocker_depth, rocker_body_h]);
+  translate([bx(rocker_bx)-rocker_body_w/2 - occ_grow, -occ_grow,
+             rocker_zc-rocker_body_h/2 - occ_grow])
+    cube([rocker_body_w + 2*occ_grow, rocker_body_d + 2*occ_grow,
+          rocker_body_h + 2*occ_grow]);
 
-module occupants() { occ_board(); occ_components(); occ_battery(); occ_rocker(); }
-module ghosts() { %occ_board(); %occ_components(); %occ_battery(); %occ_rocker(); }
+// Everything BELOW the board. The hand model had none of this, which is
+// exactly how J4's through-hole joints -- which land on the rocker body
+// and hold the board up -- passed every gate this repo ever ran.
+module occ_below()
+  for (o = OCC_BOT)
+    translate([bx(o[1]) - occ_grow, by(o[4]) - occ_grow,
+               z_board_bot - o[5] - occ_grow])
+      cube([o[3]-o[1] + 2*occ_grow, o[4]-o[2] + 2*occ_grow,
+            o[5] + 2*occ_grow]);
+
+// Terminals, per the RS601H drawing: 0.40 thick blades, 3.70 tall,
+// 13.20 across, projecting 5.00 beyond the body. Modelled as their
+// bounding block. rocker_wire_allow is NOT from the datasheet -- it is an
+// allowance for the solder joint and the wire's first bend, and it is the
+// only invented number left in this module.
+rocker_term_w     = 13.2;
+rocker_term_h     = 3.7;
+rocker_wire_allow = 2.0;
+module occ_rocker_terms()
+  translate([bx(rocker_bx)-rocker_term_w/2 - occ_grow,
+             rocker_body_d - occ_grow,
+             rocker_zc - (rocker_term_h + 2*rocker_wire_allow)/2 - occ_grow])
+    cube([rocker_term_w + 2*occ_grow,
+          (rocker_depth - rocker_body_d) + rocker_wire_allow + 2*occ_grow,
+          rocker_term_h + 2*rocker_wire_allow + 2*occ_grow]);
+
+module occupants() { occ_board(); occ_components(); occ_battery();
+                     occ_rocker(); occ_rocker_terms(); occ_below(); }
+module ghosts() { %occ_board(); %occ_components(); %occ_battery();
+                  %occ_rocker(); %occ_rocker_terms(); %occ_below(); }
 
 // =====================================================================
 // [14] FITCHECK — permanent interference regression gate (SPEC §13)
@@ -930,6 +980,22 @@ module ghosts() { %occ_board(); %occ_components(); %occ_battery(); %occ_rocker()
 // =====================================================================
 module fitcheck()
   intersection() { union() { base(); lid(); die(); cap(); } occupants(); }
+
+// ---------------------------------------------------------------------
+// INTERNAL gate -- occupant vs occupant.  fitcheck intersects the SHELLS
+// with the occupants, so anything an occupant does to another occupant is
+// invisible to it BY CONSTRUCTION.  The KCD11 is an occupant, positioned
+// by the shell's wall cutout; J4's through-hole solder joints are an
+// occupant too.  They collide, they held the lid open on the first
+// physical build, and no run of fitcheck could ever have said so.
+//   openscad -o /tmp/int.stl -D 'part="internal"' case.scad
+// PASS = "Volumes: 1".
+// ---------------------------------------------------------------------
+module internal()
+  intersection() {
+    union() { occ_rocker(); occ_rocker_terms(); occ_battery(); }
+    union() { occ_board(); occ_components(); occ_below(); }
+  }
 
 // =====================================================================
 // [15] Output
@@ -948,6 +1014,8 @@ else if (part == "lid_print") lid_print();
 else if (part == "die")       die_print();
 else if (part == "cap")       cap_print();
 else if (part == "fitcheck")  fitcheck();
+else if (part == "minclear")  fitcheck();   // same cut, occupants grown
+else if (part == "internal")  internal();   // occupant vs occupant
 else if (part == "plate") {
   base();
   translate([W+8, 0, 0]) lid_print();

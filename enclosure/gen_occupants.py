@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Generate enclosure/occupants.scad from schematics/qreg.kicad_pcb.
+
+Why this exists (KYB fit test, 2026-08-25): occ_components() in case.scad
+was a hand-typed list of boxes.  It passed every fitcheck run while missing
+three real things the first physical assembly found in one evening:
+
+  * nothing below the board at all -> J4's through-hole solder joints,
+    which land on the rocker body and jack the board up;
+  * no rocker terminals or their soldered wires;
+  * U1's extent copied as 73.50 when the PCB silkscreen says 73.65.
+
+A hand-maintained model of a file that already exists is a model that
+drifts.  This reads the board.
+
+BODY EXTENT = pads union F.SilkS.  Deliberately NOT F.Fab or F.CrtYd:
+U1's are a 31.6 x 43.2 mm ANTENNA KEEP-OUT rectangle, not the module, and
+using them would have the module swallowing half the case.
+
+HEIGHTS are the one thing the PCB does not contain.  They live in HEIGHTS
+below, carried over from the old hand list, and every one of them is
+UNVERIFIED -- see the warning this script prints.  head_h (5.1) rests
+entirely on JST_MATED being right.
+"""
+import math, re, sys, pathlib
+
+HERE = pathlib.Path(__file__).resolve().parent
+PCB  = HERE.parent / "schematics" / "qreg.kicad_pcb"
+OUT  = HERE / "occupants.scad"
+
+# --- the numbers the PCB cannot tell us -------------------------------
+# Carried from the old hand-typed occ_components().  NOT MEASURED.
+JST_MATED = 5.0     # MEASURED by the owner on the real mated pair,
+                    # 2026-08-25 (was 4.8, inherited and unverified).
+                    # head_h 5.1 leaves 0.10 mm over the plug.
+HEIGHTS = {
+    "U1": 2.6, "J2": 3.3, "J3": JST_MATED, "J4": JST_MATED, "J5": 1.5,
+    "SW1": 4.3, "SW2": 4.3, "SW3": 3.5,
+}
+DEFAULT_H  = 2.0    # the old "everything-else blanket"
+THT_DROP   = 2.0    # solder joint protrusion below the board, owner
+                    # estimate 2026-08-25 (was a 1.0 guess).
+
+X0, Y0 = 50.0, 50.0          # Edge.Cuts origin -> board (0,0)
+
+
+def blocks(s, tag):
+    i = 0
+    while True:
+        j = s.find("(" + tag + " ", i)
+        if j < 0:
+            return
+        d, k = 0, j
+        while True:
+            if s[k] == "(":
+                d += 1
+            elif s[k] == ")":
+                d -= 1
+                if d == 0:
+                    break
+            k += 1
+        yield s[j:k + 1]
+        i = k + 1
+
+
+def rot_pts(pts, fx, fy, rot):
+    r = math.radians(-rot)
+    c, sn = math.cos(r), math.sin(r)
+    return [(fx + px * c - py * sn - X0, fy + px * sn + py * c - Y0)
+            for px, py in pts]
+
+
+def main():
+    s = PCB.read_text()
+    tops, bots, defaulted = [], [], []
+    for f in blocks(s, "footprint"):
+        m = re.search(r'\(property "Reference" "([^"]+)"', f)
+        ref = m.group(1) if m else "?"
+        at = re.search(r"\(at ([-\d.]+) ([-\d.]+)(?: ([-\d.]+))?\)", f)
+        if not at:
+            continue
+        fx, fy, rot = float(at.group(1)), float(at.group(2)), float(at.group(3) or 0)
+
+        pads, tht = [], []
+        for p in re.finditer(
+                r'\(pad "[^"]*" (\S+) \S+[\s\S]{0,240}?'
+                r"\(at ([-\d.]+) ([-\d.]+)[^)]*\)\s*\(size ([-\d.]+) ([-\d.]+)\)", f):
+            kind = p.group(1)
+            px, py = float(p.group(2)), float(p.group(3))
+            w, h = float(p.group(4)), float(p.group(5))
+            corners = [(px - w / 2, py - h / 2), (px + w / 2, py + h / 2),
+                       (px - w / 2, py + h / 2), (px + w / 2, py - h / 2)]
+            pads += corners
+            if kind == "thru_hole":
+                tht += corners
+
+        silk = []
+        for g in re.finditer(r'\(fp_(?:line|rect|poly)([\s\S]{0,600}?)\(layer "F\.SilkS"', f):
+            silk += [(float(a), float(b)) for a, b in
+                     re.findall(r"\((?:start|end|xy) ([-\d.]+) ([-\d.]+)\)", g.group(1))]
+
+        body = rot_pts(pads + silk, fx, fy, rot)
+        if not body:
+            continue
+        bx0 = min(p[0] for p in body); bx1 = max(p[0] for p in body)
+        by0 = min(p[1] for p in body); by1 = max(p[1] for p in body)
+        h = HEIGHTS.get(ref)
+        if h is None:
+            # No measured height -> do NOT invent one. These stay covered by
+            # the 2.0 mm blanket in case.scad, exactly as before, including
+            # its documented bare zones (foam pads, LED sleeves). Emitting a
+            # 2.0 box per passive instead reported 24 phantom collisions
+            # against the light-guide sleeves and the TP8/TP9 pads.
+            defaulted.append(ref)
+        else:
+            tops.append((ref, bx0, by0, bx1, by1, h))
+
+        if tht:
+            t = rot_pts(tht, fx, fy, rot)
+            bots.append((ref,
+                         min(p[0] for p in t), min(p[1] for p in t),
+                         max(p[0] for p in t), max(p[1] for p in t), THT_DROP))
+
+    tops.sort(); bots.sort()
+    L = []
+    L.append("// GENERATED by gen_occupants.py from schematics/qreg.kicad_pcb.")
+    L.append("// DO NOT EDIT BY HAND -- regenerate:  python3 gen_occupants.py")
+    L.append("// Body extent = pads union F.SilkS (NOT F.Fab/F.CrtYd: U1's is an")
+    L.append("// antenna keep-out rectangle, not the module body).")
+    L.append("// Heights are NOT in the PCB -- see HEIGHTS in the generator; all")
+    L.append("// of them are unverified, and head_h depends on the JST figure.")
+    L.append("")
+    L.append("// [ref, x0, y0, x1, y1, height]  board frame, sitting ON the board")
+    L.append("OCC_TOP = [")
+    for r in tops:
+        L.append("  [\"%s\", %7.3f, %7.3f, %7.3f, %7.3f, %5.2f]," % r)
+    L.append("];")
+    L.append("")
+    L.append("// [ref, x0, y0, x1, y1, drop]  through-hole solder joints, BELOW")
+    L.append("// the board. The old hand model had none of these, which is how")
+    L.append("// J4's joints landing on the rocker got through every gate.")
+    L.append("OCC_BOT = [")
+    for r in bots:
+        L.append("  [\"%s\", %7.3f, %7.3f, %7.3f, %7.3f, %5.2f]," % r)
+    L.append("];")
+    L.append("")
+    OUT.write_text("\n".join(L) + "\n")
+
+    print("wrote %s" % OUT)
+    print("  %d top-side bodies, %d through-hole footprints" % (len(tops), len(bots)))
+    print("  %d parts have NO measured height -> left to the %.1f mm blanket"
+          % (len(defaulted), DEFAULT_H))
+    tall = sorted([t for t in tops if t[5] > DEFAULT_H], key=lambda t: -t[5])
+    print("\n  tallest (all UNMEASURED, from the old hand list):")
+    for t in tall:
+        print("    %-4s %.2f mm" % (t[0], t[5]))
+    print("\n  through-hole, protruding %.1f mm below the board (UNMEASURED):" % THT_DROP)
+    for b in bots:
+        print("    %-4s board x %.2f..%.2f  y %.2f..%.2f" % (b[0], b[1], b[3], b[2], b[4]))
+
+
+if __name__ == "__main__":
+    main()

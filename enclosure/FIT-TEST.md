@@ -174,6 +174,8 @@ and was talked out of it on the (then-believed) basis that this was a
 0.4 mm clearance issue; that advice was wrong and is retracted here.
 
 
+| F5 | B2 | **Lid will not close, even empty of the cap.** Board is springy in the tub | **J4's through-hole solder joints land on the KCD11 body.** J4's THT pads are at model (31.20, 7.50) and (31.20, 9.50), inside the rocker's footprint (x 29.15–42.85, y 0–14). Designed gap from rocker body top (z 12.16) to board underside (12.40) is **0.24 mm**; a THT joint is 0.5–1.5. Owner identified this from the board's underside — correctly | Not fixable by moving the rocker: east is blocked at 0.40 mm by the H4 boss, west puts J3's pads inside it instead, and the cutout already sits on the bottom bevel shoulder. Rev A: trim J4's leads flush, and/or `bay_h` 10.8 → 11.8 (H → 21.7). Rev B: move J3/J4 off the south lane | **OPEN** — awaiting the trim test |
+
 ### Why `fitcheck` did not catch F1
 
 `fitcheck` intersects the shells with the occupant model and passes on
@@ -182,6 +184,13 @@ and was talked out of it on the (then-believed) basis that this was a
 flagging it; only a real board in a real print could. Worth considering a
 minimum-clearance check (dilate the occupants by ~0.3 and re-intersect)
 before rev B.
+
+It is also a **shell-vs-occupant** test: it intersects base∪lid∪die∪cap
+with the occupants, so anything an occupant does to *another occupant* is
+unreachable **by construction**. The KCD11 is an occupant (the shell only
+positions it) and J4's solder joints are an occupant, so F5 could never
+have been caught however good the occupant model got. That is what
+`part="internal"` now tests, and it reports the F5 clash at 258.7 mm³.
 
 It is also a **seated-position** test: it never simulates the insertion
 path, which is why F4 — a board that cannot enter the box at all — passed
@@ -231,3 +240,95 @@ Parameters changed before the batch: _______
 Re-run the interference gate after ANY geometry edit:
 `cd enclosure && OPENSCAD_FONT_PATH=../brand/fonts openscad -o /tmp/fit.stl -D 'part="fitcheck"' case.scad`
 → must report `Volumes: 1`.
+
+
+---
+
+## The gates, after this fit test
+
+`fitcheck` alone passed a case the board cannot be inserted into (F4), with
+a hole through two walls (F3), 0.25 mm of air at the module (F1) and a
+rocker jacking the board off its posts (F5). Three gates now, all in
+`case.scad`:
+
+| gate | question | pass |
+|---|---|---|
+| `part="fitcheck"` | does a shell collide with an occupant? | `Volumes: 1` |
+| `part="internal"` | does an occupant collide with an occupant? | `Volumes: 1` |
+| `part="minclear"` | does anything come within `clear_margin` (0.3)? | diagnostic — intended contacts show up too |
+
+Current state: **fitcheck PASS, internal FAIL** (F5, 258.7 mm³ at J4).
+
+And the occupant model is no longer hand-typed. `gen_occupants.py` reads
+`schematics/qreg.kicad_pcb` and writes `occupants.scad`:
+
+- real positions for every footprint, so U1's extent stops drifting (the
+  hand list said 73.50; the silkscreen says 73.65);
+- the **below-board layer** — J2/J3/J4's through-hole joints — which the
+  hand model did not have at all;
+- body extent from **pads ∪ F.SilkS**, never F.Fab/F.CrtYd: U1's courtyard
+  is a 31.6 × 43.2 mm antenna keep-out, not the module.
+
+**What is still not real: every height.** The PCB has none. `JST_MATED`
+4.8, `THT_DROP` 1.0 and `rocker_term_stack` 2.0 are inherited guesses, and
+111 parts have no height at all (they stay under the 2.0 blanket rather
+than have the generator invent one — emitting 2.0 boxes per passive
+produced 24 phantom collisions against the light-guide sleeves and the
+TP8/TP9 foam pads). `head_h` = 5.1 rests entirely on `JST_MATED`.
+
+**Three caliper readings would make all of this real:** mated J3/J4 plug
+height above the board, J4's joint protrusion below it, and the rocker's
+terminal stack above its body top.
+
+
+---
+
+## The rocker, identified (2026-08-25)
+
+Settled from the owner's InvenTree rather than inferred: **SW-RS601HL,
+"Rocker Switch SPST 3A 250VAC", LCSC RS601HL-1010011BB, 10 in stock** —
+and `docs/datasheets/RS601HL-rocker.pdf` carries exactly that drawing
+number in its title block. Part, datasheet and shelf agree.
+
+**SPEC §13.1 cites the wrong part.** Its "KCD11 perforate 13.5 ±0.5 × 9
+±0.5 … Finglai KCD1-11-2P; Jameco RS-001G; panel range 1–3 mm
+multi-source consensus" is a different family. Corrected against the real
+drawing:
+
+| | SPEC / `case.scad` said | RS601HL says |
+|---|---|---|
+| body cross-section | 13.2 × 8.8 | **13.70 × 9.00** |
+| depth behind panel face | 14.0 | **15.20** (body 10.20 + terminals 5.00) |
+| panel thickness range | 1–3 mm | **0.70–2.00** — `wall_s` 2.0 is at the max |
+| cut-out | 13.5 × 9.0 (+0.2 fit = 9.2) | 13.60–13.70 × **9.00–9.10** — 9.2 is over |
+| terminals | not modelled | 0.40 thick × 3.70 tall, 13.20 across |
+
+The 9.00 body puts its top at z **12.26** against a board underside at
+**12.40 — 0.14 mm**. That is what kills the cheap fix for F5: even leads
+trimmed perfectly flush would have a tenth of a millimetre. `bay_h` has to
+rise no matter what.
+
+### What that costs
+
+With the owner's measured figures — mated JST **5.00** (so `head_h` 5.10
+leaves **0.10 mm** over a plug, i.e. nothing may ever be dressed across
+J3/J4) and joints protruding **2.0 mm**:
+
+| joint protrusion | `bay_h` (now 10.8) | H (now 20.7) |
+|---|---|---|
+| 0.0 flush | +0.36 | 21.1 |
+| 0.5 | +0.86 | 21.6 |
+| **2.0 (measured)** | **+2.36** | **23.1** |
+
+Plus `head_h` 5.1 → 6.5 for wire room over the plugs: **H ≈ 24.5**.
+
+### The observation that matters for rev B
+
+The RS601HL is a **3 A 250 VAC mains rocker switching a 3.7 V LiPo**. It
+is the sole reason `bay_h` is 10.8 mm — over half the internal height —
+and it drives F5, F6 and most of H. There are 10 tactile pushbuttons and
+SPDT slide switches already in stock.
+
+**Height is set by a mains switch; width is set by the module's 3.65 mm
+overhang.** Those two parts are most of why this case is cramped, and
+neither choice is written down anywhere as deliberate.
