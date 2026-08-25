@@ -17,7 +17,7 @@ STLs live in `enclosure/stl/`.
 | `qreg2000-lid.stl` | the top — the visible face with all the graphics. **Already flipped for printing** | 1 | 5 |
 | `qreg2000-die.stl` | the small 19 × 19 mm dice plateau — a separate insert we glue onto the lid afterwards. **Also already flipped** | 1 | 5 |
 | `qreg2000-cap.stl` | the small square button cap. **Also already flipped** | 1 | 5 |
-| `qreg2000-plate.stl` | all four arranged on one 159 × 118.5 mm plate | one complete unit per print | — |
+| `qreg2000-plate.stl` | all four arranged on one 160.1 × 119.5 mm plate | one complete unit per print | — |
 
 `plate` isn't a fifth part — it's the other four already positioned, for
 running one whole unit at a time (single colour only — see below). To
@@ -93,9 +93,10 @@ never the lid's colour plate (see above).
 
 Overhangs are 45° or shallower in these orientations, with two known,
 deliberate exceptions that print fine without supports: the lid's
-outermost edge bevel is steeper than 45° for its first 0.35 mm (a
-0.3 mm per-layer step — expect very slight edge softness there, it is
-the design's profile), and the button cap has a small internal
+outermost edge bevel is steeper than 45° for its first 0.61 mm (a
+**0.44 mm per-layer step** at 0.15 — expect some edge softness there; it
+is the design's profile, widened from 0.35/0.30 when `ins_land` dropped
+to 1.1 to let the board into the tub at all, see `enclosure/FIT-TEST.md`), and the button cap has a small internal
 overhanging ring under its flange (hidden inside the case). The switch
 opening, a shallow pocket under the base's floor, the recessed text
 floors on the lid and the small dish domes all bridge over their own
@@ -142,10 +143,17 @@ design spends its clearances in tenths.
    The wall is 2.0 mm and the switch's snap range is 1–3 mm, so it should
    click and sit square. Tight → increase `rocker_fit` (default 0.2);
    loose → decrease it.
-3. **Overall**: the finished case should be **76.6 × 57.4 × 20.7 mm**, and
-   the circuit board (70 × 50 mm) should drop onto its four internal
-   posts without forcing — the gap on one side is only 0.3 mm.
-4. **The die insert** sits proud on the lid's face over a shallow
+3. **Overall**: the finished case should be **76.6 × 57.4 × 20.7 mm**.
+4. **The board goes in at an angle, not straight down.** Feed the J3/J4
+   pigtails into the south raceway first, hold the board tilted, then
+   rotate it flat onto its four posts — no spring-back, no wire pinched.
+   (On the first article the board could not be got in at all; fixed, but
+   the mouth is still only 1.5 mm wider than the board+module span, so
+   this stays a tilt-in assembly. `enclosure/FIT-TEST.md` F4.)
+5. **Check the west and east walls for light** at the bottom bevel. The
+   first article had a 0.36 mm slot there — the cavity fell outside the
+   body. Fixed by `cav_clamp()`; if light still shows, that regressed.
+6. **The die insert** sits proud on the lid's face over a shallow
    shadow-gap groove — nothing frames it laterally; it is aligned by
    eye and glued later. What matters is that it sits dead flat and that
    a hairline gap reads all round when centred. If its edge lands on

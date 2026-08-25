@@ -66,18 +66,42 @@ H = 20.7;              // external height — NOT the r8 18.0; see SPEC §3.
 r_pl = 3.0;            // plan corner radius (r8)
 
 // --- bevel stack (r8, absolute — does not scale with H) ---------------
-bev_lo_1 = 0.70;       // bottom: inset 2.9 -> 2.2
-bev_lo_2 = 0.26;       // bottom: step land at inset 2.2
-band_lo  = 3.16;       // straight wall starts (bottom bevel ends)
-bev_hi   = 2.80;       // top stack height: band_hi = H - bev_hi
-band_hi  = H - bev_hi; // straight wall ends            17.90
+// KYB fit test F4 (2026-08-25): ins_land WAS 2.2, which necked the tub
+// mouth to 69.8 mm against a 73.5 mm board+module — the board could not be
+// got into the case at all. The mouth is ext_2d(ins_land + rim_t), so
+// ins_land is the only lever that opens it without moving W (and W is the
+// face canvas the r8 type lockup is solved on). 1.1 puts the east mouth
+// edge at 74.7, exactly where the owner's hand-filed first article proved
+// the board goes in, and gives the same 1.1 back on the west for free.
+//
+// What this does NOT touch: ins_top, hence the face canvas, hence the
+// entire r8 type composition. And because both bevel segments are 45 deg,
+// band_lo = ins_top + bev_lo_2 is INVARIANT in ins_land — so the straight
+// band, horizon groove, rocker cutout, USB opening and the colour-swap
+// layer heights all stay exactly where they were.
+//
+// What it costs: the lid's face-down edge bevel must now cover 1.8 mm of
+// inset instead of 0.7. Spending the full 0.61 above the seam (land_h = 0,
+// the r8 step land retired) keeps it to 0.44 mm per 0.15 layer, vs 0.30
+// before — expect slightly softer face edges. Flip ins_land to 1.6 for
+// 0.32 mm/layer (today's quality) if the first print's edge looks bad;
+// that trades ~0.5 mm of mouth back.
+ins_top  = 2.9;        // outermost top+bottom faces. FACE CANVAS —
+                       // DO NOT CHANGE: the r8 lockup is solved on
+                       // W - 2*ins_top. Changing it re-solves all type.
+ins_land = 1.1;        // inset of the step land / chamfer top (was 2.2)
+bev_lo_2 = 0.26;       // bottom: step land, at inset ins_land
+bev_lo_1 = ins_top - ins_land;   // bottom bevel, held at 45 deg
+band_lo  = ins_top + bev_lo_2;   // 3.16 — INVARIANT in ins_land
 z_seam   = H - 0.61;   // LID/TUB PARTING LINE = bottom of the step land
                        // 20.09. HARD CONSTRAINT (CONCEPTS r6 "cyan top
                        // step?"): the entire one-swap colour scheme
                        // depends on the seam sitting exactly here.
-z_step_t = H - 0.35;   // top of the step land (20.35)
-ins_land = 2.2;        // inset of the step land / chamfer top
-ins_top  = 2.9;        // inset of the outermost top+bottom faces
+land_h   = 0.0;        // r8 exterior step land height (0 = retired, so
+                       // the lid edge bevel gets the full 0.61)
+z_step_t = z_seam + land_h;
+bev_hi   = (H - z_seam) + ins_land;  // tub top bevel held at 45 deg
+band_hi  = H - bev_hi; // straight wall ends            18.99
 
 // --- walls, board seat -------------------------------------------------
 board_w = 70; board_d = 50; board_t = 1.6;
@@ -90,6 +114,22 @@ x_off   = wall_w + gap_w;          // 1.5  board->model x offset
 y_datum = D - wall_n - 0.4;        // 55.0 board->model y datum (gap_n 0.4)
 gap_e   = W - x_off - board_w - wall_e;   // 3.9 (module overhang 3.5+0.4)
 raceway = y_datum - board_d - wall_s;     // 3.0 south wire raceway
+
+// U1 overhang relief (KYB fit test, first article 2026-08-25). The module's
+// 3.5 mm east overhang left only 0.4 mm of air to the east cavity wall
+// (SPEC §4/§6.3) — the tightest clearance in the case, and on the first
+// printed base the board would not drop in without forcing past it. FDM
+// eats 0.1-0.2 of an internal wall, so 0.4 nominal is 0.2 or less real.
+// A local pocket in the east wall's inner face, over the module's y span
+// only, doubles it to 0.8. Wall goes 1.2 -> 0.8 there = exactly 2
+// perimeters @ 0.4 (the project's integer-perimeter rule). The pocket is
+// a closed window: it stops at z_ramp0, well below the free rim edge, and
+// z 13.6-16.1 never meets the horizon groove (exterior, 10.14-11.14), so
+// no section of wall is thinned from both faces. RF-wise thinner is better.
+mod_relief   = 0.4;    // depth into the east wall (0 disables)
+mod_relief_m = 0.6;    // y margin beyond the module each side
+mod_y0 = 18.40; mod_y1 = 31.60;   // U1 F.Fab y span, board frame
+mod_h  = 2.6;                     // U1 height above board top
 
 floor_t = 1.6;         // floor (carries the M2 countersinks, §5)
 bay_h   = 10.8;        // under-board bay: sized by the KCD11 body, not
@@ -357,7 +397,7 @@ module body_hifi() {
   ext_frus(bev_lo_1+bev_lo_2, band_lo, ins_land, 0);
   translate([0,0,band_lo]) ex(band_hi-band_lo) ext_2d(0);
   ext_frus(band_hi, z_seam, 0, ins_land);
-  translate([0,0,z_seam]) ex(z_step_t - z_seam) ext_2d(ins_land);
+  if (land_h > 0) translate([0,0,z_seam]) ex(land_h) ext_2d(ins_land);
   ext_frus(z_step_t, H, ins_land, ins_top);
 }
 
@@ -372,6 +412,30 @@ module body_hifi() {
 // (nearest: the J3/J4 mated plugs' top corners at (y 5.55, z 18.8),
 // 2.15 mm perpendicular off the south ramp plane; the blanket top at
 // 16.0 clears z_ramp0 by 0.09).
+// Minimum wall to the exterior skin (KYB fit test F3, 2026-08-25). The
+// cavity is a straight prism from floor_t up, but the bottom bevel has
+// NOT finished flaring at z = floor_t: the exterior east face is at
+// x 75.040 while cav_x1 is 75.400, so the 1.2 mm west/east walls are not
+// thin there, they are ABSENT — a 0.36 mm slot the full length of both
+// walls, open z 1.60..1.96. (North/south at 2.0 never breach, which is
+// why the first article leaked light on exactly two sides.) Clamping the
+// cavity to ext_2d(wall_min) puts a small taper on the bottom inside edge
+// of those walls and closes it. The region is empty bay air — the battery
+// pocket is x 11.6..52.4 — so nothing is lost.
+wall_min = 1.2;
+function ext_inset(z) =
+  z < bev_lo_1              ? ins_top + (ins_land-ins_top)*z/bev_lo_1 :
+  z < bev_lo_1+bev_lo_2     ? ins_land :
+  z < band_lo               ? ins_land*(1 - (z-bev_lo_1-bev_lo_2)
+                                            /(band_lo-bev_lo_1-bev_lo_2)) : 0;
+module cav_clamp() {
+  hull() {
+    translate([0,0,floor_t-eps]) ex0() ext_2d(ext_inset(floor_t)+wall_min);
+    translate([0,0,band_lo])     ex0() ext_2d(wall_min);
+  }
+  translate([0,0,band_lo-eps]) ex(H) ext_2d(wall_min);
+}
+
 ramp_land = 0.4;
 z_land  = z_seam - ramp_land;                  // 19.69
 z_ramp0 = z_land - (ins_land + rim_t + 0.2);   // 16.09
@@ -384,7 +448,10 @@ z_ramp0 = z_land - (ins_land + rim_t + 0.2);   // 16.09
 // cav_2d intersection is unchanged at the ramp foot.
 module ramp_2d() rrect(-0.2, -0.2, W+0.2, D+0.2, r_pl+1.5);
 module cavity() {
-  translate([0,0,floor_t]) ex(z_ramp0-floor_t) cav_2d(0);
+  intersection() {
+    translate([0,0,floor_t]) ex(z_ramp0-floor_t) cav_2d(0);
+    cav_clamp();
+  }
   intersection() {
     translate([0,0,z_ramp0]) ex(z_land-z_ramp0+eps) cav_2d(0);
     hull() {
@@ -416,7 +483,8 @@ module base() {
                      // bevel insets past the cube's west face — an open
                      // notch in the visible NW corner of the tub rim.
                      translate([cav_x0, cav_y1-r_cav, floor_t])
-                       cube([r_cav+eps, r_cav+eps, 16.1-floor_t]); }
+                       cube([r_cav+eps, r_cav+eps, 16.1-floor_t]); 
+                     module_relief(); }
       bosses();
       battery_ribs();
       reaction_post();
@@ -430,6 +498,15 @@ module base() {
     horizon_groove();
     birthbyte_seat();
   }
+}
+module module_relief() {
+  if (mod_relief > 0)
+    translate([cav_x1 - eps,
+               by(mod_y1) - mod_relief_m,
+               z_board_top - 0.4])
+      cube([mod_relief + eps,
+            (mod_y1 - mod_y0) + 2*mod_relief_m,
+            (z_ramp0 + 0.1) - (z_board_top - 0.4)]);
 }
 module insert_pilots_none() { }
 

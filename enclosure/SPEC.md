@@ -768,6 +768,58 @@ of the third pass:
 
 Total printed volume ~22.3 cm³; the plate stays 159 × 118.5 mm.
 
+**Fifth pass (2026-08-25, the first REAL fit test — a printed tub and the
+actual board, in the owner's hands).** Four findings; the two that matter
+were invisible to every gate the repo had, because `fitcheck` is a
+*collision* test on the *seated* position — it never measures a clearance
+and never simulates an insertion path. Full log: `enclosure/FIT-TEST.md`.
+
+1. **The board could not be put into the tub. At all.** The mouth,
+   `ext_2d(ins_land + rim_t)`, was 69.8 mm against a 70.0 mm board and a
+   73.5 mm board+module span. Tuck-and-drop needs lateral travel ≥ the
+   2.2 mm ledge step; the cavity offers 0.70 mm. Root cause is
+   architectural: the r8 top bevel insets the exterior 2.2 mm at the seam,
+   so the cavity must neck back to 3.4 to leave any rim — and that neck is
+   the mouth. **Fixed: `ins_land` 2.2 → 1.1** (mouth 72.0), with
+   `bev_lo_1 = ins_top - ins_land` and `bev_hi = (H - z_seam) + ins_land`
+   so both bevels stay 45°, and the r8 step land retired (`land_h` 0) to
+   give the lid's edge bevel the full 0.61 mm. Chosen over widening W
+   because `ins_top` — and therefore the face canvas and the entire r8
+   type lockup — is untouched, and because `band_lo = ins_top + bev_lo_2`
+   is *invariant* in `ins_land`, so the horizon groove, rocker cutout, USB
+   opening and the print brief's colour-swap heights do not move. **Cost:
+   the lid's face-down edge bevel goes from 0.30 to 0.44 mm per 0.15
+   layer.** `ins_land` 1.6 gives 0.32 and trades ~0.5 mm of mouth back.
+   The owner had independently proposed widening the case early on and was
+   talked out of it on a wrong reading of the severity; that was our error,
+   not his.
+2. **A 0.36 mm hole through the west and east walls**, z 1.60–1.96, full
+   length — found by the owner seeing daylight through the tub. The cavity
+   is a straight prism from `floor_t` 1.60, but the bottom bevel has not
+   finished flaring there: exterior east face x 75.040 vs cavity 75.400.
+   Not a thin wall — an absent one. North/south (2.0 mm) never breach,
+   which is exactly why light showed on two sides. **Fixed:** `cav_clamp()`
+   holds the cavity `wall_min` 1.2 off the exterior skin.
+3. **Module overhang clearance was 0.4 mm** — module east face x 75.0 vs
+   cavity 75.4, the tightest gap in the case, and about 0.2 mm after FDM
+   shrink. **Fixed:** `mod_relief`, a local 0.4 mm pocket in the east
+   wall's inner face over the module's y span only (wall 1.2 → 0.8 there =
+   exactly 2 perimeters, closed window, clear of the horizon groove).
+4. **Assembly sequence, previously unspecified** (§8.2 said outright that
+   the wire bends were not modelled): the board cannot go in vertically
+   even now. South pigtails into the raceway first, board tilted, then
+   rotate flat. Documented in the print brief.
+
+**Gate after all three geometry fixes: `Volumes: 1`, PASS.** Exported
+meshes re-measured: tub mouth inner face 74.30 (was 73.20), tub outer face
+at the seam 75.50, rim exactly 1.20; lid widest 75.50 — flush seam. The
+lid's bbox widens with the seam, so the four-up plate goes 159 × 118.5 →
+**160.1 × 119.5 mm** (unchanged advice: still one plate, still fits).
+
+**Recommended before rev B:** a minimum-*clearance* gate. Dilate the
+occupants ~0.3 mm and re-intersect, so the script can catch findings 1–3
+instead of the owner's fingers.
+
 ### 13.1 Datasheet sources
 
 KCD11 perforate 13.5 ±0.5 × 9 ±0.5 and 4.8 mm terminals: Finglai
