@@ -134,7 +134,49 @@ stl:
       echo "stl/qreg2000-$out.stl"
     done
 
-# The interference gate. MUST report `Volumes: 1`. Slow (minutes).
+# Regenerate occupants.scad from the PCB. It is generated, never hand-edited.
+occupants:
+    uv run python3 enclosure/gen_occupants.py
+
+# THE MECHANICAL GATES. All three, with a real exit code. Slow (minutes).
+#
+# Until the 2026-08-25 fit test there was one gate, and it passed a case
+# the board could not physically be inserted into. It intersected the
+# SHELLS with a hand-typed occupant model, so it could not see a clearance
+# that was merely too small, never simulated an insertion path, and could
+# not see one occupant hitting another — which is what J4's solder joints
+# do to the rocker body. Hence three gates, and a generated occupant model.
+#
+#   fitcheck  shell vs occupant      PASS = Volumes: 1
+#   internal  occupant vs occupant   PASS = Volumes: 1
+#   minclear  same cut, occupants grown by clear_margin (0.3) — DIAGNOSTIC,
+#             not pass/fail: intended contacts (boss tops against the board
+#             underside) legitimately show up here.
+#
+# These prove GEOMETRY, not force. They do not show the cell is
+# uncompressed under lid clamping load, that leads survive a reassembly
+# cycle, or that insert pull-out holds over repeated openings. Those stay
+# physical tests — and the last one matters now the case is user-openable.
+
+# The three mechanical gates: shell/occupant, occupant/occupant, clearance.
+gates:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    cd enclosure
+    rc=0
+    run(){ OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "/tmp/kybos-$1.stl" -D "part=\"$1\"" case.scad 2>&1 \
+             | awk '/Volumes:/{print $2}' | tail -1; }
+    for g in fitcheck internal; do
+      v=$(run $g)
+      if [ "$v" = "1" ]; then printf '  \033[32m✓\033[0m %-9s Volumes: 1\n' "$g"
+      else printf '  \033[31m✗\033[0m %-9s Volumes: %s — %s enclosed collision volume(s), see /tmp/kybos-%s.stl\n' "$g" "${v:-?}" "$(( ${v:-1} - 1 ))" "$g"; rc=1; fi
+    done
+    v=$(run minclear)
+    printf '  \033[33m·\033[0m %-9s Volumes: %s (diagnostic — intended contacts appear here too)\n' minclear "${v:-?}"
+    [ $rc -eq 0 ] && echo "gates: PASS" || echo "gates: FAIL"
+    exit $rc
+
+# Just the shell-vs-occupant gate, on its own. MUST report `Volumes: 1`.
 fitcheck:
     #!/usr/bin/env bash
     set -euo pipefail

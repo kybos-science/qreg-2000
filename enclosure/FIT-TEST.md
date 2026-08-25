@@ -280,6 +280,17 @@ TP8/TP9 foam pads). `head_h` = 5.1 rests entirely on `JST_MATED`.
 height above the board, J4's joint protrusion below it, and the rocker's
 terminal stack above its body top.
 
+### What the gates do NOT prove
+
+They prove **geometry, not force**. Nothing here shows that the cell is
+uncompressed under lid clamping load, that leads survive a reassembly
+cycle, or that insert pull-out holds over repeated openings — and that
+last one now matters, because rev B ships no cell, so opening the case is
+an intended user action rather than service. Those stay physical tests.
+
+Run them with `just gates`, which returns a real exit code. `just
+occupants` regenerates the occupant model after any board change.
+
 
 ---
 
