@@ -103,8 +103,8 @@ could not be inserted by any motion.
 
 | | rev A | rev B | why |
 |---|---|---|---|
-| W | 76.6 | **~105** | mouth 96.6 vs a 93.65 span — 3 mm margin |
-| D | 57.4 | **~73** | mouth 64.6 vs 60 mm board |
+| W | 76.6 | **105** | mouth 96.6 vs a 93.65 span — 3 mm margin |
+| D | 57.4 | **74** | **A7 exactly** — see below; mouth 65.6 vs a 60 mm board |
 | H | 20.7 | **~26** | see below |
 | `ins_top` | 2.9 | **~4.5** | the bigger bevel stack |
 | `ins_land` | 2.2 (now 1.1) | **~3.0** | ditto — and it is what forces W |
@@ -133,6 +133,67 @@ what happens when they are not. A blank commercial Choc cap with a printed
 shell over it is the low-risk variant; a fully printed cap risks the
 sub-millimetre stem retention at a 0.4 nozzle.
 
+### 4.1 Footprint: A7, not the golden ratio
+
+105 × 74 mm **is A7 paper**, and it comes free — the mechanically-derived
+numbers were already 105 × 73, so it costs one millimetre of depth.
+
+Preferred over φ deliberately. A7 is a real standard, it is self-similar
+(two A7s make an A6), and "the instrument is a sheet of paper" reads as
+laboratory equipment in a way the golden ratio does not. φ would require
+**118 × 73**: D cannot go below ~72 with a 60 mm board, so the width would
+have to grow 13 mm, making the object wide and flat for the sake of a
+number nobody can see.
+
+### 4.2 USB-C on the north wall
+
+Proposed, and it does more than tidy the cable.
+
+A USB-C receptacle must sit within **1–1.5 mm of the outer skin** — the
+plug inserts ~6.5 mm and its overmould is wider than the opening — so the
+board edge carrying the port is **pinned to that wall at any case size**.
+In rev A that is the west edge, which is precisely why "grow the case
+westward" was not available when the board would not fit.
+
+Moving the port north **swaps which edge is pinned**, freeing the west
+wall completely — and the west is exactly where insertion clearance wants
+to live. It also leaves both side elevations with no aperture at all.
+
+Cost: the north gap collapses to ~0.3 mm and the depth budget moves south.
+
+### 4.3 The button returns to the corner
+
+The r8 face wanted the collapse button kissing the SE margin corner. Rev A
+could not quite deliver it: SW3's position was fixed by the board, so the
+cap's nub sits **2.6 mm off-axis out of a 3.0 mm budget** — 0.4 mm from
+running out.
+
+On a new board **the switch follows the face** instead. The button goes
+where the composition wants it and the PCB places the switch to suit.
+Three constraints on the result:
+
+- ≥ 8 mm from the antenna radiator — trivial at a corner, since the
+  radiator sits at the east edge's midpoint;
+- clear of the shield foil, since a keyswitch needs a lid aperture and the
+  foil is on the lid's inner face. Keeping the switch in the east half
+  also keeps a mechanical press away from the analog front end;
+- the cap is now ~17.5 × 16.5 mm against the old 10 mm square, so a 5 mm
+  margin puts its centre ~14 mm in from each edge. That reads on a
+  105 × 74 face; it would have dominated rev A's 76.6.
+
+### 4.4 Face composition — NOT YET SOLVED
+
+Deliberately left open. The r8 lockup (KYBOS, QREG-2000, the descriptor,
+the Greek line, the die plateau, the button) has to be re-solved on the
+new canvas, and it should be solved **once**, after two things are known:
+
+- whether certification reserves a label or marking area — rev A keeps the
+  top face free of every aperture and label, and that may not survive;
+- whether the board outline is settled at 90 × 60.
+
+Both are out with the other sessions working on rev B. Solving the
+composition before they answer would mean solving it twice.
+
 ## 5. Open decisions
 
 - Choc v1 tactile variant — to be chosen by feel, not spec. The owner's
@@ -143,6 +204,11 @@ sub-millimetre stem retention at a 0.4 nozzle.
 - Battery capacity, hence H.
 - Whether the face keeps SPEC §6.4's zero-apertures rule. A keyswitch
   needs a real hole. Break it deliberately or not at all.
+- USB-C on the north wall (§4.2) — proposed, not settled.
+- Coordination, outstanding: `kybos-8f` on components/standards, and the
+  ESP32 module certification session on whether the module (hence the
+  3.65 mm overhang the width budget rests on), the 8 mm antenna keep-out,
+  or a required marking area change anything here.
 
 ## 6. Do not change
 
