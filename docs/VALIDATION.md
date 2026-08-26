@@ -700,3 +700,93 @@ print(f'os.urandom KS D = {D:.6f}  crit(0.01) = {1.63/math.sqrt(n):.6f}')"
 | critical value, n = 500,000 | 0.002305 |
 
 The other 14 Onod tests, and the whole NIST battery, remain meaningful.
+
+---
+
+## What rev B invalidates, and what has to be re-run
+
+*Written 2026-08-26, while rev B was being laid out, so the bring-up plan is a
+record rather than a reconstruction. Everything above this line was measured on
+**rev A** hardware. Rev B changes the ground reference, the power path and the
+indicator drive, so most of it does not carry over.*
+
+**The blunt summary: every entropy measurement from Stage 11 onward must be
+re-run on rev B silicon.** Not because anything is suspected to be wrong, but
+because the quantities those measurements characterise are properties of a
+board that no longer exists.
+
+### What changed, and why each one invalidates something
+
+| Change | What it invalidates | Why |
+|---|---|---|
+| **2 layers → 4, with a solid unbroken GND plane on In1.Cu directly under the front end** | every noise-floor, coupling and PSD measurement | Return-current paths are different everywhere. This is the single largest change and it is an *improvement* — but an improvement still has to be measured, not assumed |
+| **The cell's negative terminal now returns through the protector's FET pair** (`BATT_NEG` → Q5 → `GND`) | all battery-powered measurements | There is now ~30 mΩ of FET in series with the cell's return. On USB this changes nothing; on battery it is a new, current-dependent term in the analogue ground reference |
+| **TP4056 → MCP73833** | the charging-condition measurements that were never taken | Different charger, different switching behaviour, different thermal profile. The "not captured while charging" gap in the list above is now a gap against a charger we have never measured at all |
+| **Pip drive: PWM from five GPIOs → DC constant current from a PCA9955B** | KYB-28 in its entirety | This is the change that is *supposed* to close it. It must be demonstrated, not asserted — see the sweep below |
+| **A second switching converter (LM2775, 2 MHz) on the UI rail** | the "one switching converter total" premise in the rev A schematic header | New source, new frequency, new load. It did not exist when anything above was measured |
+| **Everything physically moved** — new outline, new placement, front end relocated | every measurement, weakly | Distances changed: the pump is now 46.8 mm from the zeners against rev A's ~15, and the radio 74.7 mm |
+
+### What does NOT need re-running
+
+- **The conditioning pipeline.** XOR order, Von Neumann discard rule and
+  xorshift32 constants are unchanged, and the ESP-IDF port was already shown
+  to cost nothing (2026-08-22 entry). The firmware maths is not in question.
+- **The front-end topology itself.** MMSZ5240B zeners, the two-stage band-pass
+  chain, MMBT2222A and the LM393 are carried over unchanged and deliberately —
+  rethinking them would have bought nothing and cost a full re-validation on
+  top of the one rev B already forces.
+- **The Onod KS-test finding** and the other 14 tests' interpretation. Those
+  are properties of the analysis, not of the board.
+
+### The KYB-28 closure sweep — the one new procedure
+
+KYB-28 has never been closed: rev A demonstrated that LED drive and converter
+switching share a path acoustically, and moving the PWM carrier from 5 kHz to
+25 kHz made it **worse**, which is the signature of intermodulation rather than
+a carrier you can relocate. Rev B does not relocate it; it deletes it, by
+driving the pips at DC with the PCA9955B's per-channel current DAC and parking
+PWM at full scale.
+
+That has to be demonstrated. Battery only, ESP-IDF firmware, 100 kHz sampling,
+≥5 MB per condition, each condition repeated at cell 4.1 V and 3.4 V:
+
+1. all pips dark
+2. one pip solid at maximum current
+3. all five solid
+4. all five at 50% via the **current DAC** — DC, the intended mode
+5. all five at 50% via **PWM at 5 kHz**  ┐ the two carriers rev A misbehaved
+6. all five at 50% via **PWM at 25 kHz** ┘ on, included specifically to show
+   that the DC mode is what fixed it
+7. charging at full current, pips dark
+8. charging at full current, all pips solid
+
+Per condition: pre-XOR per-channel bias and serial correlation on BIT_A and
+BIT_B; Welch PSD of each channel 0–50 kHz; the full NIST SP 800-22 battery on
+the conditioned stream; and scope traces of +18 V ripple (AC-coupled, 20 MHz
+BW) and the N_AV noise floor.
+
+**Falsification criterion — KYB-28 closes only if all three hold in every
+condition:** no PSD line in either channel rises more than 3 dB above the
+condition-1 floor at the UI pump's 2 MHz alias, at the HV converter's
+switching rate, or at any sum or difference of the two; per-channel bias moves
+by less than 0.2% between conditions; and 16/16 NIST on the conditioned
+stream. Any single failure keeps it open and forces DC-only pip drive with the
+PWM path disabled in firmware.
+
+### Two things to measure that rev A never did
+
+- **Charging.** Listed as a gap above and still open. Now it is a gap against
+  a charger we have never characterised.
+- **The battery return path.** With the protector's FETs in the cell's negative
+  leg, compare the front-end noise floor on USB against battery at full load.
+  If there is a difference, that is where to look first.
+
+### Still open at the time of writing
+
+**The HV rail is still the TPS61040 inductive boost in the committed
+schematic.** The move to a charge pump was agreed in principle, conditional on
+clocking it from `RC_FAST_CLK` so its frequency is asynchronous to the
+XTAL-derived sampling timer — but it has **not been implemented**. If it lands,
+it invalidates the +18 V rail measurements a second time and adds its own
+decorrelation test. If it does not, the boost carries forward and this note is
+the record of why the question was open.

@@ -68,7 +68,24 @@
 # This cannot be suppressed by a rule: the actual clearance is NEGATIVE and
 # edge_clearance takes no negative minimum. It is written here instead so the
 # 15 violations are a known quantity with a reason, not 15 lines somebody
-# learns to scroll past. RAISE IT WITH EUROCIRCUITS AT DFM REVIEW.
+# learns to scroll past.
+#
+# RESOLVED AT THE FAB, 2026-08-26. Eurocircuits' normal copper-to-edge minimum
+# is 0.250 mm on outer layers and 0.400 mm on inner - which we breach, since
+# the pads cross the outline entirely. But they treat this as an ORDERABLE
+# OPTION rather than a rejection: "Copper up to board edge" is a checkbox in
+# the PCB Configurator, listed under Extra Copper Features on the STANDARD
+# pool and DEFINED IMPEDANCE pool parameter tables.
+#   -> Tick it, and put the overhang in the order remarks, so it is a declared
+#      condition of the order rather than a DFM surprise from PCB Visualizer.
+#   -> It rules out V-cut, which costs us nothing: this board is break-routed
+#      regardless.
+# Their own caution is that edge copper "risks creating rough edges or
+# electrical shorts". Rough edges on a GND castellation, inside a plastic
+# case, with no metal anywhere near the east wall, is an acceptable residue.
+# [VERIFIED from eurocircuits.com service parameter tables; whether the option
+#  carries a price or pooling penalty is NOT documented publicly - ask when
+#  quoting.]
 
 # --- 3. HV generator compartment -------------------------------------------
 # The mirror of rule 1, and it exists because the failure it catches is the
@@ -86,7 +103,12 @@
 # sit at 3.3 V or below. IPC-2221 B4 asks for far less, but the front end has
 # 1 Mohm bias nodes where surface leakage is a real error term, so the
 # clearance here is set by leakage, not by breakdown.
+# Scoped to TRACKS on purpose. A bare net-to-net clearance also governs
+# pad-to-pad inside a single footprint, and 0.4 mm is wider than the pad gap on
+# the 78L05's SOT-89 - so the first version of this rule reported the regulator
+# for its own pinout. The leakage risk is on the routed copper between the
+# converter and the front end, which is what this now covers.
 (rule "hv-rail-clearance"
   (severity error)
-  (condition "A.NetName.matches('\\+18V|HV_ST.*') && B.NetName != A.NetName")
+  (condition "A.NetName.matches('\\+18V|\\+HV_RAW') && A.Type == 'Track' && B.NetName != A.NetName")
   (constraint clearance (min 0.4mm)))

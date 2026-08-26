@@ -83,6 +83,7 @@ import json
 COMPONENTS = json.load(open(os.path.join(HERE, 'qreg_components.json')))
 
 FP_DIR = '/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints'
+LOCAL_FP_DIR = os.path.join(HERE, 'footprints', 'kybos.pretty')
 LOGO_DIR = os.path.normpath(os.path.join(HERE, '..', 'brand', 'silkscreen'))
 NET_FILE = os.path.join(HERE, 'qreg.net')
 DEFAULT_OUT = os.path.join(HERE, 'qreg.kicad_pcb')
@@ -233,14 +234,19 @@ PLACE = {
 
     # Charger thermistor: BOTTOM SIDE, over the cell pocket, pressed to the
     # cell face by a compliant pad in the bay ceiling.
-    'RT1': (58, 26, 0), 'R58': (82, 7, 0),
+    'RT1': (58, 26, 0), 'R58': (82, 7, 0), 'R59': (86, 7, 0),
 
-    # Piezo: BOTTOM SIDE, under the collapse key. That position is 18.9 mm
-    # from the radiator (a piezo disc contains metal), 4.5 mm clear of the
-    # cell bay's east edge, and clear of the rocker's under-board volume.
-    # Directly under the key is deliberate - every other bottom-side spot with
-    # room for a 9 mm disc is closer to the antenna.
-    'BZ1': (81, 53, 0),
+    # Piezo: BOTTOM SIDE, south-centre, venting through the south wall beside
+    # the rocker aperture.
+    # It was under the collapse key until DRC found the reason it cannot be:
+    # the Kailh Choc's three NPTH mounting holes and two PTH pins go straight
+    # THROUGH the board, so a bottom-side part under the key lands on them.
+    # A courtyard check comparing same-side footprints cannot see that - and
+    # mine did not.
+    # Here it is 53 mm from the radiator (a piezo disc contains metal), 3.5 mm
+    # clear of the cell bay's south edge, 8.7 mm clear of the rocker's
+    # under-board volume, and 12 mm from the south wall for the duct.
+    'BZ1': (32, 60, 0),
 
     # -- ZONE F (cont): collapse button support
     'R37': (74, 44, 0), 'R38': (78, 44, 0), 'C26': (82, 44, 0), 'D5': (86, 44, 0),
@@ -408,7 +414,12 @@ def main():
     for ref, (x, y, rot) in PLACE.items():
         lib, symname, value, fpid, lcsc = COMPONENTS[ref]
         fplib, fpname = fpid.split(':')
-        fp = pcbnew.FootprintLoad(f'{FP_DIR}/{fplib}.pretty', fpname)
+        # 'kybos' is the project's own vendored library (third-party
+        # footprints KiCad does not ship, copied in so a bare clone builds -
+        # see schematics/footprints/README.md for source and licence).
+        libdir = (LOCAL_FP_DIR if fplib == 'kybos'
+                  else f'{FP_DIR}/{fplib}.pretty')
+        fp = pcbnew.FootprintLoad(libdir, fpname)
         if fp is None:
             raise SystemExit(f'footprint not found: {fpid}')
         fp.SetReference(ref)
@@ -618,6 +629,14 @@ def main():
     txt.SetLayer(pcbnew.F_SilkS)
     txt.SetTextSize(pcbnew.VECTOR2I(mm(lsize), mm(lsize)))
     board.Add(txt)
+
+    # Fill the pours BEFORE saving. This is not cosmetic: the Specctra DSN
+    # export represents a FILLED zone as a plane, and an unfilled one as
+    # nothing at all. Export an unfilled board and the autorouter sees every
+    # GND pad as an unconnected node and tries to route the ground net as
+    # tracks - which congests the board, wastes the whole routing budget and
+    # leaves the signals it should have been routing unrouted.
+    pcbnew.ZONE_FILLER(board).Fill(board.Zones())
 
     pcbnew.SaveBoard(out, board)
     print(f'wrote {out}: {len(PLACE)} footprints + {len(MOUNTING_HOLES)} holes')

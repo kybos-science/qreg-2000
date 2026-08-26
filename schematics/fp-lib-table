@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "kybos")(type "KiCad")(uri "${KIPRJMOD}/footprints/kybos.pretty")(options "")(descr "Vendored third-party footprints - see schematics/footprints/README.md for source, retrieval date and licence."))
+)

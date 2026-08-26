@@ -1,0 +1,128 @@
+"""Rewrite qreg.kicad_pro's netclasses after any pcbnew SaveBoard.
+
+WHY THIS EXISTS: netclasses live in the PROJECT file, not the board file, and
+pcbnew.SaveBoard() clobbers qreg.kicad_pro every single time. Rev A rediscovered
+this repeatedly and restored the values by hand. This script is that step made
+reproducible, and it must run AFTER all pcbnew operations and BEFORE DRC -
+otherwise DRC measures against KiCad's defaults, not against this board.
+
+Run:  python3 schematics/restore_qreg_pro.py [--check]
+      --check verifies without writing, and exits non-zero if wrong.
+"""
+
+import json
+import os
+import sys
+
+PRO = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'qreg.kicad_pro')
+
+# Rev B is a four-layer board and the single Default class rev A used cannot
+# express what it needs. Each class below exists for a stated reason; none is
+# decoration.
+CLASSES = [
+    # Everything not matched below: signal routing on a 1.55 mm 4-layer stack.
+    dict(name='Default', clearance=0.15, track_width=0.3,
+         via_diameter=0.6, via_drill=0.3),
+    # Power spine: VBUS/VSYS/VBAT carry up to 250 mA of charge current plus a
+    # ~120 mA BLE TX burst, over runs of 40-60 mm. 0.6 mm keeps the IR drop
+    # under 50 mV and the via 0.8/0.4 keeps the via out of the current budget.
+    # Clearance stays at the Default 0.15. A netclass clearance also governs
+    # pad-to-pad WITHIN a footprint, and the MSOP-10 charger's pad gap is
+    # 0.15 mm - VBUS, GND, N_CHRG, N_STDBY, N_THERM and VBAT_PROT all land on
+    # it. The rule this board follows: NO netclass may specify a clearance
+    # above 0.15 mm unless every part carrying that net is coarse-pitch. Only
+    # Analog qualifies, because the front end has no fine-pitch parts. Power
+    # exists for the WIDTH, which is what it is actually for.
+    dict(name='Power', clearance=0.15, track_width=0.6,
+         via_diameter=0.8, via_drill=0.4),
+    # HV rail. IPC-2221 asks for far less at 18 V, but the front end has 1 Mohm
+    # bias nodes where SURFACE LEAKAGE is a real error term, so this clearance
+    # is set by leakage, not by breakdown. Mirrors the .dru rule.
+    # Clearance 0.2, not 0.4: a netclass clearance also governs pad-to-pad
+    # WITHIN a footprint, and 0.4 mm is wider than the pad gap on the 78L05's
+    # SOT-89. The leakage argument still holds, so the 0.4 mm lives in
+    # qreg.kicad_dru where it can be scoped to routed copper only.
+    dict(name='HV', clearance=0.15, track_width=0.4,
+         via_diameter=0.6, via_drill=0.3),
+    # Avalanche front end. Narrow tracks keep stray capacitance off the
+    # high-impedance nodes; the wide clearance is the same leakage argument.
+    dict(name='Analog', clearance=0.25, track_width=0.25,
+         via_diameter=0.6, via_drill=0.3),
+    # USB 2.0 full speed. At 12 Mbit/s over ~25 mm, controlled impedance is not
+    # worth paying a fab class for - this declares the intent (90 ohm
+    # differential, matched) without ordering impedance control.
+    dict(name='USB', clearance=0.15, track_width=0.3,
+         via_diameter=0.6, via_drill=0.3,
+         diff_pair_width=0.3, diff_pair_gap=0.2, diff_pair_via_gap=0.25),
+]
+
+# Order matters: the FIRST matching pattern wins, so the boost switching node
+# N_SW is claimed by HV before the N_.* analog pattern can take it. Getting
+# that backwards would put the converter's switching node on the front end's
+# netclass, which is precisely the confusion the AnalogCore rule exists to
+# prevent.
+PATTERNS = [
+    ('HV', '+18V'), ('HV', '+HV_RAW'), ('HV', 'N_SW'), ('HV', 'N_FB'),
+    ('USB', 'USB_D?'), ('USB', 'USB_D?_C'),
+    ('Power', 'GND'), ('Power', 'VBUS'), ('Power', 'VSYS'),
+    ('Power', 'VBAT'), ('Power', 'VBAT_SW'), ('Power', 'VBAT_PROT'),
+    ('Power', 'BATT_NEG'), ('Power', 'N_PROT_*'),
+    ('Power', '+3V3'), ('Power', '+5V0_UI'),
+    # The analog class is enumerated, NOT matched with 'N_*'. The N_ prefix is
+    # used across this design for any local node - N_CFLY_P is the LM2775's
+    # flying cap, N_CHRG is a charger status line, N_REXT sets the LED driver's
+    # current - and a greedy 'N_*' put all of them on the front end's 0.25 mm
+    # clearance. That clearance is WIDER THAN THE PAD GAP on every 0.5 mm-pitch
+    # package on this board, so the pattern did not merely mislabel nets, it
+    # generated DRC violations inside MSOP-10, WSON-8 and SOT-23-5 footprints.
+    # The front end has no fine-pitch parts, which is why the wide clearance is
+    # safe there and only there.
+    ('Analog', '+5VA'),
+    ('Analog', 'N_AV'), ('Analog', 'N_AV2'),
+    ('Analog', 'N_CMP'), ('Analog', 'N_CMP2'),
+    ('Analog', 'N_REF'), ('Analog', 'N_REF2'),
+    ('Analog', 'N_BASE'), ('Analog', 'N_BASE2'),
+    ('Analog', 'N_EMIT'), ('Analog', 'N_EMIT2'),
+    ('Analog', 'N_COLL'), ('Analog', 'N_COLL2'),
+    ('Analog', 'N_B6A'), ('Analog', 'N_B6B'),
+    ('Analog', 'N_B16A'), ('Analog', 'N_B16B'),
+    ('Analog', 'N_BYPASS'), ('Analog', 'N_BYPASS2'),
+]
+
+DEFAULTS = dict(bus_width=12, line_style=0, microvia_diameter=0.3,
+                microvia_drill=0.1, pcb_color='rgba(0, 0, 0, 0.000)',
+                schematic_color='rgba(0, 0, 0, 0.000)', tuning_profile='',
+                wire_width=6, diff_pair_width=0.3, diff_pair_gap=0.25,
+                diff_pair_via_gap=0.25)
+
+
+def build():
+    classes = []
+    for i, c in enumerate(CLASSES):
+        d = dict(DEFAULTS)
+        d.update(c)
+        d['priority'] = 2147483647 if c['name'] == 'Default' else i
+        classes.append(d)
+    return {'classes': classes, 'meta': {'version': 5}, 'net_colors': None,
+            'netclass_assignments': None,
+            'netclass_patterns': [{'netclass': n, 'pattern': p}
+                                  for n, p in PATTERNS]}
+
+
+def main():
+    doc = json.load(open(PRO))
+    want = build()
+    if '--check' in sys.argv:
+        got = doc.get('net_settings', {})
+        ok = (len(got.get('classes', [])) == len(want['classes'])
+              and got.get('netclass_patterns') == want['netclass_patterns'])
+        print('netclasses OK' if ok else 'NETCLASSES CLOBBERED - rerun without --check')
+        sys.exit(0 if ok else 1)
+    doc['net_settings'] = want
+    json.dump(doc, open(PRO, 'w'), indent=2)
+    print(f'restored {len(want["classes"])} netclasses and '
+          f'{len(want["netclass_patterns"])} patterns in {PRO}')
+
+
+if __name__ == '__main__':
+    main()

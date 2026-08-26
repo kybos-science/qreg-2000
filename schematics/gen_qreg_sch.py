@@ -44,13 +44,25 @@ COMPONENTS = {
     'U7':   ('Power_Protection', 'USBLC6-2SC6', 'USBLC6-2SC6',
              'Package_TO_SOT_SMD:SOT-23-6', 'C2687116'),
     'C15':  ('Device', 'C', '10uF', C0805, 'C15850'),
-    'U3':   ('Battery_Management', 'MCP73833-xxx-UN', 'MCP73833',
+    # MCP73833-FCI/UN, NOT -AMI/UN. Both are 4.20 V MSOP-10, but the -AMI
+    # option ships with the safety timer set to ZERO HOURS - disabled. On a
+    # charger for a user-fitted cell of unknown provenance, a safety timer is
+    # exactly the feature you want, so -FCI (6 hours) is the correct order
+    # code. [VERIFIED: DS22005B Product Identification System.]
+    # Timer headroom: the CC phase is ~70% of capacity, so 6 h at 249 mA
+    # covers a cell up to ~2000 mAh. That is a manual-specified limit.
+    'U3':   ('Battery_Management', 'MCP73833-xxx-UN', 'MCP73833-FCI',
              'Package_SO:MSOP-10_3x3mm_P0.5mm', ''),
     # TP4056 PROG: I_chg = 1200/R(kohm) mA. 4.7k -> ~255 mA. NOT 2k/600 mA:
     # 600 mA is 2C into the 300 mAh cell a user may fit to J3, and 600 mA of
     # charge plus the system load exceeds the 500 mA USB-C default budget
     # (the CC pulldowns advertise a sink but we cannot read Rp). 255 mA is
     # 0.85C/0.21C on the 300/1200 mAh cells and halves U3 dissipation.
+    # I_REG = 1000 V / R_PROG(kohm)  ->  4.02k = 248.8 mA.
+    # [VERIFIED: DS22005B Eq. 4-1 and 5-1.] 250 mA is deliberate, not a
+    # default: it is what wets the rocker's silver contacts on every charge
+    # cycle (>=100 mA is the usual figure for silver), and it keeps the
+    # 6 hour safety timer ahead of a full charge.
     'R43':  ('Device', 'R', '4.02k', R, ''),
     # die pips (ROUND 7/8): SW=red 0/NO, NE=emerald 1/YES, C=blue STATUS,
     # NW/SE=white power/link. All GPIO-driven, active-low sink, LED4 pattern.
@@ -59,6 +71,9 @@ COMPONENTS = {
     'J3':   ('Connector_Generic', 'Conn_01x02', 'LiPo_JST-PH',
              'Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal', ''),
     'Q1':   ('Transistor_FET', 'Q_PMOS_GSD', 'SI2301', 'Package_TO_SOT_SMD:SOT-23', 'C10487'),
+    # VBAT bypass. DS22005B: minimum 1 uF below 250 mA, minimum 4.7 uF above
+    # it, and 4.7 uF recommended for constant-voltage loop stability with no
+    # battery connected. We sit exactly on the 250 mA boundary, so 10 uF.
     'C25':  ('Device', 'C', '10uF', C0805, 'C15850'),
     'U8':   ('Power_Protection', 'USBLC6-2SC6', 'USBLC6-2SC6',
              'Package_TO_SOT_SMD:SOT-23-6', 'C2687116'),
@@ -117,7 +132,14 @@ COMPONENTS = {
     'LED6': ('Device', 'LED', 'PIP_SE', LED1206, 'C2290'),
     'R46':  ('Device', 'R', '100k', R, 'C25803'),   # N_CHRG sense pullup
     'R47':  ('Device', 'R', '100k', R, 'C25803'),   # N_STDBY sense pullup
-    'SW3':  ('Switch', 'SW_Push', 'COLLAPSE', BTN, 'C221880'),  # PTS645SM43 320gf
+    # Kailh Choc v1 (CPG1350), ~50-60 gf tactile. Footprint vendored from
+    # kiswitch under MIT - see schematics/footprints/README.md. Must be the
+    # V1 land, NOT V1V2: the dual-compatibility variant adds a second set of
+    # pin holes that is not interchangeable with the v1-only land.
+    # The three mounting holes are non-plated and go in a SEPARATE drill
+    # programme; plating them fouls the switch's plastic bosses.
+    'SW3':  ('Switch', 'SW_Push', 'COLLAPSE',
+             'kybos:SW_Kailh_Choc_V1_1.00u', ''),
     'R37':  ('Device', 'R', '10k', R, 'C25804'),    # BTN pullup
     'R38':  ('Device', 'R', '1k', R, 'C21190'),     # BTN series (ESD/edge-rate)
     'C26':  ('Device', 'C', '100nF', C0603, 'C14663'),  # BTN debounce/ESD
@@ -204,7 +226,19 @@ COMPONENTS = {
     # a compliant thermal pad - no wires, no extra connector, and a located
     # enclosure feature rather than a blob of goo at assembly.
     'RT1':  ('Device', 'Thermistor_NTC', '10k_B3380', R, ''),
-    'R58':  ('Device', 'R', '10k', R, ''),
+    # THERM is NOT a ratiometric divider against VDD - that was my error. The
+    # MCP73833 drives a 50 uA current source into the pin and compares against
+    # FIXED 1.23 V and 0.25 V thresholds, deliberately supply-independent, so
+    # the network is designed to present 24 kohm at the cold limit and 5 kohm
+    # at the hot limit. [VERIFIED: DS22005B 5.1.4 and 6.1.1.6.]
+    #   R58 in SERIES with THERM; R59 in PARALLEL with the NTC to VSS.
+    # Solved for a Murata NCP15XH103F03RC (10k, beta 3380): R_cold(0C) =
+    # 28.23k, R_hot(45C) = 4.90k gives R58 = 249R, R59 = 150k.
+    # Window 0-45 C, not the datasheet example's 0-50: 45 C is the
+    # conservative upper limit for a cell whose provenance we do not know,
+    # and it is what the GPSR risk assessment wants to be able to state.
+    'R58':  ('Device', 'R', '249', R, ''),
+    'R59':  ('Device', 'R', '150k', R, ''),
 
     # --- rev B: pip drive ---------------------------------------------------
     # The per-channel 8-bit current DAC is the whole reason for this part. It
@@ -338,19 +372,20 @@ NETS = {
     # charge current at ~250 mA rather than dropping it: the mechanical rocker
     # carries it, and 250 mA is comfortably above the ~100 mA wetting current
     # a silver contact wants, so every charge cycle wets the contacts.
-    # [TO VERIFY: the PROG formula and the THERM window are transcribed from
-    #  the KiCad symbol and general MCP7383x practice; the MCP73833 datasheet
-    #  itself has NOT been read. Confirm before fab.]
+    # All values below verified against Microchip DS22005B, 2026-08-26.
+    # Pin 7 is /PG on the MCP73833 (it is TE on the '834). It is a PSEUDO
+    # open-drain that must only ever be pulled up to VIN - there is a diode
+    # path back to the input - so it is left unconnected here rather than
+    # given a pull-up to +3V3, which would be a fault.
     ('U3', '1'): 'VBUS', ('U3', '2'): 'VBUS', ('U3', '3'): 'N_CHRG',
     ('U3', '4'): 'N_STDBY', ('U3', '5'): 'GND', ('U3', '6'): 'PROG',
     ('U3', '8'): 'N_THERM', ('U3', '9'): 'VBAT_PROT', ('U3', '10'): 'VBAT_PROT',
     ('R43', '1'): 'PROG', ('R43', '2'): 'GND',
-    # Cell-temperature sense. RT1 is a 10k B3380 NTC on the BOARD UNDERSIDE,
-    # pressed to the cell face through a compliant pad. R58 makes it a
-    # ratiometric divider against VBUS, which is what a window comparator on
-    # THERM expects. [TO VERIFY with the datasheet - see note above.]
-    ('R58', '1'): 'VBUS', ('R58', '2'): 'N_THERM',
-    ('RT1', '1'): 'N_THERM', ('RT1', '2'): 'GND',
+    # Cell-temperature sense. RT1 is a 10k beta-3380 NTC on the BOARD
+    # UNDERSIDE, pressed to the cell face through a compliant pad.
+    ('R58', '1'): 'N_THERM', ('R58', '2'): 'N_THERM_T',
+    ('R59', '1'): 'N_THERM_T', ('R59', '2'): 'GND',
+    ('RT1', '1'): 'N_THERM_T', ('RT1', '2'): 'GND',
     # pips SW/NE: +3V3 -> LED -> R -> GPIO (active-low sink, same as LED4);
     # TP4056 open-drain CHRG/STDBY freed for MCU sense (pullups R46/R47)
     # Pip anodes on the 5 V UI rail, cathodes straight into the PCA9955B's
@@ -561,7 +596,8 @@ PWR_FLAG_NETS = ['GND', 'VBUS', 'VSYS', '+HV_RAW', '+5VA',
 
 SP = 22.86
 ROWS = {
-    38.1:  ['J2', 'R41', 'R42', 'U7', 'C15', 'U3', 'R43', 'R58', 'RT1', 'U8', 'J3', 'C25'],
+    38.1:  ['J2', 'R41', 'R42', 'U7', 'C15', 'U3', 'R43', 'R58', 'R59', 'RT1', 'U8',
+             'J3', 'C25'],
     83.82: ['Q1', 'R27', 'D3', 'U4', 'C16', 'C17', 'U5', 'L1', 'D4', 'R28', 'R29', 'C18'],
     127.0: ['C19', 'R30', 'U6', 'C23', 'C24', 'FB1', 'C2', 'C14', 'R1', 'C1', ('U2', 3), 'C8'],
     170.18: ['R32', 'C20', 'SW1', 'R33', 'SW2', 'C21', 'C22', 'R13', 'R23', 'R34', 'R46', 'R47'],
