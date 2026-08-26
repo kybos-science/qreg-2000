@@ -9,10 +9,25 @@ record that says it works.
 
 ## What it actually is
 
-Reverse-bias a zener diode past its breakdown voltage and it avalanches: charge
-carriers arrive at the junction at random times, governed by quantum tunnelling
-and impact ionisation. That randomness is physical, not computed — there is no
-seed and no algorithm behind it.
+Reverse-bias a zener diode past its breakdown voltage and it avalanches: a
+carrier crossing the junction is accelerated hard enough to knock others loose,
+each of those may knock loose more, and the cascade is stochastic. Whether any
+given carrier ionises is probabilistic — not determined by anything that came
+before it. That randomness is physical, not computed: there is no seed and no
+algorithm behind it.
+
+Being precise about which quantum effect, because this class of device attracts
+the "everything is quantum at the bottom" criticism and it deserves a real
+answer. The diode is an MMSZ5240B, 10 V, biased from a 17.7 V rail. Breakdown
+below about 5 V is Zener tunnelling; above about 7 V it is avalanche
+multiplication by impact ionisation. **At 10 V this is an avalanche source, and
+tunnelling contributes essentially nothing.** The randomness is quantum in the
+sense the QRNG literature accepts for electronic sources — discrete carriers,
+stochastic generation, probabilistic ionisation — and it is *not* the stronger
+claim a photonic or vacuum-fluctuation QRNG can make, where one quantum event
+maps to one output bit. Avalanche is chosen because it is far noisier than the
+tunnelling regime, which is quiet enough to make good voltage references and
+poor noise sources.
 
 The QREG-2000 does this **twice, independently**, and XORs the two channels.
 Environmental interference — mains hum, RF, a switching converter — arrives at
@@ -114,6 +129,12 @@ just validate          # the gate: capture 500 kB, full NIST battery, verdict
 just validate ble      # same, wirelessly
 ```
 
+There is also a native ESP-IDF firmware, built in a pinned container so the
+toolchain comes from the repository rather than from your machine — `just
+idf-build`, `just idf-flash`. It is not yet validated on hardware; the Arduino
+sketch remains the firmware of record. See
+[`docs/FIRMWARE-IDF.md`](docs/FIRMWARE-IDF.md).
+
 No hardware? The reference captures are committed, so the record verifies from a
 bare clone:
 
@@ -152,7 +173,7 @@ supports, one filament swap for the cyan.
 | Path | Contents |
 |---|---|
 | `schematics/` | KiCad 10 board, plus the generators that build it from netlist tables; `kybos_bench.*` is the validated breadboard reference circuit |
-| `firmware/` | ESP32-C6 Arduino sketch — sampling ISR, conditioning stack, USB CDC + BLE GATT, health monitoring |
+| `firmware/` | ESP32-C6 firmware — sampling ISR, conditioning stack, USB + BLE GATT, health monitoring. `kybos_qreg/` is the validated Arduino sketch; `kybos_qreg_idf/` is the native ESP-IDF port ([notes](docs/FIRMWARE-IDF.md)) |
 | `host/` | `validate.py` (capture + battery + verdict), `capture.py`, `monitor.py` (live display), `prexor.py` (logic-analyser analysis), `stlcheck.py` (printability) |
 | `enclosure/` | Parametric OpenSCAD, print-ready STLs, and a spec that argues the design interface by interface |
 | `production/` | The JLCPCB order package, generated |
@@ -172,6 +193,17 @@ design freely; derived or cloned products need their own name and logo. See
 
 ## Safety
 
-Contains a rechargeable lithium cell. **Use protected cells only** — the board
-has no over-discharge cut-off of its own. Handling notes in
-[`enclosure/SPEC.md`](enclosure/SPEC.md).
+**Rev A, as built on this bench, runs from a single rechargeable lithium cell,
+and that cell is fitted by whoever builds the board — it is not supplied with
+anything.** The board has **no over-discharge cut-off of its own**, so a
+*protected* cell is mandatory, and polarity must be measured before the first
+plug-in: four cells have arrived here with mirrored pin assignments in
+identical PH 2.0 housings, including two from the one listing that named its
+mating housing explicitly. See [`docs/sourcing.md`](docs/sourcing.md) and
+[`enclosure/SPEC.md`](enclosure/SPEC.md) §8.
+
+Rev B moves both of those from warnings into hardware — a reverse-polarity
+P-FET and an on-board over-discharge cut-off — because a safety property that
+depends on the user reading a paragraph is not a safety property. Rev B also
+ships **no cell**: the socket is fitted, the cell is the owner's. See
+[`docs/EU-COMPLIANCE.md`](docs/EU-COMPLIANCE.md) §4.
