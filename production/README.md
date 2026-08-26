@@ -73,6 +73,20 @@ board edge (X = 120 mm) by 3.5 mm** — the module hangs off the edge so its
 antenna radiates into free air instead of over the ground pour. Measured from
 the board file: module body extends to X = 123.5 mm; silkscreen to X = 123.65 mm.
 
+> **Correction (2026-08-25) — the second half of that sentence is false.** The
+> overhang is real, but the ground pour is *not* clear of the antenna. The GND
+> pour fills to X = 119.4995 on **both** F.Cu and B.Cu, which is **1.40 mm
+> inside** the module's antenna keep-out boundary at X = 118.1 — roughly 60 mm2
+> of pour per layer sitting under the antenna's feed end. Verified three ways:
+> the fabricated gerbers in `gerbers/` have it, a headless `ZONE_FILLER` refill
+> reproduces it, and `kicad-cli pcb drc` reports **zero** copper violations
+> because KiCad 10.0.5 silently ignores the keep-out rule area embedded in the
+> official ESP32-C6-MINI-1 footprint. Rev A boards are non-conforming to
+> Espressif's documented integration conditions, and any CE claim that rests on
+> inheriting the module's RED assessment does not hold for rev A as built.
+> Rev B must use a **board-level** rule area plus a `qreg.kicad_dru` custom rule
+> so DRC actually fails. Do not assume a GUI refill fixes this.
+
 Consequences:
 
 - **No V-score, no mouse-bite tabs, and no rail may touch the east edge.** A
@@ -114,7 +128,9 @@ Paste into the order remarks:
    This is by design for antenna clearance - not a placement error.
    Please do NOT panelise against the east edge.
 2. The notch in the SE corner (2.0 x 11.5 mm) is intentional, per Edge.Cuts.
-3. The copper-free keep-out under and around the U1 antenna is intentional.
+3. The U1 antenna region is a keep-out. NOTE: on rev A the ground pour
+   encroaches 1.40 mm into it on both layers - this is a known defect, not a
+   fab instruction. Build the artwork as supplied; do not "repair" it.
 4. Two 0.65 mm NPTH holes are the USB-C connector's mounting pegs.
    The four 2.2 mm NPTH holes are M2 mounting holes - please keep unplated.
 5. J3 and J4 are through-hole JST-PH; J2's shield legs are through-hole.

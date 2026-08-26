@@ -1,5 +1,26 @@
 # Kybos QREG-2000 — Design Language
 
+> **PARTLY SUPERSEDED (2026-08-25).** This file is dated 2026-08-08 and calls
+> itself "the design review of record", but `enclosure/SPEC.md` and
+> `enclosure/README.md` (2026-08-21) are newer and contradict it on two
+> load-bearing points. Where they disagree, **SPEC.md wins.**
+>
+> - **SS2.3 CMF is wrong.** This file commits rev A to "one material story:
+>   frost and truth" in clear/natural translucent PETG or clear SLA resin.
+>   The shipped design is **opaque matte black PLA/PETG** - the five pips are
+>   fed by clear-filament light guides instead, so the shells can be properly
+>   opaque (`enclosure/README.md` SS4.3, `enclosure/SPEC.md` SS4).
+> - **SS2.1's height stack is stale.** The 22.0 mm total and its battery-bay
+>   arithmetic were superseded by the routed board: external height is
+>   **20.7 mm** (`enclosure/SPEC.md` SS3), and the bay depth is set by the
+>   KCD11 rocker body, not the cell.
+>
+> Rev B changes more still: no cell shipped (socket only), a possible Cherry
+> MX keyswitch replacing the printed collapse button and its cap subsystem
+> (SS6.6), and a physically larger enclosure. The reasoning about the design
+> language - the Apple/Y2K synthesis, the honesty doctrine, the relief
+> markings - remains the canon and is why this file is kept.
+
 This document is the design review of record for the rev A product: the
 board as an object, the enclosure as a form, and the brand as it lands on
 both. Geometry lives in `enclosure/case.scad` (SPEC: `enclosure/SPEC.md`);
