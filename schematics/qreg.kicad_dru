@@ -42,7 +42,33 @@
 (rule "antenna-keepout-absolute"
   (severity error)
   (condition "A.intersectsArea('AntennaKeepout')")
-  (constraint disallow track via pad zone hole footprint))
+  (constraint disallow track via pad zone hole))
+
+# --- 2b. A conflict inside the module footprint that cannot be designed out -
+# KNOWN AND ACCEPTED: 15 of U1's GND pads overhang the routed board edge by
+# 0.15 mm, and DRC reports them as copper_edge_clearance every time.
+#
+# The arithmetic: the ESP32-C6-MINI-1 footprint leaves 0.30 mm between its
+# last pad row (local y -5.30) and its antenna keep-out boundary (local
+# y -5.60). Fitting a pad-to-edge clearance (0.30 mm) AND a margin for the
+# outline routing tolerance (0.20 mm) inside 0.30 mm is impossible. Every
+# board that overhangs this module's antenna takes the shortfall out of one
+# side or the other; there is no placement that avoids it.
+#
+# We take it out of pad support, deliberately:
+#   * Copper inside the keep-out is what cost rev A its EN 300 328 spectrum
+#     inheritance (docs/EU-COMPLIANCE.md 7.1). That margin has to survive the
+#     routing tolerance, so it gets the 0.35 mm.
+#   * 0.15 mm of an 0.80 mm pad is 81% support, on GND castellations that are
+#     numerous and redundant, with fully-supported pad rows on three sides.
+# The alternative - stepping the board edge east into a local tab - splits the
+# budget 0.15/0.15, which needs a tighter fab class AND leaves only 0.15 mm of
+# keep-out margin against a 0.20 mm tolerance. Worse where it matters.
+#
+# This cannot be suppressed by a rule: the actual clearance is NEGATIVE and
+# edge_clearance takes no negative minimum. It is written here instead so the
+# 15 violations are a known quantity with a reason, not 15 lines somebody
+# learns to scroll past. RAISE IT WITH EUROCIRCUITS AT DFM REVIEW.
 
 # --- 3. HV generator compartment -------------------------------------------
 # The mirror of rule 1, and it exists because the failure it catches is the

@@ -214,7 +214,7 @@ COMPONENTS = {
     # carrier moved 5 kHz -> 25 kHz, the signature of intermodulation rather
     # than a carrier you can relocate. You cannot relocate it; you delete it.
     'U10':  ('Kybos', 'PCA9955B', 'PCA9955B',
-             'Package_SO:NXP_HTSSOP-28-1EP_4.4x9.7mm_P0.65mm_EP2.2x3.4mm_ThermalVias', ''),
+             'Package_SO:NXP_HTSSOP-28-1EP_4.4x9.7mm_P0.65mm_EP2.2x3.4mm', ''),
     # REXT 3.0k -> IO_max = 255 x (0.9/4) / 3.0 = 19.1 mA/channel. Deliberately
     # <= 3k: above that the datasheet's open/short LOAD DETECTION stops being
     # trustworthy, and that detection turns the pip driver into something that
@@ -231,7 +231,7 @@ COMPONENTS = {
     # the least bad place for it. Idle current is handled by switching the rail
     # OFF via EN, not by letting it hunt in PFM.
     'U11':  ('Regulator_SwitchedCapacitor', 'LM2775DSG', 'LM2775',
-             'Package_SON:Texas_DSG0008A_WSON-8-1EP_2x2mm_P0.5mm_EP0.9x1.6mm_ThermalVias', ''),
+             'Package_SON:Texas_DSG0008A_WSON-8-1EP_2x2mm_P0.5mm_EP0.9x1.6mm', ''),
     'C32':  ('Device', 'C', '10uF', C0805, ''),
     # COUT must be >=10 V rated per the datasheet; specified 16 V because a
     # 10 uF 10 V part delivers only ~2 uF at 5 V bias and the part needs >=2 uF

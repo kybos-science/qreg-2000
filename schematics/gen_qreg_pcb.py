@@ -511,8 +511,19 @@ def main():
                         via.SetViaType(pcbnew.VIATYPE_THROUGH)
                         via.SetNet(nets['GND'])
                         board.Add(via)
-    via_farm('U3', '9', 2, 3, 1.0)
+    # MSOP-10 has NO exposed pad. Rev A's farm targeted the TP4056's EP on
+    # pad 9; on the MCP73833 pad 9 is VBAT, so that farm was drilling vias
+    # into a live battery pad. Deleted. The two thermal-pad parts rev B adds
+    # get farms instead, at the board's own 0.3 mm drill - the library's
+    # _ThermalVias footprint variants carry 0.2 mm drills, below what this
+    # board (and Eurocircuits' standard class) works to.
     via_farm('U1', '54', 3, 3, 1.6)
+    # Farm extents must fit INSIDE the exposed pad: a 0.6 mm via at 1.0 mm
+    # pitch needs pad >= (n-1)*pitch + 0.6 in each axis.
+    # U10 EP is 2.2 x 3.4 -> 2x3 at 1.0 gives 1.6 x 2.6.
+    # U11 EP is 0.9 x 1.6 -> 1x2 at 0.8 gives 0.6 x 1.4.
+    via_farm('U10', '29', 2, 3, 1.0)
+    via_farm('U11', '9', 1, 2, 0.8)
 
     # board outline
     corners = [(0, 0), (W, 0), (W, H), (0, H)]
@@ -557,7 +568,10 @@ def main():
         ra.SetDoNotAllowTracks(disallow_all)
         ra.SetDoNotAllowVias(disallow_all)
         ra.SetDoNotAllowPads(disallow_all)
-        ra.SetDoNotAllowFootprints(disallow_all)
+        # NOT footprints: U1's own body legitimately extends into its own
+        # keep-out, and flagging the module for occupying the space its
+        # antenna needs is noise that trains people to ignore the report.
+        ra.SetDoNotAllowFootprints(False)
         try:
             ra.SetDoNotAllowZoneFills(disallow_all)
         except AttributeError:
