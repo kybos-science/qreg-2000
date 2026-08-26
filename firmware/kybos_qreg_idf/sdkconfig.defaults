@@ -1,0 +1,91 @@
+# SPDX-FileCopyrightText: 2026 the Kybos QREG-2000 authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Every line here is load-bearing; nothing is a default-that-happened-to-work.
+# `idf.py save-defconfig` regenerates it, but read the reasons first.
+
+CONFIG_IDF_TARGET="esp32c6"
+
+# --- console: UART0 (GPIO16 TX), NOT USB ---
+# The USB Serial/JTAG peripheral carries conditioned entropy and nothing else.
+# Putting the console anywhere near it would let a single ESP_LOG line inject
+# ASCII into a capture that the NIST battery then scores. UART0 TX is unused in
+# all three board profiles, so logs have somewhere to go without that risk.
+#
+# BOTH lines are required. Setting only the primary is a trap: on any chip with
+# a USB Serial/JTAG peripheral, IDF's SECONDARY console choice defaults to that
+# peripheral, so logs go out BOTH ports. It is also written straight to the
+# FIFO by LL calls while usb_serial_jtag_write_bytes() feeds the same FIFO from
+# the driver, so the two interleave arbitrarily — boot banners and every
+# ESP_LOG land mid-capture. Verify after any config change with:
+#   grep ESP_CONSOLE_SECONDARY build/reva/config/sdkconfig
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+
+# --- sampler timing ---
+# The ISR must be able to run with the flash cache disabled, and must never
+# take a cache miss on its own code path at 100 kHz.
+CONFIG_GPTIMER_ISR_IRAM_SAFE=y
+CONFIG_GPTIMER_CTRL_FUNC_IN_IRAM=y
+
+# 1 kHz tick: the drain loop yields for one tick per pass, and the face UI's
+# button debounce and 10 ms truth-teller tick are specified in milliseconds.
+# At the default 100 Hz a "1 tick" delay would be 10 ms and the button would
+# feel mushy.
+CONFIG_FREERTOS_HZ=1000
+
+# app_main runs the drain loop and formats the status JSON with %f.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+
+# Full newlib formatting: the status JSON's floats are part of the host
+# protocol, and the nano formatter prints them as empty. (Renamed in IDF 5.5;
+# both spellings are listed so the file survives a version bump either way.)
+CONFIG_NEWLIB_NANO_FORMAT=n
+CONFIG_LIBC_NEWLIB_NANO_FORMAT=n
+
+# --- BLE: NimBLE, peripheral only ---
+# Enabling the stack does NOT power the radio; only kybos_ble_start() does.
+# A plain power-on therefore still gives a radio-silent USB baseline.
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=n
+CONFIG_BT_NIMBLE_ROLE_OBSERVER=n
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=247
+
+# TX power cap: +9 dBm. THIS IS A REGULATORY CONSTRAINT, not a power-saving
+# tweak, and it must not be raised without redoing the RF exposure assessment.
+#
+# The ESP32-C6-MINI-1 is certified (Sporton, Notified Body 2907, EU-type
+# examination SN23C0148) at 18.46 dBm EIRP for BLE — 70 mW. That is why
+# certificate Note 1 imposes a 20 cm separation distance from all persons, and
+# a pocket instrument violates 20 cm by design.
+#
+# REDCA TGN 01 gives an exclusion: "If the radio transmitter cannot transmit
+# more than 20 mW output power, then the final radio product assessment could
+# conclude that the final radio product is compliant with RF exposure
+# requirements without additional actions." Above 20 mW and closer than the
+# assessed distance, SAR assessment is required.
+#
+# +9 dBm is ~8 mW conducted; through the module's 2.33 dBi antenna that is
+# ~11.3 dBm EIRP ~= 13.5 mW. Under 20 mW on every reading — conducted, TRP and
+# EIRP — so the exclusion holds however the lab measures it.
+#
+# It was already +9 dBm, but only as an ESP-IDF *default* that an upgrade could
+# silently change. RED Art 17(1) requires conformity "in all possible
+# configurations", so the cap has to be a deliberate, recorded artifact.
+CONFIG_BT_LE_DFT_TX_POWER_LEVEL_P9=y
+
+# --- build ---
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
+# 4 MB, matching the ESP32-C6-MINI-1 on rev A and the XIAO ESP32-C6 on the
+# bench. The per-size bool is the settable symbol; CONFIG_ESPTOOLPY_FLASHSIZE
+# is derived from it and setting the string here is silently ignored.
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+
+# Note on Wi-Fi: it is never initialised, and --gc-sections already drops it
+# from the image (turning CONFIG_ESP_WIFI_ENABLED off changes the binary size
+# by zero bytes, and the symbol is selected by other components anyway), so
+# there is nothing to switch off here. The radio-silent baseline is enforced by
+# never calling nimble_port_init(), not by a build flag.
