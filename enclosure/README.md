@@ -43,7 +43,7 @@ cell and rocker ghosts included) with `part="assembly"`.
 | `head_h` | `5.1` | = the 4.8 mm mated JST-PH height + 0.3. Every +0.1 here is +0.1 on the case |
 | `cap_fit` | `0.2` | tighten to 0.15 if the button cap feels rocky |
 | `wall_btn` | `false` | `true` adds the east-wall bore for the B3F fallback (SPEC §6.7) |
-| `rocker_fit` | `0.2` | FDM hole-shrink compensation on the KCD11 perforate |
+| `rocker_fit` | `0.2` | FDM hole-shrink compensation on the RS601HL cut-out. **Under review** — the datasheet cut-out is 13.60-13.70 x 9.00-9.10, so +0.2 on the 9 mm axis lands at 9.2, over the maximum (FIT-TEST.md SS"SPEC 13.1 cites the wrong part") |
 | `insert_hole` | `3.2` | match your heat-set insert brand |
 
 ## 2. Print
@@ -109,7 +109,7 @@ moved.)
 |---|---|---|
 | 4 | M2×18 countersunk A2 screws | M2×16 works with ~2 mm of thread engagement |
 | 4 | M2 heat-set inserts, Ø3.6 × L4.0 | **they go in the LID pillars**, not the tub |
-| 1 | KCD11 rocker, **13.5 × 9 perforate variant** | SPEC §13.1 — other KCD11s use different cutouts |
+| 1 | **RS601HL** rocker, SPST 3 A 250 VAC (LCSC `C2885782`, MPN `RS601HL-1010011BB`) | InvenTree `SW-RS601HL`. Datasheet on disk: `docs/datasheets/RS601HL-rocker.pdf`. **Not a KCD11** - SPEC 13.1's KCD11 / KCD1-11-2P / Jameco RS-001G citation is a different family with a different cut-out |
 | 1 | JST PHR-2 pre-crimped 2-pin pigtail + 2 heatshrink | rocker leads |
 | 1 | 602540 **protected** LiPo (6.0 × 25 × 40) | bay also takes 8 or 10 mm cells |
 | ~150 mm | clear 1.75 mm filament | five light guides |
@@ -228,7 +228,7 @@ shield re-makes contact on every close.
 Things this design wants confirmed on unit 1, in the order they will
 bite:
 
-1. **KCD11 snap** into the printed 13.7 × 9.2 cutout in a 2.0 mm wall.
+1. **RS601HL snap** into the printed cut-out in the south wall. **Check both numbers before printing:** the datasheet gives a cut-out of 13.60-13.70 x **9.00-9.10** (the 9.2 previously written here is over maximum) and a panel range of **0.70-2.00 mm**, so `wall_s` = 2.0 sits exactly at the top of the range and retention may be marginal.
 2. **`desc_scale`**: print the lid once at 0.8293 and once at 1.0 and
    pick with your eyes (SPEC §9).
 3. **The die insert's seat**: an even ~0.1 hairline all round, no proud
