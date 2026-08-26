@@ -30,6 +30,7 @@ R = 'Resistor_SMD:R_0603_1608Metric'
 C0603 = 'Capacitor_SMD:C_0603_1608Metric'
 C0805 = 'Capacitor_SMD:C_0805_2012Metric'
 LED_FP = 'LED_SMD:LED_0603_1608Metric'
+LED1206 = 'LED_SMD:LED_1206_3216Metric'
 SOD = 'Diode_SMD:D_SOD-123'
 BTN = 'Button_Switch_SMD:SW_SPST_PTS645Sx43SMTR92'
 
@@ -37,34 +38,32 @@ BTN = 'Button_Switch_SMD:SW_SPST_PTS645Sx43SMTR92'
 COMPONENTS = {
     # --- USB-C, ESD, charger, battery, power path ---
     'J2':   ('Connector', 'USB_C_Receptacle_USB2.0_16P', 'USB-C',
-             'Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12', 'C165948'),
+             'Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal', ''),
     'R41':  ('Device', 'R', '5.1k', R, 'C23186'),
     'R42':  ('Device', 'R', '5.1k', R, 'C23186'),
     'U7':   ('Power_Protection', 'USBLC6-2SC6', 'USBLC6-2SC6',
              'Package_TO_SOT_SMD:SOT-23-6', 'C2687116'),
     'C15':  ('Device', 'C', '10uF', C0805, 'C15850'),
-    'U3':   ('Battery_Management', 'TP4056-42-ESOP8', 'TP4056',
-             'Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.81mm', 'C16581'),
+    'U3':   ('Battery_Management', 'MCP73833-xxx-UN', 'MCP73833',
+             'Package_SO:MSOP-10_3x3mm_P0.5mm', ''),
     # TP4056 PROG: I_chg = 1200/R(kohm) mA. 4.7k -> ~255 mA. NOT 2k/600 mA:
     # 600 mA is 2C into the 300 mAh cell a user may fit to J3, and 600 mA of
     # charge plus the system load exceeds the 500 mA USB-C default budget
     # (the CC pulldowns advertise a sink but we cannot read Rp). 255 mA is
     # 0.85C/0.21C on the 300/1200 mAh cells and halves U3 dissipation.
-    'R43':  ('Device', 'R', '4.7k', R, 'C23162'),
+    'R43':  ('Device', 'R', '4.02k', R, ''),
     # die pips (ROUND 7/8): SW=red 0/NO, NE=emerald 1/YES, C=blue STATUS,
     # NW/SE=white power/link. All GPIO-driven, active-low sink, LED4 pattern.
-    'R44':  ('Device', 'R', '330', R, 'C23138'),
-    'LED2': ('Device', 'LED', 'PIP_SW', LED_FP, 'C2286'),
-    'R45':  ('Device', 'R', '100', R, 'C22775'),
-    'LED3': ('Device', 'LED', 'PIP_NE', LED_FP, 'C965804'),
+    'LED2': ('Device', 'LED', 'PIP_SW', LED1206, 'C2286'),
+    'LED3': ('Device', 'LED', 'PIP_NE', LED1206, 'C965804'),
     'J3':   ('Connector_Generic', 'Conn_01x02', 'LiPo_JST-PH',
-             'Connector_JST:JST_PH_S2B-PH-K_1x02_P2.00mm_Horizontal', 'C173752'),
+             'Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal', ''),
     'Q1':   ('Transistor_FET', 'Q_PMOS_GSD', 'SI2301', 'Package_TO_SOT_SMD:SOT-23', 'C10487'),
     'C25':  ('Device', 'C', '10uF', C0805, 'C15850'),
     'U8':   ('Power_Protection', 'USBLC6-2SC6', 'USBLC6-2SC6',
              'Package_TO_SOT_SMD:SOT-23-6', 'C2687116'),
     'J4':   ('Connector_Generic', 'Conn_01x02', 'PWR_ROCKER',
-             'Connector_JST:JST_PH_S2B-PH-K_1x02_P2.00mm_Horizontal', 'C173752'),
+             'Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal', ''),
     'TP1':  ('Connector', 'TestPoint', 'N_AV', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
     'TP2':  ('Connector', 'TestPoint', 'N_CMP', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
     'TP3':  ('Connector', 'TestPoint', 'N_REF', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
@@ -80,14 +79,14 @@ COMPONENTS = {
     # 3V3 rail sits near the C6's lower limit. 10k cuts it to ~35 ms; the
     # price is 0.5 mA from VBUS while plugged in.
     'R27':  ('Device', 'R', '10k', R, 'C25804'),
-    'D3':   ('Device', 'D_Schottky', 'B5819W', SOD, 'C8598'),
+    'D3':   ('Device', 'D_Schottky', 'PMEG2010AEH', SOD.replace('123', '123F'), ''),
     # --- regulators ---
-    'U4':   ('Regulator_Linear', 'ME6211C33M5', 'ME6211C33', 'Package_TO_SOT_SMD:SOT-23-5', 'C82942'),
+    'U4':   ('Regulator_Linear', 'TLV75533PDBV', 'TLV75533P', 'Package_TO_SOT_SMD:SOT-23-5', ''),
     'C16':  ('Device', 'C', '1uF', C0603, 'C15849'),
     'C17':  ('Device', 'C', '1uF', C0603, 'C15849'),
     'U5':   ('Regulator_Switching', 'TPS61040DBV', 'TPS61040', 'Package_TO_SOT_SMD:SOT-23-5', 'C7722'),
     'L1':   ('Device', 'L', '4.7uH', 'Inductor_SMD:L_Bourns-SRN4018', 'C60117'),
-    'D4':   ('Device', 'D_Schottky', 'B5819W', SOD, 'C8598'),
+    'D4':   ('Device', 'D_Schottky', 'PMEG2010AEH', SOD.replace('123', '123F'), ''),
     'R28':  ('Device', 'R', '1M', R, 'C22935'),
     'R29':  ('Device', 'R', '75k', R, 'C23242'),
     'C18':  ('Device', 'C', '10uF', C0805, 'C15850'),
@@ -111,28 +110,18 @@ COMPONENTS = {
     'SW2':  ('Switch', 'SW_Push', 'BOOT', BTN, 'C221871'),
     'C21':  ('Device', 'C', '10uF', C0805, 'C15850'),
     'C22':  ('Device', 'C', '100nF', C0603, 'C14663'),
-    'LED4': ('Device', 'LED', 'STATUS', LED_FP, 'C965807'),
-    'R31':  ('Device', 'R', '150', R, 'C22808'),
+    'LED4': ('Device', 'LED', 'STATUS', LED1206, 'C965807'),
     'R34':  ('Device', 'R', '10k', R, 'C25804'),
     # --- collapse button + new pips (ROUND 8 design of record) ---
-    'LED5': ('Device', 'LED', 'PIP_NW', LED_FP, 'C2290'),
-    'R35':  ('Device', 'R', '150', R, 'C22808'),
-    'LED6': ('Device', 'LED', 'PIP_SE', LED_FP, 'C2290'),
-    'R36':  ('Device', 'R', '150', R, 'C22808'),
+    'LED5': ('Device', 'LED', 'PIP_NW', LED1206, 'C2290'),
+    'LED6': ('Device', 'LED', 'PIP_SE', LED1206, 'C2290'),
     'R46':  ('Device', 'R', '100k', R, 'C25803'),   # N_CHRG sense pullup
     'R47':  ('Device', 'R', '100k', R, 'C25803'),   # N_STDBY sense pullup
     'SW3':  ('Switch', 'SW_Push', 'COLLAPSE', BTN, 'C221880'),  # PTS645SM43 320gf
     'R37':  ('Device', 'R', '10k', R, 'C25804'),    # BTN pullup
     'R38':  ('Device', 'R', '1k', R, 'C21190'),     # BTN series (ESD/edge-rate)
     'C26':  ('Device', 'C', '100nF', C0603, 'C14663'),  # BTN debounce/ESD
-    'D5':   ('Device', 'D_TVS', 'PESD3V3L1BA', SOD.replace('123', '323'), 'C2687129'),
-    'J5':   ('Connector_Generic', 'Conn_01x02', 'BTN_JST-SH',
-             'Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal', 'C160402'),
-    # --- battery voltage sense (owner add, 2026-08-08): VBAT -> 1M/1M -> IO6.
-    # Senses the CELL node (works with rocker off); 2.1uA standing drain.
-    # IO6 = ADC1_CH6, module pin 15 — chosen over IO4/IO5 (C6 strapping pins,
-    # SDIO voltage select: a 2.1V divider bias at boot is a strap risk; IO6 is
-    # MTCK only, no strap role, JTAG remains via USB-Serial-JTAG).
+    'D5':   ('Device', 'D_TVS', 'CDSOD323-T03SC', SOD.replace('123', '323'), ''),
     'R48':  ('Device', 'R', '1M', R, 'C22935'),
     'R49':  ('Device', 'R', '1M', R, 'C22935'),
     'C27':  ('Device', 'C', '100nF', C0603, 'C14663'),
@@ -177,6 +166,84 @@ COMPONENTS = {
     'R21':  ('Device', 'R', '100k', R, 'C25803'),
     'R22':  ('Device', 'R', '10k', R, 'C25804'),
     'C13':  ('Device', 'C', '100nF', C0603, 'C14663'),
+
+    # --- rev B: cell protection, reverse polarity, master-switch interface ---
+    # The reverse-polarity FET sits between J3 pin 1 and EVERYTHING - the bulk
+    # cap, the sense divider and the charger's BAT pin. Anything on the
+    # connector side of it is still exposed to a reversed cell and the
+    # protection is decorative (docs/EU-COMPLIANCE.md 4.3).
+    # This is NOT a weaker version of "use a keyed connector": the cells in
+    # docs/sourcing.md arrived with MIRRORED PIN ASSIGNMENTS INSIDE
+    # CORRECTLY-KEYED PH 2.0 HOUSINGS, four times. No keying defeats a vendor
+    # who crimps the housing backwards. The FET is the only measure that
+    # addresses the failure actually observed on this bench.
+    'Q4':   ('Transistor_FET', 'Q_PMOS_GSD', 'DMP2035U', 'Package_TO_SOT_SMD:SOT-23', ''),
+    'R50':  ('Device', 'R', '100k', R, ''),
+    # C28 across gate-source gives the ~1 ms turn-on ramp (tau = R50 x C28 =
+    # 1.0 ms). This is NOT arc protection - below ~12 V a silver contact cannot
+    # sustain an arc at all. It stops bounce-induced resistive micro-welding as
+    # the rocker closes into the bulk capacitance, and the brown-out reset that
+    # the inrush would otherwise cause.
+    'C28':  ('Device', 'C', '10nF', C0603, ''),
+    # S-8240ADQ: OV 4.280/4.080, UV 2.800/3.200, 0 V battery charge INHIBITED
+    # (a collapsed cell of unknown provenance must not be charged), discharge
+    # overcurrent 0.050 V. SOT-23-6 with VISIBLE SOLDER FILLETS - chosen over
+    # the cheaper BQ29700DSER, whose leadless DSE package cannot be optically
+    # inspected. On the one part carrying the whole hardware safety argument
+    # for a stranger's lithium cell, an uninspectable joint is the wrong trade.
+    'U9':   ('Kybos', 'S-8240A', 'S-8240ADQ', 'Package_TO_SOT_SMD:SOT-23-6', ''),
+    # Common-drain dual N-ch in the cell NEGATIVE leg. Vgs(th) must be <= the
+    # overdischarge detection voltage (2.800 V) or discharge stops before
+    # overdischarge is ever detected.
+    'Q5':   ('Transistor_FET', 'Q_Dual_NMOS_S1G1D2S2G2D1', 'DMG1024UV',
+             'Package_TO_SOT_SMD:SOT-23-6', ''),
+    'R52':  ('Device', 'R', '330', R, ''),
+    'C29':  ('Device', 'C', '100nF', C0603, ''),
+    'R53':  ('Device', 'R', '470', R, ''),
+    # Charger thermistor. Sits on the BOARD UNDERSIDE over the cell pocket with
+    # a compliant thermal pad - no wires, no extra connector, and a located
+    # enclosure feature rather than a blob of goo at assembly.
+    'RT1':  ('Device', 'Thermistor_NTC', '10k_B3380', R, ''),
+    'R58':  ('Device', 'R', '10k', R, ''),
+
+    # --- rev B: pip drive ---------------------------------------------------
+    # The per-channel 8-bit current DAC is the whole reason for this part. It
+    # lets brightness be set by CURRENT, so the pips run at DC with PWM parked
+    # at full scale - which removes the LED PWM carrier entirely. That is the
+    # structural fix for KYB-28: rev A's intermodulation got WORSE when the
+    # carrier moved 5 kHz -> 25 kHz, the signature of intermodulation rather
+    # than a carrier you can relocate. You cannot relocate it; you delete it.
+    'U10':  ('Kybos', 'PCA9955B', 'PCA9955B',
+             'Package_SO:NXP_HTSSOP-28-1EP_4.4x9.7mm_P0.65mm_EP2.2x3.4mm_ThermalVias', ''),
+    # REXT 3.0k -> IO_max = 255 x (0.9/4) / 3.0 = 19.1 mA/channel. Deliberately
+    # <= 3k: above that the datasheet's open/short LOAD DETECTION stops being
+    # trustworthy, and that detection turns the pip driver into something that
+    # can self-test the product's primary output in production and in the field.
+    'R54':  ('Device', 'R', '3.0k', R, ''),
+    'R55':  ('Device', 'R', '2.2k', R, ''),
+    'R56':  ('Device', 'R', '2.2k', R, ''),
+    'R57':  ('Device', 'R', '10k', R, ''),
+    'C30':  ('Device', 'C', '100nF', C0603, ''),
+    'C31':  ('Device', 'C', '10uF', C0805, ''),
+    # 5 V UI rail. Inductorless, so no magnetic near-field, and PFM is tied LOW
+    # (forced PWM) so the frequency is a fixed 2 MHz rather than load-dependent.
+    # 2 MHz is exactly 20x the 100 kHz sample rate and aliases to DC, which is
+    # the least bad place for it. Idle current is handled by switching the rail
+    # OFF via EN, not by letting it hunt in PFM.
+    'U11':  ('Regulator_SwitchedCapacitor', 'LM2775DSG', 'LM2775',
+             'Package_SON:Texas_DSG0008A_WSON-8-1EP_2x2mm_P0.5mm_EP0.9x1.6mm_ThermalVias', ''),
+    'C32':  ('Device', 'C', '10uF', C0805, ''),
+    # COUT must be >=10 V rated per the datasheet; specified 16 V because a
+    # 10 uF 10 V part delivers only ~2 uF at 5 V bias and the part needs >=2 uF
+    # of EFFECTIVE output capacitance to stop PFM/PWM transition toggling.
+    'C33':  ('Device', 'C', '10uF/16V', C0805, ''),
+    'C34':  ('Device', 'C', '1uF', C0603, ''),
+    # Piezo, not a magnetic buzzer: ~1-3 mA against 30-90 mA, and a capacitive
+    # load does not slam the rail. Driven DIFFERENTIALLY from two GPIOs in
+    # antiphase for +6 dB at 3.3 V with zero extra parts. HARD-SILENT during
+    # acquisition - a firmware invariant with a health-test assertion, not a
+    # convention.
+    'BZ1':  ('Device', 'Buzzer', 'PIEZO', 'Buzzer_Beeper:Buzzer_CUI_CPT-9019S-SMT', ''),
 }
 
 # ---------------------------------------------------------------------------
@@ -267,27 +334,69 @@ NETS = {
     ('U7', '5'): 'VBUS', ('U7', '2'): 'GND',
     ('C15', '1'): 'VBUS', ('C15', '2'): 'GND',
     # charger + status LEDs
-    ('U3', '1'): 'GND', ('U3', '2'): 'PROG', ('U3', '3'): 'GND', ('U3', '4'): 'VBUS',
-    ('U3', '5'): 'VBAT', ('U3', '6'): 'N_STDBY', ('U3', '7'): 'N_CHRG',
-    ('U3', '8'): 'VBUS', ('U3', '9'): 'GND',
+    # MCP73833, MSOP-10. I_REG = 1000 / R_PROG -> 4.02k = 249 mA. Keep the
+    # charge current at ~250 mA rather than dropping it: the mechanical rocker
+    # carries it, and 250 mA is comfortably above the ~100 mA wetting current
+    # a silver contact wants, so every charge cycle wets the contacts.
+    # [TO VERIFY: the PROG formula and the THERM window are transcribed from
+    #  the KiCad symbol and general MCP7383x practice; the MCP73833 datasheet
+    #  itself has NOT been read. Confirm before fab.]
+    ('U3', '1'): 'VBUS', ('U3', '2'): 'VBUS', ('U3', '3'): 'N_CHRG',
+    ('U3', '4'): 'N_STDBY', ('U3', '5'): 'GND', ('U3', '6'): 'PROG',
+    ('U3', '8'): 'N_THERM', ('U3', '9'): 'VBAT_PROT', ('U3', '10'): 'VBAT_PROT',
     ('R43', '1'): 'PROG', ('R43', '2'): 'GND',
+    # Cell-temperature sense. RT1 is a 10k B3380 NTC on the BOARD UNDERSIDE,
+    # pressed to the cell face through a compliant pad. R58 makes it a
+    # ratiometric divider against VBUS, which is what a window comparator on
+    # THERM expects. [TO VERIFY with the datasheet - see note above.]
+    ('R58', '1'): 'VBUS', ('R58', '2'): 'N_THERM',
+    ('RT1', '1'): 'N_THERM', ('RT1', '2'): 'GND',
     # pips SW/NE: +3V3 -> LED -> R -> GPIO (active-low sink, same as LED4);
     # TP4056 open-drain CHRG/STDBY freed for MCU sense (pullups R46/R47)
-    ('LED2', '2'): '+3V3', ('LED2', '1'): 'N_LED2',
-    ('R44', '1'): 'N_LED2', ('R44', '2'): 'LED_SW',
-    ('LED3', '2'): '+3V3', ('LED3', '1'): 'N_LED3',
-    ('R45', '1'): 'N_LED3', ('R45', '2'): 'LED_NE',
+    # Pip anodes on the 5 V UI rail, cathodes straight into the PCA9955B's
+    # constant-current sinks. No series resistors: the sink sets the current,
+    # so brightness is flat across Vf bins, flat across units, and flat as the
+    # cell falls 4.2 -> 3.0 V. Rev A had 2.6-3.0% of the drive voltage across
+    # the series resistor, which is why brightness was set by the diode curve
+    # and swung ~57% per Vf bin step.
+    ('LED2', '2'): '+5V0_UI', ('LED2', '1'): 'LED_SW',
+    ('LED3', '2'): '+5V0_UI', ('LED3', '1'): 'LED_NE',
     ('R46', '1'): '+3V3', ('R46', '2'): 'N_CHRG',
     ('R47', '1'): '+3V3', ('R47', '2'): 'N_STDBY',
-    ('J3', '1'): 'VBAT', ('J3', '2'): 'GND',
-    ('C25', '1'): 'VBAT', ('C25', '2'): 'GND',
+    # J3 pin 2 is the CELL's negative terminal, and it is NOT board ground:
+    # the protector's FET pair sits between them, in the negative leg. That is
+    # how every single-cell protector works and it must be drawn that way, not
+    # tidied into GND.
+    ('J3', '1'): 'VBAT', ('J3', '2'): 'BATT_NEG',
+    ('C25', '1'): 'VBAT_PROT', ('C25', '2'): 'GND',
     ('U8', '1'): 'CC1', ('U8', '3'): 'CC2', ('U8', '5'): 'VBUS', ('U8', '2'): 'GND',
     ('TP1', '1'): 'N_AV', ('TP2', '1'): 'N_CMP', ('TP3', '1'): 'N_REF',
     ('TP4', '1'): 'BIT_A', ('TP5', '1'): 'BIT_B', ('TP6', '1'): '+18V',
     ('TP7', '1'): '+5VA', ('TP8', '1'): 'GND', ('TP9', '1'): 'GND',
     # power path: battery->drain, load->source, gate high (VBUS) = FET off
-    ('Q1', '1'): 'VBUS', ('Q1', '2'): 'VSYS', ('Q1', '3'): 'VBAT_SW',
+    ('Q1', '1'): 'VBUS', ('Q1', '2'): 'VSYS', ('Q1', '3'): 'VBAT_PROT',
+    # J4 -> twisted pair -> panel rocker -> back. The rocker breaks the
+    # POSITIVE line only, never ground, which is shared with the USB return.
+    # Both conductors carry the same current in opposite directions, so a
+    # twisted pair encloses essentially no loop area.
     ('J4', '1'): 'VBAT', ('J4', '2'): 'VBAT_SW',
+    # Reverse-polarity FET, downstream of the rocker. VBAT_SW -> VBAT_PROT.
+    ('Q4', '1'): 'VBAT_GATE', ('Q4', '2'): 'VBAT_SW', ('Q4', '3'): 'VBAT_PROT',
+    ('R50', '1'): 'VBAT_GATE', ('R50', '2'): 'GND',
+    ('C28', '1'): 'VBAT_GATE', ('C28', '2'): 'VBAT_SW',
+    # Cell protector. Senses the CELL, upstream of the rocker, so it protects
+    # in every switch position.
+    ('U9', '5'): 'N_PROT_VDD', ('U9', '6'): 'BATT_NEG',
+    ('U9', '3'): 'N_PROT_CO', ('U9', '1'): 'N_PROT_DO', ('U9', '2'): 'N_PROT_VM',
+    ('R52', '1'): 'VBAT', ('R52', '2'): 'N_PROT_VDD',
+    ('C29', '1'): 'N_PROT_VDD', ('C29', '2'): 'BATT_NEG',
+    ('R53', '1'): 'N_PROT_VM', ('R53', '2'): 'GND',
+    # Common-drain dual N-ch. FET1 (discharge) source at the cell negative,
+    # gate on DO; FET2 (charge) source at pack negative, gate on CO. DO is
+    # referenced to VSS and CO to VM, which is what puts the two sources at
+    # the two ends and the drains in the middle.
+    ('Q5', '1'): 'BATT_NEG', ('Q5', '2'): 'N_PROT_DO', ('Q5', '6'): 'N_PROT_D',
+    ('Q5', '4'): 'GND', ('Q5', '5'): 'N_PROT_CO', ('Q5', '3'): 'N_PROT_D',
     ('R27', '1'): 'VBUS', ('R27', '2'): 'GND',
     ('D3', '2'): 'VBUS', ('D3', '1'): 'VSYS',
     # 3V3 LDO
@@ -318,13 +427,16 @@ NETS = {
     ('U1', '3'): '+3V3', ('U1', '8'): 'MCU_EN',
     ('U1', '12'): 'BIT_A', ('U1', '13'): 'BIT_B',      # IO0 / IO1
     ('U1', '6'): 'HV_EN',                               # IO3
-    ('U1', '20'): 'LED_ST',                             # IO15 (active-low, as XIAO)
+    ('U1', '20'): 'PIEZO_A',                            # IO15
     ('U1', '23'): 'BOOT',                               # IO9 strap
     ('U1', '22'): 'IO8',                                # IO8 strap (BOOT-mode requires 1)
     ('U1', '17'): 'USB_DM', ('U1', '18'): 'USB_DP',     # IO12 / IO13
     # collapse-button feature (ROUND 8): pips on IO18-21, sense IO22/23, BTN IO2
-    ('U1', '24'): 'LED_SW', ('U1', '25'): 'LED_NE',     # IO18 / IO19
-    ('U1', '26'): 'LED_NW', ('U1', '27'): 'LED_SE',     # IO20 / IO21
+    # Rev A drove five pips from five GPIOs. The PCA9955B frees all of them:
+    # IO18 becomes the piezo's second phase, IO19/IO20 the I2C bus, IO21 the
+    # UI rail enable.
+    ('U1', '24'): 'PIEZO_B', ('U1', '25'): 'I2C_SDA',   # IO18 / IO19
+    ('U1', '26'): 'I2C_SCL', ('U1', '27'): 'UI_PUMP_EN',  # IO20 / IO21
     ('U1', '28'): 'N_CHRG', ('U1', '29'): 'N_STDBY',    # IO22 / IO23 sense inputs
     ('U1', '5'): 'BTN_MCU',                             # IO2 (LP wake-capable)
     ('U1', '15'): 'VBAT_SENSE',                         # IO6 = ADC1_CH6 (no strap)
@@ -335,17 +447,14 @@ NETS = {
     ('SW2', '1'): 'BOOT', ('SW2', '2'): 'GND',
     ('C21', '1'): '+3V3', ('C21', '2'): 'GND',
     ('C22', '1'): '+3V3', ('C22', '2'): 'GND',
-    ('LED4', '2'): '+3V3', ('LED4', '1'): 'N_LED4',
-    ('R31', '1'): 'N_LED4', ('R31', '2'): 'LED_ST',
+    ('LED4', '2'): '+5V0_UI', ('LED4', '1'): 'LED_C',
     ('R34', '1'): '+3V3', ('R34', '2'): 'IO8',
     # new pips NW/SE (white) + collapse button chain:
     # +3V3 -10k(R37)- BTN -1k(R38)- BTN_MCU(IO2); C26+D5 at the switch node;
     # J5 = JST-SH parallel header for the B3F-4055 wall-carrier fallback kit
-    ('LED5', '2'): '+3V3', ('LED5', '1'): 'N_LED5',
-    ('R35', '1'): 'N_LED5', ('R35', '2'): 'LED_NW',
-    ('LED6', '2'): '+3V3', ('LED6', '1'): 'N_LED6',
-    ('R36', '1'): 'N_LED6', ('R36', '2'): 'LED_SE',
-    ('R48', '1'): 'VBAT', ('R48', '2'): 'VBAT_SENSE',
+    ('LED5', '2'): '+5V0_UI', ('LED5', '1'): 'LED_NW',
+    ('LED6', '2'): '+5V0_UI', ('LED6', '1'): 'LED_SE',
+    ('R48', '1'): 'VBAT_PROT', ('R48', '2'): 'VBAT_SENSE',
     ('R49', '1'): 'VBAT_SENSE', ('R49', '2'): 'GND',
     ('C27', '1'): 'VBAT_SENSE', ('C27', '2'): 'GND',
     ('SW3', '1'): 'BTN', ('SW3', '2'): 'GND',
@@ -353,9 +462,40 @@ NETS = {
     ('R38', '1'): 'BTN', ('R38', '2'): 'BTN_MCU',
     ('C26', '1'): 'BTN', ('C26', '2'): 'GND',
     ('D5', '1'): 'BTN', ('D5', '2'): 'GND',
-    ('J5', '1'): 'BTN', ('J5', '2'): 'GND',
     ('R13', '1'): '+3V3', ('R13', '2'): 'BIT_A',
     ('R23', '1'): '+3V3', ('R23', '2'): 'BIT_B',
+    # --- pip driver -------------------------------------------------------
+    # AD0/AD1/AD2 all tied to ground = one fixed I2C address. ~OE tied low:
+    # the channel registers reset to zero, so the pips are dark at power-up
+    # before firmware touches the bus, and a hardware blanking line would buy
+    # nothing on a DC-driven indicator.
+    ('U10', '1'): 'N_REXT', ('U10', '2'): 'GND', ('U10', '3'): 'GND',
+    ('U10', '4'): 'GND', ('U10', '5'): 'GND',
+    ('U10', '25'): 'N_RST9955', ('U10', '26'): 'I2C_SCL', ('U10', '27'): 'I2C_SDA',
+    ('U10', '28'): '+3V3',
+    ('U10', '10'): 'GND', ('U10', '19'): 'GND', ('U10', '24'): 'GND',
+    ('U10', '29'): 'GND',
+    ('U10', '6'): 'LED_SW', ('U10', '7'): 'LED_NE', ('U10', '8'): 'LED_NW',
+    ('U10', '9'): 'LED_SE', ('U10', '11'): 'LED_C',
+    ('R54', '1'): 'N_REXT', ('R54', '2'): 'GND',
+    ('R55', '1'): '+3V3', ('R55', '2'): 'I2C_SDA',
+    ('R56', '1'): '+3V3', ('R56', '2'): 'I2C_SCL',
+    ('R57', '1'): '+3V3', ('R57', '2'): 'N_RST9955',
+    ('C30', '1'): '+3V3', ('C30', '2'): 'GND',
+    ('C31', '1'): '+5V0_UI', ('C31', '2'): 'GND',
+    # --- 5 V UI rail (inductorless) ---------------------------------------
+    # PFM tied LOW = forced PWM at a fixed 2 MHz. OUTDIS tied HIGH so the rail
+    # is actively discharged in shutdown - otherwise a floating rail leaves
+    # the pips faintly glowing, which on a die face reads as a fault.
+    ('U11', '1'): 'GND', ('U11', '2'): 'N_CFLY_N', ('U11', '3'): 'N_CFLY_P',
+    ('U11', '4'): 'VSYS', ('U11', '5'): 'UI_PUMP_EN', ('U11', '6'): '+5V0_UI',
+    ('U11', '7'): 'VSYS', ('U11', '8'): 'GND', ('U11', '9'): 'GND',
+    ('C32', '1'): 'VSYS', ('C32', '2'): 'GND',
+    ('C33', '1'): '+5V0_UI', ('C33', '2'): 'GND',
+    ('C34', '1'): 'N_CFLY_P', ('C34', '2'): 'N_CFLY_N',
+    # --- piezo ------------------------------------------------------------
+    ('BZ1', '1'): 'PIEZO_A', ('BZ1', '2'): 'PIEZO_B',
+
     # analog channel A  (MMBT2222A SOT-23: 1=B 2=E 3=C)
     ('R2', '1'): '+18V', ('R2', '2'): 'N_AV',
     ('D1', '1'): 'N_AV', ('D1', '2'): 'GND',
@@ -403,45 +543,55 @@ NETS = {
 for _p in ['1', '2', '11', '14'] + [str(i) for i in range(36, 54)]:
     NETS[('U1', _p)] = 'GND'
 
-NO_CONNECTS = [('J2', 'A8'), ('J2', 'B8'), ('U4', '4'), ('U8', '4'), ('U8', '6')]
+NO_CONNECTS = ([('J2', 'A8'), ('J2', 'B8'), ('U4', '4'), ('U8', '4'), ('U8', '6'),
+                ('U3', '7'),    # MCP73833 /PG - power-good, unused
+                ('U9', '4')]    # S-8240A NC (datasheet: may be left open)
+               # PCA9955B LED5..LED15: eleven spare constant-current channels.
+               # Not waste - no 4-channel part exists with the per-channel
+               # current DAC that is the whole reason for this choice.
+               + [('U10', n) for n in ('12', '13', '14', '15', '16', '17',
+                                       '18', '20', '21', '22', '23')])
 AUTO_NC = {'U1'}          # unassigned module pins (unused GPIOs, NC) -> no-connect
-PWR_FLAG_NETS = ['GND', 'VBUS', 'VSYS', '+HV_RAW', '+5VA']
+# No flag on nets already driven by a power_out pin (+3V3 from U4, +5V0_UI
+# from U11, VBAT_PROT from U3) - that is an ERC error, not a belt-and-braces.
+# BATT_NEG and N_PROT_VDD need one: the protector's VSS and VDD are power_in
+# pins and the cell that drives them is off-board.
+PWR_FLAG_NETS = ['GND', 'VBUS', 'VSYS', '+HV_RAW', '+5VA',
+                 'BATT_NEG', 'N_PROT_VDD']
 
 SP = 22.86
 ROWS = {
-    38.1:  ['J2', 'R41', 'R42', 'U7', 'C15', 'U3', 'R43', 'R44', 'LED2', 'R45', 'LED3', 'J3'],
-    83.82: ['Q1', 'R27', 'D3', 'U4', 'C16', 'C17', 'U5', 'L1', 'D4', 'R28', 'R29', 'C18', 'C25'],
+    38.1:  ['J2', 'R41', 'R42', 'U7', 'C15', 'U3', 'R43', 'R58', 'RT1', 'U8', 'J3', 'C25'],
+    83.82: ['Q1', 'R27', 'D3', 'U4', 'C16', 'C17', 'U5', 'L1', 'D4', 'R28', 'R29', 'C18'],
     127.0: ['C19', 'R30', 'U6', 'C23', 'C24', 'FB1', 'C2', 'C14', 'R1', 'C1', ('U2', 3), 'C8'],
-    170.18: ['R32', 'C20', 'SW1', 'R33', 'SW2', 'C21', 'C22', 'LED4', 'R31', 'R13', 'R23', 'U8', 'J4'],
+    170.18: ['R32', 'C20', 'SW1', 'R33', 'SW2', 'C21', 'C22', 'R13', 'R23', 'R34', 'R46', 'R47'],
     218.44: ['R2', 'D1', 'C3', 'R5', 'R61', 'R62', 'R63', 'Q2', 'R7', 'R8', 'R9', 'C4'],
     256.54: ['C5', 'C6', 'R10', 'R11', 'R12', 'C7', ('U2', 1)],
     304.8:  ['R14', 'D2', 'C9', 'R15', 'R161', 'R162', 'R163', 'Q3', 'R17', 'R18', 'R19', 'C10'],
     342.9:  ['C11', 'C12', 'R20', 'R21', 'R22', 'C13', ('U2', 2)],
     378.46: ['TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6', 'TP7', 'TP8', 'TP9'],
+    # rev B: battery protection + master-switch interface
+    416.56: ['J4', 'Q4', 'R50', 'C28', 'U9', ('Q5', 1), ('Q5', 2), 'R52', 'C29',
+             'R53', 'R48', 'R49', 'C27'],
+    # rev B: pip drive + 5 V UI rail + piezo
+    454.66: ['U10', 'R54', 'R55', 'R56', 'R57', 'C30', 'C31', 'U11', 'C32', 'C33', 'C34', 'BZ1'],
+    492.76: ['LED2', 'LED3', 'LED4', 'LED5', 'LED6', 'SW3', 'R37', 'R38', 'C26', 'D5'],
 }
-EXTRAS = [('U1', 1, 480.06, 259.08), ('R34', 1, 424.18, 170.18),
-          # collapse-button feature rows (right of the main grid, below U1)
-          ('LED5', 1, 416.56, 340.36), ('R35', 1, 439.42, 340.36),
-          ('LED6', 1, 462.28, 340.36), ('R36', 1, 485.14, 340.36),
-          ('R46', 1, 508.0, 340.36), ('R47', 1, 530.86, 340.36),
-          ('SW3', 1, 416.56, 368.3), ('R37', 1, 439.42, 368.3),
-          ('R38', 1, 462.28, 368.3), ('C26', 1, 485.14, 368.3),
-          ('D5', 1, 508.0, 368.3), ('J5', 1, 530.86, 368.3),
-          ('R48', 1, 416.56, 396.24), ('R49', 1, 439.42, 396.24),
-          ('C27', 1, 462.28, 396.24)]
+EXTRAS = [('U1', 1, 480.06, 259.08)]
 HEADERS = [
-    (25.4, 27.94, 'USB-C + CHARGER: VBUS -> TP4056 -> LiPo; ESD on data lines'),
-    (25.4, 73.66, 'POWER PATH + RAILS: VSYS = USB (via D3) or LiPo (via Q1); ME6211 3V3; TPS61040 -> 17.7V'),
+    (25.4, 27.94, 'USB-C + CHARGER: VBUS -> MCP73833 -> cell. NTC RT1 is on the BOARD UNDERSIDE, pressed to the cell.'),
+    (25.4, 73.66, 'POWER PATH + RAILS: VSYS = USB (via D3) or cell (via Q1); TLV75533P 3V3; TPS61040 -> 17.7V'),
     (25.4, 116.84, 'ANALOG SUPPLY: 17.7V -> 78L05 -> ferrite -> +5VA; R1/C1 -> +18V zener bias'),
-    (25.4, 160.02, 'MCU SUPPORT: EN/BOOT, decoupling, status LED (IO15 active-low), BIT pullups'),
-    (25.4, 208.28, 'CHANNEL A: zener avalanche -> band-pass amp -> comparator (validated topology)'),
+    (25.4, 160.02, 'MCU SUPPORT: EN/BOOT, decoupling, BIT pullups, charger STAT sense'),
+    (25.4, 208.28, 'CHANNEL A: zener avalanche -> band-pass amp -> comparator (validated topology, UNCHANGED in rev B)'),
     (25.4, 294.64, 'CHANNEL B: identical, XORed with A in firmware'),
-    (416.56, 208.28, 'ESP32-C6-MINI-1: IO0/IO1=BIT_A/B, IO3=HV_EN, IO12/13=USB, IO15=LED'),
-    (416.56, 330.2, 'DIE PIPS x5: SW=IO18 NE=IO19 NW=IO20 SE=IO21 C=IO15, active-low; TP4056 CHRG/STDBY -> IO22/IO23 sense'),
-    (416.56, 358.14, 'COLLAPSE BUTTON: PTS645SM43 face switch, IO2; J5 = fallback pigtail.'),
-    (416.56, 381.0, 'OFF-BOARD FALLBACK KIT: Omron B3F-4055 LCSC C84931 + 14x16 carrier PCB, JST-SH pigtail.'),
-    (416.56, 388.62, 'Carrier rule: NO copper within 4mm of carrier antenna-side (north) edge.'),
-    (416.56, 403.86, 'VBAT SENSE: cell -> 1M/1M + 100nF -> IO6 (ADC1_CH6; IO4/5 avoided = C6 straps). 2.1uA drain.'),
+    (416.56, 208.28, 'ESP32-C6-MINI-1: IO0/1=BIT_A/B, IO3=HV_EN, IO12/13=USB, IO15/18=piezo, IO19/20=I2C, IO21=UI rail EN'),
+    (25.4, 406.4, 'BATTERY: J3 pin2 is the CELL NEGATIVE, not GND - the protector FETs sit between them.'),
+    (25.4, 411.0, 'Rocker (off-board, J4) breaks the POSITIVE line only, upstream of Q4. Switch off = cell isolated from every'),
+    (25.4, 415.6, 'active circuit, charger included. Charging therefore requires the switch ON - intended, and surfaced on the pips.'),
+    (25.4, 444.5, 'PIP DRIVE: PCA9955B constant-current sinks on a 5 V inductorless rail. DC drive, PWM parked at full scale -'),
+    (25.4, 449.1, 'no LED PWM carrier at all, which is the structural fix for KYB-28. REXT 3.0k keeps open/short load detection valid.'),
+    (25.4, 482.6, 'PIPS + COLLAPSE BUTTON: 1206 LEDs under the pips (light guides deleted). D5 = CDSOD323-T03SC button ESD.'),
 ]
 
 
@@ -449,7 +599,34 @@ def u() -> str:
     return str(uuid.uuid4())
 
 
+LOCAL_LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kybos.kicad_sym')
+
+
+def local_symbol(name: str) -> str:
+    """Pull a symbol out of schematics/kybos.kicad_sym (generated by
+    gen_kybos_syms.py). Two parts in this design - the PCA9955B LED driver and
+    the S-8240A cell protector - have no symbol in the KiCad 10 libraries."""
+    text = open(LOCAL_LIB).read()
+    i = text.index(f'(symbol "{name}"')
+    depth, j, in_str = 0, i, False
+    while True:
+        ch = text[j]
+        if ch == '"' and text[j - 1] != '\\':
+            in_str = not in_str
+        elif not in_str:
+            if ch == '(':
+                depth += 1
+            elif ch == ')':
+                depth -= 1
+                if depth == 0:
+                    return text[i:j + 1]
+        j += 1
+
+
 def auto_embed(lib: str, sym: str) -> str:
+    if lib == 'Kybos':
+        return local_symbol(sym).replace(f'(symbol "{sym}"',
+                                         f'(symbol "Kybos:{sym}"', 1)
     raw = extract_symbol(lib, sym)
     m = re.search(r'\(extends "([^"]+)"\)', raw)
     if m:

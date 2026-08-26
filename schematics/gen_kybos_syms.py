@@ -1,0 +1,114 @@
+"""Generate schematics/kybos.kicad_sym - the two symbols KiCad 10 does not ship.
+
+Everything else in this design uses official library symbols embedded verbatim
+(gen_bench_sch.embed / flatten). These two have no upstream symbol, so they are
+generated here rather than hand-drawn, for the same reason the rest of the
+board is generated: a hand-drawn symbol is a place for a pin number to be
+wrong, and a wrong pin number on a battery protector is not a cosmetic defect.
+
+Pin data is transcribed from the manufacturers' own datasheets:
+  PCA9955B  - NXP, Rev. 2.3, 27 Sep 2024, Table 3 + Figure 2, HTSSOP28
+              (SOT1172-3). EP is pad 29 and is internally connected to VSS.
+  S-8240A   - ABLIC, Rev. 3.3_00, Table 7 + Figure 2, SOT-23-6 (MP006-A).
+              NOTE the SNT-6A and HSNT-6 packages have a DIFFERENT pin order
+              (NC=1, CO=2, DO=3, VSS=4, VDD=5, VM=6) - this symbol is
+              SOT-23-6 ONLY and must not be reused across packages.
+
+Run:  python3 schematics/gen_kybos_syms.py
+"""
+
+import os
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kybos.kicad_sym')
+
+# name -> (value, datasheet, description, half_width, half_height, pins)
+# pin = (number, name, type, side, offset)   side in l/r/t/b
+SYMBOLS = {
+    'PCA9955B': (
+        'PCA9955B',
+        'https://www.nxp.com/docs/en/data-sheet/PCA9955B.pdf',
+        '16-channel Fm+ I2C constant-current LED driver, 57mA, 20V tolerant '
+        'outputs, per-channel 8-bit current DAC and 8-bit PWM, HTSSOP28',
+        15.24, 27.94,
+        [('1', 'REXT', 'passive', 'l', 25.4),
+         ('2', 'AD0', 'input', 'l', 22.86),
+         ('3', 'AD1', 'input', 'l', 20.32),
+         ('4', 'AD2', 'input', 'l', 17.78),
+         ('5', '~{OE}', 'input', 'l', 12.7),
+         ('25', '~{RESET}', 'input', 'l', 7.62),
+         ('26', 'SCL', 'input', 'l', 2.54),
+         ('27', 'SDA', 'bidirectional', 'l', 0.0),
+         ('28', 'VDD', 'power_in', 't', 0.0),
+         ('10', 'VSS', 'power_in', 'b', 0.0),
+         ('19', 'VSS', 'passive', 'b', 0.0),
+         ('24', 'VSS', 'passive', 'b', 0.0),
+         ('29', 'VSS', 'passive', 'b', 0.0)]
+        # LED0..LED15 appended below
+        + [(n, f'LED{i}', 'open_collector', 'r', 25.4 - i * 2.54)
+           for i, n in enumerate(['6', '7', '8', '9', '11', '12', '13', '14',
+                                  '15', '16', '17', '18', '20', '21', '22', '23'])],
+    ),
+    'S-8240A': (
+        'S-8240A',
+        'https://www.ablic.com/en/doc/datasheet/battery_protection/S8240A_E.pdf',
+        'Single-cell Li-ion protection IC, external common-drain dual N-ch '
+        'MOSFET in the cell NEGATIVE leg, SOT-23-6',
+        7.62, 7.62,
+        [('5', 'VDD', 'power_in', 'l', 5.08),
+         ('4', 'NC', 'no_connect', 'l', 0.0),
+         ('6', 'VSS', 'power_in', 'l', -5.08),
+         ('3', 'CO', 'output', 'r', 5.08),
+         ('1', 'DO', 'output', 'r', 2.54),
+         ('2', 'VM', 'input', 'r', -5.08)],
+    ),
+}
+
+SIDE = {'l': lambda hw, hh, o: (-hw - 2.54, o, 0),
+        'r': lambda hw, hh, o: (hw + 2.54, o, 180),
+        't': lambda hw, hh, o: (o, hh + 2.54, 270),
+        'b': lambda hw, hh, o: (o, -hh - 2.54, 90)}
+
+
+def emit(name, spec):
+    value, ds, desc, hw, hh, pins = spec
+    props = [('Reference', 'U', 0, hh + 5.08, 'no'),
+             ('Value', value, 0, hh + 2.54, 'no'),
+             ('Footprint', '', 0, 0, 'yes'),
+             ('Datasheet', ds, 0, 0, 'yes'),
+             ('Description', desc, 0, 0, 'yes')]
+    p = '\n'.join(
+        f'''    (property "{k}" "{v}" (at {x} {y} 0)
+      (effects (font (size 1.27 1.27)){' (hide yes)' if h == 'yes' else ''}))'''
+        for k, v, x, y, h in props)
+    pin_lines = []
+    for num, pname, ptype, side, off in pins:
+        px, py, ang = SIDE[side](hw, hh, off)
+        pin_lines.append(f'''      (pin {ptype} line (at {px} {py} {ang}) (length 2.54)
+        (name "{pname}" (effects (font (size 1.27 1.27))))
+        (number "{num}" (effects (font (size 1.27 1.27)))))''')
+    return f'''  (symbol "{name}"
+    (pin_names (offset 0.508))
+    (exclude_from_sim no) (in_bom yes) (on_board yes)
+{p}
+    (symbol "{name}_0_1"
+      (rectangle (start {-hw} {hh}) (end {hw} {-hh})
+        (stroke (width 0.254) (type default))
+        (fill (type background))))
+    (symbol "{name}_1_1"
+{chr(10).join(pin_lines)}
+    ))'''
+
+
+def main():
+    body = '\n'.join(emit(n, s) for n, s in SYMBOLS.items())
+    with open(OUT, 'w') as f:
+        f.write(f'''(kicad_symbol_lib (version 20231120) (generator "gen_kybos_syms.py")
+{body}
+)
+''')
+    print(f'wrote {OUT}: {len(SYMBOLS)} symbols, '
+          f'{sum(len(s[5]) for s in SYMBOLS.values())} pins')
+
+
+if __name__ == '__main__':
+    main()

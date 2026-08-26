@@ -152,12 +152,12 @@ PLACE = {
     'R18': (10, 25, 0), 'R19': (14, 25, 0), 'C10': (18, 25, 0), 'C11': (22, 25, 0),
     'C12': (26, 25, 0), 'R20': (30, 25, 0), 'R21': (34, 25, 0), 'R22': (38, 25, 0),
     'C13': (42, 22.5, 0),
-    'U2': (12, 33, 0), 'C8': (18, 33, 0),
+    'U2': (34, 30, 0), 'C8': (40, 30, 0),
     # +5VA chain at the sanctuary's SE corner: the analog rails enter at ONE
     # point (~x 45, y 36) so the front end's return currents flow east, away
     # from the zeners, instead of across them.
-    'C23': (26, 33, 0), 'U6': (31, 33, 0), 'C24': (36, 33, 0),
-    'FB1': (31, 38, 0), 'C2': (36, 38, 0), 'C14': (26, 38, 0),
+    'C23': (26, 37, 0), 'U6': (31, 37, 0), 'C24': (36, 37, 0),
+    'FB1': (26, 41, 0), 'C2': (31, 41, 0), 'C14': (36, 41, 0),
     # probe row on the north edge; TP9 is the second shield-foam GND contact
     'TP1': (10, 3, 0), 'TP2': (14, 3, 0), 'TP3': (18, 3, 0),
     'TP6': (22, 3, 0), 'TP7': (26, 3, 0), 'TP8': (30, 3, 0), 'TP9': (4, 32, 0),
@@ -168,16 +168,21 @@ PLACE = {
     # board.
     'J2': (60, 4, 0),
     'U7': (52, 11, 0), 'U8': (57, 11, 0), 'R41': (61, 10, 0), 'R42': (61, 13, 0),
-    'C15': (65, 11, 0),
-    'U4': (70, 3, 0), 'C16': (74, 3, 0), 'C17': (78, 3, 0),
-    'Q1': (82, 3, 0), 'D3': (86, 3, 0), 'R27': (82, 7, 0),
-    'U3': (70, 10, 0), 'R43': (75, 10, 0), 'R46': (78, 10, 0), 'R47': (81, 10, 0),
+    'C15': (52, 15, 0),
+    # the LDO's caps take a second row: at y 3 the USB-C courtyard reaches
+    # x 65.5 and the SE mount hole's keep-out disc starts at 85.7, leaving
+    # only 20 mm of edge for five parts
+    'U4': (68, 3, 0), 'C16': (68, 7, 0), 'C17': (71, 7, 0),
+    'Q1': (77, 3, 0), 'D3': (82.5, 3, 0), 'R27': (77, 7, 0),
+    'U3': (68, 10, 0), 'R43': (73, 10, 0), 'R46': (76, 10, 0), 'R47': (79, 10, 0),
 
     # -- ZONE C: MCU support
-    'SW1': (64, 19, 0), 'SW2': (70, 19, 0),
-    'R32': (64, 24, 0), 'C20': (67, 24, 0), 'R33': (70, 24, 0), 'R34': (73, 24, 0),
-    'C21': (77, 17, 0), 'C22': (77, 21, 0), 'R13': (77, 24, 0), 'R23': (80, 24, 0),
-    'TP4': (80, 17, 0), 'TP5': (80, 21, 0),
+    'SW1': (55, 20, 0), 'SW2': (67, 20, 0),
+    'R32': (62, 25, 0), 'C20': (65, 25, 0), 'R33': (68, 25, 0), 'R34': (71, 25, 0),
+    'R13': (74, 25, 0), 'R23': (77, 25, 0),
+    # module decoupling hard against U1's pin 3 on the west edge
+    'C21': (78, 17, 0), 'C22': (78, 21, 0),
+    'TP4': (74, 29, 0), 'TP5': (77, 29, 0),
 
     # -- ZONE D: radio. x chosen so the radiator (module local y -5.6..-11.15,
     # i.e. board x cx+5.45..cx+11.0) starts 0.30 mm EAST of the board edge:
@@ -198,9 +203,10 @@ PLACE = {
 
     # -- ZONE G: HV generator, ground-fenced. The output RC (R1/C1) sits INSIDE
     # the fence so what leaves the compartment is already filtered.
-    'U5': (8, 52, 0), 'L1': (14, 52, 0), 'D4': (20, 52, 90),
-    'C18': (8, 58, 0), 'C19': (14, 58, 0), 'R28': (20, 58, 0), 'R29': (20, 62, 0),
-    'R30': (8, 62, 0), 'R1': (24, 52, 0), 'C1': (24, 58, 0),
+    'R1': (8, 52, 0), 'C1': (14, 52, 0),
+    'U5': (8, 58, 0), 'L1': (14, 58, 0), 'D4': (20, 58, 90),
+    'C18': (8, 63, 0), 'C19': (14, 63, 0), 'R28': (20, 63, 0),
+    'R29': (24, 63, 0), 'R30': (24, 58, 0),
 
     # -- ZONE H: battery, protection, master-switch interface.
     # J3 and J4 are S2B-PH-SM4-TB: ZERO through-hole pads (verified against the
@@ -208,9 +214,40 @@ PLACE = {
     # rocker aperture sitting below the board underside, rev A's F5 collision
     # becomes geometrically impossible rather than merely cleared.
     'J3': (34, 60.5, 0), 'J4': (68, 60.5, 0),
-    'R48': (64, 55.5, 0), 'R49': (68, 55.5, 0), 'C27': (71, 55.5, 0),
-    'C25': (60, 55.5, 0),
+    # Reverse-polarity FET and the protector sit between J3 and everything
+    # else. Physical order west->east follows the electrical order so the
+    # cell's current path is a straight line and the loop the rocker's wire
+    # pair closes with it stays small.
+    'Q4': (30, 51, 0), 'R50': (34, 51, 0), 'C28': (38, 51, 0),
+    'U9': (44, 51, 0), 'Q5': (50, 51, 0),
+    'R52': (56, 51, 0), 'C29': (60, 51, 0), 'R53': (64, 51, 0), 'C25': (70, 51, 0),
+    'R48': (50, 55.5, 0), 'R49': (54, 55.5, 0), 'C27': (58, 55.5, 0),
+
+    # -- ZONE E (cont): pip driver and the 5 V UI rail.
+    # U10 lies along x (rot 90) so its 16 outputs face the pips rather than
+    # the sanctuary, and so the I2C/control side faces the module.
+    'U10': (59, 31.5, 90),
+    'R54': (50.5, 31, 0), 'R55': (50.5, 34, 0), 'C31': (50.5, 37, 0),
+    'R56': (67.5, 31, 0), 'R57': (67.5, 34, 0), 'C30': (67.5, 37, 0),
+    'U11': (54, 42, 0), 'C32': (59, 42, 0), 'C33': (63, 42, 0), 'C34': (67, 42, 0),
+
+    # Charger thermistor: BOTTOM SIDE, over the cell pocket, pressed to the
+    # cell face by a compliant pad in the bay ceiling.
+    'RT1': (58, 26, 0), 'R58': (82, 7, 0),
+
+    # Piezo: BOTTOM SIDE, under the collapse key. That position is 18.9 mm
+    # from the radiator (a piezo disc contains metal), 4.5 mm clear of the
+    # cell bay's east edge, and clear of the rocker's under-board volume.
+    # Directly under the key is deliberate - every other bottom-side spot with
+    # room for a 9 mm disc is closer to the antenna.
+    'BZ1': (81, 53, 0),
+
+    # -- ZONE F (cont): collapse button support
+    'R37': (74, 44, 0), 'R38': (78, 44, 0), 'C26': (82, 44, 0), 'D5': (86, 44, 0),
 }
+
+# Footprints mounted on the BACK of the board.
+BACK_SIDE = {'RT1', 'BZ1'}
 
 # M2 clearance holes. Five, not four: (89,36) sits directly under the module's
 # cantilever - the module now overhangs 5.85 mm of unsupported air and nothing
@@ -218,7 +255,7 @@ PLACE = {
 # None of them is aimed at the cell, and none passes through the rocker's
 # under-board volume (board x 45.2-58.8, y 57.1-72.3).
 MOUNTING_HOLES = [(3, 3), (3, 65), (89, 3), (89, 36), (89, 65)]
-FIDUCIALS = [(86, 10), (8, 65), (86, 65)]
+FIDUCIALS = [(84, 14), (44, 65), (78, 65)]
 
 # --- Rule areas, all four copper layers ------------------------------------
 # AnalogCore: flags deliberately OFF (net-blind flags would ban the analog
@@ -389,6 +426,11 @@ def main():
         else:
             set_rot(fp, rot)
         fp.SetPosition(vec(x, y))
+        if ref in BACK_SIDE:
+            try:
+                fp.Flip(fp.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
+            except (AttributeError, TypeError):
+                fp.Flip(fp.GetPosition(), True)
         # edge anchoring
         if ref == 'J2':   # rev B: NORTH edge. Receptacle face 1.0 mm proud of
             # the board edge so it lands within 1.0-1.5 mm of the case's outer
@@ -410,8 +452,13 @@ def main():
                 net = netmap.get(('J2', 'SH'))
             if net is None and ref == 'U1' and num == '54':
                 net = 'GND'   # module EP
-            if net is None and not num:
-                net = 'GND'   # unnumbered mechanical pads: shells, EPs, posts
+            if net is None and (not num or num == 'MP'):
+                # Unnumbered mechanical pads and the SMT JST's mounting posts.
+                # GND rather than no-net: the posts are what hold a side-entry
+                # connector down when someone tugs the cell lead, and a
+                # floating copper pad next to a battery connector is not
+                # something to leave to chance.
+                net = 'GND'
             if net is None:
                 if (ref, num) not in unmatched:
                     unmatched.append((ref, num))
