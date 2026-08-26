@@ -411,6 +411,21 @@ uint32_t senseLastEdgeMs = 0;            // last edge on either sense
 const uint32_t VBAT_PERIOD_MS = 3000;    // read cadence
 const uint32_t VBAT_LOW_MV = 3500;       // enter low-battery below this
 const uint32_t VBAT_CLEAR_MV = 3600;     // leave low-battery above this
+
+// No-cell by over-voltage — rev A bring-up, 2026-08-22. The edge-counting
+// detector below assumes that with USB in and no cell fitted the TP4056
+// cycles at 1-5 Hz. On the assembled rev A board it does NOT: an unloaded BAT
+// node has nothing to discharge it, so the charger terminates once and stays
+// there. No edges, no latch — and the board reported power "full" with the NW
+// pip solid, claiming a fully charged battery that was not fitted. That is
+// exactly the lie the detector exists to prevent.
+// The unloaded node instead floats toward VIN and measures 5.2 V. No lithium
+// cell can exceed ~4.25 V (the TP4056 terminates at 4.2 V +/-1.5%), so a
+// POWERED charger reporting a BAT node above this threshold means no cell —
+// or a charger fault, which also deserves the fault pip. Gated on usbPresent
+// so it cannot fire on bench hardware, where the ADC pin has no divider and
+// floats.
+const uint32_t VBAT_NOCELL_MV = 4350;    // above any possible cell voltage
 uint32_t vbatNextMs = 0;                 // 0 = read on the first UI tick
 uint32_t vbatMv = 0;                     // last filtered reading (battery mV)
 bool vbatLow = false;                    // hysteretic low-battery flag
@@ -758,7 +773,12 @@ void powerPipUpdate(uint32_t now) {
 
   // FAULT = charger cycling with no cell fitted, or both senses pulled low
   // (missing pullups / short to GND — not a state the TP4056 can produce).
-  powerState = (noCellLatched || (chrg && stdby)) ? PWR_FAULT
+  // A powered charger reporting a BAT node above any possible cell voltage:
+  // no cell fitted, or a charger fault. See VBAT_NOCELL_MV. vbatUpdate() runs
+  // before this in loop(), so vbatMv is this tick's reading.
+  bool noCellVoltage = usbPresent && vbatMv > VBAT_NOCELL_MV;
+
+  powerState = (noCellLatched || noCellVoltage || (chrg && stdby)) ? PWR_FAULT
              : chrg ? PWR_CHARGING
              : stdby ? PWR_FULL
              : PWR_BATTERY;
