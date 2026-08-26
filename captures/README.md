@@ -26,6 +26,10 @@ practically invisible.
 | `bench-20260807-ble.bin` | same, **radio-quiet** (see below) | 2026-08-07 | same |
 | `reva-20260821-usb.bin` | **assembled rev A board**, USB power | 2026-08-21 | "Live radio" USB baseline |
 | `reva-20260821-ble.bin` | **assembled rev A board**, battery, **radio live** | 2026-08-21 | "Live radio" BLE run 3 |
+| `arduino-20260822-{usb,ble}.bin` | assembled rev A board, **USB**, no cell | 2026-08-22 | Arduino-firmware control for the ESP-IDF port |
+| `idf-20260822-usb.bin` | same board, same session, **ESP-IDF firmware** | 2026-08-22 | "Native ESP-IDF firmware" USB column |
+| `idf-20260822-ble.bin` | same, over BLE (= run 4) | 2026-08-22 | same, BLE run 4 |
+| `idf-20260822-ble-run{1..4}.bin` | same, all four BLE runs | 2026-08-22 | the four BLE columns, incl. run 1's flag |
 
 > **`bench-20260807-ble.bin` is not an RF-interference test.** It was captured
 > with the BLE stack running but the antenna path disabled by a firmware bug —

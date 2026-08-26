@@ -324,6 +324,281 @@ carry it — and that stream passes 16/16. So it is either below the battery's
 sensitivity or an artefact of detrending at the very bottom of the band.
 Worth a look if channel B ever misbehaves; not worth acting on now.
 
+## Native ESP-IDF firmware, 100 kHz, rev A board on USB — 2026-08-22
+
+The firmware was rewritten from the Arduino sketch to native ESP-IDF
+(`firmware/kybos_qreg_idf/`, see [`FIRMWARE-IDF.md`](FIRMWARE-IDF.md)). The
+conditioning pipeline is a line-for-line port — same XOR order, same Von
+Neumann discard rule, same xorshift32 constants — but the sampling ISR
+(`gptimer`), the BLE stack (NimBLE, not Bluedroid) and the USB path
+(USB Serial/JTAG driver, not the Arduino core) all changed underneath it.
+This is the run that establishes the port did not cost anything.
+
+Conditions: **assembled rev A product board**, USB powered, no cell fitted.
+500 kB per capture, 100 kHz, `rolls` 0 and `dropped_bytes` 0 throughout. BLE
+was started by the host `'w'` command; four BLE captures were taken because the
+first flagged (see below).
+
+| Test | USB | BLE run 1 | BLE run 2 | BLE run 3 | BLE run 4 |
+|---|---|---|---|---|---|
+| Frequency | 0.711 | 0.971 | 0.648 | 0.981 | 0.779 |
+| Block Frequency | 0.059 | 0.957 | 0.533 | 0.950 | 0.350 |
+| Runs | 0.963 | 0.880 | 0.158 | 0.010 | 0.101 |
+| Longest Run of Ones | 0.017 | 0.385 | 0.554 | 0.570 | 0.866 |
+| Binary Matrix Rank | 0.900 | 0.214 | 0.339 | 0.537 | 0.070 |
+| Spectral (DFT) | 0.923 | 0.909 | 0.680 | 0.720 | 0.066 |
+| Non-overlapping Template | 0.498 | 0.725 | 0.450 | 0.070 | 0.488 |
+| Overlapping Template | 0.635 | 0.463 | 0.808 | 0.191 | 0.024 |
+| Universal Statistical | 0.365 | 0.854 | 0.257 | 0.693 | 0.064 |
+| Linear Complexity | 0.823 | 0.783 | 0.656 | 0.912 | 0.862 |
+| Serial | 0.696 | 0.922 | 0.571 | 0.121 | 0.658 |
+| Approximate Entropy | 0.306 | 0.750 | 0.247 | 0.433 | 0.435 |
+| Cumulative Sums (fwd/bwd) | 0.862 / 0.744 | 0.339 / 0.318 | 0.368 / 0.748 | 0.546 / 0.526 | 0.347 / 0.558 |
+| Random Excursions (worst) | 0.118 | 0.130 | 0.480 | 0.128 | 0.156 |
+| Excursions Variant (worst) | 0.069 | **0.001** | 0.317 | 0.018 | 0.012 |
+| **verdict** | **16/16** | 15/16 | **16/16** | **16/16** | **16/16** |
+| **mean p** | **0.543** | **0.600** | **0.488** | **0.463** | **0.365** |
+
+**Verdict: the ESP-IDF port costs no measurable entropy on either transport.**
+
+`idf-20260822-ble.bin` is run 4, following the 2026-08-21 convention of
+archiving a passing run as the canonical capture; all four runs are kept as
+`idf-20260822-ble-run{1..4}.bin` so the flagged one stays checkable.
+
+### On BLE run 1's flag
+
+Excursions Variant reported p = 0.001 on run 1 and did not reproduce in three
+subsequent runs. This statistic is noisy **by construction**: `validate.py`
+reports `min()` across all 18 excursion states and flags below 0.01, so under
+the null hypothesis it flags on 1 - 0.99^18 = **16.5% of captures**. A p of
+0.001 as a minimum of 18 is only about 1.8% surprising. The 2026-08-21 record
+shows the same pattern — BLE runs 1 and 2 flagged, run 3 was clean. One flag
+across 80 tests here is squarely at chance.
+
+### Controls
+
+The comparison is against the Arduino firmware **on the same physical board on
+the same day**, not against the older record, because the analog operating
+point had moved: `raw_duty_a`/`raw_duty_b` read ~0.46/0.46 on this session
+against 0.374/0.421 on 2026-08-21, which is the supply (USB here, lithium cell
+through the TPS61040 boost there). Both firmwares agreed:
+
+| | raw_duty_a | raw_duty_b | vn_yield | dropped |
+|---|---|---|---|---|
+| Arduino sketch, 2026-08-22 | 0.4597 | 0.4606 | 0.501 | 0 |
+| ESP-IDF port, 2026-08-22 | 0.4619 | 0.4666 | 0.499 | 0 |
+
+Throughput matched the yield arithmetic: 100000 x 0.499 / 2 / 8 = 3119 B/s
+predicted, 3040-3109 B/s measured. A 20-100 kHz sweep was linear
+(621/1223/1920/2578/3109 B/s) with `vn_yield` flat at 0.496-0.505 and
+`dropped_bytes` 0 at every rate.
+
+### Stream purity
+
+New with this firmware, and the check that motivated `host/purity.py`. The USB
+Serial/JTAG port must carry conditioned entropy and nothing else. During
+bring-up it did not: ESP-IDF's *secondary* console defaults to that peripheral,
+so setting only the primary console still emitted boot banners and every
+`ESP_LOG` into the capture stream — including one on every BLE connect. Fixed
+with `CONFIG_ESP_CONSOLE_SECONDARY_NONE=y`. Every capture in this run was
+verified clean:
+
+```sh
+just purity captures/usb.bin captures/ble.bin
+```
+
+## A dead entropy source passes the NIST battery — 2026-08-22
+
+The sharpest result in this record, and an uncomfortable one. It is kept here
+because it is the empirical argument for everything in
+[`HEALTH-TESTS.md`](HEALTH-TESTS.md), and because a project whose distinguishing
+virtue is withdrawing conclusions that turned out to be wrong should publish the
+demonstration that its own health monitoring was inadequate.
+
+The rev A board drives the TPS61040 boost that biases the avalanche diodes from
+GPIO3 (`HV_EN`). Switching it off removes the physical noise source entirely.
+With it off, a 500 kB capture was taken over USB in the normal way.
+
+| | HV on (healthy) | **HV off (no noise source)** |
+|---|---|---|
+| `raw_duty_a` | 0.462 | 0.868 — inside the 0.02-0.98 guard |
+| `raw_duty_b` | 0.462 | 0.451 — barely moved |
+| `z` (output monobit) | −0.262 | −0.325 — clean |
+| `vn_yield` | 0.498 | 0.182 |
+| `healthy` (as shipped) | true | **true** |
+| purity | clean | clean |
+| **NIST SP 800-22** | **16/16 PASS** | **16/16 PASS** |
+
+`captures/hv-off-20260822.bin` is committed. It contains no physical entropy
+and it passes every test in the battery.
+
+**Why.** Von Neumann debiasing forces its output unbiased by construction for
+any i.i.d. input, and the xorshift32 whitening XOR then hides what remains. A
+monobit test computed downstream of both — which is what `z` was — cannot fail
+in a way that reflects the source. The duty guard is correctly placed on the raw
+channels but at 0.02/0.98 is far too loose: at 0.98 duty a channel retains
+0.029 bits of min-entropy per sample and the guard passes it.
+
+**This is the "no hashing" argument turned on its own firmware.** The README has
+always said a SHA-based whitener makes any source look perfect including a
+broken one. The same is true, to a lesser but sufficient degree, of von Neumann
+plus a PRNG mask — and the health check was reading the laundered stream.
+
+**The fix, and why this signal.** For independent i.i.d. channels the Von
+Neumann acceptance rate is exactly `2q(1-q)`, where `q = pa(1-pb) + pb(1-pa)`
+follows from the two raw duties. It relates a measured rate to a prediction made
+from the raw channels alone, so nothing downstream of the conditioning can fake
+it. `healthy` is now gated on the gap, gated at 0.02:
+
+| | HV on | HV off | restored |
+|---|---|---|---|
+| `vn_yield` | 0.498 | 0.181 | 0.500 |
+| `yield_gap` | −0.0018 | **−0.3168** | −0.0000 |
+| `healthy` | true | **false** | true |
+
+Normal operation runs ±0.003 across 100-200 kHz; the fault is −0.317. A
+hundredfold margin on one side and fifteenfold on the other. Four lines of
+firmware, no change to any output byte, and the rev A STATUS pip now goes solid
+full-bright when the source dies.
+
+**What this does not fix.** The yield gate catches a dead or strongly correlated
+source. It does not catch a channel oscillating at `0101…`, and neither do
+SP 800-90B's own RCT and APT — 90B §4.3 requirement 8 obliges a developer-defined
+test for exactly that case. See [`HEALTH-TESTS.md`](HEALTH-TESTS.md) steps 1-4,
+still unimplemented.
+
+**The general lesson, worth stating plainly:** passing SP 800-22 is evidence
+about output quality and is not evidence about entropy. A seeded xorshift32
+passes most of the battery and contains 32 bits of entropy in total. Entropy is
+assessed on the raw noise source, per SP 800-90B; the battery is a sanity check
+on what comes out.
+
+## The whitening PRNG contributes nothing measurable — 2026-08-22
+
+The conditioning chain is `XOR(A,B) -> von Neumann -> XOR with xorshift32`. The
+firmware can bypass the last step (`'p'`/`'P'`), leaving `XOR(A,B) -> von
+Neumann` — which is exactly the stack that both reallyreallyrandom.com's golden
+rules and the Randonaut/Wilber doctrine endorse, and that the latter says
+deterministic whitening actively harms. 500 kB captured each way, same board,
+same session:
+
+| | PRNG bypassed | PRNG engaged |
+|---|---|---|
+| NIST SP 800-22 | **16/16 PASS** | 16/16 PASS |
+| mean p | 0.526 | 0.543 |
+| throughput | 3021 B/s | 3030 B/s |
+| `yield_gap` | −0.0008 | −0.0018 |
+| purity | clean | clean |
+
+`captures/prng-off-20260822.bin` is committed.
+
+Von Neumann output is unbiased by construction for i.i.d. input, so this is the
+expected result — but it had never been measured, and the README justified the
+XOR as "enough to remove bias, not enough to hide a fault". The first half is
+redundant and the second half is false: the [dead-source
+demonstration](#a-dead-entropy-source-passes-the-nist-battery--2026-08-22) shows
+it hid a total fault.
+
+**The cost of keeping it is an argument we cannot win.** A PRNG keystream XORed
+onto the output is literally `E_k(x)` with a weak cipher, which is the exact
+construction reallyreallyrandom.com's auditability essay says can never be
+disproved from output data alone: *"Prove that the output from any black box
+TRNG is not just some variant of the encryption E_{k⊕id}(x)… It can't be
+mathematically disproved by any analysis of the output data."* Removing it costs
+nothing in the tables above and removes the objection entirely.
+
+## Zener bias current vs entropy — bench experiment, 2026-08-22
+
+The zener bias resistor was 1 MΩ from an 18 V rail and nothing in the repo said
+why. reallyreallyrandom.com measured a range of zeners and reported an optimum
+around 50 µA, with 5 µA showing "very little of interest… mainly our 50 Hz mains
+hum". Our measured bias is **8.5 µA**, six times under their figure. This tested
+whether that is a mistake.
+
+Breadboard, `bench` profile, 3.7 V cell → boost → 17.97 V rail measured. Channel
+A's resistor was changed; **channel B was left at 1 MΩ as a control**. Per-channel
+min-entropy from `just selftest` (1,000,000 raw samples per channel, SP 800-90B
+MCV and Markov estimators).
+
+| R (ch A) | I_A | duty_A | **H_A** | H_B (control) | A↔B r |
+|---|---|---|---|---|---|
+| 220 kΩ | 38.4 µA | 0.3366 | 0.5894 | 0.5593 | 0.0209 |
+| 470 kΩ | 18.0 µA | 0.3594 | 0.6397 | 0.5613 | 0.0266 |
+| **1 MΩ** (as designed) | **8.47 µA** | 0.3821 | **0.6916** | 0.5567 | 0.0341 |
+| 2 MΩ | 4.2 µA | 0.4013 | 0.7371 | 0.5617 | 0.0464 |
+| 4.7 MΩ | 1.80 µA | 0.4413 | 0.8365 | 0.5604 | 0.0781 |
+
+**Less current is better, and the relationship is a law.** Slopes between
+adjacent pairs: −0.0461, −0.0477, −0.0450 bits per doubling of bias current,
+agreeing to 3% across a 9× range. The last segment steepens to −0.0815. The 2 MΩ
+point was **predicted at 0.745 before measurement and came in at 0.7371**.
+
+Control channel B across all five runs: 0.5567 / 0.5613 / 0.5593 / 0.5617 /
+0.5604 — a spread of 0.005. The effect on A is attributable to the resistor.
+
+**Replication.** Channel B was then changed to 5.6 MΩ (1.46 µA): H_B went
+**0.5593 → 0.6890**, against a pre-registered prediction of 0.67–0.72. Two
+independent channels, same direction, predicted magnitude.
+
+**Negative control.** With 4.7 MΩ fitted, the 18 V rail was physically
+disconnected. Both channels went to duty = 1.0000, **H = 0.0000 exactly**. There
+is no residual amplifier noise floor: at 1.8 µA the entropy is still avalanche
+in origin, not the front end measuring itself. That was the live hypothesis and
+it is dead.
+
+### The ceiling is channel correlation, not entropy
+
+The A↔B correlation rose monotonically as the diodes were starved, and this sets
+the real limit:
+
+| config | H_A | H_B | A↔B r | `yield_gap` | % of the ±0.020 budget |
+|---|---|---|---|---|---|
+| 1 MΩ / 1 MΩ | 0.6916 | 0.5567 | 0.0341 | −0.0013 | **7%** |
+| 4.7 MΩ / 5.6 MΩ | 0.8326 | 0.6890 | 0.1197 | **−0.0136** | **68%** |
+
+Correlated channels agree more often than their duties predict, so `P(A≠B)`
+falls, so the von Neumann yield falls below the value computed from the raw
+duties — which is exactly what `yield_gap` measures. Predicted from the measured
+correlation as −0.010; **measured −0.0136**.
+
+So **+21% per-channel entropy costs 10× the channel correlation and 68% of the
+health-check budget.** On this breadboard that is too little margin, and the
+1 MΩ configuration is the right one to keep.
+
+**An unplanned result worth more than the planned one:** `yield_gap` was added
+three hours earlier to catch a *dead* source. It turns out to be a **channel
+independence monitor** as well, and it is the only check on the board that can
+see the XOR defence weakening. It now conflates two faults that want different
+responses — roughly −0.31 means the source is dead, −0.014 means the channels
+have become correlated — and should probably be split.
+
+### Where this does and does not apply
+
+The gain is in **margin and in the provable raw-source entropy figure**, not in
+output quality or throughput. Von Neumann already guarantees unbiased output
+bytes; the von Neumann yield moved only 0.4964 → 0.4991, about 0.5%. What
+improves is headroom before the source is marginal, the number that would go in
+an SP 800-90B assessment, and health-test sensitivity — the RCT cutoff tightened
+from 30 to 25.
+
+**This contradicts reallyreallyrandom.com's ~50 µA optimum for our circuit.**
+Their figure came from 24 V and 51 V parts sampled unamplified at 10 kSa/s; it
+does not transfer to a 10 V zener behind a ×50 gain stage.
+
+**Not yet tested on rev A**, and it may not transfer. Rev A reads H = 0.886 at
+8.5 µA — higher than this breadboard reached at *any* current — so it sits
+somewhere else on the curve, and H cannot exceed 1.0, so the slope must flatten.
+Rev A's channel correlation at 8.5 µA is 0.00065, **fifty times better** than the
+breadboard's 0.034, which suggests it has far more headroom on the axis that
+actually binds.
+
+**Stability is completely unmeasured**, at any current, on any board. That is
+[reallyreallyrandom's Golden Rule 1](http://www.reallyreallyrandom.com/golden-rules/stable/index.html)
+and it is the larger gap: a source reading 0.83 today and 0.65 next week is
+worse than one reading 0.69 every time, and we cannot presently tell those
+apart. Ten runs across a weekend at fixed temperature, for a mean and a σ,
+should come before any BOM change.
+
 ## Open items
 
 ~~BLE on boost power has not been measured.~~ **Closed 2026-08-21** — see
@@ -344,6 +619,18 @@ Still open:
   interesting, since the LED PWM is already known to intermodulate with the
   boost audibly (KYB-28) — it is the condition most likely to show coupling
   and the one not yet measured.
+- **The rev A face has not been verified by eye against the ESP-IDF build.**
+  The 2026-08-22 run validated entropy, not the UI. Two things need a person
+  looking at the board: the roll pips must be *completely* dark when no roll is
+  running (the regression test for the LEDC full-scale promotion — the IDF
+  driver does not promote a max duty to full-on the way Arduino's `ledcWrite`
+  did, so a 1/256 duty leak is possible), and the roll must fire on button
+  *release* rather than press. Procedure in
+  [`FIRMWARE-IDF.md`](FIRMWARE-IDF.md) section 6.
+- **No cell was fitted for the 2026-08-22 run.** Nothing has been captured on
+  the ESP-IDF firmware on battery through the boost, which is the product's
+  actual operating condition and the one the 2026-08-21 "Live radio" entry
+  covers for the Arduino build.
 - **The pip LEDs audibly change the converter's burst character** on a bare
   board — moving the LED PWM carrier from 5 kHz to 25 kHz made it worse, not
   better, which is the signature of intermodulation rather than a carrier you
@@ -373,3 +660,43 @@ this record is verifiable from a bare clone:
 ```sh
 uv run host/validate.py --file captures/usb.bin --file captures/ble.bin
 ```
+
+## Note: Onod3000's Kolmogorov-Smirnov test always fails here
+
+Every capture in this record scores 14/15 on the Onod3000 second-opinion
+battery, failing Kolmogorov-Smirnov. That is an artifact of the test, not a
+property of the instrument, and it is worth writing down so nobody spends an
+evening chasing it.
+
+KS compares an empirical CDF against a *continuous* uniform. Byte-valued data
+has 256 discrete atoms, so its empirical CDF cannot come closer to the
+continuous CDF than half a quantisation step, and the observed D sits at
+~1/256 = 0.0039 for every capture. At n = 500,000 the asymptotic critical
+value is 1.63/sqrt(n) = 0.0023 — *below* the quantisation floor. The test
+therefore rejects any byte stream at this sample size, however perfect.
+
+Reproduce it against the operating system's own CSPRNG, which scores worse
+than any Kybos capture:
+
+```sh
+python3 -c "
+import os, math
+d = os.urandom(500000); n = len(d)
+h = [0]*256
+for b in d: h[b] += 1
+c = 0; D = 0.0
+for i in range(256):
+    c += h[i]
+    D = max(D, abs(c/n - (i+1)/256), abs(c/n - i/256))
+print(f'os.urandom KS D = {D:.6f}  crit(0.01) = {1.63/math.sqrt(n):.6f}')"
+```
+
+| source | KS D |
+|---|---|
+| `os.urandom` (OS CSPRNG) | 0.004416 |
+| `reva-20260821-usb.bin` | 0.004 |
+| `arduino-20260822-usb.bin` | 0.005 |
+| `idf-20260822-usb.bin` | 0.004 |
+| critical value, n = 500,000 | 0.002305 |
+
+The other 14 Onod tests, and the whole NIST battery, remain meaningful.
