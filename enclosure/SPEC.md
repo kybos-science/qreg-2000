@@ -256,6 +256,27 @@ does not have.
 
 ### 6.3 Antenna keep-out, east side ✓ (and it re-sized the case)
 
+> **Correction (2026-08-25) - this ✓ covers metal only, and the PCB side of
+> the same keep-out is violated.** Two separate findings:
+>
+> 1. **On the board.** The GND pour fills **1.40 mm inside** the module's
+>    antenna keep-out on both copper layers, and the fabricated gerbers have
+>    it. See the correction in `production/README.md` SS3. Rev A is
+>    non-conforming to Espressif's integration conditions regardless of what
+>    the enclosure does.
+> 2. **In the case.** The metal clearances below are correct and generous, but
+>    Espressif's 15 mm recommendation is written as clearance **in all
+>    directions**, not clearance to metal. The **0.4 mm of air to 1.2 mm of
+>    PETG** noted below is a dielectric of er ~2.6-3.0 pressed against a PCB
+>    antenna, which detunes it and shifts radiated power. Rev B target:
+>    **>= 3 mm of air** to any plastic, and no wall thickening in that region.
+>
+> Also not covered here: the LiPo pocket's 40 mm rib limit is currently a
+> mechanical convenience, but it is the only thing holding the cell 17.6 mm
+> off the antenna feed point. In rev B that becomes an **RF clearance
+> requirement** and belongs in the technical file.
+
+
 The routed U1 (ESP32-C6-MINI-1, F.Fab board x 56.90–73.50, y 18.40–31.60)
 **overhangs the board's east edge by 3.5 mm**, not the 2.5 mm the old
 spec assumed. The cavity therefore extends 3.9 mm past the board edge and
@@ -526,6 +547,16 @@ the lid's inner face before torquing anything.
   state it.
 - **User-interaction surface**: rocker, USB-C, the collapse button and
   the five pips. The battery is internal and non-user-serviceable.
+
+  > **Correction (2026-08-25).** "Non-user-serviceable" is false, and the
+  > distinction matters legally. No cell is supplied with the product — the
+  > owner sources and fits their own — so the case is **user-openable by
+  > design** and cell fitting is an intended user action. That puts the
+  > opening procedure, the cell specification and the polarity check into the
+  > user manual as a GPSR deliverable, not a nicety. See
+  > `docs/EU-COMPLIANCE.md` §4. The neighbouring "protected cell mandatory"
+  > bullet's reference to "rev H" is also stale — rev B is where the
+  > on-board over-discharge cut-off lands.
 
 ## 9. Aesthetics — the r6/r8 language, carried number-for-number
 
