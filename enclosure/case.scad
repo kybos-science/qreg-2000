@@ -66,18 +66,42 @@ H = 20.7;              // external height — NOT the r8 18.0; see SPEC §3.
 r_pl = 3.0;            // plan corner radius (r8)
 
 // --- bevel stack (r8, absolute — does not scale with H) ---------------
-bev_lo_1 = 0.70;       // bottom: inset 2.9 -> 2.2
-bev_lo_2 = 0.26;       // bottom: step land at inset 2.2
-band_lo  = 3.16;       // straight wall starts (bottom bevel ends)
-bev_hi   = 2.80;       // top stack height: band_hi = H - bev_hi
-band_hi  = H - bev_hi; // straight wall ends            17.90
+// KYB fit test F4 (2026-08-25): ins_land WAS 2.2, which necked the tub
+// mouth to 69.8 mm against a 73.5 mm board+module — the board could not be
+// got into the case at all. The mouth is ext_2d(ins_land + rim_t), so
+// ins_land is the only lever that opens it without moving W (and W is the
+// face canvas the r8 type lockup is solved on). 1.1 puts the east mouth
+// edge at 74.7, exactly where the owner's hand-filed first article proved
+// the board goes in, and gives the same 1.1 back on the west for free.
+//
+// What this does NOT touch: ins_top, hence the face canvas, hence the
+// entire r8 type composition. And because both bevel segments are 45 deg,
+// band_lo = ins_top + bev_lo_2 is INVARIANT in ins_land — so the straight
+// band, horizon groove, rocker cutout, USB opening and the colour-swap
+// layer heights all stay exactly where they were.
+//
+// What it costs: the lid's face-down edge bevel must now cover 1.8 mm of
+// inset instead of 0.7. Spending the full 0.61 above the seam (land_h = 0,
+// the r8 step land retired) keeps it to 0.44 mm per 0.15 layer, vs 0.30
+// before — expect slightly softer face edges. Flip ins_land to 1.6 for
+// 0.32 mm/layer (today's quality) if the first print's edge looks bad;
+// that trades ~0.5 mm of mouth back.
+ins_top  = 2.9;        // outermost top+bottom faces. FACE CANVAS —
+                       // DO NOT CHANGE: the r8 lockup is solved on
+                       // W - 2*ins_top. Changing it re-solves all type.
+ins_land = 1.1;        // inset of the step land / chamfer top (was 2.2)
+bev_lo_2 = 0.26;       // bottom: step land, at inset ins_land
+bev_lo_1 = ins_top - ins_land;   // bottom bevel, held at 45 deg
+band_lo  = ins_top + bev_lo_2;   // 3.16 — INVARIANT in ins_land
 z_seam   = H - 0.61;   // LID/TUB PARTING LINE = bottom of the step land
                        // 20.09. HARD CONSTRAINT (CONCEPTS r6 "cyan top
                        // step?"): the entire one-swap colour scheme
                        // depends on the seam sitting exactly here.
-z_step_t = H - 0.35;   // top of the step land (20.35)
-ins_land = 2.2;        // inset of the step land / chamfer top
-ins_top  = 2.9;        // inset of the outermost top+bottom faces
+land_h   = 0.0;        // r8 exterior step land height (0 = retired, so
+                       // the lid edge bevel gets the full 0.61)
+z_step_t = z_seam + land_h;
+bev_hi   = (H - z_seam) + ins_land;  // tub top bevel held at 45 deg
+band_hi  = H - bev_hi; // straight wall ends            18.99
 
 // --- walls, board seat -------------------------------------------------
 board_w = 70; board_d = 50; board_t = 1.6;
@@ -90,6 +114,22 @@ x_off   = wall_w + gap_w;          // 1.5  board->model x offset
 y_datum = D - wall_n - 0.4;        // 55.0 board->model y datum (gap_n 0.4)
 gap_e   = W - x_off - board_w - wall_e;   // 3.9 (module overhang 3.5+0.4)
 raceway = y_datum - board_d - wall_s;     // 3.0 south wire raceway
+
+// U1 overhang relief (KYB fit test, first article 2026-08-25). The module's
+// 3.5 mm east overhang left only 0.4 mm of air to the east cavity wall
+// (SPEC §4/§6.3) — the tightest clearance in the case, and on the first
+// printed base the board would not drop in without forcing past it. FDM
+// eats 0.1-0.2 of an internal wall, so 0.4 nominal is 0.2 or less real.
+// A local pocket in the east wall's inner face, over the module's y span
+// only, doubles it to 0.8. Wall goes 1.2 -> 0.8 there = exactly 2
+// perimeters @ 0.4 (the project's integer-perimeter rule). The pocket is
+// a closed window: it stops at z_ramp0, well below the free rim edge, and
+// z 13.6-16.1 never meets the horizon groove (exterior, 10.14-11.14), so
+// no section of wall is thinned from both faces. RF-wise thinner is better.
+mod_relief   = 0.4;    // depth into the east wall (0 disables)
+mod_relief_m = 0.6;    // y margin beyond the module each side
+mod_y0 = 18.40; mod_y1 = 31.60;   // U1 F.Fab y span, board frame
+mod_h  = 2.6;                     // U1 height above board top
 
 floor_t = 1.6;         // floor (carries the M2 countersinks, §5)
 bay_h   = 10.8;        // under-board bay: sized by the KCD11 body, not
@@ -165,12 +205,31 @@ usb_w       = 10.0;
 usb_h       = 3.9;                  // 13.68..17.58, inside the straight band
 usb_chamfer = 1.4;
 
-// KCD11 rocker, south wall (datasheet: perforate 13.5x9, body 13.2x8.8,
-// 19 overall rocker-top -> terminal-tip, panel 1-3 mm)
+// Rocker, south wall. Numbers now read off the datasheet the repo
+// actually holds -- docs/datasheets/RS601HL-rocker.pdf (RS601H) -- not
+// from SPEC 13.1's "KCD11 / KCD1-11-2P / Jameco RS-001G" citation, which
+// disagrees with it. Flagged, not silently reconciled: the part name in
+// SPEC and the datasheet on disk are not the same part.
+//
+// RS601H: bezel 15.00 x 10.50 x 1.50; body cross-section 13.70 x 9.00;
+// body 11.70 deep overall, so 10.20 behind the panel face; terminals a
+// further 5.00 (16.70 total); blades 0.40 thick, 3.70 tall, 13.20 across.
+// Panel cut-out 13.60-13.70 x 9.00-9.10 for a 1.25-2.00 mm panel.
+//
+// TWO CORRECTIONS THIS FORCED:
+//  * the switch is 15.20 deep behind the face, not the 14.0 modelled --
+//    and SPEC 8 puts the battery pocket's south rib face at y 15.1, so
+//    the terminals now foul the rib by 0.10 mm;
+//  * the datasheet's panel range is 0.70-2.00 mm, NOT the "1-3 mm
+//    multi-source consensus" in SPEC 13.1. wall_s 2.0 is at the very top
+//    of the range, not comfortably inside it.
 rocker_cut_w  = 13.5;  rocker_cut_h = 9.0;
 rocker_fit    = 0.2;                       // FDM hole-shrink compensation
-rocker_body_w = 13.2;  rocker_body_h = 8.8;
-rocker_depth  = 14.0;                      // behind the exterior face
+                                           // NB 9.0+0.2 = 9.2 exceeds the
+                                           // datasheet's 9.10 cut-out max
+rocker_body_w = 13.7;  rocker_body_h = 9.0;   // datasheet cross-section
+rocker_body_d = 10.2;                      // body behind the panel face
+rocker_depth  = 15.2;                      // body + terminals behind face
 rocker_zc     = band_lo + (rocker_cut_h + rocker_fit)/2;  // 7.80 — the
                        // cutout SITS ON the bottom bevel's shoulder; the
                        // r8 "z = 9.2, centred on the band" is unreachable
@@ -357,7 +416,7 @@ module body_hifi() {
   ext_frus(bev_lo_1+bev_lo_2, band_lo, ins_land, 0);
   translate([0,0,band_lo]) ex(band_hi-band_lo) ext_2d(0);
   ext_frus(band_hi, z_seam, 0, ins_land);
-  translate([0,0,z_seam]) ex(z_step_t - z_seam) ext_2d(ins_land);
+  if (land_h > 0) translate([0,0,z_seam]) ex(land_h) ext_2d(ins_land);
   ext_frus(z_step_t, H, ins_land, ins_top);
 }
 
@@ -372,6 +431,30 @@ module body_hifi() {
 // (nearest: the J3/J4 mated plugs' top corners at (y 5.55, z 18.8),
 // 2.15 mm perpendicular off the south ramp plane; the blanket top at
 // 16.0 clears z_ramp0 by 0.09).
+// Minimum wall to the exterior skin (KYB fit test F3, 2026-08-25). The
+// cavity is a straight prism from floor_t up, but the bottom bevel has
+// NOT finished flaring at z = floor_t: the exterior east face is at
+// x 75.040 while cav_x1 is 75.400, so the 1.2 mm west/east walls are not
+// thin there, they are ABSENT — a 0.36 mm slot the full length of both
+// walls, open z 1.60..1.96. (North/south at 2.0 never breach, which is
+// why the first article leaked light on exactly two sides.) Clamping the
+// cavity to ext_2d(wall_min) puts a small taper on the bottom inside edge
+// of those walls and closes it. The region is empty bay air — the battery
+// pocket is x 11.6..52.4 — so nothing is lost.
+wall_min = 1.2;
+function ext_inset(z) =
+  z < bev_lo_1              ? ins_top + (ins_land-ins_top)*z/bev_lo_1 :
+  z < bev_lo_1+bev_lo_2     ? ins_land :
+  z < band_lo               ? ins_land*(1 - (z-bev_lo_1-bev_lo_2)
+                                            /(band_lo-bev_lo_1-bev_lo_2)) : 0;
+module cav_clamp() {
+  hull() {
+    translate([0,0,floor_t-eps]) ex0() ext_2d(ext_inset(floor_t)+wall_min);
+    translate([0,0,band_lo])     ex0() ext_2d(wall_min);
+  }
+  translate([0,0,band_lo-eps]) ex(H) ext_2d(wall_min);
+}
+
 ramp_land = 0.4;
 z_land  = z_seam - ramp_land;                  // 19.69
 z_ramp0 = z_land - (ins_land + rim_t + 0.2);   // 16.09
@@ -384,7 +467,10 @@ z_ramp0 = z_land - (ins_land + rim_t + 0.2);   // 16.09
 // cav_2d intersection is unchanged at the ramp foot.
 module ramp_2d() rrect(-0.2, -0.2, W+0.2, D+0.2, r_pl+1.5);
 module cavity() {
-  translate([0,0,floor_t]) ex(z_ramp0-floor_t) cav_2d(0);
+  intersection() {
+    translate([0,0,floor_t]) ex(z_ramp0-floor_t) cav_2d(0);
+    cav_clamp();
+  }
   intersection() {
     translate([0,0,z_ramp0]) ex(z_land-z_ramp0+eps) cav_2d(0);
     hull() {
@@ -416,7 +502,8 @@ module base() {
                      // bevel insets past the cube's west face — an open
                      // notch in the visible NW corner of the tub rim.
                      translate([cav_x0, cav_y1-r_cav, floor_t])
-                       cube([r_cav+eps, r_cav+eps, 16.1-floor_t]); }
+                       cube([r_cav+eps, r_cav+eps, 16.1-floor_t]); 
+                     module_relief(); }
       bosses();
       battery_ribs();
       reaction_post();
@@ -430,6 +517,15 @@ module base() {
     horizon_groove();
     birthbyte_seat();
   }
+}
+module module_relief() {
+  if (mod_relief > 0)
+    translate([cav_x1 - eps,
+               by(mod_y1) - mod_relief_m,
+               z_board_top - 0.4])
+      cube([mod_relief + eps,
+            (mod_y1 - mod_y0) + 2*mod_relief_m,
+            (z_ramp0 + 0.1) - (z_board_top - 0.4)]);
 }
 module insert_pilots_none() { }
 
@@ -786,32 +882,33 @@ module cap() {
   }
 }
 
+include <occupants.scad>   // GENERATED from qreg.kicad_pcb by
+                           // gen_occupants.py -- do not hand-edit
+
 // =====================================================================
 // [13] Occupants — the real contents, from qreg.kicad_pcb (SPEC §13)
 // =====================================================================
+// Clearance margin. fitcheck asks "does anything COLLIDE"; part="minclear"
+// asks "does anything come within occ_grow of touching", which is the
+// question that would have caught F1 (0.25 mm), F5 (0.24 mm) and the
+// 0.30 mm over the JST plugs before a board was ever printed.
+clear_margin = 0.3;
+occ_grow = (part == "minclear") ? clear_margin : 0;
+
 module bcube(x0,y0,x1,y1,h)                 // board-frame box, on the board
-  translate([bx(x0), by(y1), z_board_top]) cube([x1-x0, y1-y0, h]);
+  translate([bx(x0)-occ_grow, by(y1)-occ_grow, z_board_top-occ_grow])
+    cube([x1-x0+2*occ_grow, y1-y0+2*occ_grow, h+2*occ_grow]);
 
 module occ_board()
   translate([bx(0), by(board_d), z_board_bot]) cube([board_w, board_d, board_t]);
 
 module occ_components() {
-  bcube(56.90,18.40,73.50,31.60, 2.6);      // U1 ESP32-C6-MINI-1 (+3.5 OH)
-  bcube(-0.50,22.53, 6.80,31.47, 3.3);      // J2 USB-C receptacle
-  // J3/J4 after board commit 3856e1d: back-to-back in the south lane,
-  // mouths pointing OUTWARD (west/east), fully inboard — the 3.0 mm
-  // raceway is free along its whole length. Mated PHR-2 plugs add 2.0 mm
-  // beyond each mouth and are modelled: they are what used to not fit.
-  bcube(18.75,43.55,26.35,49.45, 4.8);      // J3 body   (rot 270, mouth W)
-  bcube(16.75,43.55,18.75,49.45, 4.8);      // J3 mated plug
-  bcube(28.35,43.55,35.95,49.45, 4.8);      // J4 body   (rot  90, mouth E)
-  bcube(35.95,43.55,37.95,49.45, 4.8);      // J4 mated plug
-  bcube(48.65,44.98,52.65,49.23, 1.5);      // J5 JST-SH
-  bcube(41.00, 4.00,47.00,10.00, 4.3);      // SW1 RESET
-  bcube(41.00,11.20,47.00,17.20, 4.3);      // SW2 BOOT
-  bcube(59.50,43.10,65.50,49.10, sw_body_h);// SW3 collapse (case only —
-                                            // the plunger is a designed
-                                            // contact, see §[12])
+  // Bodies now come from OCC_TOP, generated from the PCB. The old
+  // hand-typed list had nine boxes; the board has 119 footprints, and the
+  // list also carried U1 at 73.50 when the silkscreen says 73.65 (which
+  // is 0.25 mm of air to the east wall, not 0.40 -- KYB fit test F1).
+  for (o = OCC_TOP) bcube(o[1], o[2], o[3], o[4], o[5]);
+
   // 2.0 mm everything-else blanket MINUS the documented-bare zones.
   difference() {
     bcube(0,0,board_w,board_d, 2.0);
@@ -839,11 +936,41 @@ module occ_battery()
     cube([bat_w, bat_d, bat_h]);
 
 module occ_rocker()
-  translate([bx(rocker_bx)-rocker_body_w/2, 0, rocker_zc-rocker_body_h/2])
-    cube([rocker_body_w, rocker_depth, rocker_body_h]);
+  translate([bx(rocker_bx)-rocker_body_w/2 - occ_grow, -occ_grow,
+             rocker_zc-rocker_body_h/2 - occ_grow])
+    cube([rocker_body_w + 2*occ_grow, rocker_body_d + 2*occ_grow,
+          rocker_body_h + 2*occ_grow]);
 
-module occupants() { occ_board(); occ_components(); occ_battery(); occ_rocker(); }
-module ghosts() { %occ_board(); %occ_components(); %occ_battery(); %occ_rocker(); }
+// Everything BELOW the board. The hand model had none of this, which is
+// exactly how J4's through-hole joints -- which land on the rocker body
+// and hold the board up -- passed every gate this repo ever ran.
+module occ_below()
+  for (o = OCC_BOT)
+    translate([bx(o[1]) - occ_grow, by(o[4]) - occ_grow,
+               z_board_bot - o[5] - occ_grow])
+      cube([o[3]-o[1] + 2*occ_grow, o[4]-o[2] + 2*occ_grow,
+            o[5] + 2*occ_grow]);
+
+// Terminals, per the RS601H drawing: 0.40 thick blades, 3.70 tall,
+// 13.20 across, projecting 5.00 beyond the body. Modelled as their
+// bounding block. rocker_wire_allow is NOT from the datasheet -- it is an
+// allowance for the solder joint and the wire's first bend, and it is the
+// only invented number left in this module.
+rocker_term_w     = 13.2;
+rocker_term_h     = 3.7;
+rocker_wire_allow = 2.0;
+module occ_rocker_terms()
+  translate([bx(rocker_bx)-rocker_term_w/2 - occ_grow,
+             rocker_body_d - occ_grow,
+             rocker_zc - (rocker_term_h + 2*rocker_wire_allow)/2 - occ_grow])
+    cube([rocker_term_w + 2*occ_grow,
+          (rocker_depth - rocker_body_d) + rocker_wire_allow + 2*occ_grow,
+          rocker_term_h + 2*rocker_wire_allow + 2*occ_grow]);
+
+module occupants() { occ_board(); occ_components(); occ_battery();
+                     occ_rocker(); occ_rocker_terms(); occ_below(); }
+module ghosts() { %occ_board(); %occ_components(); %occ_battery();
+                  %occ_rocker(); %occ_rocker_terms(); %occ_below(); }
 
 // =====================================================================
 // [14] FITCHECK — permanent interference regression gate (SPEC §13)
@@ -853,6 +980,22 @@ module ghosts() { %occ_board(); %occ_components(); %occ_battery(); %occ_rocker()
 // =====================================================================
 module fitcheck()
   intersection() { union() { base(); lid(); die(); cap(); } occupants(); }
+
+// ---------------------------------------------------------------------
+// INTERNAL gate -- occupant vs occupant.  fitcheck intersects the SHELLS
+// with the occupants, so anything an occupant does to another occupant is
+// invisible to it BY CONSTRUCTION.  The KCD11 is an occupant, positioned
+// by the shell's wall cutout; J4's through-hole solder joints are an
+// occupant too.  They collide, they held the lid open on the first
+// physical build, and no run of fitcheck could ever have said so.
+//   openscad -o /tmp/int.stl -D 'part="internal"' case.scad
+// PASS = "Volumes: 1".
+// ---------------------------------------------------------------------
+module internal()
+  intersection() {
+    union() { occ_rocker(); occ_rocker_terms(); occ_battery(); }
+    union() { occ_board(); occ_components(); occ_below(); }
+  }
 
 // =====================================================================
 // [15] Output
@@ -865,12 +1008,17 @@ module die_print() translate([0,0,H+die_h]) rotate([180,0,0])
 module cap_print() translate([0,0,H+cap_proud]) rotate([180,0,0])
   translate([-cap_c[0]+8, -cap_c[1]+8, 0]) cap();
 
-if      (part == "base")      base();
+if      (part == "none")      ;   // renders nothing: lets other
+                                  // files include case.scad for its
+                                  // modules (see render_parts.scad)
+else if (part == "base")      base();
 else if (part == "lid")       lid();
 else if (part == "lid_print") lid_print();
 else if (part == "die")       die_print();
 else if (part == "cap")       cap_print();
 else if (part == "fitcheck")  fitcheck();
+else if (part == "minclear")  fitcheck();   // same cut, occupants grown
+else if (part == "internal")  internal();   // occupant vs occupant
 else if (part == "plate") {
   base();
   translate([W+8, 0, 0]) lid_print();
