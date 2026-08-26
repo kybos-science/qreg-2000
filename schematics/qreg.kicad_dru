@@ -1,5 +1,66 @@
 (version 1)
-(rule "analog-core-no-hostile-tracks"
+
+# ---------------------------------------------------------------------------
+# Kybos QREG-2000 rev B custom design rules.
+#
+# Ships WITH qreg.kicad_pcb - the rules below reference rule areas BY NAME, so
+# the board file and this file are a matched pair. Editing one without the
+# other silently disables the enforcement.
+#
+# Rev B is a FOUR-layer board (F.Cu / In1.Cu GND / In2.Cu power / B.Cu).
+# Every rule here is layer-agnostic on purpose: intersectsArea() tests the
+# rule area on all copper layers it is drawn on, and all three areas below are
+# drawn on all four.
+# ---------------------------------------------------------------------------
+
+# --- 1. AnalogCore sanctuary -----------------------------------------------
+# The rule area itself carries ALL disallow flags OFF, deliberately: the zone
+# flags are net-blind and would ban the analog section's own tracks. THIS is
+# the enforcer. Whitelist: the avalanche nets, ground, and the two rails the
+# front end is allowed to be fed from.
+#
+# 'zone' is included alongside 'track via' (rev A had only track/via): on four
+# layers the power pours on In2.Cu are the most likely thing to wander in, and
+# a pour is exactly what the rule area's own flags cannot stop. GND pours do
+# not trip this because the condition excludes the GND net.
+(rule "analog-core-no-hostile-copper"
   (severity error)
   (condition "A.intersectsArea('AnalogCore') && !A.NetName.matches('N_.*|GND|\\+5VA|\\+18V')")
-  (constraint disallow track via))
+  (constraint disallow track via zone))
+
+# --- 2. Antenna keep-out ---------------------------------------------------
+# The ESP32-C6-MINI-1 footprint carries its own embedded keep-out zone, and
+# KiCad 10.0.5's zone filler SILENTLY IGNORES IT - that is the defect that put
+# copper under rev A's radiator in the fabricated gerbers and cost us the
+# EN 300 328 spectrum inheritance (docs/EU-COMPLIANCE.md 7.1). A board-level
+# rule area plus this rule is the enforcement that actually works.
+#
+# Rev B places the board edge 0.30 mm WEST of the keep-out boundary (module
+# overhang 5.85 mm vs the radiator's 5.55 mm), so no board material sits under
+# any part of the radiator even at the full routing tolerance. This rule is
+# what proves it rather than asserting it.
+(rule "antenna-keepout-absolute"
+  (severity error)
+  (condition "A.intersectsArea('AntennaKeepout')")
+  (constraint disallow track via pad zone hole footprint))
+
+# --- 3. HV generator compartment -------------------------------------------
+# The mirror of rule 1, and it exists because the failure it catches is the
+# one nobody looks for: an ANALOG net wandering into the switching
+# compartment. Rule 1 keeps hostile nets out of the sanctuary; without this,
+# nothing keeps the sanctuary's own high-impedance nets out of the converter.
+# The 1 Mohm zener bias nodes are the ones that would suffer.
+(rule "hv-pump-no-analog-nets"
+  (severity error)
+  (condition "A.intersectsArea('HVPump') && A.NetName.matches('N_.*|\\+5VA')")
+  (constraint disallow track via zone))
+
+# --- 4. HV rail clearance --------------------------------------------------
+# +18V and the pump's intermediate stages run at up to ~18 V against nets that
+# sit at 3.3 V or below. IPC-2221 B4 asks for far less, but the front end has
+# 1 Mohm bias nodes where surface leakage is a real error term, so the
+# clearance here is set by leakage, not by breakdown.
+(rule "hv-rail-clearance"
+  (severity error)
+  (condition "A.NetName.matches('\\+18V|HV_ST.*') && B.NetName != A.NetName")
+  (constraint clearance (min 0.4mm)))

@@ -179,6 +179,80 @@ COMPONENTS = {
     'C13':  ('Device', 'C', '100nF', C0603, 'C14663'),
 }
 
+# ---------------------------------------------------------------------------
+# SOURCING (rev B): Eurocircuits first article, Digi-Key/Mouser/Farnell/RS/TME.
+# NOT LCSC. Two kinds of line:
+#
+#   * Passives carry a GENERIC characteristic string (package, value,
+#     tolerance, voltage, dielectric). Eurocircuits' GPR/GPC generics are free,
+#     so naming an MPN for a 100nF 0603 costs money and buys nothing.
+#   * Circuit-critical parts carry a real MPN + Manufacturer + Distributor +
+#     DistributorPN, because the design depends on THAT part's behaviour and
+#     because REACH Art. 33 evidence is collected per component article
+#     (docs/EU-COMPLIANCE.md 3.4) - a named part with a declaration on file is
+#     the only thing that bounds that obligation.
+#
+# The LCSC property is retained alongside: it is no longer the primary source
+# but the JLCPCB path still works for a cheap second batch, and deleting a
+# verified part number to prove a point is not an improvement.
+# ---------------------------------------------------------------------------
+
+# ref -> (MPN, Manufacturer, Distributor, DistributorPN)
+# '' for DistributorPN means "stocked, order code not yet captured".
+SOURCING = {
+    'U1':  ('ESP32-C6-MINI-1-N4', 'Espressif Systems', 'Mouser', ''),
+    'U2':  ('LM393DR', 'Texas Instruments', 'Digi-Key', ''),
+    'U5':  ('TPS61040DBVR', 'Texas Instruments', 'Digi-Key', ''),
+    'U6':  ('L78L05ACUTR', 'STMicroelectronics', 'Digi-Key', ''),
+    'U7':  ('USBLC6-2SC6', 'STMicroelectronics', 'Digi-Key', ''),
+    'U8':  ('USBLC6-2SC6', 'STMicroelectronics', 'Digi-Key', ''),
+    'D1':  ('MMSZ5240BT1G', 'onsemi', 'Digi-Key', ''),
+    'D2':  ('MMSZ5240BT1G', 'onsemi', 'Digi-Key', ''),
+    'Q1':  ('SI2301CDS-T1-GE3', 'Vishay Siliconix', 'Digi-Key', ''),
+    'Q2':  ('MMBT2222ALT1G', 'onsemi', 'Digi-Key', ''),
+    'Q3':  ('MMBT2222ALT1G', 'onsemi', 'Digi-Key', ''),
+    'L1':  ('SRN4018-4R7M', 'Bourns', 'Digi-Key', ''),
+    'FB1': ('742792022', 'Wurth Elektronik', 'Digi-Key', ''),
+    'J2':  ('USB4105-GF-A', 'GCT', 'Digi-Key', ''),
+    'J3':  ('S2B-PH-SM4-TB(LF)(SN)', 'JST', 'Digi-Key', ''),
+    'J4':  ('S2B-PH-SM4-TB(LF)(SN)', 'JST', 'Digi-Key', ''),
+    'SW1': ('430182050816', 'Wurth Elektronik', 'Digi-Key', ''),
+    'SW2': ('430182050816', 'Wurth Elektronik', 'Digi-Key', ''),
+}
+
+# Capacitor dielectric + voltage by (footprint, value). Rev A recorded neither,
+# which is exactly the gap that makes a BOM un-orderable from a Western
+# distributor. HV-rail parts are 50V 1206: a 25V X5R at 17.7V bias loses about
+# half its capacitance, so the voltage rating here is a circuit parameter and
+# not paperwork.
+CAP_SPEC = {
+    (C0603, '100nF'): ('X7R', '50V'),
+    (C0603, '1uF'):   ('X7R', '25V'),
+    (C0603, '22pF'):  ('C0G', '50V'),
+    (C0805, '10uF'):  ('X5R', '25V'),
+    ('Capacitor_SMD:C_1206_3216Metric', '4.7uF/50V'): ('X7R', '50V'),
+}
+
+
+def generic_for(lib, sym, value, fp):
+    """Eurocircuits-style generic characteristic string, or '' if the part
+    needs a real MPN. Package is taken from the footprint so the two can never
+    disagree."""
+    m = re.search(r'_(\d{4})_\d+Metric', fp)
+    pkg = m.group(1) if m else ''
+    if (lib, sym) == ('Device', 'R'):
+        return f'RES {pkg} {value} 1% 100mW thick-film' if pkg else ''
+    if (lib, sym) == ('Device', 'C'):
+        spec = CAP_SPEC.get((fp, value))
+        if not spec:
+            return ''
+        val = value.split('/')[0]
+        return f'CAP {pkg} {val} {spec[0]} {spec[1]} 10% MLCC'
+    if (lib, sym) == ('Device', 'FerriteBead'):
+        return f'FERRITE-BEAD {pkg} 600R@100MHz 1.5A'
+    return ''
+
+
 NETS = {
     # USB-C
     ('J2', 'A4'): 'VBUS', ('J2', 'B4'): 'VBUS', ('J2', 'A9'): 'VBUS', ('J2', 'B9'): 'VBUS',
@@ -400,11 +474,20 @@ def main() -> None:
         sym_pins = pins[lib_id].get(unit, []) + pins[lib_id].get(0, [])
         pin_lines = '\n'.join(f'    (pin "{n}" (uuid "{u()}"))' for n, *_ in sym_pins)
         hv = ' (hide yes)' if hide_val else ''
-        lcsc_prop = ''
+        props = []
         if lcsc:
-            lcsc_prop = f'''
-    (property "LCSC" "{lcsc}" (at {x} {y} 0)
-      (effects (font (size 1.27 1.27)) (hide yes)))'''
+            props.append(('LCSC', lcsc))
+        mpn, mfr, dist, dpn = SOURCING.get(ref, ('', '', '', ''))
+        lib_s, sym_s = (COMPONENTS[ref][0], COMPONENTS[ref][1]) if ref in COMPONENTS else ('', '')
+        gen = generic_for(lib_s, sym_s, value, fp)
+        for key, val in (('MPN', mpn), ('Manufacturer', mfr),
+                         ('Distributor', dist), ('DistributorPN', dpn),
+                         ('Generic', gen)):
+            if val:
+                props.append((key, val))
+        lcsc_prop = ''.join(f'''
+    (property "{k}" "{v}" (at {x} {y} 0)
+      (effects (font (size 1.27 1.27)) (hide yes)))''' for k, v in props)
         body.append(f'''  (symbol (lib_id "{lib_id}") (at {x} {y} 0) (unit {unit})
     (in_bom yes) (on_board yes) (dnp no)
     (uuid "{u()}")
@@ -482,6 +565,13 @@ def main() -> None:
     # only looks up refs it places.
     import json
     dump = {ref: list(v) for ref, v in COMPONENTS.items()}
+    # Extra keys are documentation for humans and for the fab-package
+    # generator; gen_qreg_pcb.py only looks up the refs it places, so the
+    # first five positional fields must stay exactly as they are.
+    dump['_SOURCING'] = {r: list(v) for r, v in SOURCING.items()}
+    dump['_GENERIC'] = {r: generic_for(v[0], v[1], v[2], v[3])
+                        for r, v in COMPONENTS.items()
+                        if generic_for(v[0], v[1], v[2], v[3])}
     dump['_FALLBACK_KIT_OFFBOARD'] = [
         'BOM doc only - not placed', 'Omron B3F-4055 (LCSC C84931, ~EUR 0.12)',
         '14x16x1.0 carrier PCB (2-net; copper keep-back >=4mm on antenna-side edge)',
