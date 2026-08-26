@@ -1,4 +1,4 @@
-"""Generate a FRESH, UNROUTED QREG rev G board (placement + zones only).
+"""Generate a FRESH, UNROUTED QREG rev B board (placement + zones only).
 
 ================================================================================
 !!  DANGER — THE LIVE BOARD IS THE SINGLE SOURCE OF TRUTH, NOT THIS SCRIPT  !!
@@ -47,12 +47,27 @@ Full re-spin pipeline (each step manual; the generator only does step 1):
      (whitelist N_.*|GND|\\+5VA|\\+18V — enforced by schematics/qreg.kicad_dru,
      which must ship alongside the board file).
 
-Floorplan (70 x 50 mm, 2 layers):
-  - top-left     analog front-end (both channels + LM393), far from radio & boost
-  - top-center   MCU support (EN/BOOT buttons, decoupling, BIT pullups, status LED)
-  - left edge    USB-C (opening off-board) + ESD + charger + battery connector
-  - bottom       power path, 3V3 LDO, HV boost, then 78L05 analog chain
-  - right edge   ESP32-C6-MINI-1, antenna overhanging the edge + copper keep-out
+Floorplan (rev B: 92 x 68 mm, 4 layers) - full zone map and the distances the
+design turns on are in the PLACE table's header comment below.
+  - NW           analog sanctuary: zeners at the extreme NW corner, both
+                 channels, LM393, +5VA regulator chain (43 x 40 = 17.2 cm2)
+  - north edge   USB-C (opening through the NORTH wall), ESD, MCP73833
+                 charger, power path, 3V3 LDO
+  - NE           MCU support; ESP32-C6-MINI-1 on the east edge with 5.85 mm
+                 of overhang so no board material sits under the radiator
+  - centre       the five die pips, now UNDER the pips themselves - this is
+                 what deletes the light-guide subsystem
+  - SE           collapse key (Kailh Choc v1)
+  - SW           HV generator in its own ground-fenced compartment, 49 mm
+                 from the zeners
+  - south edge   cell connector, protector, reverse-polarity FET, and J4 to
+                 the panel rocker
+
+Layer stack:
+  F.Cu   components, signal, GND fill stitched to In1 on ~5 mm pitch
+  In1.Cu SOLID UNBROKEN GND. No splits, no moats, no routing.
+  In2.Cu power pours only - no fast digital, no USB, no switching nodes
+  B.Cu   bottom-side routing, the charger NTC, the piezo, GND fill
 """
 
 import os
@@ -72,81 +87,165 @@ LOGO_DIR = os.path.normpath(os.path.join(HERE, '..', 'brand', 'silkscreen'))
 NET_FILE = os.path.join(HERE, 'qreg.net')
 DEFAULT_OUT = os.path.join(HERE, 'qreg.kicad_pcb')
 
-W, H = 70.0, 50.0          # board size, mm
-OX, OY = 50.0, 50.0        # page offset of board top-left corner
+W, H = 92.0, 68.0          # board size, mm  (rev B; rev A was 70 x 50)
+OX, OY = 40.0, 40.0        # page offset of board top-left corner
+LAYERS = 4                 # F.Cu / In1.Cu (solid GND) / In2.Cu (power) / B.Cu
 
-# ref -> (x, y, rot_deg) relative to board top-left. J2/U1 x are advisory:
-# they get re-anchored to the board edge from their computed bounding box.
-# Positions synced to the as-routed board: TP4/TP5 moved next to the
-# MCU BIT nets, C19 shifted +0.5mm for the 1206 swap, R34 added post-review.
+# ---------------------------------------------------------------------------
+# REV B FLOORPLAN.  Board frame: origin at the NW corner, +x east, +y south.
+#
+# Why 92 x 68 and not 88 x 60 (which would have landed the case on A7):
+# three constraints collide on the smaller board and each one alone is fatal.
+# (1) A 15 mm metal keyswitch in the SE corner cannot clear the antenna -
+#     it lands 5-10 mm from the radiator. Here it makes 15.2 mm.
+# (2) The HV generator cannot reach the >=25 mm separation the rev B brief
+#     asks for without taking the space the keyswitch needs. Here the pump is
+#     49 mm from the zeners.
+# (3) The analog sanctuary would end up back at rev A's 7.4 cm2. Here it is
+#     43 x 40 = 17.2 cm2, a 2.3x increase, which is the single most valuable
+#     thing the extra area buys.
+# 60.7 cm2 sits inside the 50.5-80 cm2 window that is simultaneously optimal
+# at Eurocircuits, Beta LAYOUT and AISLER.
+#
+# The last 2 mm of depth (66 -> 68) was spent moving the collapse key south:
+# it buys 2 mm toward the face's SE corner AND lifts the antenna clearance
+# from 14.2 to 15.2 mm, over Espressif's recommendation for the first time.
+#
+# ZONE MAP
+#   A  ANALOG SANCTUARY   (2,2)-(45,42)    zeners at the far NW, both chains,
+#                                          LM393, the +5VA regulator chain
+#   B  POWER ENTRY        (52,0)-(90,14)   USB-C on the NORTH edge, ESD,
+#                                          MCP73833 charger, power path, LDO
+#   C  MCU SUPPORT        (62,16)-(80,27)  EN/BOOT, decoupling, BIT pullups
+#   D  RADIO              (81.25,17.25)-(97.85,30.75)  module, 5.85 overhang
+#   E  UI / DIE PIPS      quincunx centre (59,37), pitch +-10 mm
+#   F  COLLAPSE KEY       (73.5,45.5)-(88.5,60.5)   Kailh Choc v1
+#   G  HV GENERATOR       (2,48)-(26,66)   ground-fenced, output RC inside
+#   H  BATTERY / SWITCH   (28,52)-(74,66)  cell, protector, RP FET, J4
+#   J  POWER SPINE        x 46-50          VBUS/VSYS/VBAT/+3V3 north<->south
+#
+# DISTANCES THE DESIGN TURNS ON (all derived from the table below)
+#   zeners -> HV pump centre        49 mm   (brief asks >=25)
+#   zeners -> antenna radiator      89 mm
+#   LM393  -> HV pump centre        30 mm
+#   shield foil east limit -> radiator  43.5 mm   (rev A: 22.5)
+#   Choc nearest metal -> radiator  15.2 mm  - record and re-measure after
+#       final placement; an input to the post-integration range test, not a
+#       pass/fail line (REV-B-BRIEF.md 4.3)
+#   cell east edge (x 72) -> radiator   20 mm   (requirement >=17.6)
+# ---------------------------------------------------------------------------
+
+# ref -> (x, y, rot_deg) relative to board top-left.
+# J2 and U1 are re-anchored to the board edge from their bounding boxes.
 PLACE = {
-    # analog front-end, top-left (3.5mm pitch; zener diodes vertical, col 0)
-    'D1': (5, 8, 90), 'D2': (5, 18.5, 90),
-    'R2': (8, 5, 0), 'C3': (11.5, 5, 0), 'R5': (15, 5, 0), 'R61': (18.5, 5, 0),
-    'R62': (22, 5, 0), 'R63': (25.5, 5, 0), 'Q2': (29, 5, 0), 'R7': (32.5, 5, 0),
-    'R8': (8, 9.5, 0), 'R9': (11.5, 9.5, 0), 'C4': (15, 9.5, 0), 'C5': (18.5, 9.5, 0),
-    'C6': (22, 9.5, 0), 'R10': (25.5, 9.5, 0), 'R11': (29, 9.5, 0), 'R12': (32.5, 9.5, 0), 'C7': (36, 6, 0),
-    'R14': (8, 15.5, 0), 'C9': (11.5, 15.5, 0), 'R15': (15, 15.5, 0), 'R161': (18.5, 15.5, 0),
-    'R162': (22, 15.5, 0), 'R163': (25.5, 15.5, 0), 'Q3': (29, 15.5, 0), 'R17': (32.5, 15.5, 0),
-    'R18': (8, 20, 0), 'R19': (11.5, 20, 0), 'C10': (15, 20, 0), 'C11': (18.5, 20, 0),
-    'C12': (22, 20, 0), 'R20': (25.5, 20, 0), 'R21': (29, 20, 0), 'R22': (32.5, 20, 0), 'C13': (36, 17, 0),
-    'U2': (38.5, 21.5, 0), 'C8': (44, 21.5, 0),
-    'R1': (36.5, 31, 0), 'C1': (41, 31, 0),
-    # USB-C + ESD + charger + battery, left/bottom-left
-    'J2': (4, 27, 0),
-    'R41': (13, 23.5, 0), 'R42': (16, 23.5, 0), 'U7': (14.5, 27.5, 0), 'C15': (14, 31.5, 0),
-    'U3': (17.5, 37, 0), 'R43': (12, 34, 0),
-    'R44': (9, 41, 0), 'LED2': (9, 44.5, 0), 'R45': (13, 41, 0), 'LED3': (13, 44.5, 0),
-    'J3': (22, 46, 0), 'C25': (20.5, 41, 0),
-    'Q1': (24, 32, 0), 'D3': (29, 32, 0), 'R27': (33.5, 32, 0),
-    'U4': (31, 37, 0), 'C16': (28, 41, 0), 'C17': (31, 41, 0),
-    # HV boost, bottom-center (C19 is the 1206 50V part; center as-routed)
-    'R30': (36.5, 41.5, 0), 'U5': (40, 37, 180), 'D4': (50, 37, 90), 'L1': (46, 37, 0),
-    'C18': (36, 37, 0), 'C19': (48.5, 41.5, 0), 'R28': (41, 41.5, 0), 'R29': (44, 41.5, 0),
-    # analog LDO chain, bottom-right (below module)
-    'C23': (53, 41.5, 0), 'U6': (56.5, 37, 0), 'C24': (61.5, 37, 0),
-    'FB1': (56.5, 41.5, 0), 'C2': (60, 41.5, 0), 'C14': (63.5, 41.5, 0),
-    # MCU support, top-center
-    'SW1': (44, 7, 0), 'SW2': (44, 14.2, 0),
-    'R32': (51, 4.5, 0), 'C20': (54, 4.5, 0), 'R33': (51, 7.5, 0), 'LED4': (54, 7.5, 0),
-    'C21': (64.5, 16, 0), 'C22': (51, 19.5, 0), 'R13': (51, 13.5, 0), 'R23': (54, 13.5, 0),
-    'R31': (51.5, 22.5, 0),
-    # R34: GPIO8 BOOT-fallback pullup (+3V3 -> IO8 -> U1.22), added in the
-    # design-review pass. Part data comes from qreg_components.json (already
-    # present there); position is as-routed, SW of the +5VA/BOOT F.Cu
-    # diagonals — do NOT move it NE across them without rechecking clearance.
-    'R34': (53.8, 31.4, 0),
-    # CC-line ESD, below USB connector
-    'U8': (7, 34.8, 0),
-    # power rocker connector, bottom edge (wires to panel-mount KCD11 in the case)
-    'J4': (35.5, 46, 0),
-    # test points: TP1-TP3/TP6-TP8 probe row on the top edge; TP4/TP5 (BIT_A/B)
-    # sit next to the MCU as-routed; TP9 is the second GND (shield foil contact)
-    'TP1': (8, 2, 0), 'TP2': (11, 2, 0), 'TP3': (14, 2, 0),
-    'TP4': (48.0939, 18.9198, 0), 'TP5': (54.0, 18.5, 0),
-    'TP6': (23, 2, 0), 'TP7': (26, 2, 0), 'TP8': (29, 2, 0), 'TP9': (2, 16, 0),
-    # module, right edge, antenna off-board
-    'U1': (62.5, 25, 0),
+    # -- ZONE A: analog sanctuary, NW. Zeners at the extreme NW corner, which
+    # is the point furthest from every switching node on the board. The chains
+    # run west->east on a 4 mm pitch (rev A used 3.5 and had no room to probe).
+    'D1': (6, 8, 90), 'D2': (6, 22, 90),
+    'R2': (10, 6, 0), 'C3': (14, 6, 0), 'R5': (18, 6, 0), 'R61': (22, 6, 0),
+    'R62': (26, 6, 0), 'R63': (30, 6, 0), 'Q2': (34, 6, 0), 'R7': (38, 6, 0),
+    'R8': (10, 11, 0), 'R9': (14, 11, 0), 'C4': (18, 11, 0), 'C5': (22, 11, 0),
+    'C6': (26, 11, 0), 'R10': (30, 11, 0), 'R11': (34, 11, 0), 'R12': (38, 11, 0),
+    'C7': (42, 8.5, 0),
+    'R14': (10, 20, 0), 'C9': (14, 20, 0), 'R15': (18, 20, 0), 'R161': (22, 20, 0),
+    'R162': (26, 20, 0), 'R163': (30, 20, 0), 'Q3': (34, 20, 0), 'R17': (38, 20, 0),
+    'R18': (10, 25, 0), 'R19': (14, 25, 0), 'C10': (18, 25, 0), 'C11': (22, 25, 0),
+    'C12': (26, 25, 0), 'R20': (30, 25, 0), 'R21': (34, 25, 0), 'R22': (38, 25, 0),
+    'C13': (42, 22.5, 0),
+    'U2': (12, 33, 0), 'C8': (18, 33, 0),
+    # +5VA chain at the sanctuary's SE corner: the analog rails enter at ONE
+    # point (~x 45, y 36) so the front end's return currents flow east, away
+    # from the zeners, instead of across them.
+    'C23': (26, 33, 0), 'U6': (31, 33, 0), 'C24': (36, 33, 0),
+    'FB1': (31, 38, 0), 'C2': (36, 38, 0), 'C14': (26, 38, 0),
+    # probe row on the north edge; TP9 is the second shield-foam GND contact
+    'TP1': (10, 3, 0), 'TP2': (14, 3, 0), 'TP3': (18, 3, 0),
+    'TP6': (22, 3, 0), 'TP7': (26, 3, 0), 'TP8': (30, 3, 0), 'TP9': (4, 32, 0),
+
+    # -- ZONE B: power entry, north edge. USB-C moves to the NORTH wall, which
+    # frees the west wall entirely for board insertion (REV-B-BRIEF.md 4.2)
+    # and keeps VBUS and the charge current out of the sanctuary's half of the
+    # board.
+    'J2': (60, 4, 0),
+    'U7': (52, 11, 0), 'U8': (57, 11, 0), 'R41': (61, 10, 0), 'R42': (61, 13, 0),
+    'C15': (65, 11, 0),
+    'U4': (70, 3, 0), 'C16': (74, 3, 0), 'C17': (78, 3, 0),
+    'Q1': (82, 3, 0), 'D3': (86, 3, 0), 'R27': (82, 7, 0),
+    'U3': (70, 10, 0), 'R43': (75, 10, 0), 'R46': (78, 10, 0), 'R47': (81, 10, 0),
+
+    # -- ZONE C: MCU support
+    'SW1': (64, 19, 0), 'SW2': (70, 19, 0),
+    'R32': (64, 24, 0), 'C20': (67, 24, 0), 'R33': (70, 24, 0), 'R34': (73, 24, 0),
+    'C21': (77, 17, 0), 'C22': (77, 21, 0), 'R13': (77, 24, 0), 'R23': (80, 24, 0),
+    'TP4': (80, 17, 0), 'TP5': (80, 21, 0),
+
+    # -- ZONE D: radio. x chosen so the radiator (module local y -5.6..-11.15,
+    # i.e. board x cx+5.45..cx+11.0) starts 0.30 mm EAST of the board edge:
+    # 86.85 + 5.45 = 92.30 against a 92.00 edge. That 0.30 mm is the routing
+    # tolerance, and it is why no board material can sit under the radiator
+    # even at the extreme of Eurocircuits' outline tolerance.
+    'U1': (86.85, 24, 270),
+
+    # -- ZONE E: die pips. Quincunx centre (59,37), pitch +-10 mm, 1206 parts.
+    # The LEDs are now UNDER the pips, which is what deletes the entire light
+    # guide subsystem (grooves, drop bores, sleeves, arches, and five hand-cut
+    # filament offcuts per unit).
+    'LED5': (49, 27, 0), 'LED3': (69, 27, 0), 'LED4': (59, 37, 0),
+    'LED2': (49, 47, 0), 'LED6': (69, 47, 0),
+
+    # -- ZONE F: collapse key
+    'SW3': (81, 53, 0),
+
+    # -- ZONE G: HV generator, ground-fenced. The output RC (R1/C1) sits INSIDE
+    # the fence so what leaves the compartment is already filtered.
+    'U5': (8, 52, 0), 'L1': (14, 52, 0), 'D4': (20, 52, 90),
+    'C18': (8, 58, 0), 'C19': (14, 58, 0), 'R28': (20, 58, 0), 'R29': (20, 62, 0),
+    'R30': (8, 62, 0), 'R1': (24, 52, 0), 'C1': (24, 58, 0),
+
+    # -- ZONE H: battery, protection, master-switch interface.
+    # J3 and J4 are S2B-PH-SM4-TB: ZERO through-hole pads (verified against the
+    # footprint), so nothing protrudes below the board. Combined with the
+    # rocker aperture sitting below the board underside, rev A's F5 collision
+    # becomes geometrically impossible rather than merely cleared.
+    'J3': (34, 60.5, 0), 'J4': (68, 60.5, 0),
+    'R48': (64, 55.5, 0), 'R49': (68, 55.5, 0), 'C27': (71, 55.5, 0),
+    'C25': (60, 55.5, 0),
 }
-MOUNTING_HOLES = [(3, 3), (3, 47), (58, 2.5), (45, 47)]
-FIDUCIALS = [(2.5, 13), (66, 8), (4.5, 43.5)]   # FID3 as-routed (moved off C-block)
 
-# AnalogCore sanctuary (rel coords, both copper layers). The rule area is
-# emitted with ALL disallow flags OFF on purpose: net-blind zone flags would
-# ban the analog section's own tracks. The actual enforcement — no copper of
-# non-whitelisted nets (N_.*|GND|\+5VA|\+18V) inside — is the custom rule in
-# schematics/qreg.kicad_dru, which references this area BY NAME. Keep the name
-# and the .kicad_dru file in sync, and ship both.
-ANALOG_CORE = {'name': 'AnalogCore', 'rect': (2.0, 2.0, 33.0, 22.5)}
+# M2 clearance holes. Five, not four: (89,36) sits directly under the module's
+# cantilever - the module now overhangs 5.85 mm of unsupported air and nothing
+# should be pressing on it - and (89,65) reacts the collapse key.
+# None of them is aimed at the cell, and none passes through the rocker's
+# under-board volume (board x 45.2-58.8, y 57.1-72.3).
+MOUNTING_HOLES = [(3, 3), (3, 65), (89, 3), (89, 36), (89, 65)]
+FIDUCIALS = [(86, 10), (8, 65), (86, 65)]
 
-# EMI shield fence silk (rel coords): foil lid seating outline + label.
-SHIELD_SILK_RECT = (1.5, 1.5, 45.5, 29.5)
+# --- Rule areas, all four copper layers ------------------------------------
+# AnalogCore: flags deliberately OFF (net-blind flags would ban the analog
+# section's own tracks); qreg.kicad_dru does the policing by zone name.
+ANALOG_CORE = {'name': 'AnalogCore', 'rect': (2.0, 2.0, 45.0, 42.0)}
+
+# HVPump: same treatment, and it exists for the MIRROR rule - keeping the
+# front end's own 1 Mohm nets OUT of the switching compartment is the failure
+# nobody looks for.
+HV_PUMP = {'name': 'HVPump', 'rect': (2.0, 48.0, 26.0, 66.0)}
+
+# AntennaKeepout: ALL disallow flags ON, every layer. This is the one place
+# the flags are wanted, because there is no legitimate copper here at all.
+# The module footprint carries its own equivalent zone and KiCad 10.0.5's
+# filler SILENTLY IGNORES IT - the defect that put copper under rev A's
+# radiator in the fabricated gerbers. Drawn from the module's own polygon
+# (local +-21.6 x, -5.6..-26 y) mapped through the 270-degree rotation.
+ANTENNA_KEEPOUT = {'name': 'AntennaKeepout', 'rect': (92.3, 2.4, 113.0, 45.6)}
+
+# EMI shield fence silk: foil lid seating outline + label. East limit x 48.5
+# puts the nearest metal 43.5 mm from the radiator (rev A: 22.5).
+SHIELD_SILK_RECT = (1.5, 1.5, 48.5, 41.5)
 SHIELD_SILK_WIDTH = 0.15
-SHIELD_LABEL = ('SHIELD ZONE - FIT FOIL LID  TP8+TP9 = GND', 23.5, 31.0, 0.9)
+SHIELD_LABEL = ('SHIELD ZONE - FIT FOIL LID  TP8+TP9 = GND', 4.0, 44.0, 0.9)
 
-# Back-silk brand logo (footprint lives in brand/silkscreen/, generated by
-# gen_kybos_logo_mod.py there).
-LOGO = {'ref': 'G1', 'name': 'kybos_logo', 'pos': (35.0, 25.0), 'rot': 180}
+# Back-silk brand logo (footprint lives in brand/silkscreen/).
+LOGO = {'ref': 'G1', 'name': 'kybos_logo', 'pos': (30.0, 46.0), 'rot': 180}
 
 # --------------------------------------------------------------------------
 # NOT REPRODUCED by this generator — live-board content a re-spin must redo
@@ -201,16 +300,26 @@ def antenna_direction(fp):
 
 
 def orient_toward(fp, target):
-    """Rotate fp so its pad-free end points toward target ('left'/'right')."""
+    """Rotate fp so its pad-free end points toward target
+    ('left'/'right'/'up'/'down'). 'up' is what puts the USB-C opening through
+    the north wall in rev B."""
     best, best_score = 0, None
     for deg in (0, 90, 180, 270):
         set_rot(fp, deg)
-        dx, _ = antenna_direction(fp)
-        score = dx if target == 'right' else -dx
+        dx, dy = antenna_direction(fp)
+        score = {'right': dx, 'left': -dx, 'down': dy, 'up': -dy}[target]
         if best_score is None or score > best_score:
             best, best_score = deg, score
     set_rot(fp, best)
     return best
+
+
+def fab_top(fp):
+    """Topmost F.Fab coordinate of a footprint, in internal units, or None.
+    F.Fab is the part's real body outline; F.SilkS and the courtyard are not."""
+    tops = [g.GetBoundingBox().GetTop() for g in fp.GraphicalItems()
+            if g.GetLayer() == pcbnew.F_Fab]
+    return min(tops) if tops else None
 
 
 def parse_args(argv):
@@ -239,6 +348,16 @@ def main():
             'Use --out for a scratch location, or --force if you REALLY mean it.' % out)
 
     board = pcbnew.NewBoard(out)
+    # Four layers. L2 is a solid unbroken GND reference and L3 carries the
+    # power pours; segregation of the analog section is done by GEOMETRY and
+    # by the AnalogCore net rule, never by cutting the plane. A split plane
+    # with anything crossing it is the classic radiated-emissions failure, and
+    # rev B's EMC assessment is a whole-product RED Art. 3(1)(b) campaign with
+    # the radio and the converter running at the same time - we would be
+    # paying for that re-test ourselves.
+    board.SetCopperLayerCount(LAYERS)
+    for lid, nm in ((pcbnew.In1_Cu, 'GND'), (pcbnew.In2_Cu, 'PWR')):
+        board.SetLayerName(lid, nm)
     netmap = load_netmap()
 
     # nets
@@ -266,14 +385,23 @@ def main():
         if ref == 'U1':
             set_rot(fp, 270)   # antenna toward +x, off the right board edge
         elif ref == 'J2':
-            orient_toward(fp, 'left')
+            orient_toward(fp, 'up')
         else:
             set_rot(fp, rot)
         fp.SetPosition(vec(x, y))
         # edge anchoring
-        if ref == 'J2':   # connector lip 1.2mm past left board edge
-            bb = fp.GetBoundingBox()
-            fp.Move(pcbnew.VECTOR2I(mm(OX - 2.2) - bb.GetLeft(), 0))
+        if ref == 'J2':   # rev B: NORTH edge. Receptacle face 1.0 mm proud of
+            # the board edge so it lands within 1.0-1.5 mm of the case's outer
+            # skin - a USB-C plug inserts ~6.5 mm and its overmould is wider
+            # than the opening, so this edge is PINNED to the north wall.
+            # Anchored on F.Fab, NOT GetBoundingBox(): the bounding box is
+            # inflated by silkscreen, and anchoring a mechanical interface to
+            # a cosmetic layer is how a connector ends up 2.8 mm from where
+            # the enclosure expects it.
+            top = fab_top(fp)
+            if top is None:
+                raise SystemExit('J2 has no F.Fab outline to anchor to')
+            fp.Move(pcbnew.VECTOR2I(0, mm(OY - 1.0) - top))
         # pad -> net
         for pad in fp.Pads():
             num = pad.GetNumber()
@@ -282,6 +410,8 @@ def main():
                 net = netmap.get(('J2', 'SH'))
             if net is None and ref == 'U1' and num == '54':
                 net = 'GND'   # module EP
+            if net is None and not num:
+                net = 'GND'   # unnumbered mechanical pads: shells, EPs, posts
             if net is None:
                 if (ref, num) not in unmatched:
                     unmatched.append((ref, num))
@@ -349,7 +479,12 @@ def main():
         board.Add(seg)
 
     # GND pours, both layers, solid pad connection (pipeline step 5 keeps this)
-    for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+    # GND pours on F.Cu, In1.Cu (the solid reference plane) and B.Cu.
+    # In2.Cu is deliberately left BARE: it is the power layer, and pouring GND
+    # over it first would mean carving the rails out of a plane instead of
+    # drawing them, which is how you end up with a power layer full of slots
+    # that nobody meant to create.
+    for layer in (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.B_Cu):
         zone = pcbnew.ZONE(board)
         zone.SetLayer(layer)
         zone.SetNet(nets['GND'])
@@ -363,30 +498,38 @@ def main():
         zone.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
         board.Add(zone)
 
-    # AnalogCore named rule area (see ANALOG_CORE comment: flags deliberately
-    # OFF; qreg.kicad_dru does the real policing by zone name)
-    ra = pcbnew.ZONE(board)
-    ra.SetIsRuleArea(True)
-    ra.SetZoneName(ANALOG_CORE['name'])
-    lset = pcbnew.LSET()
-    lset.AddLayer(pcbnew.F_Cu)
-    lset.AddLayer(pcbnew.B_Cu)
-    ra.SetLayerSet(lset)
-    ra.SetDoNotAllowTracks(False)
-    ra.SetDoNotAllowVias(False)
-    ra.SetDoNotAllowPads(False)
-    ra.SetDoNotAllowFootprints(False)
-    try:
-        ra.SetDoNotAllowZoneFills(False)
-    except AttributeError:
-        ra.SetDoNotAllowCopperPour(False)
-    x1, y1, x2, y2 = ANALOG_CORE['rect']
-    chain = pcbnew.SHAPE_LINE_CHAIN()
-    for cx, cy in ((x1, y1), (x2, y1), (x2, y2), (x1, y2)):
-        chain.Append(vec(cx, cy))
-    chain.SetClosed(True)
-    ra.Outline().AddOutline(chain)
-    board.Add(ra)
+    # --- named rule areas, all four copper layers ---------------------------
+    def rule_area(spec, disallow_all):
+        ra = pcbnew.ZONE(board)
+        ra.SetIsRuleArea(True)
+        ra.SetZoneName(spec['name'])
+        lset = pcbnew.LSET()
+        for lid in (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu):
+            lset.AddLayer(lid)
+        ra.SetLayerSet(lset)
+        ra.SetDoNotAllowTracks(disallow_all)
+        ra.SetDoNotAllowVias(disallow_all)
+        ra.SetDoNotAllowPads(disallow_all)
+        ra.SetDoNotAllowFootprints(disallow_all)
+        try:
+            ra.SetDoNotAllowZoneFills(disallow_all)
+        except AttributeError:
+            ra.SetDoNotAllowCopperPour(disallow_all)
+        x1, y1, x2, y2 = spec['rect']
+        chain = pcbnew.SHAPE_LINE_CHAIN()
+        for cx, cy in ((x1, y1), (x2, y1), (x2, y2), (x1, y2)):
+            chain.Append(vec(cx, cy))
+        chain.SetClosed(True)
+        ra.Outline().AddOutline(chain)
+        board.Add(ra)
+
+    # Flags OFF for these two: net-blind flags would ban the analog section's
+    # own tracks, and the pump compartment's own. qreg.kicad_dru polices both
+    # by zone name, which is the only thing that can be net-aware.
+    rule_area(ANALOG_CORE, False)
+    rule_area(HV_PUMP, False)
+    # Flags ON for this one: there is no legitimate copper under a radiator.
+    rule_area(ANTENNA_KEEPOUT, True)
 
     # silkscreen: board name, shield fence + label
     txt = pcbnew.PCB_TEXT(board)
