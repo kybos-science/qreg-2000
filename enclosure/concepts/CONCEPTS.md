@@ -137,10 +137,32 @@ a drop-in swap through bring-up if the face switch disappoints.
 
 ### Interaction deltas (owner-locked)
 
-- **NO hold gate** — press = instant roll (the rocker handles bag
-  safety). Supersedes r7's 150 ms gate everywhere.
+- ~~**NO hold gate** — press = instant roll (the rocker handles bag
+  safety). Supersedes r7's 150 ms gate everywhere.~~ **Superseded
+  2026-08-22 at rev A bring-up: roll fires on RELEASE, not on press.**
+  Roll-on-press cannot be reconciled with a long-press gesture on the same
+  button — the verdict lands at T0+1.0 s, two seconds before pairing fires at
+  T0+3.0 s, so every reach for pairing threw a die first and nothing could
+  retract it. Releasing under 3 s rolls; a release that already fired pairing
+  does not. The cost is the "instant" feel; the rocker still handles bag
+  safety.
 - **3 s long-press = BLE pairing: APPROVED** (SE white blinks feedback).
-- Everything else from ROUND 7 stands: roll theater 40→8 Hz, held-breath
+- Roll theater **retuned 2026-08-22 at rev A bring-up**: 56→3.3 Hz over
+  3.0 s on a *quadratic* ramp (a fast blur that collapses into a visible
+  teeter, rather than an even slow-down), verdict hold 6 s unchanged, exhale
+  1.2 s → 2.0 s. R7's 40→8 Hz over 1.0 s read as a blink, not a measurement.
+- **Theater blackout, added 2026-08-22 at rev A bring-up:** for the whole
+  roll (spin, hold, fade) every pip except the two roll pips goes dark —
+  STATUS exhales to full off over 200 ms rather than parking at its trough,
+  and both white truth-tellers blank. With NW and SE solid and STATUS still
+  glowing, the verdict had to compete with three other lights, and a
+  fault-blinking NW actively fought it. The truth-tellers stop displaying, not
+  sensing. Supersedes R7's "held-breath heartbeat" (STATUS parked dim) and the
+  invariant that STATUS is never fully off while powered — during a roll the
+  red/green pips make "alive" unambiguous. A **health alarm still outranks the
+  blackout**: bad entropy means the verdict itself is suspect, so STATUS goes
+  solid full-bright even mid-roll.
+- Everything else from ROUND 7 stands: held-breath
   heartbeat, conditioned verdict bit, 6 s hold, 1.2 s exhale, white
   NW/SE truth-tellers, state matrix.
 
