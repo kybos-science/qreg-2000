@@ -11,8 +11,12 @@
 
 set shell := ["bash", "-uc"]
 
-FQBN     := "esp32:esp32:esp32c6:CDCOnBoot=cdc"
-SKETCH   := "firmware/kybos_qreg"
+FQBN      := "esp32:esp32:esp32c6:CDCOnBoot=cdc"
+SKETCH    := "firmware/kybos_qreg"
+IDF_PROJ  := "firmware/kybos_qreg_idf"
+# Pinned, not `latest`: the toolchain version is part of the firmware's
+# provenance. Bump this deliberately and re-run `just validate`.
+IDF_IMAGE := "espressif/idf:release-v5.5"
 KICAD    := "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
 OPENSCAD := "openscad"
 FONTS    := "../brand/fonts"
@@ -35,6 +39,13 @@ doctor:
     command -v arduino-cli >/dev/null && ok "arduino-cli $(arduino-cli version | awk '{print $3}')" || no "arduino-cli missing — brew install arduino-cli"
     arduino-cli core list 2>/dev/null | grep -q "^esp32:esp32" && ok "esp32 core $(arduino-cli core list 2>/dev/null | awk '/^esp32:esp32/{print $2}')" || no "esp32 core missing — arduino-cli core install esp32:esp32"
     command -v uv >/dev/null && ok "uv" || no "uv missing — https://docs.astral.sh/uv/"
+    if docker version >/dev/null 2>&1; then
+      docker image inspect {{IDF_IMAGE}} >/dev/null 2>&1 \
+        && ok "{{IDF_IMAGE}}" \
+        || echo "  · {{IDF_IMAGE}} not pulled — 'just idf-build' will fetch it"
+    else
+      echo "  · docker not running — ESP-IDF recipes unavailable (the Arduino build is unaffected)"
+    fi
     command -v onod3000 >/dev/null && ok "onod3000 (optional second opinion)" || echo "  · onod3000 absent — validate.py will skip it"
     echo "repo"
     [ -f randomness_testsuite/FrequencyTest.py ] && ok "randomness_testsuite submodule" || no "submodule empty — git submodule update --init"
@@ -75,6 +86,63 @@ flash profile="reva": (build profile)
 console:
     @screen $(just port) 115200
 
+# ----------------------------------------------------------- firmware/idf --
+#
+# The native ESP-IDF firmware (firmware/kybos_qreg_idf). Builds inside a pinned
+# container so the toolchain is reproducible from a bare clone; flashes from
+# the host with esptool, because macOS cannot pass a USB device into a
+# container and an RFC2217 bridge is a moving part we do not need.
+
+# Build the ESP-IDF firmware. Profiles: reva | bench | benchpins.
+idf-build profile="reva":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p "$HOME/.cache/kybos-idf-ccache"
+    docker run --rm -v "$PWD:/project" -w "/project/{{IDF_PROJ}}" \
+      -u "$(id -u)" -e HOME=/tmp -e IDF_GIT_SAFE_DIR='*' \
+      -e IDF_COMPONENT_MANAGER=0 \
+      -e IDF_CCACHE_ENABLE=1 -e CCACHE_DIR=/ccache \
+      -v "$HOME/.cache/kybos-idf-ccache:/ccache" \
+      {{IDF_IMAGE}} \
+      idf.py -B "build/{{profile}}" -DKYBOS_PROFILE={{profile}} build
+
+# Build and flash the ESP-IDF firmware from the host.
+idf-flash profile="reva": (idf-build profile)
+    #!/usr/bin/env bash
+    set -euo pipefail
+    PORT=$(ls /dev/cu.usbmodem* 2>/dev/null | head -1)
+    [ -n "$PORT" ] || { echo "no board on USB" >&2; exit 1; }
+    cd "{{IDF_PROJ}}/build/{{profile}}"
+    uv run --with esptool python -m esptool --chip esp32c6 -p "$PORT" -b 460800 \
+      write_flash @flash_args
+    echo "flashed $PORT — the port may re-enumerate; 'just port' to re-check"
+
+# Where did the flash go? Per-component size breakdown.
+idf-size profile="reva":
+    docker run --rm -v "$PWD:/project" -w "/project/{{IDF_PROJ}}" \
+      -u "$(id -u)" -e HOME=/tmp -e IDF_COMPONENT_MANAGER=0 {{IDF_IMAGE}} \
+      idf.py -B "build/{{profile}}" size-components
+
+# Interactive sdkconfig editor (writes sdkconfig, not sdkconfig.defaults).
+idf-menuconfig profile="reva":
+    # A change meant to be permanent must be written back with
+    # `idf.py save-defconfig` and committed as sdkconfig.defaults.
+    docker run --rm -it -v "$PWD:/project" -w "/project/{{IDF_PROJ}}" \
+      -u "$(id -u)" -e HOME=/tmp -e IDF_COMPONENT_MANAGER=0 {{IDF_IMAGE}} \
+      idf.py -B "build/{{profile}}" -DKYBOS_PROFILE={{profile}} menuconfig
+
+# Every profile, from scratch. The gate before touching the firmware.
+idf-check:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # sdkconfig too, not just build/: sdkconfig.defaults is only consulted when
+    # sdkconfig does not exist, so a stale one silently masks a config change.
+    rm -rf "{{IDF_PROJ}}/build" "{{IDF_PROJ}}/sdkconfig"
+    for p in reva bench benchpins; do
+      echo "=== $p ==="
+      just idf-build "$p" 2>&1 | grep -E 'error:|FAILED|binary size' || true
+    done
+
 # --------------------------------------------------------------- entropy --
 
 # Live monitor: bit texture, monobit z, throughput. Ctrl-C to stop.
@@ -92,6 +160,14 @@ capture transport="usb" bytes="500000":
 # Ask the board for its status JSON (health, duty, rolls, charge state).
 status:
     uv run host/capture.py --status
+
+# Is this unit real? Raw channels, HV-off proof, whitening bypass, verdict.
+selftest *args:
+    uv run host/selftest.py {{args}}
+
+# Is a capture nothing but entropy? Guards the console-on-the-data-port bug.
+purity +files:
+    uv run host/purity.py {{files}}
 
 # THE GATE: capture + full NIST battery + verdict. usb | ble | both
 validate transport="usb" bytes="500000":
