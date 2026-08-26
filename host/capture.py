@@ -53,7 +53,10 @@ DATA_UUID = "51b10002-8e4e-4b8a-9e0b-2a1d3c6f9d42"
 CTRL_UUID = "51b10003-8e4e-4b8a-9e0b-2a1d3c6f9d42"
 STAT_UUID = "51b10004-8e4e-4b8a-9e0b-2a1d3c6f9d42"
 
-RATE_CMDS = {20000: b"2", 40000: b"4", 60000: b"6", 80000: b"8", 100000: b"0"}
+RATE_CMDS = {20000: b"2", 40000: b"4", 60000: b"6", 80000: b"8", 100000: b"0",
+             # Experimental, uncharacterised — see the firmware command table.
+             # 300 kHz+ removed: saturates the ISR and hangs the device.
+             150000: b"A", 200000: b"B"}
 SETTLE_S = 1.5  # discard window after a rate change / connect
 
 # Default outputs go to <repo>/captures/ no matter where this is run from.
