@@ -13,7 +13,9 @@ emissive pips -- because that split is what the two-colour print actually
 produces. See `just render-parts`.
 
 Colours are the product's, not invented: matte black PLA, and Quantum
-Cyan #4FC3E0 from docs/print-brief.md.
+Cyan #4FC3E0 from docs/print-brief.md. The pips are NOT cyan and are not
+all one colour -- each dish is lit by its own LED, and the schematic
+assigns them by meaning. See PIP_LEDS.
 """
 import argparse, math, os, sys
 
@@ -22,6 +24,47 @@ from mathutils import Vector
 
 CYAN = (0x4F / 255, 0xC3 / 255, 0xE0 / 255)          # print-brief.md
 MM = 0.001                                            # STL is millimetres
+
+# The five pips are five separate LEDs, not one colour. From
+# schematics/gen_qreg_sch.py (ROUND 7/8), west->east on the LED bank:
+#
+#   NW  LED5  C2290    white    power
+#   SW  LED2  C2286    red      0 / NO
+#   C   LED4  C965807  blue     STATUS
+#   NE  LED3  C965804  emerald  1 / YES
+#   SE  LED6  C2290    white    link
+#
+# pips.stl is one file holding five disjoint caps, so the colour is keyed
+# off each cap's position on the die face: enclosure/case.scad works in
+# model coordinates where +x is east and +y is north (by() flips the
+# board's y), and PIPS5 places the caps at +-pip_s on both axes.
+# (sign x, sign y) -> (sRGB, emission scale relative to --glow)
+#
+# The coloured emitters run well under the white ones. At equal strength
+# AgX rolls a saturated emitter off toward white and the red reads pink;
+# the scales below are what keeps each pip its own hue on screen.
+#
+# The base colour is dimmed hard (PIP_BASE) for the same reason. A pip is
+# a blind pocket lit from underneath -- its diffuse response to the rig's
+# white key is almost nothing, and leaving it at full colour let the key,
+# not the LED, decide what the pip looked like.
+#
+# PIP_ROUGH matters more than it looks. A glossy lens puts a small white
+# specular highlight in the middle of each cap; on the face view the cap
+# is large enough for the colour to survive around it, but on hero the
+# cap is ~30 px and the highlight IS the pip -- every colour rendered as
+# pastel. A near-matte lens has no such highlight, so what reaches the
+# camera is the emission and nothing else.
+PIP_BASE = 0.10          # diffuse tint under the emission
+PIP_ROUGH = 0.95         # see the note below: no white specular on the lens
+PIP_WHITE = (0.90, 0.95, 1.00)
+PIP_LEDS = {
+    (-1,  1): (PIP_WHITE,           0.80),   # NW  white   power
+    (-1, -1): ((1.00, 0.08, 0.04),  0.55),   # SW  red     0 / NO
+    ( 0,  0): ((0.10, 0.34, 1.00),  0.65),   # C   blue    STATUS
+    ( 1,  1): ((0.05, 1.00, 0.30),  0.45),   # NE  emerald 1 / YES
+    ( 1, -1): (PIP_WHITE,           0.80),   # SE  white   link
+}
 
 VIEWS = {                     # (azimuth deg, elevation deg, lens mm, framing)
     "hero": (-38, 26, 85, 1.25),
@@ -88,6 +131,34 @@ def assign(objs, mat, shade_smooth_angle=None):
                 mod.angle = math.radians(shade_smooth_angle)
 
 
+def separate_loose(objs):
+    """Split each imported object into its connected components.
+
+    pips.stl arrives as a single mesh of five disjoint spherical caps;
+    Blender only gives them their own materials once they are their own
+    objects.
+    """
+    out = []
+    for o in objs:
+        before = set(bpy.data.objects)
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.mesh.separate(type="LOOSE")
+        bpy.ops.object.mode_set(mode="OBJECT")
+        out.append(o)
+        out.extend(x for x in bpy.data.objects if x not in before)
+    bpy.context.view_layer.update()
+    return out
+
+
+def centre_of(obj):
+    cs = [obj.matrix_world @ Vector(c) for c in obj.bound_box]
+    return sum(cs, Vector((0, 0, 0))) / len(cs)
+
+
 def bounds(objs):
     lo = Vector((1e9,) * 3)
     hi = Vector((-1e9,) * 3)
@@ -149,8 +220,23 @@ def main(argv):
     # and picks up a lot of its character from the roughness, not the hue.
     assign(black_objs, principled("PLA black", (0.018, 0.018, 0.021), 0.68))
     assign(cyan_objs, principled("Quantum Cyan", CYAN, 0.48))
-    assign(pip_objs, principled("pip", CYAN, 0.35, emission=CYAN,
-                                strength=a.glow))
+    pip_objs = separate_loose(pip_objs)
+    if len(pip_objs) != 5:
+        print(f"warning: pips.stl split into {len(pip_objs)} parts, not 5 -- "
+              "per-LED colours may be wrong", file=sys.stderr)
+    plo, phi = bounds(pip_objs)
+    pcentre = (plo + phi) / 2
+    # A dead band, so the centre cap does not fall into a corner on
+    # floating-point noise: the corner caps sit at +-pip_s, well outside it.
+    band = max((phi.x - plo.x), (phi.y - plo.y)) * 0.35 / 2
+    for pip in pip_objs:
+        d = centre_of(pip) - pcentre
+        key = tuple(0 if abs(v) < band else (1 if v > 0 else -1)
+                    for v in (d.x, d.y))
+        colour, scale = PIP_LEDS.get(key, (PIP_WHITE, 0.80))
+        base = tuple(c * PIP_BASE for c in colour)
+        assign([pip], principled(f"pip{key}", base, PIP_ROUGH,
+                                 emission=colour, strength=a.glow * scale))
 
     everything = black_objs + cyan_objs + pip_objs
     lo, hi = bounds(everything)

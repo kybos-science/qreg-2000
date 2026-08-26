@@ -4,7 +4,8 @@
 //   group="black"  base + lid + die + cap        matte black PLA
 //   group="cyan"   the 0.60 mm deboss floors     Quantum Cyan #4FC3E0
 //                  + the horizon groove band
-//   group="pips"   the five dice pips            emissive — the lit shot
+//   group="pips"   the five dice pips            emissive, one colour
+//                  per LED (PIP_LEDS in tools/render.py)
 //
 // The cyan group is the geometry that ACTUALLY prints cyan: the second
 // filament starts at 0.60 mm of lid print height, so the wordmark, the
