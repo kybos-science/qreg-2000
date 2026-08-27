@@ -407,14 +407,31 @@ gerbers:
     # plot as "GND.gbr"/"PWR.gbr" - two files with no stack position in the
     # name. The X2 .FileFunction inside each is authoritative and correct, but
     # a human reading the zip should not have to open them. Rename, and patch
-    # the job file to match; verify_fab_package.py fails if the two disagree.
+    # the job file to match.
+    #
+    # This step USED TO be guarded by a bare `if os.path.exists`, so if KiCad
+    # ever stopped producing those names - which it would the moment anyone
+    # renamed the In1/In2 layer user-names in qreg.kicad_pcb - it would
+    # silently do nothing and the zip would ship the old filenames again.
+    # verify_fab_package.py did not catch it either, because it only checked
+    # that the gbrjob and the files on disk agreed WITH EACH OTHER, and they
+    # did. Fault injection on 2026-08-27 confirmed both halves reverting
+    # together passed green. A step that can no-op must not be able to no-op
+    # quietly, so this now refuses rather than skips.
     uv run python3 - <<'PY'
-    import json, os
+    import json, os, sys
     d = '../production/gerbers'
     ren = {'qreg-GND.gbr': 'qreg-In1_Cu.gbr', 'qreg-PWR.gbr': 'qreg-In2_Cu.gbr'}
     for a, b in ren.items():
-        if os.path.exists(os.path.join(d, a)):
-            os.rename(os.path.join(d, a), os.path.join(d, b))
+        src, dst = os.path.join(d, a), os.path.join(d, b)
+        if os.path.exists(src):
+            os.rename(src, dst)
+        elif not os.path.exists(dst):
+            sys.exit('neither %s nor %s exists in %s: KiCad did not name the '
+                     'inner layer as expected, so the rename would have '
+                     'silently done nothing. Check the In1/In2 layer '
+                     'user-names in qreg.kicad_pcb (they are "GND"/"PWR", and '
+                     'that is what KiCad names the file after).' % (a, b, d))
     p = os.path.join(d, 'qreg-job.gbrjob')
     j = json.load(open(p))
     for f in j['FilesAttributes']:

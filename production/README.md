@@ -14,8 +14,8 @@ nowhere else.
 | Populated | **130 designators**, 51 distinct part numbers, 430 solder joints (6 through-hole + 4 plated slots) |
 | Fab house | **Eurocircuits**, PCB proto service |
 | Quantity | **5** — see [§2](#2-which-service-and-how-many) before changing this |
-| Source commit | `cb40718`, `just pcb-verify` green |
-| **Status** | bare board **ready to order**; **assembly BLOCKED on 4 designators** — see [§5.1](#51-four-designators-are-blocked) |
+| Source commit | `just pcb-verify` green — 0 ERC, 15 DRC all on U1 (the documented copper-to-edge exception), netlist matched, AnalogCore audit clean |
+| **Status** | bare board **ready to order**; **assembly BLOCKED on 2 designators** (Q5, SW3) and **4 distributor part numbers unresolved** — see [§5.1](#51-two-designators-are-blocked) |
 
 Rebuild the whole package, verified, with:
 
@@ -28,8 +28,16 @@ just fab          # bom + gerbers + fab-verify
 | exit | meaning |
 |---|---|
 | 0 | complete |
-| **2** | built and self-consistent, but one or more designators are **BLOCKED** with a recorded reason — not orderable for assembly. The bare-board half of the order is unaffected. **This is the current state** |
-| 1 | something is wrong that nobody wrote down |
+| **2** | built and self-consistent, but one or more designators are **BLOCKED** with a recorded reason — not orderable for assembly. The bare-board half of the order is unaffected |
+| **1** | a gap that nobody wrote down. A `TBD` distributor part number counts: nobody has recorded *which* part it is, so it is undeclared by definition and cannot enter the technical file. **This is the current state** — see [§5.1](#51-two-designators-are-blocked) |
+
+**Why exit 1 and not exit 2 right now.** Two designators are BLOCKED with
+reasons, which on its own is exit 2. But four lines — `FB1`, `FB2`, `Q1`, `Q4`
+— carry a resolved MPN with **no verified distributor part number behind it**,
+because Digi-Key returns HTTP 403 to every automated request from this machine
+and the figures could not be confirmed by hand. That is a real gap, it is
+checked before the BLOCKED check, and it is louder. Fill those four in from a
+browser and the package returns to exit 2.
 
 ---
 
@@ -200,39 +208,105 @@ the failure this project keeps having.
 |---|---|
 | **C1, C19, C23** | HV-rail decoupling at ~17.7 V bias. A 25 V X5R loses roughly half its capacitance at that bias; the voltage rating and the dielectric *are* the part |
 | **R2, R14** | Avalanche bias resistors, ~1.8 µA. They set the noise source's operating point — tolerance and long-term stability are error terms in the entropy, not margins in a datasheet |
-| **FB1, FB2** | The impedance-versus-frequency curve is the component. "600 Ω 0805" does not specify it |
 | **C40–C46** | Charge-pump flying capacitors. C0G/NP0 required |
 | **C5, C11** | C0G, same argument |
 
-### 5.1 Four designators are BLOCKED
+### 5.1 Two designators are BLOCKED
 
-Sourcing the distributor BOM surfaced three problems that are **not** BOM
-choices. Nothing has been changed to work around them — the board is verified
-green on `cb40718` and a quiet edit would invalidate that. They are recorded in
-`_BLOCKED` in `schematics/qreg_components.json`, appear in both BOMs marked
-`BLOCKED — DO NOT POPULATE`, and make `just fab` exit 2.
+Sourcing the distributor BOM surfaced three problems that were **not** BOM
+choices. One is now resolved; two remain. They are recorded in `_BLOCKED` in
+`schematics/qreg_components.json`, appear in both BOMs marked
+`BLOCKED — DO NOT POPULATE`, and are what `just fab`'s exit 2 exists for.
+`verify_fab_package.py` requires the BLOCKED lines in the BOM to match the
+`_BLOCKED` table exactly, in both directions, so a blocker cannot be quietly
+added or quietly dropped.
 
 | Ref | Problem | Whose decision |
 |---|---|---|
-| **FB1, FB2** | The symbol value says `FB_600R@100MHz`. The MPN property says Würth **742792022**, which Würth's own datasheet (rev 003.010, 2020-09-30) gives as **220 Ω @ 100 MHz**, DCR 0.05 Ω. The 600 Ω part in the same WE-CBF 0805 family, **identical land pattern**, is **742792040** — 600 Ω @ 100 MHz, DCR **0.15 Ω**, three times the DC drop | **BOM only, board unaffected.** But it is a 2.7× impedance difference on a supply bead, so it is an owner call: is the *value* right or is the *MPN* right? Note the DCR triples if you take the 600 Ω part |
-| **Q5** | The board places Q5 on `Package_TO_SOT_SMD:SOT-23-6` (2.9 × 1.6 mm, 0.95 mm pitch). Diodes **DMG1024UV is supplied only in SOT-563 / SC75-6** (1.6 × 1.2 mm, 0.5 mm pitch) — confirmed across the `-7`, `-TP` and `-VB` orderable variants. The named part cannot be placed on the drawn land | **Board or BOM.** Either find a dual N-channel MOSFET actually made in SOT-23-6, or change the footprint — which means a re-place, a re-route and a full re-verify. This one is not a BOM edit |
+| **Q5** | **The named part was electrically wrong, not just the wrong package.** Diodes `DMG1024UV` is a *signal-level* dual — **450 mΩ @ V_GS = 4.5 V**, 1.38 A, 530 mW — sitting in the cell’s negative leg as the S-8240A’s protection FET pair. That is ~0.9 Ω round-trip, and because the protector senses over-current as the voltage across the pair, the trip lands near **0.2 A against this board’s own 249 mA charge current**: it would have false-tripped during normal charging. Separately, `DMG1024UV` is supplied only in SOT-563 / SC75-6 and the board draws SOT-23-6, so it could not be placed either | **Board, and approved.** Replacement is Diodes **DMG9926UDM-7** (SOT-26, 20 V, ±8 V V_GS, **32 mΩ max @ V_GS = 2.5 V**, 4.2 A, AEC-Q101). The **SOT-23-6 land is unchanged** — what changes is the symbol pin order and five local traces, because every real SOT-26 common-drain dual puts its drains on pins 2 and 5. Held for the batched re-spin |
 | **SW3** | Kailh **CPG135001** (Choc v1) is carried by no mainstream distributor — nothing on Digi-Key, Mouser, Farnell or LCSC | **Procurement.** Hand-fit part, bought through Kailh direct or a keyboard-parts vendor, with its own purchase record for the technical file. Leave unpopulated at assembly unless quoted separately |
 
-Both technical claims were verified against primary sources, not taken from a
-distributor summary: the two Würth datasheets were read directly, and the
-DMG1024UV package was cross-checked across three orderable variants.
+**FB1/FB2 — resolved 2026-08-27, and the trade on offer did not exist.**
+The value was right and the MPN was the typo. Both WE-CBF datasheets were read
+directly and their **impedance curves digitised** (calibrated on the
+datasheets' own gridlines; the readout reproduces each part's stated `Zmax` to
+within 4%). At 2 MHz the beads are purely inductive: **742792022 = 6.4 Ω
+(0.51 µH)**, **742792040 = 16.1 Ω (1.28 µH)**.
+
+The `75.8 dB` figure in `docs/VALIDATION.md` that justified this filter over an
+LDO turns out to assume **no ferrite at all** — it reproduces exactly as a
+single RC, 47 Ω into 10 µF at 2 MHz = 75.4 dB. The real ladder gives
+**113.9 dB** with the 220 Ω part and **122.0 dB** with the 600 Ω part.
+
+And the DCR objection is a rounding error. `+5VA` draws **~1 mA typical,
+3.2 mA worst case**, so the extra 0.10 Ω is worth **0.1–0.3 mV**, against the
+**47–150 mV** that R66 drops in the same path. Both parts share an identical
+land pattern, body, current rating (1500 mA at ΔT = 20 K) and derating curve,
+so at 0.2% of rated current there is no bias correction to apply to either.
+**`742792040` it is — a BOM edit, board unaffected.**
 
 ### 5.2 Sourcing notes that are decisions, not defects
 
+> ### ⚠ Every stock and price figure below is UNVERIFIED. Hand-check before ordering.
+>
+> On 2026-08-27, `WebFetch` against a Digi-Key product page returned a
+> **confidently formatted, entirely fabricated part report** — a
+> `DMG2301L-7` URL came back as *"AS7805ADTR-E1, 1,523 in stock, $0.96"*.
+> Digi-Key serves a 403 bot page and the fetch summariser invented plausible
+> content from it. Plain `curl` also returns **HTTP 403**; Mouser, Farnell and
+> Octopart likewise block or time out.
+>
+> This matters more than a stale number, because it is the project's own
+> failure mode arriving through a new door: a tool that returns something
+> that reads like success. **No stock figure, price, lifecycle status or
+> distributor part number in this file has been confirmed against a source
+> that could be read.** Treat them as leads, not data. The *electrical*
+> specifications are a different matter — those come from manufacturer
+> datasheet PDFs fetched with `curl` and read directly, and are cited as such.
+>
+> Related, and worth knowing before anyone substitutes from LCSC: LCSC's
+> listings for `NTGD3148NT1G` and `FDC6305N` both resolve to **"TECH PUBLIC"
+> clone datasheets**, not onsemi documents, and quote specs the genuine parts
+> do not have. The real onsemi `FDC6305N` (Rev. 3, Feb 2022) is SUPERSOT-6,
+> **0.12 Ω @ V_GS = 2.5 V**, 2.7 A, pinout `G1 S2 G2 D2 S1 D1` — an
+> independent dual, unusable as a protector pair. Do not source either part
+> from LCSC believing it is an onsemi part.
+
 - **Everything is Digi-Key.** Mouser and Farnell block automated queries, so
-  every line was sourced and verified on Digi-Key, which publishes per-part
-  REACH and RoHS declarations. `docs/EU-COMPLIANCE.md` §3.4's requirement is
-  met; the ESP32 module is quoted from Digi-Key rather than Mouser.
-- **Four parts are out of stock at Digi-Key**, all lifecycle Active, none NRND.
-  Two are severe: **Q4 DMP2035U-7 restocks ~March 2027** (effectively
-  unbuildable — needs an alternative P-channel SOT-23), and **Q1
-  SI2301CDS-T1-GE3** is on indefinite backorder. **USBLC6-2SC6** (U7, U8) is
-  due 2026-09-25; **PMEG2010AEH** is fine.
+  every line was sourced on Digi-Key, which publishes per-part REACH and RoHS
+  declarations. `docs/EU-COMPLIANCE.md` §3.4's requirement is met in
+  principle; see the warning above for what could and could not actually be
+  read. The ESP32 module is quoted from Digi-Key rather than Mouser.
+- **Q4 and Q1 were re-sourced 2026-08-27 — both were effectively unbuildable.**
+  `Q4 DMP2035U-7` restocked ~March 2027 and `Q1 SI2301CDS-T1-GE3` was on
+  indefinite backorder. Q4 is the reverse-polarity P-FET that
+  `docs/EU-COMPLIANCE.md` §4.3 names as the primary hardware mitigation for a
+  reversed cell, so an unbuyable part there is a blocker in everything but
+  name.
+
+  | | replaced by | V_DS | V_GS max | R_DS(on) @ −2.5 V | @ −4.5 V | I_D |
+  |---|---|---|---|---|---|---|
+  | **Q4** | **DMP2100U-7** | −20 V | **±10 V** | 75 mΩ | 43 mΩ | −4.0 A |
+  | **Q1** | **DMP2045U-7** | −20 V | ±8 V | **58 mΩ** | 45 mΩ | −4.3 A |
+
+  Both Diodes Incorporated, both **SOT-23 pin 1 = G, 2 = S, 3 = D** — drop-in
+  on `Package_TO_SOT_SMD:SOT-23`, **no board change**. Specifications read
+  from the Diodes datasheets directly, not from a distributor summary. The
+  governing spec is R_DS(on) at **−2.5 V**, because the gate drive is a single
+  Li-ion cell that can sit at 3.0 V. DMP2100U keeps the incumbent's ±10 V V_GS
+  headroom, which is why it takes the safety-critical position; DMP2045U beats
+  the SI2301CDS it replaces on every parameter (58 mΩ against 142 mΩ at the
+  real operating point). **`DMP2045U-7` could serve both** and halve the line
+  count — the only reason it does not is that it would drop Q4 to ±8 V.
+
+  Worth knowing before committing: LCSC (cross-reference only, not an approved
+  distributor here) shows **both original parts in deep stock** — 200k of
+  `DMP2035U-7`, 299k of `SI2301CDS-T1-GE3`. Neither die is scarce; the
+  shortage is specific to the Digi-Key channel. Asking Mouser or Farnell to
+  quote the originals with a REACH declaration may be cheaper than
+  substituting at all.
+- **USBLC6-2SC6** (U7, U8) was due 2026-09-25; **PMEG2010AEH** was fine.
+  Both unverified — see the warning above.
 - **U10 is automotive grade or nothing.** Digi-Key carries only
   `PCA9955BTW/Q900J` (AEC-Q100); no non-automotive `PCA9955BTW,518` listing
   exists. Accepted.
@@ -307,7 +381,7 @@ self-contradictory, not merely unfound.
 
 ---
 
-## 8. One inconsistency found while generating this package — **not** fixed
+## 8. The board file and the frozen spec disagree on thickness — now a gate
 
 `schematics/qreg.kicad_pcb` declares `(thickness 1.6)` and has **no explicitly
 defined stackup block**, so `qreg-job.gbrjob` reports `BoardThickness: 1.6`.
@@ -319,12 +393,20 @@ electrical on this board depends on it (no controlled impedance is specified)
 and Eurocircuits' PCB proto 4-layer build is 1.55 mm regardless. So it is a
 data inconsistency, not a design fault.
 
-**It has not been touched.** The board is verified green on `main` at
-`cb40718`, an independent run confirmed it, and editing the board to tidy a
-number would invalidate that verification for a cosmetic gain. The order
-remarks state 1.55 mm explicitly and tell Eurocircuits to disregard the
-gbrjob figure. Fixing it properly means defining a stackup in the board file
-and re-running the whole verification bar — a separate, deliberate change.
+**As of 2026-08-27 this fails `just fab-verify`.** It was previously a
+footnote here plus a line of prose in the order remarks, which is exactly the
+shape of thing that gets skimmed: a remark that only exists in a free-text box
+is a remark that can be dropped. `verify_fab_package.py` now asserts
+`BoardThickness == 1.55` against `docs/REVB-INTERFACE.md` §1, so the
+disagreement is a red bar rather than a paragraph.
+
+**It fails deliberately and it is scheduled.** Fixing it means defining a
+stackup in `qreg.kicad_pcb` summing to 1.55 mm, which is a board edit, and
+board edits are being batched into a single re-spin with the design side's
+placement requests — one re-route through `route_pipeline.sh`, one full
+verification pass. Until then the order remarks continue to state 1.55 mm
+explicitly and tell Eurocircuits to disregard the gbrjob figure, and **the
+package must not be uploaded while this is red.**
 
 ---
 

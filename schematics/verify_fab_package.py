@@ -35,6 +35,26 @@ COPPER = [('F.Cu', 'Copper,L1,Top'), ('In1.Cu', 'Copper,L2,Inr'),
 
 NOT_POPULATED = re.compile(r'^(TP\d+|H\d+|FID\d+|G\d+)$')
 
+# docs/REVB-INTERFACE.md section 1 freezes this, and the enclosure is
+# dimensioned to it. KiCad writes 1.6 for a board with no stackup block, so
+# the number in the gbrjob is a default masquerading as a decision until the
+# board file says otherwise.
+BOARD_THICKNESS_MM = 1.55
+
+# KiCad names an inner-layer gerber after the layer's USER name, so In1.Cu and
+# In2.Cu -- named "GND" and "PWR" in qreg.kicad_pcb -- plot as qreg-GND.gbr and
+# qreg-PWR.gbr, two files with no stack position in the name. The Justfile
+# renames them and patches the gbrjob to match.
+#
+# That rename used to be checked only for SELF-CONSISTENCY: whether the gbrjob
+# and the files on disk agreed with each other. Fault injection on 2026-08-27
+# showed both reverted together passes green, because a consistency check
+# cannot see a step that no-opped. It is a claim that can be true while the
+# thing it claims never happened. So name the expected result outright.
+INNER_RENAMED = {'Copper,L2,Inr': 'qreg-In1_Cu.gbr',
+                 'Copper,L3,Inr': 'qreg-In2_Cu.gbr'}
+INNER_UNRENAMED = ('qreg-GND.gbr', 'qreg-PWR.gbr')
+
 
 def board_footprints():
     """ref -> (x, y, rot, layer, npth[list of (dia, x, y)], pth[list])."""
@@ -111,6 +131,44 @@ def main():
                      'Profile']:
             if need not in byfn:
                 bad('gerber set is missing %s' % need)
+
+        # The inner-layer rename actually happened. Positive assertion, not a
+        # cross-check: both halves reverting together is the silent mode.
+        for fn, want in INNER_RENAMED.items():
+            got = byfn.get(fn)
+            if got is not None and got != want:
+                bad('gbrjob names %s as %s, expected %s - the Justfile '
+                    'inner-layer rename did not run' % (fn, got, want))
+        for stale in INNER_UNRENAMED:
+            if os.path.isfile(os.path.join(GERB, stale)):
+                bad('%s is still in production/gerbers - the inner-layer '
+                    'rename did not run' % stale)
+
+        # ...and it reached the zip, which is the artefact actually uploaded.
+        zp = os.path.join(PROD, 'qreg_gerbers.zip')
+        if not os.path.isfile(zp):
+            bad('no gerber zip at %s' % zp)
+        else:
+            import zipfile
+            names = set(zipfile.ZipFile(zp).namelist())
+            for stale in INNER_UNRENAMED:
+                if stale in names:
+                    bad('%s is inside qreg_gerbers.zip' % stale)
+            for want in INNER_RENAMED.values():
+                if want not in names:
+                    bad('%s is missing from qreg_gerbers.zip' % want)
+
+        # Board thickness. Nothing electrical depends on it -- no controlled
+        # impedance is specified -- but the board file and the frozen
+        # interface spec must not disagree, and prose in the order remarks is
+        # not a substitute for the number being right in the data.
+        th = j['GeneralSpecs'].get('BoardThickness')
+        if th != BOARD_THICKNESS_MM:
+            bad('gbrjob declares BoardThickness %s mm, docs/REVB-INTERFACE.md '
+                'section 1 freezes %s mm. Define a stackup in qreg.kicad_pcb; '
+                '%s is KiCad\'s default for a board that has none.'
+                % (th, BOARD_THICKNESS_MM, th))
+
         notes.append('gbrjob: 4 layers, %d files, thickness %s mm'
                      % (len(j['FilesAttributes']),
                         j['GeneralSpecs'].get('BoardThickness')))
