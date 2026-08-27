@@ -102,7 +102,8 @@ violation. Same disposition as the collapse key in `REV-B-BRIEF.md` §4.3.
 | collapse keyswitch | SW3 | centre **(82.50, 55.00)**, Kailh Choc v1 | through LID | FROZEN |
 | collapse keycap | — | 17.5 × 16.5 mm, centred on SW3 → x 73.75–91.25, y 46.75–63.25 | through LID | PROVISIONAL (printed part; a 13 mm cap is available and moves nothing on the board) |
 | cell connector | J3 | (34.00, 60.50), S2B-PH-SM4-TB, side entry | internal | FROZEN |
-| rocker pigtail | J4 | (68.00, 60.50), S2B-PH-SM4-TB, side entry | internal → SOUTH wall switch | PROVISIONAL (the rocker itself is under review — `REV-B-BRIEF.md` §3) |
+| rocker pigtail | J4 | (68.00, 60.50), S2B-PH-SM4-TB, side entry | internal → wall-mounted rocker on wires | **FROZEN** |
+| power rocker | — | **RS601HL, panel-mounted in a wall, wired to J4** — not board-mounted | wall (designer picks which) | **FROZEN — owner-ruled, treat as a fixed input like U1** |
 | piezo | BZ1 | (32.00, 60.00), **BACK side**, vents south | SOUTH | PROVISIONAL |
 | charger thermistor | RT1 | (50.00, 45.00), **BACK side**, must press the cell face | internal | FROZEN |
 | RESET / BOOT buttons | SW1, SW2 | (78.00, 32.50) and (78.00, 40.00), 6 mm tact | **no aperture** — service only, reached by opening the case | FROZEN |
@@ -152,12 +153,34 @@ east air) gave 104.95 for an **88 mm** board. **The antenna no longer buys
 case width**, so a 96 mm board now costs about what an 88 mm board did.
 A7 (105 × 74) is not reachable and is no longer being chased.
 
+### The rocker needs depth the current envelope does not have
+
+Now that the RS601HL is fixed and wall-mounted, it wants **~12 mm of volume
+behind its wall** (body 8.8 mm tall, ~12 mm intrusion — `enclosure/SPEC.md`
+§3). The gaps this envelope produces are:
+
+| wall | gap board edge → inner face | can it host the rocker? |
+|---|---|---|
+| north | 0.30 | no — pinned by USB-C |
+| south | 8.70 | **closest, but 3.3 mm short** |
+| east / west | 4.50 each | no |
+
+So one of three things must give, and it is the enclosure's call, not the
+board's: **D grows by ~3.5 mm** (79.4 → ~83); or the rocker's body is allowed
+to overlap the board's z-band rather than sitting clear behind it, which is
+only safe because **J4 is now an SMT S2B-PH-SM4-TB with zero through-hole
+pads** — nothing protrudes below the board to land on the rocker, so rev A's
+F5 collision is geometrically impossible rather than merely cleared; or the
+rocker moves to a wall whose gap is grown to suit. **The board does not
+constrain this choice** — J4 is a 2-pin wire header and the leads can run
+anywhere. Flagged so it is designed, not discovered.
+
 ### Height stack, term by term
 
 | term | mm | status |
 |---|---|---|
 | floor | 1.60 | FROZEN (3 perimeters at 0.4 + skin) |
-| cell bay | **cell thickness + 0.50** | PROVISIONAL — cell not chosen |
+| cell bay | **max(cell thickness + 0.50, rocker body reach)** | PROVISIONAL — cell not chosen; **the RS601HL is 8.8 mm tall and intrudes ~12 mm behind its wall**, so it may well set this term rather than the cell |
 | board | 1.55 | FROZEN |
 | top-side headroom | **7.25** | PROVISIONAL — driven by the mated JST plug (5.75) + 1.50 wire dressing at J3/J4, not by the Choc body (5.00) or USB-C (3.16) |
 | lid | 1.20 | FROZEN |
@@ -194,11 +217,27 @@ Rev A read as ~13 mm. A 13 × 13 printed cap would move these to ~8.5 and is
 | D — radio | chamfered NE corner | U1 at 315° |
 | E — die pips | quincunx (59, 37) ± 10 | five 1206 LEDs **under the pips**, PCA9955B driver, LM2775 |
 | F — collapse key | (74.7, 47.2) – (90.3, 62.8) | Kailh Choc v1 |
-| G — HV generator | (2, 48) – (26, 66), **4.32 cm²** | TPS61040 boost, ground-fenced, output RC inside the fence |
+| G — HV generator | (2, 48) – (26, 66), **4.32 cm²** — see note | TPS61040 boost, ground-fenced, output RC inside the fence |
 | H — battery / switch | x 28–74, y 48–66 | cell connector, protector, reverse-polarity FET, J4 |
 
 Separations the design turns on: zeners → HV pump **52.4 / 38.6 mm** (brief
 asks ≥ 25); LM393 → HV pump **36.7 mm**.
+
+### Zone G is sized for the circuit that exists, not the one that is proposed
+
+**The boost is real and netlisted**, not a placeholder: `qreg.net` carries
+U5 (TPS61040) with L1 / D4 on `N_SW`, R28 / R29 on `N_FB`, C18 / C19, the
+R1 / C1 output RC, R30 on `HV_EN`, and U6 (78L05) hanging off `+HV_RAW`.
+Eleven parts, **108.5 mm² of courtyard — 25 % of the compartment, 323.5 mm²
+free.** The part labelled BOOST in the render is that converter.
+
+**The five-stage Dickson pump of `REV-B-BRIEF.md` §3 has no schematic.** If
+it ever lands (net +10 parts) this allocation must be re-measured, not
+assumed: the free area is ample but a charge pump's routing density is not a
+boost's. Until that circuit is drawn, treat the **4.32 cm² figure as
+PROVISIONAL against the pump and FROZEN against the boost**. It is the one
+number in the floorplan that rests on a circuit nobody has drawn — and the
+board would grow, not the compartment, if it did not fit.
 
 `AnalogCore` and `HVPump` are named rule areas with **all disallow flags off**
 on purpose — the flags are net-blind and would ban each section's own tracks.
@@ -230,12 +269,16 @@ the one area with all flags **on**.
    that is 18.45 mm to the radiator against a 17.6 mm requirement. The cell
    pocket's rib limit is an **RF requirement**, not a mechanical convenience —
    annotate it so nobody optimises it away.
-5. **The rocker cut-out cannot be printed to nominal.** RS601HL datasheet
-   cut-out is 13.60–13.70 × **9.00–9.10** — a **0.10 mm window** on the short
-   axis against a ±0.2 mm process. The `rocker_fit = 0.2` compensation
-   currently in `enclosure/README.md` lands at 9.2, **over maximum**. Either
-   the part changes (see `REV-B-BRIEF.md` §3, which proposes deleting it) or
-   the cut-out is machined/reamed, not printed.
+5. **The rocker cut-out cannot be printed to nominal, and the part is now
+   fixed.** RS601HL datasheet cut-out is 13.60–13.70 × **9.00–9.10** — a
+   **0.10 mm window** on the short axis against a ±0.2 mm process. The
+   `rocker_fit = 0.2` compensation in `enclosure/README.md` lands at 9.2,
+   **over maximum**. The owner has ruled the rocker stays, so **changing the
+   part is no longer an available answer**: the cut-out must be machined,
+   reamed or printed-and-finished to size, and the panel thickness kept
+   inside the datasheet's 0.70–2.00 mm range (`wall_s = 2.0` sits exactly at
+   the top of it, so retention may be marginal — verify on a print).
+   Wires from the wall to J4 are explicitly acceptable.
 6. **Reserve ≥ 45 × 30 mm on the underside** for regulatory marking: CE ≥ 5 mm
    (the reduced-size option is denied where RoHS also applies), the WEEE bin,
    manufacturer name and **full postal address**, model identifier, serial.
@@ -302,6 +345,8 @@ reconciles them.
 | `enclosure/SPEC.md` §6.3 | 8 mm antenna keep-out | 15 mm metal, ≥3 mm plastic |
 | `enclosure/SPEC.md` L88–96 | board centred in a 76.6 mm shell, 1.8 mm west of centre for antenna clearance | obsolete — no overhang to clear |
 | `enclosure/SPEC.md` §6.3 L285 | insert 18.8 mm, foil 22.5 mm from the antenna | **15.44 mm** and **32.4 mm** |
+| **`REV-B-BRIEF.md` §3, §5** | **"Replace the RS601HL mains rocker" / board-mounted switch through a side-wall slot / "deletes J4"** | **STALE — owner ruled the rocker STAYS.** RS601HL, panel-mounted, on wires, J4 retained. Treat as a fixed input. Do not re-open from the brief |
+| `REV-B-BRIEF.md` §4 | height budget assumes the rocker is gone | the rocker is back and may set the bay height |
 | `enclosure/README.md` | `rocker_fit = 0.2` → 9.2 mm cut-out | over the 9.10 maximum; see §6.5 |
 | `enclosure/SPEC.md` §13.1 mechanism | cap bore, retention flange, plunger, reaction post | deleted — Kailh Choc v1 replaces the whole mechanism |
 | `enclosure/SPEC.md` §5 | light-guide grooves, drop bores, sleeves, arches | deleted — LEDs are under the pips |
