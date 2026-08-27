@@ -28,9 +28,25 @@ Full re-spin pipeline (each step manual; the generator only does step 1):
      there first; this old bundled Python can't import that module directly,
      hence the JSON hand-off).
   2. pcbnew.ExportSpecctraDSN(board, dsn_path) — export for autorouting.
-  3. freerouting-2.1.0.jar headless: /opt/homebrew/opt/openjdk/bin/java -jar
-     freerouting-2.1.0.jar -de board.dsn -do board.ses  (jar lives in the
-     session scratchpad or re-download from freerouting GitHub releases).
+  3. freerouting-2.1.0.jar headless. USE THESE FLAGS - the bare -de/-do
+     invocation that used to be written here does not terminate:
+       java -jar freerouting-2.1.0.jar -de board.dsn -do board.ses \
+            -mp 200 -mt 1 -oit 0.01
+     TWO TRAPS, both learned by burning 41 minutes of wall clock on a run
+     that produced nothing:
+       * -mt 1 IS MANDATORY. Freerouting prints its own warning and then
+         does it anyway: "Multi-threaded route optimization is broken and it
+         is known to generate clearance violations." Left to itself it takes
+         every core and grinds forever in the broken optimizer. Single
+         threaded is also FASTER to converge here (55 unrouted after one
+         pass vs 84) because the passes are deterministic.
+       * -mp bounds the run. Without it the auto-router finishes and the
+         OPTIMIZER runs unbounded, so the .ses is never written and there is
+         nothing in stdout to say why - the jar logs nothing at all unless
+         you redirect its output to a file and read it.
+     Watch the log: each pass prints "(N unrouted and M violations)". The M
+     is freerouting seeing U1's pads cross the outline and is the same 15
+     documented in qreg.kicad_dru 2b.
   4. pcbnew.ImportSpecctraSES(board, ses_path) — pull routes back in.
   5. GND pours: keep ZONE_CONNECTION_FULL (solid connect; emitted here) and
      refill with pcbnew.ZONE_FILLER after EVERY copper change — fill-adjacent

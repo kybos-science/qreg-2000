@@ -24,17 +24,29 @@ CLASSES = [
     dict(name='Default', clearance=0.15, track_width=0.3,
          via_diameter=0.6, via_drill=0.3),
     # Power spine: VBUS/VSYS/VBAT carry up to 250 mA of charge current plus a
-    # ~120 mA BLE TX burst, over runs of 40-60 mm. 0.6 mm keeps the IR drop
-    # under 50 mV and the via 0.8/0.4 keeps the via out of the current budget.
-    # Clearance stays at the Default 0.15. A netclass clearance also governs
-    # pad-to-pad WITHIN a footprint, and the MSOP-10 charger's pad gap is
-    # 0.15 mm - VBUS, GND, N_CHRG, N_STDBY, N_THERM and VBAT_PROT all land on
-    # it. The rule this board follows: NO netclass may specify a clearance
-    # above 0.15 mm unless every part carrying that net is coarse-pitch. Only
-    # Analog qualifies, because the front end has no fine-pitch parts. Power
-    # exists for the WIDTH, which is what it is actually for.
-    dict(name='Power', clearance=0.15, track_width=0.6,
-         via_diameter=0.8, via_drill=0.4),
+    # ~120 mA BLE TX burst, over runs of 40-60 mm.
+    #
+    # WIDTH 0.6 -> 0.4, 2026-08-27, and the reason is the one already written
+    # below for CLEARANCE. That paragraph established the rule - no netclass
+    # value may exceed what the finest-pitch part carrying the net can take -
+    # then applied it to clearance only. Width has exactly the same failure,
+    # and it is worse, because it does not merely produce violations inside a
+    # footprint: it makes the net UNROUTABLE and the autorouter simply hands
+    # back an unfinished board.
+    #   escape geometry, 0.5 mm pitch (U3 MSOP-10: VBUS, VBAT_PROT;
+    #   U11 WSON-8: VSYS, +5V0_UI): the neighbouring pad's edge sits 0.36 mm
+    #   from our pad centre, so w/2 + 0.15 <= 0.36 gives w <= 0.42 mm.
+    #   0.65 mm pitch (U10 HTSSOP-28: +3V3) gives w <= 0.60 - exactly at the
+    #   limit, with nothing for the router to work with.
+    # 0.40 mm honours this class's OWN stated target: 60 mm at 0.4 mm on 1 oz
+    # copper is ~73 mohm, i.e. 18 mV at 250 mA and 27 mV at a 370 mA combined
+    # peak - both inside the 50 mV the 0.6 mm figure was chosen to meet. The
+    # 0.6 mm was over-specified against its own requirement and unbuildable
+    # against the parts.
+    # The via follows the track: 0.6/0.3 carries >1 A and places where an
+    # 0.8/0.4 will not, between 0.5 mm-pitch pads.
+    dict(name='Power', clearance=0.15, track_width=0.4,
+         via_diameter=0.6, via_drill=0.3),
     # HV rail. IPC-2221 asks for far less at 18 V, but the front end has 1 Mohm
     # bias nodes where SURFACE LEAKAGE is a real error term, so this clearance
     # is set by leakage, not by breakdown. Mirrors the .dru rule.
@@ -66,7 +78,10 @@ PATTERNS = [
     ('USB', 'USB_D?'), ('USB', 'USB_D?_C'),
     ('Power', 'GND'), ('Power', 'VBUS'), ('Power', 'VSYS'),
     ('Power', 'VBAT'), ('Power', 'VBAT_SW'), ('Power', 'VBAT_PROT'),
-    ('Power', 'BATT_NEG'), ('Power', 'N_PROT_*'),
+    ('Power', 'BATT_NEG'),
+    # N_PROT_* are the S-8240's sense nodes - microamps, on a SOT-23-6. They
+    # were on the power class for their name, not for any current they carry.
+    ('Default', 'N_PROT_*'),
     ('Power', '+3V3'), ('Power', '+5V0_UI'),
     # The analog class is enumerated, NOT matched with 'N_*'. The N_ prefix is
     # used across this design for any local node - N_CFLY_P is the LM2775's

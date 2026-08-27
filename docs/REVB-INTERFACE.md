@@ -355,6 +355,11 @@ reconciles them.
 
 ## 10. Verification state
 
+Reproduce all of it with **`just pcb-verify`** — five gates, non-zero exit on
+any failure. The DRC gate asserts the *shape* of the documented exception
+(15 errors, all on U1) and not merely its count, so a new fault that happened
+to land on 15 pads elsewhere cannot hide inside the allowance.
+
 | gate | result |
 |---|---|
 | ERC | **0 errors** |
