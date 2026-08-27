@@ -31,11 +31,42 @@ d.setdefault('router',{})['max_threads']=1
 json.dump(d,open(p,'w'),indent=2)
 PY
 }
+# Kill any router or renderer left behind by an earlier run BEFORE starting a new
+# one. Freerouting has hung twice in this project and left a JVM spinning a core
+# for hours afterwards; two concurrent OpenSCAD renders froze the desktop for 15
+# seconds. Overlapping instances are the failure, so sweep first.
+sweep_stale() {
+  pkill -f 'freerouting-.*\.jar' 2>/dev/null || true
+  pkill -x openscad 2>/dev/null || true
+}
+
+# GNU timeout, if present. macOS ships none; coreutils installs gtimeout.
+TIMEOUT_BIN="$(command -v timeout || command -v gtimeout || true)"
+ROUTE_TIMEOUT="${ROUTE_TIMEOUT:-900}"
+
 route() {  # route <dsn> <ses>
   force_cfg; rm -f "$2"
-  "$JAVA" -Xmx12g -Djava.awt.headless=true -jar "$JAR" \
+  sweep_stale
+  # -Xmx4g, not 12g. On a 16 GB machine a 12 GB heap reserves three quarters of
+  # RAM for one process, and this pipeline invokes the router repeatedly. 4 GB is
+  # ample for a board this size.
+  #
+  # The timeout is not belt-and-braces, it is the actual defect: freerouting
+  # blocks forever on a confirmation dialog it cannot draw even under
+  # -Djava.awt.headless=true, and the `|| true` below then swallows the failure
+  # so the script reports success while the JVM lives on burning a core. -dct 1
+  # is meant to prevent that and does not always.
+  if [ -n "$TIMEOUT_BIN" ]; then
+    "$TIMEOUT_BIN" -k 10 "$ROUTE_TIMEOUT" \
+      "$JAVA" -Xmx4g -Djava.awt.headless=true -jar "$JAR" \
+        -de "$1" -do "$2" -mp "$MP" -mt 1 -oit 0.01 -dct 1 -da >/dev/null 2>&1 || true
+  else
+    echo "WARNING: no timeout(1) - install coreutils. Router runs unbounded." >&2
+    "$JAVA" -Xmx4g -Djava.awt.headless=true -jar "$JAR" \
       -de "$1" -do "$2" -mp "$MP" -mt 1 -oit 0.01 -dct 1 -da >/dev/null 2>&1 || true
-  [ -s "$2" ] || { echo "ROUTER PRODUCED NO SES for $1"; exit 1; }
+  fi
+  sweep_stale
+  [ -s "$2" ] || { echo "ROUTER PRODUCED NO SES for $1 (timeout ${ROUTE_TIMEOUT}s?)"; exit 1; }
 }
 through_vias() { $K - <<'PY' 2>/dev/null | grep '^vias' || true
 import pcbnew
