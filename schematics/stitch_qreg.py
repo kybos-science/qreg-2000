@@ -263,8 +263,14 @@ def main():
         print('  added %d no-pour keep-outs over unstitchable islands' % len(orphaned))
 
     for lay, x, y, a, _b in orphaned:
-        print('  ORPHAN  %-6s island near (%.2f, %.2f), bbox %.1f mm2 -> no-pour '
-              'keep-out added' % (bd.GetLayerName(lay_id[lay]), x - 40, y - 40, a))
+        # Print the truth: with ADD_NOPOUR disabled (see the note above),
+        # NOTHING was added for these. The old message said 'no-pour keep-out
+        # added' unconditionally - a claim about work that never ran, on the
+        # exact pattern this project keeps finding.
+        print('  ORPHAN  %-6s island near (%.2f, %.2f), bbox %.1f mm2 -> %s'
+              % (bd.GetLayerName(lay_id[lay]), x - 40, y - 40, a,
+                 'no-pour keep-out added' if ADD_NOPOUR else
+                 'LEFT IN PLACE (no via seat, no pad fallback)'))
 
     print('stitching vias added: %d   unresolved islands: %d' % (added, len(orphaned)))
     if not dry:
