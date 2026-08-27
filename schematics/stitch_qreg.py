@@ -66,6 +66,66 @@ def main():
         if t.GetNetname() != 'GND':
             obstacles.append(t.GetBoundingBox())
 
+    def inside(pt, poly):
+        x, y = pt
+        r = False
+        n = len(poly)
+        for i in range(n):
+            ax, ay = poly[i]
+            bx, by = poly[(i + 1) % n]
+            if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / float(by - ay) + ax:
+                r = not r
+        return r
+
+    def edge_dist(pt, poly):
+        x, y = pt
+        best = None
+        n = len(poly)
+        for i in range(n):
+            ax, ay = poly[i]
+            bx, by = poly[(i + 1) % n]
+            dx, dy = bx - ax, by - ay
+            L = float(dx * dx + dy * dy)
+            t = 0.0 if L == 0 else max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / L))
+            d = ((x - (ax + t * dx)) ** 2 + (y - (ay + t * dy)) ** 2) ** 0.5
+            best = d if best is None else min(best, d)
+        return best
+
+    need = mm(VIA_D / 2 + CLEAR)
+
+    def find_seat(poly, holes_in):
+        """Best via centre inside this island: furthest from its own boundary
+        and from foreign copper. A bounding-box centroid is not good enough -
+        on an irregular island it usually lands outside the island entirely,
+        which is why the first version of this rejected every one."""
+        xs = [q[0] for q in poly]
+        ys = [q[1] for q in poly]
+        w, h = max(xs) - min(xs), max(ys) - min(ys)
+        step = max(int(max(w, h) / 28), mm(0.15))
+        best, best_score = None, 0
+        y = min(ys)
+        while y <= max(ys):
+            x = min(xs)
+            while x <= max(xs):
+                pt = (x, y)
+                if inside(pt, poly) and not any(inside(pt, hp) for hp in holes_in):
+                    d = edge_dist(pt, poly)
+                    if d >= need:
+                        v = pcbnew.VECTOR2I(int(x), int(y))
+                        clr = need * 4
+                        for ob in obstacles:
+                            o2 = pcbnew.BOX2I(ob.GetOrigin(), ob.GetSize())
+                            o2.Inflate(int(need))
+                            if o2.Contains(v):
+                                clr = 0
+                                break
+                        score = min(d, clr)
+                        if score > best_score:
+                            best, best_score = v, score
+                x += step
+            y += step
+        return best
+
     added, orphaned = 0, []
     for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
         lname = bd.GetLayerName(layer)
@@ -78,39 +138,39 @@ def main():
             for i in range(fp.OutlineCount()):
                 o = fp.Outline(i)
                 pts = [(o.CPoint(j).x, o.CPoint(j).y) for j in range(o.PointCount())]
-                xs = [p[0] for p in pts]
-                ys = [p[1] for p in pts]
-                bb = pcbnew.BOX2I(pcbnew.VECTOR2I(min(xs), min(ys)),
-                                  pcbnew.VECTOR2I(max(xs) - min(xs), max(ys) - min(ys)))
-                area_mm2 = (pcbnew.ToMM(bb.GetWidth()) * pcbnew.ToMM(bb.GetHeight()))
-                if any(bb.Contains(pcbnew.VECTOR2I(hx, hy)) for hx, hy in holes):
+                hps = []
+                try:
+                    for hi in range(fp.HoleCount(i)):
+                        ho = fp.Hole(i, hi)
+                        hps.append([(ho.CPoint(j).x, ho.CPoint(j).y)
+                                    for j in range(ho.PointCount())])
+                except Exception:
+                    pass
+                xs = [q[0] for q in pts]
+                ys = [q[1] for q in pts]
+                area_mm2 = (pcbnew.ToMM(max(xs) - min(xs))
+                            * pcbnew.ToMM(max(ys) - min(ys)))
+                if any(inside((hx, hy), pts) for hx, hy in holes):
                     continue
-                cx = sum(xs) // len(xs)
-                cy = sum(ys) // len(ys)
-                cand = pcbnew.VECTOR2I(cx, cy)
-                inflate = mm(VIA_D / 2 + CLEAR)
-                clash = False
-                for ob in obstacles:
-                    o2 = pcbnew.BOX2I(ob.GetOrigin(), ob.GetSize())
-                    o2.Inflate(inflate)
-                    if o2.Contains(cand):
-                        clash = True
-                        break
-                if clash:
+                seat = find_seat(pts, hps)
+                if seat is None:
+                    cx = sum(xs) // len(xs)
+                    cy = sum(ys) // len(ys)
                     orphaned.append((lname, pcbnew.ToMM(cx), pcbnew.ToMM(cy), area_mm2))
                     continue
                 if not dry:
                     v = pcbnew.PCB_VIA(bd)
-                    v.SetPosition(cand)
+                    v.SetPosition(seat)
                     v.SetDrill(mm(VIA_DRILL))
                     v.SetWidth(mm(VIA_D))
                     v.SetViaType(pcbnew.VIATYPE_THROUGH)
                     v.SetNet(gnd)
                     bd.Add(v)
-                    holes.append((cx, cy))
+                    holes.append((seat.x, seat.y))
                 added += 1
-                print('  stitched %-6s island near (%.2f, %.2f), bbox %.1f mm2'
-                      % (lname, pcbnew.ToMM(cx) - 40, pcbnew.ToMM(cy) - 40, area_mm2))
+                print('  stitched %-6s island at (%.2f, %.2f), bbox %.1f mm2'
+                      % (lname, pcbnew.ToMM(seat.x) - 40,
+                         pcbnew.ToMM(seat.y) - 40, area_mm2))
 
     for lname, x, y, a in orphaned:
         print('  ORPHAN  %-6s island near (%.2f, %.2f), bbox %.1f mm2 - no clear '

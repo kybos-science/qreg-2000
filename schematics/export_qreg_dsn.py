@@ -27,6 +27,7 @@ Run with KiCad's bundled Python:
   export_qreg_dsn.py [out.dsn]
 """
 import os
+import re
 import sys
 
 import pcbnew
@@ -34,6 +35,7 @@ import pcbnew
 HERE = os.path.dirname(os.path.abspath(__file__))
 BOARD = os.path.join(HERE, 'qreg.kicad_pcb')
 SOFT_AREAS = {'AnalogCore', 'HVPump'}   # net-blind: policed by qreg.kicad_dru
+PLANE_LAYER = 'GND'                     # In1.Cu's name on this board
 
 
 def main():
@@ -51,7 +53,29 @@ def main():
 
     if not pcbnew.ExportSpecctraDSN(b, out):
         raise SystemExit(f'DSN export failed: {out}')
-    print(f'exported {out}; dropped soft rule areas: {dropped or "none"}')
+
+    # SECOND DSN DEFECT, and this one is worse than the rule areas.
+    # KiCad writes EVERY copper layer as "(type signal)", including In1.Cu,
+    # which this design defines as a SOLID UNBROKEN GND REFERENCE with no
+    # routing on it at all. Freerouting believes the file, not the docstring,
+    # and treats the reference plane as a free layer: the first routed rev B
+    # came back with 128 segments and 698 mm of track across 36 non-GND nets
+    # on In1 - including USB_DM/USB_DP and the front end's own N_AV, N_CMP and
+    # N_REF - while B.Cu got 14 segments. That is a carved-up reference plane
+    # under the analogue section, i.e. the classic radiated-emissions failure
+    # the four-layer stack existed to avoid, and DRC says nothing about it
+    # because nothing is technically violated.
+    # Retyping the layer to "power" is what actually stops the router.
+    text = open(out).read()
+    before = text
+    text = re.sub(r'(\(layer ' + re.escape(PLANE_LAYER) + r'\s*\n\s*\(type )signal(\))',
+                  r'\1power\2', text, count=1)
+    if text == before:
+        raise SystemExit(f'could not retype layer {PLANE_LAYER!r} to power in {out}')
+    open(out, 'w').write(text)
+
+    print(f'exported {out}; dropped soft rule areas: {dropped or "none"}; '
+          f'retyped {PLANE_LAYER} -> power (no routing on the reference plane)')
     print('board on disk unchanged (no SaveBoard) - the .dru rules still apply '
           'to whatever the router hands back.')
 

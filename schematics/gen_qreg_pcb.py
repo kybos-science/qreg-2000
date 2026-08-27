@@ -31,7 +31,7 @@ Full re-spin pipeline (each step manual; the generator only does step 1):
   3. freerouting-2.1.0.jar headless. USE THESE FLAGS - the bare -de/-do
      invocation that used to be written here does not terminate:
        java -jar freerouting-2.1.0.jar -de board.dsn -do board.ses \
-            -mp 200 -mt 1 -oit 0.01
+            -mp 120 -mt 1 -oit 0.01 -dct 1 -da
      TWO TRAPS, both learned by burning 41 minutes of wall clock on a run
      that produced nothing:
        * -mt 1 IS MANDATORY. Freerouting prints its own warning and then
@@ -44,9 +44,23 @@ Full re-spin pipeline (each step manual; the generator only does step 1):
          OPTIMIZER runs unbounded, so the .ses is never written and there is
          nothing in stdout to say why - the jar logs nothing at all unless
          you redirect its output to a file and read it.
+       * -dct 1 IS ALSO MANDATORY, and it is the one that actually costs you
+         the run. -dct is the DIALOG CONFIRMATION TIMEOUT. Without it the
+         router finishes, logs "Auto-routing was completed" and
+         "Optimization was completed", and then blocks forever on a
+         confirmation dialog it cannot draw because there is no display -
+         spinning a core at 100% and never writing the .ses. The log looks
+         exactly like a completed job. -da disables the analytics client.
+         The option list is undocumented and `--help` hangs the same way; it
+         was recovered by unpacking the jar and reading the strings out of
+         app/freerouting/settings/GlobalSettings.class:
+           -da -dct -de -di -dl -do -dr -help -host -hr -im -inc -is -l
+           -mp -mt -oit -us
      Watch the log: each pass prints "(N unrouted and M violations)". The M
      is freerouting seeing U1's pads cross the outline and is the same 15
-     documented in qreg.kicad_dru 2b.
+     documented in qreg.kicad_dru 2b. N should fall to single digits within
+     ~5 passes; if it plateaus high, a NETCLASS WIDTH is too wide to escape
+     some pad - see restore_qreg_pro.py's Power class for how that presents.
   4. pcbnew.ImportSpecctraSES(board, ses_path) — pull routes back in.
   5. GND pours: keep ZONE_CONNECTION_FULL (solid connect; emitted here) and
      refill with pcbnew.ZONE_FILLER after EVERY copper change — fill-adjacent
@@ -692,6 +706,13 @@ def main():
         zone.SetLocalClearance(mm(0.3))
         zone.SetMinThickness(mm(0.2))
         zone.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+        # Routing chops these pours into islands. An island with no via and no
+        # through-hole pad is copper CALLED ground that is connected to none -
+        # a floating sliver beside the nets the pour was drawn to shield, and
+        # DRC reports it only as an 'unconnected item' among the ratsnest.
+        # Islands worth keeping get a stitching via from stitch_qreg.py; the
+        # rest must not exist, so the filler is told to drop them.
+        zone.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
         board.Add(zone)
 
     # --- named rule areas, all four copper layers ---------------------------

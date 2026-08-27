@@ -153,3 +153,24 @@
   (severity error)
   (condition "A.NetName.matches('\\+18V|\\+HV_RAW') && A.Type == 'Track' && B.NetName != A.NetName")
   (constraint clearance (min 0.4mm)))
+
+# --- 5. In1.Cu is a reference plane, not a routing layer -------------------
+# The four-layer stack exists so the analogue front end has an UNBROKEN return
+# path underneath it. A signal routed on In1 cuts a slot in that return, and
+# every net that later crosses the slot radiates - the classic emissions
+# failure, and rev B is a whole-product RED Art. 3(1)(b) campaign with the
+# radio and the converter running together, so we would pay for that re-test
+# ourselves.
+#
+# This rule exists because NOTHING ELSE CATCHES IT. The first routed rev B
+# came back with 128 segments across 36 non-GND nets on In1 - USB_DM, USB_DP
+# and the front end's own N_AV, N_CMP and N_REF among them - and DRC was
+# silent, because a track on an inner layer violates no clearance. The DSN
+# exporter had written the layer out as "(type signal)" and freerouting
+# believed it. export_qreg_dsn.py now retypes it to "power"; this is the
+# check that proves the retyping worked.
+(rule "in1-is-a-solid-reference-plane"
+  (severity error)
+  (layer "GND")
+  (condition "!A.NetName.matches('GND')")
+  (constraint disallow track via))
