@@ -105,6 +105,7 @@ violation. Same disposition as the collapse key in `REV-B-BRIEF.md` §4.3.
 | rocker pigtail | J4 | (68.00, 60.50), S2B-PH-SM4-TB, side entry | internal → SOUTH wall switch | PROVISIONAL (the rocker itself is under review — `REV-B-BRIEF.md` §3) |
 | piezo | BZ1 | (32.00, 60.00), **BACK side**, vents south | SOUTH | PROVISIONAL |
 | charger thermistor | RT1 | (50.00, 45.00), **BACK side**, must press the cell face | internal | FROZEN |
+| RESET / BOOT buttons | SW1, SW2 | (78.00, 32.50) and (78.00, 40.00), 6 mm tact | **no aperture** — service only, reached by opening the case | FROZEN |
 | M2 clearance holes | H1–H5 | (3,3) (3,65) (93,32) (93,65) (63,4.5), Ø2.2 | — | FROZEN |
 | fiducials | FID1–3 | (3,45) (46,3) (93,55) | — | FROZEN |
 | shield foil seating outline | — | silk rect (1.5, 1.5) – (48.5, 41.5) | LID inner face | FROZEN |
