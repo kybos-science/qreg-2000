@@ -516,7 +516,7 @@ EN 18031-1's **SUM (Secure Update Mechanism)** requires, in substance:
 
 | Feature | Configuration | Why |
 |---|---|---|
-| **Secure Boot v2** | ECDSA-P256 (or RSA-3072) signature verification of bootloader and application; public key digest burned to eFuse | The core of SUM and CCK. **Irreversible once enabled** |
+| **Secure Boot v2** | ECDSA-P256 (or RSA-3072) signature verification of bootloader and application; public key digest burned to eFuse. **Leave slots 1 and 2 unburned and unprotected** so the owner can add their own key | The core of SUM and CCK. Secure boot itself is irreversible once enabled, but **adding an owner key is additive and locks nobody out** — see the take-ownership note below |
 | **Flash encryption** | AES-XTS, key in eFuse | SSM and CCK. Protects stored keys at rest |
 | **Anti-rollback** | ESP-IDF `CONFIG_BOOTLOADER_APP_ANTI_ROLLBACK` with a monotonic secure-version counter in eFuse | The explicit no-downgrade requirement. **Define the version-increment policy before first release — the eFuse counter is one-way and mistakes are permanent** |
 | **Secure download mode** | eFuse-restricted UART/USB download | Prevents flash readout and replacement over the physical port |
@@ -534,6 +534,12 @@ Secure Boot v2 with our signing key means **users cannot flash their own firmwar
 
 - Ship with **Secure Boot v2 enabled and our key**. Units as placed on the market are conformant, and our DoC is defensible.
 - **Document a supported path for the owner to take ownership** — burning their own secure boot key digest, which Espressif supports directly.
+
+  > **Taking ownership is ADDITIVE, not a trapdoor — and a manufacturing requirement follows from that.** The ESP32-C6 holds **three secure-boot key digest slots, and every burned slot is valid simultaneously.** We ship with our key in slot 0; the owner burns theirs into slot 1, signs the open-source firmware with it, and flashes. **Both keys remain valid — our firmware is still flashable afterwards, and so is theirs.** The owner gains a capability and surrenders nothing.
+  >
+  > **This only holds if we do not destroy it at manufacture.** Therefore, as a production requirement: **leave slots 1 and 2 unburned, and do not write-protect the remaining key-digest eFuses.** Provisioning that write-protects the spare slots would convert a friendly, reversible-in-practice arrangement into exactly the lock-out this section exists to avoid — and it is a one-line difference in the provisioning script that nobody would notice until a customer complained.
+  >
+  > What genuinely cannot be undone: **secure boot cannot be disabled once enabled**, and there are only three slots. Neither prevents an owner running their own code. Do not describe the procedure as irreversible in the manual — it is not, and saying so would misrepresent the product to precisely the audience most likely to care.
 - **State plainly what that does:** burning your own key ends the conformity of the unit as we placed it on the market. Under **GPSR Art. 13** and **RED Art. 12**, a person who substantially modifies a product becomes the manufacturer of the modified product and assumes those obligations. **This is legally clean, it is honest, and it is exactly the right answer for an open-hardware instrument** — the design is free, the specific unit we sold carries our conformity, and the moment you change it, it carries yours.
 
 This should be written up in the manual and the repository, not buried. It is a better story than either "locked down" or "unsigned firmware, no security".
