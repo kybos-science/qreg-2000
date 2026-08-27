@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "schematics/qreg.kicad_sch")
-		(date "2026-08-27T17:28:50")
+		(date "2026-08-27T17:47:00")
 		(tool "Eeschema 10.0.5")
 		(sheet
 			(number "1")
@@ -93,7 +93,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "4b3c8a93-a49d-43ff-8761-25490ff876dc")
+			(tstamps "26a32686-739e-4adc-95a8-971fd45bc099")
 			(units
 				(unit
 					(name "A")
@@ -159,7 +159,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "89c38d8d-6d0b-48da-940f-b6e333513886")
+			(tstamps "f4ec2871-71ba-4176-9fe6-f0e79fa250f9")
 			(units
 				(unit
 					(name "A")
@@ -225,7 +225,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "e66e40ce-fbb7-449a-8c5a-c8209061ede3")
+			(tstamps "50d3b4ab-dd50-45a0-968d-7d24e1d24ca1")
 			(units
 				(unit
 					(name "A")
@@ -291,7 +291,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "713b13c0-d8ed-4e4a-899e-d65196edcf51")
+			(tstamps "62ff9ea0-f256-469c-8dad-b40ed95e7a31")
 			(units
 				(unit
 					(name "A")
@@ -357,7 +357,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "8675cd74-5296-40ff-8c95-5fb4ee5fc3c3")
+			(tstamps "ff184820-bcf5-4db9-9df8-ccafa88fa6f2")
 			(units
 				(unit
 					(name "A")
@@ -423,7 +423,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "5caba541-e5e3-459e-9eed-de0aa8b0603e")
+			(tstamps "3cf865ce-ee86-47df-b6c5-a4efe87e1a33")
 			(units
 				(unit
 					(name "A")
@@ -489,7 +489,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "1f1ae8eb-22e3-45fd-bec7-ae5ae8a4f475")
+			(tstamps "72bf6011-2bdc-4e0a-88cd-83e5351074e0")
 			(units
 				(unit
 					(name "A")
@@ -555,7 +555,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "288e2651-193c-45ef-ad9d-955951962ae4")
+			(tstamps "b750eb45-5d30-4bcc-ad67-10db2ff6fd0d")
 			(units
 				(unit
 					(name "A")
@@ -621,7 +621,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "f40e5376-89e9-4f99-ab6c-1b037311a6f7")
+			(tstamps "0ca62e2b-0ca0-44b8-938d-392315078f24")
 			(units
 				(unit
 					(name "A")
@@ -687,7 +687,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "ad428541-20f7-47eb-b4c4-5bd118037fc9")
+			(tstamps "d51c5b09-7c0d-4da9-af30-36910e250257")
 			(units
 				(unit
 					(name "A")
@@ -753,7 +753,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "3a681d3f-a425-4db2-8871-7b4ad11025e1")
+			(tstamps "202520ec-77ec-49b5-9b2f-2a5ea5297a5b")
 			(units
 				(unit
 					(name "A")
@@ -819,7 +819,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "3a660ac1-9948-4efa-b39f-726708f69a30")
+			(tstamps "63bd1c0f-2423-403f-9a9f-2dfbc5363bb5")
 			(units
 				(unit
 					(name "A")
@@ -885,7 +885,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "3a0f6449-9987-4878-a934-6d30ae65709d")
+			(tstamps "32e72dcb-0391-4909-83ce-c42919a32816")
 			(units
 				(unit
 					(name "A")
@@ -951,7 +951,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "2c69a286-19cd-4167-89dc-195178cb5b46")
+			(tstamps "f2718f39-49ab-40e9-9a10-2a0a1bc307c1")
 			(units
 				(unit
 					(name "A")
@@ -1017,7 +1017,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "d3453f1a-bf0d-4ec3-9d8a-4fd5ea383c7c")
+			(tstamps "944e8734-e379-4fe9-b021-baaaf4a81f44")
 			(units
 				(unit
 					(name "A")
@@ -1083,7 +1083,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "35e53422-6c39-44b1-b207-fff2cf88859e")
+			(tstamps "76433abc-a981-4c76-8029-8726465dea35")
 			(units
 				(unit
 					(name "A")
@@ -1149,7 +1149,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "e22f09be-6522-42ed-985a-cd6687f8eca6")
+			(tstamps "8e6d4147-7490-45a9-a7a1-9942d8eed2f2")
 			(units
 				(unit
 					(name "A")
@@ -1215,7 +1215,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "7a2cdd29-6b89-4555-98b0-35c827e0a677")
+			(tstamps "b89b700b-59bd-4077-8abe-0a2a6da1a79d")
 			(units
 				(unit
 					(name "A")
@@ -1281,7 +1281,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "7e059377-84d5-4833-976e-02936ce3567b")
+			(tstamps "69c36e5d-545a-4a01-9b9f-0daa75452914")
 			(units
 				(unit
 					(name "A")
@@ -1347,7 +1347,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "5585ac02-429f-479b-86a0-e599ceed8d35")
+			(tstamps "55ea2f8b-234e-4527-ab69-45271c9349e0")
 			(units
 				(unit
 					(name "A")
@@ -1413,7 +1413,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "bd51c807-f569-46c1-8d70-7b1a75d4c084")
+			(tstamps "59ccf5a3-8520-4b49-976b-44247ede862d")
 			(units
 				(unit
 					(name "A")
@@ -1479,7 +1479,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "84d87857-0409-4980-8944-0cd9b395b08a")
+			(tstamps "5a833d0f-40cf-495d-a24d-b8a641319f98")
 			(units
 				(unit
 					(name "A")
@@ -1533,7 +1533,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "5b9bc5a6-1ef5-4753-989b-ca7e4c766143")
+			(tstamps "21c1c42e-248b-48bf-9193-712675beb667")
 			(units
 				(unit
 					(name "A")
@@ -1599,7 +1599,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "dc030bad-ca42-4032-941b-19eaa0fa62ce")
+			(tstamps "a4522d01-d8b7-4ef8-9b32-4af821d77e60")
 			(units
 				(unit
 					(name "A")
@@ -1665,7 +1665,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "0d9e8868-dff8-41e4-8c34-c14769ec16da")
+			(tstamps "01580925-33b9-4bf5-b23c-4620e3c24ddb")
 			(units
 				(unit
 					(name "A")
@@ -1731,7 +1731,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "6996a98e-1d8c-4494-818b-75e85026ceee")
+			(tstamps "72150884-1739-4304-9a98-77ef2aa86625")
 			(units
 				(unit
 					(name "A")
@@ -1797,7 +1797,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "14fcdec8-06d4-450f-9371-968f64a08d7e")
+			(tstamps "34db7aa4-085c-427b-9376-a1b6d57f7d4f")
 			(units
 				(unit
 					(name "A")
@@ -1851,7 +1851,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "8d6311d3-f07f-463a-9366-b79d65c99e1d")
+			(tstamps "785028aa-622e-462d-b6dd-7b3f657a194f")
 			(units
 				(unit
 					(name "A")
@@ -1911,7 +1911,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "3e991e85-abeb-4d32-853a-dbe5f4b7e753")
+			(tstamps "ac63c417-edf8-4c23-aa92-0476d73a35d4")
 			(units
 				(unit
 					(name "A")
@@ -1971,7 +1971,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "c860765d-a803-460c-8387-4b5cbb8bd807")
+			(tstamps "120db0b9-322d-4a2d-bcb6-8c04f549b5a1")
 			(units
 				(unit
 					(name "A")
@@ -2031,7 +2031,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "bbafc987-41ec-4a00-8da8-dd41c9f12f00")
+			(tstamps "cc386b26-65ee-4024-a457-32a0c810e5b5")
 			(units
 				(unit
 					(name "A")
@@ -2091,7 +2091,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "d9f686f2-eabe-446e-aa6c-18321976564b")
+			(tstamps "3869cabc-e4b7-4c4f-a1f5-8bf84fdfb0c5")
 			(units
 				(unit
 					(name "A")
@@ -2145,7 +2145,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "c3e11465-10f7-4a01-ac5b-5287c2ac423e")
+			(tstamps "94ce2390-6872-4086-af25-bea6201273b8")
 			(units
 				(unit
 					(name "A")
@@ -2205,7 +2205,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "0332602f-8346-451e-b4ed-37a12ed7e48e")
+			(tstamps "66e011ab-6957-4567-9158-c84a1cf54d67")
 			(units
 				(unit
 					(name "A")
@@ -2265,7 +2265,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "3a43ff65-53dc-458e-b5cf-e95797c3821a")
+			(tstamps "47e0bd71-0d36-4af3-a28c-55fe7dd5513f")
 			(units
 				(unit
 					(name "A")
@@ -2325,7 +2325,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "9b66062f-7637-49a5-bfc9-8bcdce3cab96")
+			(tstamps "f10e930f-533a-4d55-b507-4edd2d360a01")
 			(units
 				(unit
 					(name "A")
@@ -2385,7 +2385,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "7204effa-fb3f-46f6-916b-730466c086da")
+			(tstamps "3af18475-9729-4d8b-91cf-7ccba6ddd38f")
 			(units
 				(unit
 					(name "A")
@@ -2445,7 +2445,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "b85617a6-4237-4f5e-b75c-3e63a1e8d88a")
+			(tstamps "96e420da-391c-4a38-96fd-b9b6822e7c46")
 			(units
 				(unit
 					(name "A")
@@ -2505,7 +2505,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "2a2ecd4b-82c6-4111-b7e3-57b173aeb1e3")
+			(tstamps "db30f85a-23e6-4423-87bd-6c84204d4dee")
 			(units
 				(unit
 					(name "A")
@@ -2565,7 +2565,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "64f4567e-56d1-40f1-872a-387ad1bb52cf")
+			(tstamps "48e702fa-3ebb-4eff-b59f-f31072c0540f")
 			(units
 				(unit
 					(name "A")
@@ -2625,7 +2625,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "d0b61d49-5838-41d2-8ff1-5e6cbfe8fdc5")
+			(tstamps "351ee94b-e7f7-46ab-8123-e40d8ae0d148")
 			(units
 				(unit
 					(name "A")
@@ -2691,7 +2691,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "c6dc6683-b2dd-4aaa-afc2-ffebabe513ae")
+			(tstamps "52da99ef-c4d4-4700-9dec-8ca7f7a838e7")
 			(units
 				(unit
 					(name "A")
@@ -2769,7 +2769,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "accc4d66-94d8-41f7-8a48-f3f6ba49686e")
+			(tstamps "60e6a257-48a8-45d3-879e-e193638fb618")
 			(units
 				(unit
 					(name "A")
@@ -2847,7 +2847,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "f9293b57-b4f4-4689-b913-25c5b22b6419")
+			(tstamps "d584234f-ef16-4c9d-82bc-cfb7126bf737")
 			(units
 				(unit
 					(name "A")
@@ -2901,7 +2901,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "c7e6fea5-2884-4cc3-9fc6-1a68ccec978d")
+			(tstamps "5e4af48a-4252-4b48-92dc-686bb3e3ba8e")
 			(units
 				(unit
 					(name "A")
@@ -2955,7 +2955,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "be57b431-9d62-4a6a-abbf-8050e59761ec")
+			(tstamps "14a8ff03-83cc-453c-a0cc-b88433e9850b")
 			(units
 				(unit
 					(name "A")
@@ -3033,7 +3033,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "a796219c-550a-48ed-a1d4-051de421b494")
+			(tstamps "dc042fd8-c07e-4af9-b786-692d8bf44883")
 			(units
 				(unit
 					(name "A")
@@ -3111,7 +3111,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "174731f0-c51e-4b1b-9829-dd2d924085ff")
+			(tstamps "706cc8a6-101d-4e7f-8921-b650b5225a10")
 			(units
 				(unit
 					(name "A")
@@ -3189,7 +3189,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "0419e936-ffb1-4c93-b98e-a2b1eb21fc10")
+			(tstamps "451e8a21-7cf3-4bc6-b792-81f86ddda311")
 			(units
 				(unit
 					(name "A")
@@ -3267,7 +3267,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "88264df6-577a-49a7-9803-84a53e64d61f")
+			(tstamps "92bd823a-3840-4abb-9fe8-eeca82bf4a95")
 			(units
 				(unit
 					(name "A")
@@ -3345,7 +3345,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "d9e43b93-5122-4351-a680-8ed23f01958e")
+			(tstamps "7c1149c5-f8aa-4895-bd15-0584ae223777")
 			(units
 				(unit
 					(name "A")
@@ -3423,7 +3423,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "bfc20ab7-6508-4c76-8fdc-2666cf0d4f3e")
+			(tstamps "3efa9e00-85af-4d9e-87e1-b9604dca80fe")
 			(units
 				(unit
 					(name "A")
@@ -3501,7 +3501,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "96762e30-febc-4a77-ab0c-94670701006e")
+			(tstamps "97818bce-2192-4839-b87a-95115746026e")
 			(units
 				(unit
 					(name "A")
@@ -3579,7 +3579,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "5d3b9212-2b0d-4e5d-bcac-7a3a0bbbac17")
+			(tstamps "9a831d3f-c894-46d2-b964-5eb36b232bb9")
 			(units
 				(unit
 					(name "A")
@@ -3663,7 +3663,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "f74af6e9-f753-434a-b224-61e3ee1d6f59")
+			(tstamps "ba03ee72-ed8d-4e9f-aff1-f20eded9f17e")
 			(units
 				(unit
 					(name "A")
@@ -3741,7 +3741,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "d61ece45-1bab-43d8-b63d-489e33cd2516")
+			(tstamps "bc1aab6a-f6e8-435e-a0e3-b00f56ef79ff")
 			(units
 				(unit
 					(name "A")
@@ -3813,7 +3813,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "9f4c74de-f978-4407-8251-1fdf130494d9")
+			(tstamps "21cc8efb-01f0-4e95-800e-7342ef6235d3")
 			(units
 				(unit
 					(name "A")
@@ -3930,7 +3930,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "a4e847c1-065d-4f5b-ac6c-52c636fbb27f")
+			(tstamps "6e9fa56a-1b1e-46f9-abcf-7dadd2ca8468")
 			(units
 				(unit
 					(name "A")
@@ -4002,7 +4002,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "6687f212-4096-449b-9368-669781316912")
+			(tstamps "9b004d9e-86aa-4ace-a9e0-d0ed3ac3b695")
 			(units
 				(unit
 					(name "A")
@@ -4062,7 +4062,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "5de02d71-6236-40d9-8879-a8aaa72ca247")
+			(tstamps "f45b7595-dcde-4140-84b5-318e796a45a9")
 			(units
 				(unit
 					(name "A")
@@ -4122,7 +4122,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "ae87a8e9-2551-4f25-a3ea-b44d4a7e05d1")
+			(tstamps "e5e46995-403e-4412-992a-e1b5a64b8db7")
 			(units
 				(unit
 					(name "A")
@@ -4182,7 +4182,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "a53cdafd-8a5d-4003-ade4-017796376707")
+			(tstamps "393007c1-a5e8-42d3-9267-2ef1f2309208")
 			(units
 				(unit
 					(name "A")
@@ -4242,7 +4242,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "f2e9ac33-e82a-4b36-80bf-8dd7e821476a")
+			(tstamps "ebcd66d0-fd9e-4c70-8011-2bdc64f87fb7")
 			(units
 				(unit
 					(name "A")
@@ -4302,7 +4302,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "e66c50f9-c913-4d0c-ae88-0578c512ce79")
+			(tstamps "39c0c08e-66eb-4040-b97d-5a4ae1eddffe")
 			(units
 				(unit
 					(name "A")
@@ -4376,7 +4376,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "10a8d6bb-154d-432e-be89-50213aab61e7")
+			(tstamps "b285e0aa-3ac1-4418-a806-747b92b40eff")
 			(units
 				(unit
 					(name "A")
@@ -4453,7 +4453,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "83af7738-6979-42eb-9198-4ee13816887f")
+			(tstamps "42054cf4-a87f-49ee-afd1-228e4032b64f")
 			(units
 				(unit
 					(name "A")
@@ -4530,7 +4530,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "8a7a01cc-c54f-400f-bf0d-fdb1eda9dd7b")
+			(tstamps "008575e3-9bd1-44ff-a6db-0c5ca557ccba")
 			(units
 				(unit
 					(name "A")
@@ -4583,7 +4583,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "00bd573f-f1dc-431b-8f66-929feaede244")
+			(tstamps "da876f8e-fcea-4121-8d4f-67f37ff1d5c6")
 			(units
 				(unit
 					(name "A")
@@ -4636,7 +4636,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "8eee6585-e3df-441e-807e-24aa7a2432a6" "16661cf1-483e-4cf4-8431-258e3e502249")
+			(tstamps "83e0cd01-1a44-4576-b14c-de26b0c1247e" "337f588c-2a88-43c5-88ba-2aaa00a24ea3")
 			(units
 				(unit
 					(name "A")
@@ -4719,7 +4719,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "4ea45c0f-ba5e-42da-b398-f6e0cf40cb2e")
+			(tstamps "78439033-2bf2-45b5-9187-71f3d84073ef")
 			(units
 				(unit
 					(name "A")
@@ -4779,7 +4779,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "87a59d00-887a-4f98-81d3-1df20176fc2e")
+			(tstamps "e73f0e20-70e7-4fcb-a1e3-075162648359")
 			(units
 				(unit
 					(name "A")
@@ -4845,7 +4845,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "9ce769e0-a812-488a-892d-a9f891deb2ea")
+			(tstamps "368a7035-127b-46ef-ba0e-a83d50645b64")
 			(units
 				(unit
 					(name "A")
@@ -4911,7 +4911,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "e64e4338-0f99-4ffa-9d30-ae4e80de991a")
+			(tstamps "2bb35b6e-1ce3-4ca5-a072-179c06704f4b")
 			(units
 				(unit
 					(name "A")
@@ -4977,7 +4977,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "7c4d85ad-2637-4c96-8b05-aff8a71f5100")
+			(tstamps "cd3dc253-f4bf-4757-94ea-3cf62b66e9a6")
 			(units
 				(unit
 					(name "A")
@@ -5043,7 +5043,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "9fd27d60-84b1-4fce-baa4-8f3822c56f0d")
+			(tstamps "4c7eecfc-7ecf-41cf-a356-6f26cfc7d53b")
 			(units
 				(unit
 					(name "A")
@@ -5109,7 +5109,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "e780ae59-8716-458d-9fa2-7fa4d97e8d65")
+			(tstamps "bc4eecf5-ec23-47b8-8fb2-6fde900ade23")
 			(units
 				(unit
 					(name "A")
@@ -5175,7 +5175,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "7862e20f-66a3-4205-9e51-c1319c6b1506")
+			(tstamps "d47bb5ca-3b95-4829-9268-b2b7b9cde230")
 			(units
 				(unit
 					(name "A")
@@ -5241,7 +5241,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "e8da593d-d705-42d5-b6d8-ad7ad093e84d")
+			(tstamps "3b5c1594-9e9d-49f4-9084-80d4cc7760cc")
 			(units
 				(unit
 					(name "A")
@@ -5307,7 +5307,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "1707e9ab-10f1-40bc-86b5-ddc0fd5ab69a")
+			(tstamps "08f013d5-628d-4766-8f04-ba069ee932b5")
 			(units
 				(unit
 					(name "A")
@@ -5367,7 +5367,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "c139a977-074d-461d-ab4e-a09100c547d9")
+			(tstamps "4935c2bf-588f-4bfe-8245-2eb850ea3658")
 			(units
 				(unit
 					(name "A")
@@ -5433,7 +5433,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "8f3d7dac-9b86-46e1-9adf-c1e74e5c1a5a")
+			(tstamps "35772789-0a56-4065-a890-418129d0e74b")
 			(units
 				(unit
 					(name "A")
@@ -5499,7 +5499,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "05b5f447-4097-46bf-813e-5d4f4405ccb4")
+			(tstamps "3859dc17-caba-451d-ab32-5dfe075d7df1")
 			(units
 				(unit
 					(name "A")
@@ -5565,7 +5565,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "5d49a8c5-dcbb-42c6-bc6d-b936e7225da3")
+			(tstamps "b17046f4-a587-46ef-b2c5-d208cfcd5875")
 			(units
 				(unit
 					(name "A")
@@ -5631,7 +5631,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "e0b41664-de4c-47cc-88ae-c0cc2acfe6e7")
+			(tstamps "80fb26e8-8740-4ea7-9944-86c87035c3c2")
 			(units
 				(unit
 					(name "A")
@@ -5697,7 +5697,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "7dbfecad-eb84-46be-96b8-96e123673400")
+			(tstamps "6131e517-0411-43c0-8aec-8aff39e591d8")
 			(units
 				(unit
 					(name "A")
@@ -5763,7 +5763,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "30c350c5-cf19-4c79-8d72-0b24c453126b")
+			(tstamps "488e321e-e133-430a-b471-8e94e09f8c71")
 			(units
 				(unit
 					(name "A")
@@ -5829,7 +5829,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "3b70c51b-b37d-4395-87b3-acd1931d5c99")
+			(tstamps "e6c432b4-fc5b-422e-99bb-878d28631a4e")
 			(units
 				(unit
 					(name "A")
@@ -5895,7 +5895,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "34dec005-9566-4206-adeb-c655ee3f639d")
+			(tstamps "60593d35-dd56-4b1f-be1d-6272a98d3268")
 			(units
 				(unit
 					(name "A")
@@ -5961,7 +5961,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "0282a5ed-470e-4063-9170-837e27391eb9")
+			(tstamps "dc5dad30-028b-4a87-a309-905e9ac0c2e6")
 			(units
 				(unit
 					(name "A")
@@ -6027,7 +6027,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "040f5e43-bc69-4532-8b59-c52c31c3bebf")
+			(tstamps "5502efd4-2059-40d1-815d-4abf2bf0f5ba")
 			(units
 				(unit
 					(name "A")
@@ -6093,7 +6093,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "27cb6b50-b188-435e-8f82-c2b588561d2a")
+			(tstamps "112e93cb-081b-4b57-8c87-ba084f541e3b")
 			(units
 				(unit
 					(name "A")
@@ -6159,7 +6159,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "1627d87f-093b-4188-91fe-3de152a56d41")
+			(tstamps "826e60d0-c6e9-4aa9-84bb-2cf68032110b")
 			(units
 				(unit
 					(name "A")
@@ -6225,7 +6225,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "8658d905-f113-4c8c-974e-0bd84c1948f2")
+			(tstamps "66ff906c-ef7b-4e7a-8e65-94d5bd853924")
 			(units
 				(unit
 					(name "A")
@@ -6291,7 +6291,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "870fbbd4-3489-4f5c-bf63-56c116d639fb")
+			(tstamps "ddcc8a46-ef9e-4d76-807a-54a0cfd82770")
 			(units
 				(unit
 					(name "A")
@@ -6357,7 +6357,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "ec2c2f42-162c-4703-9041-df0c7a77afda")
+			(tstamps "90a71819-9763-4983-8f39-d751404ff580")
 			(units
 				(unit
 					(name "A")
@@ -6423,7 +6423,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "44383065-ce48-4d56-a6b2-046d3e794b2e")
+			(tstamps "ea4ab59e-e4b6-4b40-9f49-0dd7db149300")
 			(units
 				(unit
 					(name "A")
@@ -6483,7 +6483,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "11abb21d-3e83-436a-a647-283903e4ccf2")
+			(tstamps "207dfc5e-1109-401f-a66e-9aaa6fbb8ac3")
 			(units
 				(unit
 					(name "A")
@@ -6549,7 +6549,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "bdefa767-4ae8-49f5-9ba2-0f093b36ee6d")
+			(tstamps "a456b2b5-8aad-4b98-b137-31f5e5a1fa35")
 			(units
 				(unit
 					(name "A")
@@ -6615,7 +6615,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "8272172e-a538-41e0-a8a3-6774738c7fd4")
+			(tstamps "6cd8047b-ceaa-4b0c-981a-87ab2b8f7098")
 			(units
 				(unit
 					(name "A")
@@ -6681,7 +6681,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "5c88c2fd-f1bb-4e4c-b1ab-52f7c1d39e0c")
+			(tstamps "fdd5ab77-0fc4-4746-a319-8fdaaac43d38")
 			(units
 				(unit
 					(name "A")
@@ -6747,7 +6747,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "1d88eafb-c95e-4047-a9f4-196e4175a475")
+			(tstamps "ede4368a-1108-4aed-a7ba-410695ff113c")
 			(units
 				(unit
 					(name "A")
@@ -6807,7 +6807,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "7eb95800-62e3-4e3b-b56c-6f07997f7095")
+			(tstamps "a4422a6c-f672-4ea5-a1f7-59f9ed698321")
 			(units
 				(unit
 					(name "A")
@@ -6867,7 +6867,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "38324782-e535-4474-bd10-29abb9a0f687")
+			(tstamps "00c3aaee-fb9c-4fcd-87e8-3c5b1fd3797b")
 			(units
 				(unit
 					(name "A")
@@ -6927,7 +6927,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "62b81b35-f3f9-4aa9-8691-831f9090e60c")
+			(tstamps "eef11a46-06b6-4617-816e-a4c4cb55db75")
 			(units
 				(unit
 					(name "A")
@@ -6987,7 +6987,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "2f01b96b-785b-4c09-8bcb-ea31e26813d2")
+			(tstamps "99244fd1-0b49-404a-b1ae-29d2265e4e92")
 			(units
 				(unit
 					(name "A")
@@ -7047,7 +7047,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "f0fdd28d-edcb-4bc7-bb77-8b0f7ef1c83c")
+			(tstamps "b20acae7-04e4-4dfa-91c7-01541fed5c1a")
 			(units
 				(unit
 					(name "A")
@@ -7107,7 +7107,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "affa0395-03dc-435a-9917-3135436304ee")
+			(tstamps "5be8209f-e528-41a1-a540-00f3a5744482")
 			(units
 				(unit
 					(name "A")
@@ -7167,7 +7167,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "2d40dede-973e-4f8a-808b-6ff2cf67cfde")
+			(tstamps "dbed26ed-2833-4801-8780-3a585badb159")
 			(units
 				(unit
 					(name "A")
@@ -7227,7 +7227,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "6325ea3b-8f0c-4ba2-858a-12920da8ca4a")
+			(tstamps "e9bae6e8-3b7a-447a-b58c-5e6d0586dd69")
 			(units
 				(unit
 					(name "A")
@@ -7287,7 +7287,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "75ce3878-8570-4775-9cc2-59650ed6eb50")
+			(tstamps "be472414-ee6f-4643-bf75-5fb9d1c702d4")
 			(units
 				(unit
 					(name "A")
@@ -7353,7 +7353,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "7c7e38fc-94ca-4785-93c2-a45fe69be504")
+			(tstamps "a05dc39d-3faa-4676-b821-c9915806ad91")
 			(units
 				(unit
 					(name "A")
@@ -7419,7 +7419,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "ef92fa21-69c6-435b-acec-4e4d31500c6a")
+			(tstamps "ec7388cc-5d7c-4891-901c-2e2906c16d1b")
 			(units
 				(unit
 					(name "A")
@@ -7485,7 +7485,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "809b447f-de4a-4ea6-8f82-2fab6d2b7026")
+			(tstamps "a584d614-ab5e-4923-a875-0e0891b2c3b9")
 			(units
 				(unit
 					(name "A")
@@ -7551,7 +7551,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "2c20c9bb-5f72-4bc1-b808-fd47ce83b8b7")
+			(tstamps "bd7af59b-bbcf-4ed4-9c0f-748b443adf41")
 			(units
 				(unit
 					(name "A")
@@ -7617,7 +7617,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "122e8c52-dbf1-4c62-94ae-ebc4524d23c5")
+			(tstamps "f00ab508-d678-4382-8245-8b07e00534d9")
 			(units
 				(unit
 					(name "A")
@@ -7683,7 +7683,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "ada8b225-0b77-4d48-bb50-98b5c394d994")
+			(tstamps "a0f195ca-ea28-469c-ab61-c6e0c3e24ba7")
 			(units
 				(unit
 					(name "A")
@@ -7749,7 +7749,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "26895726-014b-4537-a3ea-b1aeafdb6baf")
+			(tstamps "dcf01d7b-0296-42b5-85a6-036c50403972")
 			(units
 				(unit
 					(name "A")
@@ -7803,7 +7803,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "c9a2d0d0-968c-4db7-a6a7-f2b007081b48")
+			(tstamps "77e984b2-68b8-43aa-aebb-a8e451b12d78")
 			(units
 				(unit
 					(name "A")
@@ -7877,7 +7877,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "ea2ab636-1b0f-42d5-9088-0c2f14f71a3a")
+			(tstamps "6f99a200-b992-4ac9-815f-f25f53124ee4")
 			(units
 				(unit
 					(name "A")
@@ -7951,7 +7951,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "7ae4399f-2b15-4fe2-b536-31a0fbbd8f0d")
+			(tstamps "11411b00-2de8-4d6d-8b68-942fae34de16")
 			(units
 				(unit
 					(name "A")
@@ -8001,7 +8001,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "0f060620-bebf-4fb2-a387-28220aa0a346")
+			(tstamps "c7805c12-2eac-49a7-aad6-1428ad241208")
 			(units
 				(unit
 					(name "A")
@@ -8055,7 +8055,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "3b38798a-4ec8-4a17-9393-66e9104f7b72")
+			(tstamps "f9f80da1-e926-48e4-a6e6-c3626c0ea0f0")
 			(units
 				(unit
 					(name "A")
@@ -8106,7 +8106,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "b8f645e8-3166-485c-9693-b2c82efea3a0")
+			(tstamps "ebbd9659-d9de-4790-92c1-f528346def43")
 			(units
 				(unit
 					(name "A")
@@ -8157,7 +8157,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "6e78e4e7-385a-4826-a824-605249e217f6")
+			(tstamps "d34b9d45-1f95-4c6b-8782-8b352ac1bc12")
 			(units
 				(unit
 					(name "A")
@@ -8208,7 +8208,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "9b849e1b-4f7c-4d6b-9d25-47a20bbb4ab3")
+			(tstamps "42836555-c6c4-4521-a308-a00ae17e84ee")
 			(units
 				(unit
 					(name "A")
@@ -8259,7 +8259,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "99f6ca11-5ff6-44f5-96fc-2cf1558730c4")
+			(tstamps "c3ef5ae5-1c6b-4568-affd-9c83e1daccbb")
 			(units
 				(unit
 					(name "A")
@@ -8310,7 +8310,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "5e8f3da2-4d76-4c11-b1ef-8cb2eb659a50")
+			(tstamps "343e42f2-5358-472f-bc60-9952f50b9978")
 			(units
 				(unit
 					(name "A")
@@ -8361,7 +8361,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "12442a27-34d9-4457-8487-e6b887c59279")
+			(tstamps "87e7cb89-154b-47ca-89b8-0327bfca109c")
 			(units
 				(unit
 					(name "A")
@@ -8412,7 +8412,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "457e62e3-e89d-4a4f-bbda-e2c251ff59a0")
+			(tstamps "d0f9fdc5-3cdc-4df6-ac13-68a32f62f60e")
 			(units
 				(unit
 					(name "A")
@@ -8463,7 +8463,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "89e5773b-ec2a-49f9-9871-8522dbfa3ff3")
+			(tstamps "93fcfcf4-d9dd-4251-bda5-dcc57a92e631")
 			(units
 				(unit
 					(name "A")
@@ -8538,7 +8538,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "72aeffbf-6840-4d1b-8eda-12678dceab63")
+			(tstamps "24839e96-6201-41f5-b08c-ad92dadb13c4")
 			(units
 				(unit
 					(name "A")
@@ -8769,8 +8769,8 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "0e4042ac-8838-4285-b1ef-cd1e24da4128" "602eeb7f-c183-453c-93ca-e5a90d45d741"
-				"0225bb20-a915-429e-a482-e1a9b1ad135c"
+			(tstamps "dce13431-d8c4-4d2f-bf10-90a1f9ed69cd" "40e02077-c962-4a20-abf6-d1b7fe4a9f0d"
+				"0ed223fb-bf66-4417-9061-5c157fa3bebc"
 			)
 			(units
 				(unit
@@ -8853,7 +8853,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "9b006c38-ced3-4885-a4ef-43596df2320c")
+			(tstamps "021ea701-6cf6-4119-be8f-802bc33259ac")
 			(units
 				(unit
 					(name "A")
@@ -8931,7 +8931,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "ccdde24d-be7f-4187-a2c1-78cdffec5d9f")
+			(tstamps "038c5fbd-4a90-473f-a557-8f7ccbdfb6f0")
 			(units
 				(unit
 					(name "A")
@@ -9018,7 +9018,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "5af89490-20f5-45d3-a93f-06dc9d4e54b7")
+			(tstamps "7551fdbb-c53a-4acb-b47b-1821b00f3632")
 			(units
 				(unit
 					(name "A")
@@ -9108,7 +9108,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "01f3d28c-ce8b-45eb-ab3a-c8bfae63d4ac")
+			(tstamps "3d2bc585-3ee8-4faf-96a8-7d7c59fa7f64")
 			(units
 				(unit
 					(name "A")
@@ -9166,7 +9166,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "f14e0b3d-42ce-4e0c-80d3-950ea22ce6ee")
+			(tstamps "a48d5c17-8712-4e62-8e47-10922f8cafa2")
 			(units
 				(unit
 					(name "A")
@@ -9224,7 +9224,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "924302ed-786b-4471-93eb-68e6b3ee7d53")
+			(tstamps "870b0e4c-9070-40b5-98db-0fb2f0e06175")
 			(units
 				(unit
 					(name "A")
@@ -9359,7 +9359,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "650f5aaf-bcb0-4d30-9446-125be5c15e8e")
+			(tstamps "a76f1a08-fb95-4928-bbc1-908f009b649c")
 			(units
 				(unit
 					(name "A")
@@ -12105,8 +12105,8 @@
 			)
 			(node
 				(ref "U10")
-				(pin "7")
-				(pinfunction "LED1_7")
+				(pin "15")
+				(pinfunction "LED8_15")
 				(pintype "open_collector")
 			)
 		)
@@ -12122,8 +12122,8 @@
 			)
 			(node
 				(ref "U10")
-				(pin "8")
-				(pinfunction "LED2_8")
+				(pin "23")
+				(pinfunction "LED15_23")
 				(pintype "open_collector")
 			)
 		)
@@ -13050,8 +13050,8 @@
 			)
 			(node
 				(ref "U1")
-				(pin "9")
-				(pinfunction "IO4_9")
+				(pin "16")
+				(pinfunction "IO7_16")
 				(pintype "bidirectional")
 			)
 		)
@@ -13076,8 +13076,8 @@
 			)
 			(node
 				(ref "U1")
-				(pin "10")
-				(pinfunction "IO5_10")
+				(pin "19")
+				(pinfunction "IO14_19")
 				(pintype "bidirectional")
 			)
 		)
@@ -13469,23 +13469,23 @@
 		)
 		(net
 			(code "84")
-			(name "unconnected-(U1-IO7-Pad16)")
+			(name "unconnected-(U1-IO4-Pad9)")
 			(class "Default")
 			(node
 				(ref "U1")
-				(pin "16")
-				(pinfunction "IO7_16")
+				(pin "9")
+				(pinfunction "IO4_9")
 				(pintype "bidirectional+no_connect")
 			)
 		)
 		(net
 			(code "85")
-			(name "unconnected-(U1-IO14-Pad19)")
+			(name "unconnected-(U1-IO5-Pad10)")
 			(class "Default")
 			(node
 				(ref "U1")
-				(pin "19")
-				(pinfunction "IO14_19")
+				(pin "10")
+				(pinfunction "IO5_10")
 				(pintype "bidirectional+no_connect")
 			)
 		)
@@ -13645,6 +13645,28 @@
 		)
 		(net
 			(code "100")
+			(name "unconnected-(U10-LED1-Pad7)")
+			(class "Default")
+			(node
+				(ref "U10")
+				(pin "7")
+				(pinfunction "LED1_7")
+				(pintype "open_collector+no_connect")
+			)
+		)
+		(net
+			(code "101")
+			(name "unconnected-(U10-LED2-Pad8)")
+			(class "Default")
+			(node
+				(ref "U10")
+				(pin "8")
+				(pinfunction "LED2_8")
+				(pintype "open_collector+no_connect")
+			)
+		)
+		(net
+			(code "102")
 			(name "unconnected-(U10-LED5-Pad12)")
 			(class "Default")
 			(node
@@ -13655,7 +13677,7 @@
 			)
 		)
 		(net
-			(code "101")
+			(code "103")
 			(name "unconnected-(U10-LED6-Pad13)")
 			(class "Default")
 			(node
@@ -13666,7 +13688,7 @@
 			)
 		)
 		(net
-			(code "102")
+			(code "104")
 			(name "unconnected-(U10-LED7-Pad14)")
 			(class "Default")
 			(node
@@ -13677,18 +13699,7 @@
 			)
 		)
 		(net
-			(code "103")
-			(name "unconnected-(U10-LED8-Pad15)")
-			(class "Default")
-			(node
-				(ref "U10")
-				(pin "15")
-				(pinfunction "LED8_15")
-				(pintype "open_collector+no_connect")
-			)
-		)
-		(net
-			(code "104")
+			(code "105")
 			(name "unconnected-(U10-LED9-Pad16)")
 			(class "Default")
 			(node
@@ -13699,7 +13710,7 @@
 			)
 		)
 		(net
-			(code "105")
+			(code "106")
 			(name "unconnected-(U10-LED10-Pad17)")
 			(class "Default")
 			(node
@@ -13710,7 +13721,7 @@
 			)
 		)
 		(net
-			(code "106")
+			(code "107")
 			(name "unconnected-(U10-LED11-Pad18)")
 			(class "Default")
 			(node
@@ -13721,7 +13732,7 @@
 			)
 		)
 		(net
-			(code "107")
+			(code "108")
 			(name "unconnected-(U10-LED12-Pad20)")
 			(class "Default")
 			(node
@@ -13732,7 +13743,7 @@
 			)
 		)
 		(net
-			(code "108")
+			(code "109")
 			(name "unconnected-(U10-LED13-Pad21)")
 			(class "Default")
 			(node
@@ -13743,24 +13754,13 @@
 			)
 		)
 		(net
-			(code "109")
+			(code "110")
 			(name "unconnected-(U10-LED14-Pad22)")
 			(class "Default")
 			(node
 				(ref "U10")
 				(pin "22")
 				(pinfunction "LED14_22")
-				(pintype "open_collector+no_connect")
-			)
-		)
-		(net
-			(code "110")
-			(name "unconnected-(U10-LED15-Pad23)")
-			(class "Default")
-			(node
-				(ref "U10")
-				(pin "23")
-				(pinfunction "LED15_23")
 				(pintype "open_collector+no_connect")
 			)
 		)

@@ -255,8 +255,18 @@ PLACE = {
     'C24': (36, 37, 0),
     'FB1': (26, 41, 0), 'C2': (31, 41, 0), 'C14': (36, 41, 0),
     # probe row on the north edge; TP9 is the second shield-foam GND contact
-    'TP1': (10, 3, 0), 'TP2': (14, 3, 0), 'TP3': (18, 3, 0),
-    'TP6': (22, 3, 0), 'TP7': (26, 3, 0), 'TP8': (30, 3, 0), 'TP9': (4, 32, 0),
+    # TP1 stays on the north row: it is on N_AV, whose cluster (D1, R2, C3)
+    # is right there, and N_AV routes in 13.5 mm with ZERO vias as a result.
+    # TP2 and TP3 came OFF that row. They sit on N_CMP and N_REF - the
+    # post-x50 comparator input and its reference - and at (14,3) and (18,3)
+    # they were 25 mm from their own clusters at x 26-38 and 30 mm from the
+    # LM393 at (34,30). The probe row was dragging the two most sensitive
+    # nodes after the amplifier diagonally across the whole sanctuary:
+    # N_CMP came out 50.5 mm with 4 vias over three layers, N_REF 53.3 mm
+    # with 3. A test point is a convenience; it does not get to set the
+    # topology of the node it observes.
+    'TP1': (10, 3, 0), 'TP6': (22, 3, 0), 'TP7': (26, 3, 0), 'TP8': (30, 3, 0),
+    'TP2': (28, 15, 0), 'TP3': (40, 15, 0), 'TP9': (4, 32, 0),
 
     # -- ZONE B: power entry, north edge. USB-C moves to the NORTH wall, which
     # frees the west wall entirely for board insertion (REV-B-BRIEF.md 4.2)

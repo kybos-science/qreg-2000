@@ -702,8 +702,16 @@ NO_CONNECTS = ([('J2', 'A8'), ('J2', 'B8'), ('U4', '4'), ('U8', '4'), ('U8', '6'
                # PCA9955B LED5..LED15: eleven spare constant-current channels.
                # Not waste - no 4-channel part exists with the per-channel
                # current DAC that is the whole reason for this choice.
-               + [('U10', n) for n in ('12', '13', '14', '15', '16', '17',
-                                       '18', '20', '21', '22', '23')])
+               # NOTE: this list and the LED_* assignments above are two
+               # halves of one decision. Reassigning a pip channel WITHOUT
+               # editing here aborts the generator with 'no net for U10.N',
+               # and if that abort is piped through `tail` it is invisible -
+               # the script exits, writes nothing, and every later step
+               # silently rebuilds from a stale qreg.net. That happened here.
+               # Used after the geometry remap: 6 SW, 9 SE, 11 C (south face),
+               # 15 NE, 23 NW (north face). Everything else is spare.
+               + [('U10', n) for n in ('7', '8', '12', '13', '14', '16', '17',
+                                       '18', '20', '21', '22')])
 AUTO_NC = {'U1'}          # unassigned module pins (unused GPIOs, NC) -> no-connect
 # No flag on nets already driven by a power_out pin (+3V3 from U4, +5V0_UI
 # from U11, VBAT_PROT from U3) - that is an ERC error, not a belt-and-braces.
