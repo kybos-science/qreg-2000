@@ -47,6 +47,10 @@ PY
 # for hours afterwards; two concurrent OpenSCAD renders froze the desktop for 15
 # seconds. Overlapping instances are the failure, so sweep first.
 sweep_stale() {
+  # NOTE for anyone watching a run: pgrep/pkill -f MATCH THEIR OWN CALLING
+  # SHELL and any monitoring shell whose command line quotes the jar name.
+  # A '3 MB, 0% CPU freerouting process' in your process table is probably
+  # your own grep - the real router runs at ~100% CPU and ~1 GB RSS.
   pkill -f 'freerouting-.*\.jar' 2>/dev/null || true
   pkill -x openscad 2>/dev/null || true
 }
@@ -96,11 +100,21 @@ echo "== pass 1 =="       ; $K export_qreg_dsn.py /tmp/p1.dsn 2>/dev/null | grep
                             route /tmp/p1.dsn /tmp/p1.ses
                             $K route_qreg.py /tmp/p1.ses 2>/dev/null | grep imported; q
                             through_vias; q
-echo "== rip =="          ; $K rip_sanctuary_trespassers.py 2>/dev/null | grep -E 'trespassing|ripping|no trespassers'; q
+echo "== rip =="          ; RIP=$($K rip_sanctuary_trespassers.py 2>/dev/null | grep -E 'trespassing|ripping|no trespassers'); echo "$RIP"; q
+# Pass 2 ONLY when the rip actually removed something. Running it on a clean
+# pass-1 board is not a no-op: the fenced DSN marks the sanctuary's OWN
+# routed tracks as keepout violations, freerouting rips them out of the
+# fixed wiring, and the SES import then hands back a board with the entire
+# front end unrouted - 60 connections lost, measured 2026-08-28. The fence
+# exists to constrain a RE-route of ripped nets, never a finished board.
+if echo "$RIP" | grep -q 'no trespassers'; then
+echo "== pass 2 skipped: pass 1 came back clean =="
+else
 echo "== pass 2 =="       ; $K export_qreg_dsn.py /tmp/p2.dsn --fence-analog 2>/dev/null | grep exported
                             route /tmp/p2.dsn /tmp/p2.ses
                             $K route_qreg.py /tmp/p2.ses 2>/dev/null | grep imported; q
                             through_vias; q
+fi
 echo "== finish =="       ; $K trim_edge_gnd.py 2>/dev/null | grep '^GND stubs'; q
                             $K fix_finepitch_shorts.py 2>/dev/null | grep -c linked; q
                             $K hand_routes.py 2>/dev/null | grep -E 'worst|placed|BLOCKED|saved|no such net' \

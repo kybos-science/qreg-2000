@@ -34,7 +34,13 @@ import pcbnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BOARD = os.path.join(HERE, 'qreg.kicad_pcb')
-SOFT_AREAS = {'AnalogCore', 'HVPump'}   # net-blind: policed by qreg.kicad_dru
+# Net-blind areas policed by qreg.kicad_dru - they must NOT reach the DSN,
+# where KiCad writes every rule area as an unconditional keepout. The two
+# guards were added 2026-08-28 and immediately reproduced the docstring's
+# trap: exported as hard F.Cu/In2 keepouts over the sanctuary, they made
+# the router leave the ENTIRE front end unrouted (60 connections) while
+# the trespasser check read the resulting emptiness as 'clean'.
+SOFT_AREAS = {'AnalogCore', 'HVPump', 'AnalogGuardF', 'AnalogGuardIn2'}
 PLANE_LAYER = 'GND'                     # In1.Cu's name on this board
 EDGE_INSET_UM = 350
 # Must match ANALOG_CORE['rect'] in gen_qreg_pcb.py.
