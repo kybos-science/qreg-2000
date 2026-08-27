@@ -35,18 +35,27 @@
 # EN 300 328 spectrum inheritance (docs/EU-COMPLIANCE.md 7.1). A board-level
 # rule area plus this rule is the enforcement that actually works.
 #
-# Rev B places the board edge 0.30 mm WEST of the keep-out boundary (module
-# overhang 5.85 mm vs the radiator's 5.55 mm), so no board material sits under
-# any part of the radiator even at the full routing tolerance. This rule is
-# what proves it rather than asserting it.
+# Rev B rotates U1 by 315 degrees into a CHAMFERED north-east corner, so the
+# radiator points north-east over open air. Because the rotation is exactly
+# 45 degrees, the module's local -y axis is the chamfer's outward normal and
+# every clearance below is simply a local y value:
+#     radiator root      local y -5.60   (Espressif keep-out boundary)
+#     board edge         local y -5.25   (0.35 mm of margin, > the 0.20 mm
+#                                         outline tolerance)
+#     last pad row       local y -5.30
+# No board material sits under any part of the radiator, and the radiator
+# retreats 4.16 mm back INSIDE the 96 x 68 bounding rectangle on both the
+# north and east edges - which is what stops the antenna setting case width.
+# This rule is what proves it rather than asserting it.
 (rule "antenna-keepout-absolute"
   (severity error)
   (condition "A.intersectsArea('AntennaKeepout')")
   (constraint disallow track via pad zone hole))
 
 # --- 2b. A conflict inside the module footprint that cannot be designed out -
-# KNOWN AND ACCEPTED: 15 of U1's GND pads overhang the routed board edge by
-# 0.15 mm, and DRC reports them as copper_edge_clearance every time.
+# KNOWN AND ACCEPTED: 15 of U1's GND pads (36-48, 50, 53) overhang the routed
+# board edge by 0.05 mm, and DRC reports them as copper_edge_clearance every
+# time. They are the ONLY DRC errors on this board.
 #
 # The arithmetic: the ESP32-C6-MINI-1 footprint leaves 0.30 mm between its
 # last pad row (local y -5.30) and its antenna keep-out boundary (local
@@ -61,9 +70,15 @@
 #     routing tolerance, so it gets the 0.35 mm.
 #   * 0.15 mm of an 0.80 mm pad is 81% support, on GND castellations that are
 #     numerous and redundant, with fully-supported pad rows on three sides.
-# The alternative - stepping the board edge east into a local tab - splits the
+# The alternative - stepping the board edge into a local tab - splits the
 # budget 0.15/0.15, which needs a tighter fab class AND leaves only 0.15 mm of
 # keep-out margin against a 0.20 mm tolerance. Worse where it matters.
+#
+# Trimming the last pad row in a vendored copy of the footprint WOULD remove
+# all 15 and was considered. Rejected: the whole CE strategy inherits this
+# module's RED Art. 3(2) spectrum assessment, and the vendor land pattern is
+# part of its integration conditions. We do not deviate from it to tidy a
+# report we understand.
 #
 # This cannot be suppressed by a rule: the actual clearance is NEGATIVE and
 # edge_clearance takes no negative minimum. It is written here instead so the

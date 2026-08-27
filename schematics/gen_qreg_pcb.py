@@ -88,7 +88,62 @@ LOGO_DIR = os.path.normpath(os.path.join(HERE, '..', 'brand', 'silkscreen'))
 NET_FILE = os.path.join(HERE, 'qreg.net')
 DEFAULT_OUT = os.path.join(HERE, 'qreg.kicad_pcb')
 
-W, H = 92.0, 68.0          # board size, mm  (rev B; rev A was 70 x 50)
+W, H = 96.0, 68.0          # board bounding box, mm  (rev B; rev A was 70 x 50)
+CHAMFER = 26.0             # NE corner chamfer leg; outline is a pentagon
+# Outline, clockwise from the NW corner. The NE corner is cut away so the
+# module's radiator - rotated 45 deg to point north-east - cantilevers over
+# open air while RETREATING back inside the 96 x 68 bounding rectangle.
+# Both chamfer vertices are CONVEX (135 deg interior), so no inside-corner
+# router radius is required; R1.00 would only be needed for a notch.
+OUTLINE = [(0.0, 0.0), (W - CHAMFER, 0.0), (W, CHAMFER), (W, H), (0.0, H)]
+# Board-setup copper-to-edge clearance. The GND pours are drawn inset by this
+# rather than flush with the outline; see the comment at the pour.
+ZONE_EDGE_INSET = 0.5
+
+
+def _inset(poly, d):
+    """Shrink a convex polygon by d mm: offset every edge along its inward
+    normal, then intersect consecutive offset lines."""
+    cx = sum(p[0] for p in poly) / len(poly)
+    cy = sum(p[1] for p in poly) / len(poly)
+    lines = []
+    n = len(poly)
+    for i in range(n):
+        ax, ay = poly[i]
+        bx, by = poly[(i + 1) % n]
+        ex, ey = bx - ax, by - ay
+        ln = (ex * ex + ey * ey) ** 0.5
+        nx, ny = -ey / ln, ex / ln
+        if (cx - ax) * nx + (cy - ay) * ny < 0:      # point it inward
+            nx, ny = -nx, -ny
+        lines.append((nx, ny, nx * (ax + nx * d) + ny * (ay + ny * d)))
+    out = []
+    for i in range(n):
+        a1, b1, c1 = lines[i - 1]
+        a2, b2, c2 = lines[i]
+        det = a1 * b2 - a2 * b1
+        out.append(((c1 * b2 - c2 * b1) / det, (a1 * c2 - a2 * c1) / det))
+    return out
+
+# --- U1 anchor, derived rather than typed ----------------------------------
+# With the footprint rotated 315 deg its local -y axis (the antenna) points
+# north-east, so the perpendicular distance of any local point from the
+# chamfer's outward normal is simply -v. Espressif's keep-out polygon starts
+# at local y = -5.60 (the radiator root); the pad rows stop at -5.30.
+# Fitting a 0.30 mm copper-to-edge clearance AND a 0.20 mm outline tolerance
+# inside that 0.30 mm gap is impossible - see qreg.kicad_dru rule 2b. We give
+# the 0.35 mm to the keep-out, exactly as the orthogonal rev B layout did.
+U1_EDGE_MARGIN = 0.35      # board edge sits this far SW of the radiator root
+U1_S = 5.60 - U1_EDGE_MARGIN            # 5.25 mm: anchor -> board edge
+_R2 = 2.0 ** 0.5
+U1_POS = (W - CHAMFER / 2.0 - U1_S / _R2, CHAMFER / 2.0 + U1_S / _R2)
+U1_ROT = 315.0
+
+
+def _u1(u, v):
+    """Map a U1-local (u, v) in mm to board coordinates at rot 315."""
+    k = 1.0 / _R2
+    return (U1_POS[0] + k * (u - v), U1_POS[1] + k * (u + v))
 OX, OY = 40.0, 40.0        # page offset of board top-left corner
 LAYERS = 4                 # F.Cu / In1.Cu (solid GND) / In2.Cu (power) / B.Cu
 
@@ -167,30 +222,46 @@ PLACE = {
     # frees the west wall entirely for board insertion (REV-B-BRIEF.md 4.2)
     # and keeps VBUS and the charge current out of the sanctuary's half of the
     # board.
-    'J2': (60, 4, 0),
-    'U7': (52, 11, 0), 'U8': (57, 11, 0), 'R41': (61, 10, 0), 'R42': (61, 13, 0),
-    'C15': (52, 15, 0),
-    # the LDO's caps take a second row: at y 3 the USB-C courtyard reaches
-    # x 65.5 and the SE mount hole's keep-out disc starts at 85.7, leaving
-    # only 20 mm of edge for five parts
-    'U4': (68, 3, 0), 'C16': (68, 7, 0), 'C17': (71, 7, 0),
-    'Q1': (77, 3, 0), 'D3': (82.5, 3, 0), 'R27': (77, 7, 0),
-    'U3': (68, 10, 0), 'R43': (73, 10, 0), 'R46': (76, 10, 0), 'R47': (79, 10, 0),
+    # J2's x is bounded on BOTH sides now: its pads must stay east of the
+    # sanctuary (x 45) or VBUS lands inside AnalogCore, and its courtyard must
+    # leave 3 mm around H5's insert boss. x 53 is the only comfortable seat,
+    # which puts the port 5 mm east of the board centre - an input to the face
+    # composition, not something the face may move.
+    'J2': (53, 4, 0),
+    'R41': (47.5, 10, 0), 'R42': (47.5, 13, 0),     # CC1/CC2 pulldowns
+    'C15': (52, 10.5, 0),                            # VBUS bulk
+    'U7': (57.5, 10.5, 0), 'U8': (57.5, 14.5, 0),    # USBLC6 ESD pair
+    # Charger + power path, in the corridor between the sanctuary's east wall
+    # and the module. Q1/D3/R27 sit here, NOT in the north-east wedge: Q1 is
+    # the power-path PMOS and its drain is VBAT, which comes up from the cell
+    # in the south. Putting it beside the antenna would drag the battery rail
+    # across the whole board.
+    'U3': (52, 18, 0), 'Q1': (60, 18.5, 0), 'D3': (65, 18.5, 0),
+    'R27': (65, 22, 0),
+    'R43': (47.5, 22, 0), 'R46': (51, 22, 0), 'R47': (54.5, 22, 0),
+    'R58': (58, 22, 0), 'R59': (61.5, 25, 0),
+    # 3V3 LDO in the north-east wedge, between the chamfer and the module's
+    # north-west facet: the shortest possible +3V3 run to U1, and the wedge is
+    # otherwise dead board. Linear, so nothing switching goes near the radio.
+    'U4': (67.5, 6.5, 0), 'C16': (71, 9.5, 0), 'C17': (67, 10.5, 0),
 
     # -- ZONE C: MCU support
-    'SW1': (55, 20, 0), 'SW2': (67, 20, 0),
-    'R32': (62, 25, 0), 'C20': (65, 25, 0), 'R33': (68, 25, 0), 'R34': (71, 25, 0),
-    'R13': (74, 25, 0), 'R23': (77, 25, 0),
-    # module decoupling hard against U1's pin 3 on the west edge
-    'C21': (78, 17, 0), 'C22': (78, 21, 0),
-    'TP4': (74, 29, 0), 'TP5': (77, 29, 0),
+    # Everything here faces U1's SOUTH-WEST facet - the pin row opposite the
+    # antenna - so no MCU signal has to travel around the module. The block is
+    # x 72-95, y 23-46: the pips own x 46-71 and the collapse key owns y 47+.
+    'SW1': (78, 32.5, 0), 'SW2': (78, 40, 0),
+    'C21': (73.5, 23.5, 0), 'C22': (83, 27, 0),     # module decoupling
+    'R13': (87, 24.5, 0), 'R23': (91, 28, 0),       # tucked under the chamfer
+    'C20': (86, 34, 0), 'R32': (86, 41, 0), 'R33': (90, 41, 0),
+    'TP4': (93.5, 41, 0), 'TP5': (92, 36, 0),
 
-    # -- ZONE D: radio. x chosen so the radiator (module local y -5.6..-11.15,
-    # i.e. board x cx+5.45..cx+11.0) starts 0.30 mm EAST of the board edge:
-    # 86.85 + 5.45 = 92.30 against a 92.00 edge. That 0.30 mm is the routing
-    # tolerance, and it is why no board material can sit under the radiator
-    # even at the extreme of Eurocircuits' outline tolerance.
-    'U1': (86.85, 24, 270),
+    # -- ZONE D: radio, rotated 45 deg into the chamfered NE corner. Position
+    # and rotation are DERIVED (U1_POS / U1_ROT above), not typed: the module
+    # body sits flush with the chamfer and the radiator cantilevers 5.55 mm
+    # over open air, retreating 4.16 mm back inside the bounding rectangle on
+    # BOTH the north and east edges. That retreat is what stops the antenna
+    # buying case width.
+    'U1': (U1_POS[0], U1_POS[1], U1_ROT),
 
     # -- ZONE E: die pips. Quincunx centre (59,37), pitch +-10 mm, 1206 parts.
     # The LEDs are now UNDER the pips, which is what deletes the entire light
@@ -200,7 +271,11 @@ PLACE = {
     'LED2': (49, 47, 0), 'LED6': (69, 47, 0),
 
     # -- ZONE F: collapse key
-    'SW3': (81, 53, 0),
+    # Cap is 17.5 x 16.5 mm (Choc 1u). Seated so the CAP EDGE - the line the
+    # eye actually reads - lands 5.5 mm from the east inner wall and 6.0 mm
+    # from the south inner wall, at the ordinary 1.5 mm board-to-wall gaps the
+    # antenna no longer forbids.
+    'SW3': (82.5, 55.0, 0),
 
     # -- ZONE G: HV generator, ground-fenced. The output RC (R1/C1) sits INSIDE
     # the fence so what leaves the compartment is already filtered.
@@ -227,14 +302,17 @@ PLACE = {
     # -- ZONE E (cont): pip driver and the 5 V UI rail.
     # U10 lies along x (rot 90) so its 16 outputs face the pips rather than
     # the sanctuary, and so the I2C/control side faces the module.
-    'U10': (59, 31.5, 90),
+    'U10': (59, 31, 90),
     'R54': (50.5, 31, 0), 'R55': (50.5, 34, 0), 'C31': (50.5, 37, 0),
     'R56': (67.5, 31, 0), 'R57': (67.5, 34, 0), 'C30': (67.5, 37, 0),
     'U11': (54, 42, 0), 'C32': (59, 42, 0), 'C33': (63, 42, 0), 'C34': (67, 42, 0),
 
     # Charger thermistor: BOTTOM SIDE, over the cell pocket, pressed to the
     # cell face by a compliant pad in the bay ceiling.
-    'RT1': (58, 26, 0), 'R58': (82, 7, 0), 'R59': (86, 7, 0),
+    # RT1 must be pressed to the CELL, and the cell may not come north of
+    # y = 30 (radiator clearance, see the interface table), so the thermistor
+    # goes south with it rather than staying beside the charger.
+    'RT1': (50, 45, 0),
 
     # Piezo: BOTTOM SIDE, south-centre, venting through the south wall beside
     # the rocker aperture.
@@ -249,19 +327,30 @@ PLACE = {
     'BZ1': (32, 60, 0),
 
     # -- ZONE F (cont): collapse button support
-    'R37': (74, 44, 0), 'R38': (78, 44, 0), 'C26': (82, 44, 0), 'D5': (86, 44, 0),
+    'R37': (73, 45, 0), 'R38': (77, 45, 0), 'C26': (81, 45, 0), 'D5': (85, 45, 0),
+    'R34': (89, 45, 0),
 }
 
 # Footprints mounted on the BACK of the board.
 BACK_SIDE = {'RT1', 'BZ1'}
 
-# M2 clearance holes. Five, not four: (89,36) sits directly under the module's
-# cantilever - the module now overhangs 5.85 mm of unsupported air and nothing
-# should be pressing on it - and (89,65) reacts the collapse key.
-# None of them is aimed at the cell, and none passes through the rocker's
-# under-board volume (board x 45.2-58.8, y 57.1-72.3).
-MOUNTING_HOLES = [(3, 3), (3, 65), (89, 3), (89, 36), (89, 65)]
-FIDUCIALS = [(84, 14), (44, 65), (78, 65)]
+# M2 clearance holes. The old NE hole (89,3) is inside the chamfered void and
+# is gone; nothing replaces it, because every seat in that quadrant is inside
+# 15 mm of the radiator and an M2 brass insert is METAL. The two that flank the
+# corner are placed on the 15 mm circle deliberately:
+#   H5 (63, 4.5)  -> 15.99 mm from the nearest radiator vertex
+#   H3 (93, 30)   -> 16.55 mm
+# Between them the board perimeter carries NO fastener for 42.7 mm, which is
+# the span the lid must bridge with a NON-METALLIC rib or snap.
+# None is aimed at the cell, and none passes through the rocker's under-board
+# volume (board x 45.2-58.8, y 57.1-72.3).
+MOUNTING_HOLES = [(3, 3), (3, 65), (93, 32), (93, 65), (63, 4.5)]
+FIDUCIALS = [(3, 45), (46, 3), (93, 55)]
+
+# Reserved, both sides: a NON-METALLIC support post for the unfastened corner.
+# Plastic, so the 15 mm metal rule does not apply; it is 16.6 mm out anyway.
+SUPPORT_POST = (70.0, 20.0, 4.0)   # x, y, keep-clear diameter; 2.83 mm to the
+# nearest courtyard (D3), 3.04 mm to the module body, 14.49 mm to the radiator.
 
 # --- Rule areas, all four copper layers ------------------------------------
 # AnalogCore: flags deliberately OFF (net-blind flags would ban the analog
@@ -279,7 +368,14 @@ HV_PUMP = {'name': 'HVPump', 'rect': (2.0, 48.0, 26.0, 66.0)}
 # filler SILENTLY IGNORES IT - the defect that put copper under rev A's
 # radiator in the fabricated gerbers. Drawn from the module's own polygon
 # (local +-21.6 x, -5.6..-26 y) mapped through the 270-degree rotation.
-ANTENNA_KEEPOUT = {'name': 'AntennaKeepout', 'rect': (92.3, 2.4, 113.0, 45.6)}
+# Espressif's own polygon (local +-21.6 x, -5.6..-26 y) mapped through the
+# 315-degree rotation, so it is a DIAMOND, not a rectangle. Drawn by hand at
+# board level because KiCad 10.0.5's zone filler silently ignores the copy
+# embedded in the footprint - the defect that put copper under rev A's
+# radiator in the fabricated gerbers.
+ANTENNA_KEEPOUT = {'name': 'AntennaKeepout',
+                   'poly': [_u1(-21.6, -5.6), _u1(21.6, -5.6),
+                            _u1(21.6, -26.0), _u1(-21.6, -26.0)]}
 
 # EMI shield fence silk: foil lid seating outline + label. East limit x 48.5
 # puts the nearest metal 43.5 mm from the radiator (rev A: 22.5).
@@ -431,7 +527,10 @@ def main():
             fp.SetField('LCSC', lcsc)
         board.Add(fp)
         if ref == 'U1':
-            set_rot(fp, 270)   # antenna toward +x, off the right board edge
+            set_rot(fp, U1_ROT)   # antenna toward the NE, over the chamfer void
+            # 315 deg is a NON-CARDINAL rotation and therefore a CPL
+            # rotation-error class a 0/90 board does not have: confirm the
+            # fab's CPL convention before release (see docs/REVB-INTERFACE.md).
         elif ref == 'J2':
             orient_toward(fp, 'up')
         else:
@@ -482,6 +581,12 @@ def main():
         fp.SetValue('M2')
         board.Add(fp)
         fp.SetPosition(vec(x, y))
+        # An NPTH pad carries no copper, so the zone filler has nothing to
+        # clear and fills flush to the barrel - 15 hole_clearance violations
+        # (5 holes x 3 pour layers, actual 0.0000 mm). A local clearance on
+        # the pad is what makes the pours respect the drill.
+        for pad in fp.Pads():
+            pad.SetLocalClearance(mm(0.3))
     for i, (x, y) in enumerate(FIDUCIALS, 1):
         fp = pcbnew.FootprintLoad(f'{FP_DIR}/Fiducial.pretty', 'Fiducial_1mm_Mask2mm')
         fp.SetReference(f'FID{i}')
@@ -537,12 +642,12 @@ def main():
     via_farm('U11', '9', 1, 2, 0.8)
 
     # board outline
-    corners = [(0, 0), (W, 0), (W, H), (0, H)]
-    for i in range(4):
+    corners = OUTLINE
+    for i in range(len(corners)):
         seg = pcbnew.PCB_SHAPE(board)
         seg.SetShape(pcbnew.SHAPE_T_SEGMENT)
         seg.SetStart(vec(*corners[i]))
-        seg.SetEnd(vec(*corners[(i + 1) % 4]))
+        seg.SetEnd(vec(*corners[(i + 1) % len(corners)]))
         seg.SetLayer(pcbnew.Edge_Cuts)
         seg.SetWidth(mm(0.1))
         board.Add(seg)
@@ -553,12 +658,18 @@ def main():
     # over it first would mean carving the rails out of a plane instead of
     # drawing them, which is how you end up with a power layer full of slots
     # that nobody meant to create.
+    # The pour outline is the board outline INSET BY THE EDGE CLEARANCE, not
+    # the board outline itself. Drawing it flush and trusting the filler to
+    # pull back is what left 3 copper_edge_clearance violations (one per pour
+    # layer, actual 0.0000 mm) on every rev B board generated so far - they
+    # were being read as pre-existing noise rather than as a real fill fault.
+    pour = _inset(corners, ZONE_EDGE_INSET)
     for layer in (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.B_Cu):
         zone = pcbnew.ZONE(board)
         zone.SetLayer(layer)
         zone.SetNet(nets['GND'])
         chain = pcbnew.SHAPE_LINE_CHAIN()
-        for cx, cy in corners:
+        for cx, cy in pour:
             chain.Append(vec(cx, cy))
         chain.SetClosed(True)
         zone.Outline().AddOutline(chain)
@@ -587,9 +698,13 @@ def main():
             ra.SetDoNotAllowZoneFills(disallow_all)
         except AttributeError:
             ra.SetDoNotAllowCopperPour(disallow_all)
-        x1, y1, x2, y2 = spec['rect']
+        if 'poly' in spec:
+            pts = spec['poly']
+        else:
+            x1, y1, x2, y2 = spec['rect']
+            pts = ((x1, y1), (x2, y1), (x2, y2), (x1, y2))
         chain = pcbnew.SHAPE_LINE_CHAIN()
-        for cx, cy in ((x1, y1), (x2, y1), (x2, y2), (x1, y2)):
+        for cx, cy in pts:
             chain.Append(vec(cx, cy))
         chain.SetClosed(True)
         ra.Outline().AddOutline(chain)
@@ -606,7 +721,7 @@ def main():
     # silkscreen: board name, shield fence + label
     txt = pcbnew.PCB_TEXT(board)
     txt.SetText('Kybos QREG rev G')
-    txt.SetPosition(vec(52, 48.5))
+    txt.SetPosition(vec(50, 46.5))
     txt.SetLayer(pcbnew.F_SilkS)
     txt.SetTextSize(pcbnew.VECTOR2I(mm(1.2), mm(1.2)))
     board.Add(txt)

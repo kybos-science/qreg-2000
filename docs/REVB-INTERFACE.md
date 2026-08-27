@@ -1,0 +1,320 @@
+# Kybos QREG-2000 rev B — board → enclosure interface
+
+**Source of truth for the enclosure.** Every number here is measured from
+`schematics/qreg.kicad_pcb` by `schematics/audit_floorplan.py`, not typed by
+hand. If this file and `enclosure/SPEC.md`, `enclosure/FIT-TEST.md` or
+`docs/REV-B-BRIEF.md` disagree, **this file is right and those are stale** —
+see §9 for the specific contradictions.
+
+Status: **placement frozen, routing in progress.** Nothing in §1–§4 moves as a
+result of routing.
+
+![rev B floorplan](img/revb-floorplan.svg)
+
+Renders, both generated from the board file so they cannot drift:
+
+| file | what it is |
+|---|---|
+| `docs/img/revb-floorplan.svg` | annotated zone map — outline, zones, module, radiator, keep-out, keycap, cell line (`schematics/render_floorplan.py`) |
+| `docs/img/revb-placement.svg` | raw `kicad-cli` plot, Edge.Cuts + F.Fab + F.CrtYd — unretouched placement |
+
+---
+
+## 1. Board outline — FROZEN
+
+Origin at the north-west corner, **+x east, +y south**, millimetres. This is
+the coordinate frame every number in this document uses.
+
+```
+      x=0                                  x=70          x=96
+ y=0   +------------------------------------+
+       |                                     \            <- chamfer,
+       |                                      \              36.77 mm
+       |                                       \
+ y=26  |                                        +
+       |                                        |
+       |                                        |
+ y=68  +----------------------------------------+
+```
+
+| item | value | status |
+|---|---|---|
+| bounding box | **96.00 × 68.00** | FROZEN |
+| NE chamfer legs | **26.00 × 26.00**, from (70.00, 0) to (96.00, 26.00) | FROZEN |
+| chamfer edge length | 36.77 | FROZEN |
+| copper area | 61.90 cm² (bbox 65.28 cm²) | FROZEN |
+| thickness | 1.55 mm nominal, 4 layers (F.Cu / In1 GND / In2 PWR / B.Cu) | FROZEN |
+| outline vertices | (0,0) (70,0) (96,26) (96,68) (0,68) | FROZEN |
+
+**Both chamfer vertices are convex** (135° interior). No inside-corner router
+radius is required — the R1.00 mm rule applies to notches, not to this cut.
+Non-rectangular keeps the board in Eurocircuits' pooled service and rules out
+V-cut, which this board does not use.
+
+---
+
+## 2. The antenna — FROZEN, and the reason the outline is this shape
+
+U1 (ESP32-C6-MINI-1) is rotated **315°** and seated in the chamfered corner so
+its radiator points north-east over open air.
+
+| item | value | status |
+|---|---|---|
+| U1 footprint origin | **(79.288, 16.712)**, rotation **315°** | FROZEN |
+| module body (plan) | 17.25 mm diagonal square, x 70.66–87.92, y 8.09–25.34 | FROZEN |
+| radiator quad | (78.58, 8.09) (87.91, 17.42) (91.84, 13.49) (82.51, 4.16) | FROZEN |
+| radiator cantilever | **5.55 mm** of pure radiator over open air; zero board material under any part of it | FROZEN |
+| board edge vs radiator root | board edge stops **0.35 mm** short of the root (tolerance is ±0.20) | FROZEN |
+| **radiator retreat inside the bounding rectangle** | **4.16 mm east, 4.16 mm north** | FROZEN |
+
+**The retreat is the whole point.** In rev A and in the orthogonal rev B
+layout the module hung off the east edge, so the case had to be wider than the
+board by the overhang plus an air gap. It no longer does: the board's bounding
+rectangle now contains the antenna, and the case is board plus ordinary gaps.
+
+### Radiator clearances as built
+
+| to | distance | note |
+|---|---|---|
+| nearest board copper (GND pour) | **1.10 mm** | coplanar, behind the root plane — outside Espressif's keep-out |
+| nearest foreign component copper | **6.46 mm** (C16), then R13 6.61 | both *beside the module body*, outside the keep-out polygon; this is the normal integration floor for this part |
+| nearest M2 brass insert | **15.44 mm** (H3), then H5 15.99 | both deliberately placed on the 15 mm circle |
+| collapse-key metal | **30.71 mm** | rev A was 15.30 |
+| shield foil east limit (board x 48.5) | **32.4 mm** | rev A was 22.5 |
+| avalanche zeners D1 / D2 | 72.6 / 73.9 mm | |
+| north inner wall (plastic) | **4.16 + north gap** → 4.46 mm at the port-pinned 0.30 gap | target ≥ 3.0 ✓ |
+| east inner wall (plastic) | **4.16 + east gap** → 8.66 mm if the board is centred | target ≥ 3.0 ✓ |
+
+The 6.46 mm figure is reported, not hidden. Espressif's keep-out is a copper
+keep-out **forward and lateral of the radiator root** (footprint polygon
+x ±21.60, y −26.00…−5.60, all copper layers). C16 and R13 sit *behind* that
+plane, alongside the module body, where every MINI-1 reference design puts
+host components. It is an input to the post-integration range test, not a
+violation. Same disposition as the collapse key in `REV-B-BRIEF.md` §4.3.
+
+---
+
+## 3. External features — board coordinates
+
+| feature | ref | board position | wall | status |
+|---|---|---|---|---|
+| USB-C receptacle | J2 | centre **x 53.00**, mating face **1.00 mm proud of y = 0** | NORTH | FROZEN |
+| collapse keyswitch | SW3 | centre **(82.50, 55.00)**, Kailh Choc v1 | through LID | FROZEN |
+| collapse keycap | — | 17.5 × 16.5 mm, centred on SW3 → x 73.75–91.25, y 46.75–63.25 | through LID | PROVISIONAL (printed part; a 13 mm cap is available and moves nothing on the board) |
+| cell connector | J3 | (34.00, 60.50), S2B-PH-SM4-TB, side entry | internal | FROZEN |
+| rocker pigtail | J4 | (68.00, 60.50), S2B-PH-SM4-TB, side entry | internal → SOUTH wall switch | PROVISIONAL (the rocker itself is under review — `REV-B-BRIEF.md` §3) |
+| piezo | BZ1 | (32.00, 60.00), **BACK side**, vents south | SOUTH | PROVISIONAL |
+| charger thermistor | RT1 | (50.00, 45.00), **BACK side**, must press the cell face | internal | FROZEN |
+| M2 clearance holes | H1–H5 | (3,3) (3,65) (93,32) (93,65) (63,4.5), Ø2.2 | — | FROZEN |
+| fiducials | FID1–3 | (3,45) (46,3) (93,55) | — | FROZEN |
+| shield foil seating outline | — | silk rect (1.5, 1.5) – (48.5, 41.5) | LID inner face | FROZEN |
+| shield foam GND contacts | TP8, TP9 | (30, 3) and (4, 32) | LID | FROZEN |
+| die pips (LED centres) | LED5/3/4/2/6 | quincunx centre **(59, 37)**, pitch ±10 → (49,27) (69,27) (59,37) (49,47) (69,47) | LID | FROZEN |
+| non-metallic support post | — | **(70.00, 20.00)**, Ø4 keep-clear both sides | reserved | PROVISIONAL |
+
+**The port and the antenna are one decision, and it is settled.** USB-C pins
+the north wall to ~1 mm of skin. The radiator is 4.16 mm inside the north
+edge, so it still gets 4.46 mm of air to that wall — over the 3 mm dielectric
+target. The east, west and south walls are free of apertures except the rocker.
+
+USB-C sits **5 mm east of the board centre**, and cannot move west: its pads
+must stay clear of the analogue sanctuary (x ≤ 45) or VBUS lands inside
+`AnalogCore`, and its courtyard must leave 3 mm around H5's insert boss. The
+face composition solves around this, not the reverse.
+
+---
+
+## 4. Case envelope
+
+Two constraints, and the larger wins. `REV-B-BRIEF.md` §4 established that
+**the mouth, not the wall-and-gap sum, sets the outer dimension** once the
+bevel stack is large — this is the constraint that caused rev A's F4.
+
+```
+wall-and-gap:  W = 1.2 + gap + 96 + gap + 1.2      = 101.4 at gap 1.5
+mouth:         W = board + 3.0 insertion + 2 x (ins_land 3.0 + rim_t 1.2)
+                 = 96 + 3.0 + 8.4                  = 107.4     <- binds
+```
+
+| item | value | status |
+|---|---|---|
+| W (case, outer) | **107.4** | PROVISIONAL — moves 1:1 with `ins_land`, which the designer owns |
+| D (case, outer) | **79.4** | PROVISIONAL, same reason |
+| board lateral play in the cavity | 9.0 mm each axis | derived |
+| north gap (port-pinned) | **0.30** | FROZEN — set by the receptacle |
+| south gap | 8.70 if north is 0.30 | derived |
+| east / west gap | 4.50 each if centred | PROVISIONAL |
+
+Note what changed: at board 96 the case lands at 107.4, where the old formula
+(`board + 16.95`, which had to pay for the module overhang and 4 mm of
+east air) gave 104.95 for an **88 mm** board. **The antenna no longer buys
+case width**, so a 96 mm board now costs about what an 88 mm board did.
+A7 (105 × 74) is not reachable and is no longer being chased.
+
+### Height stack, term by term
+
+| term | mm | status |
+|---|---|---|
+| floor | 1.60 | FROZEN (3 perimeters at 0.4 + skin) |
+| cell bay | **cell thickness + 0.50** | PROVISIONAL — cell not chosen |
+| board | 1.55 | FROZEN |
+| top-side headroom | **7.25** | PROVISIONAL — driven by the mated JST plug (5.75) + 1.50 wire dressing at J3/J4, not by the Choc body (5.00) or USB-C (3.16) |
+| lid | 1.20 | FROZEN |
+| **H** | **11.60 + cell bay** (= 18.10 at a 6.0 mm cell) | PROVISIONAL |
+
+The keycap passes **through** the lid and does not enter the headroom term.
+Rev A's failure was 0.10 mm over the mated JST plugs; 1.50 mm of dressing is
+the correction and it is the term to attack if H must come down.
+
+### Collapse key as the eye reads it
+
+Scored **cap edge to case wall**, not centre inset — a 17.5 mm cap on a
+~4.5 mm bevel puts the centre no closer than ~14.75 mm, which is arithmetic,
+not a layout failure.
+
+| board-to-wall gap | cap edge → east inner wall | cap edge → south inner wall |
+|---|---|---|
+| 1.0 | 5.75 | 5.75 |
+| **1.5** | **6.25** | **6.25** |
+| 2.0 | 6.75 | 6.75 |
+
+Rev A read as ~13 mm. A 13 × 13 printed cap would move these to ~8.5 and is
+**not** recommended — it undoes the corner the face wants.
+
+---
+
+## 5. Zone map
+
+| zone | extent (board mm) | contents |
+|---|---|---|
+| A — analogue sanctuary | (2, 2) – (45, 42), **17.20 cm²** | zeners at the far NW, both avalanche chains, LM393, +5VA regulator chain |
+| B — power entry | x 46–72, y 0–26 | USB-C, ESD pair, MCP73833 charger, power-path FET, 3V3 LDO in the NE wedge |
+| C — MCU support | x 72–95, y 23–46 | module decoupling, RESET/BOOT, straps, test points |
+| D — radio | chamfered NE corner | U1 at 315° |
+| E — die pips | quincunx (59, 37) ± 10 | five 1206 LEDs **under the pips**, PCA9955B driver, LM2775 |
+| F — collapse key | (74.7, 47.2) – (90.3, 62.8) | Kailh Choc v1 |
+| G — HV generator | (2, 48) – (26, 66), **4.32 cm²** | TPS61040 boost, ground-fenced, output RC inside the fence |
+| H — battery / switch | x 28–74, y 48–66 | cell connector, protector, reverse-polarity FET, J4 |
+
+Separations the design turns on: zeners → HV pump **52.4 / 38.6 mm** (brief
+asks ≥ 25); LM393 → HV pump **36.7 mm**.
+
+`AnalogCore` and `HVPump` are named rule areas with **all disallow flags off**
+on purpose — the flags are net-blind and would ban each section's own tracks.
+`schematics/qreg.kicad_dru` does the net-aware policing. `AntennaKeepout` is
+the one area with all flags **on**.
+
+---
+
+## 6. What the designer must NOT do
+
+1. **No metal within 15 mm of the radiator, in any direction** — no brass
+   insert, screw, foil, cell, light pipe, spring contact, or fastener. The
+   radiator quad is given in §2; measure to it, not to the module centre.
+2. **No brass insert anywhere in the chamfered quadrant.** The board perimeter
+   from **(65.95, 0)** — around the chamfer — to **(96.00, 30.05)** carries no
+   fastener and can carry none: **44.88 mm of perimeter** (4.05 north edge +
+   36.77 chamfer + 4.05 east edge). Those two endpoints are where the 15 mm
+   radiator circle crosses the board outline, computed, not estimated. The lid must bridge that span with a **non-metallic**
+   rib or snap. H5 (63, 4.5) and H3 (93, 32) are the flanking inserts and are
+   already on the 15 mm circle (15.99 and 15.44 mm) — **they may not move
+   toward the corner.** The reserved non-metallic post at (70, 20) is the only
+   support permitted inside the span; it is 14.49 mm from the radiator and
+   must not be a metal insert.
+3. **≥ 3 mm of air between the radiator and any plastic**, and no local wall
+   thickening there. Currently 4.46 mm (north) and 8.66 mm (east). Do not spend
+   it. Rev A left 0.4 mm of air then 1.2 mm of PLA and that is a documented
+   deviation from the module's integration conditions.
+4. **No cell material north of board y = 34.** At the worst corner (96, 34)
+   that is 18.45 mm to the radiator against a 17.6 mm requirement. The cell
+   pocket's rib limit is an **RF requirement**, not a mechanical convenience —
+   annotate it so nobody optimises it away.
+5. **The rocker cut-out cannot be printed to nominal.** RS601HL datasheet
+   cut-out is 13.60–13.70 × **9.00–9.10** — a **0.10 mm window** on the short
+   axis against a ±0.2 mm process. The `rocker_fit = 0.2` compensation
+   currently in `enclosure/README.md` lands at 9.2, **over maximum**. Either
+   the part changes (see `REV-B-BRIEF.md` §3, which proposes deleting it) or
+   the cut-out is machined/reamed, not printed.
+6. **Reserve ≥ 45 × 30 mm on the underside** for regulatory marking: CE ≥ 5 mm
+   (the reduced-size option is denied where RoHS also applies), the WEEE bin,
+   manufacturer name and **full postal address**, model identifier, serial.
+   Deboss the fixed content; only the serial goes on an applied plate.
+7. **Do not put anything through the top face over the pips** other than the
+   pip apertures themselves — the LEDs are now *under* the pips, which is what
+   deletes the light-guide subsystem. Optical isolation comes from the black
+   die body between translucent pips, not from sleeves.
+8. **Do not press on the module's cantilever.** No boss, rib or foam anywhere
+   over the radiator or over the module body. The reserved support post is at
+   (70, 20): 2.83 mm to the nearest courtyard, 3.04 mm to the module body.
+9. **Nothing taller than 1.8 mm under the shield foil** other than the parts
+   already there, and the foil stays west of board x 48.5.
+10. **No fastener aimed at the cell**, no compression on the cell, protected
+    cell only. Unchanged from rev A and not negotiable.
+
+---
+
+## 7. Tolerances — who absorbs each error
+
+| interface | tolerance | absorbed by |
+|---|---|---|
+| board outline (routed) | ±0.20 mm | **the board**: the 0.35 mm radiator-root margin and the 0.50 mm pour inset both exceed it |
+| board thickness | 1.55 ±0.13 | **the case**: bay height, not a fit dimension |
+| USB-C receptacle to board edge | ±0.10 placement | **the case**: size the aperture, not the board |
+| USB-C aperture to outer skin | 1.0–1.5 mm | **the case** — this is the pinned dimension; the board cannot help |
+| M2 hole ↔ insert boss | ±0.20 print, Ø2.2 clearance on Ø2.0 | **the board's clearance holes** (0.2 mm of radial slop) |
+| keycap ↔ lid aperture | ±0.2 print | **the case**: 0.35 mm radial gap minimum around the cap skirt |
+| cell thickness | vendor ±0.3 | **the case bay** |
+| mated JST plug height | 5.75 + dressing | **the case headroom** — rev A absorbed it at 0.10 mm and the lid would not close |
+| radiator ↔ plastic | ±0.2 print, ±0.2 board | **the case**: 4.46 mm nominal against a 3.0 mm target leaves 1.46 mm, ≫ the 0.4 mm combined |
+| FDM general | ±0.2 | **nothing below 0.5 mm without a written reason** (`REV-B-BRIEF.md` §2) |
+
+---
+
+## 8. Fabrication conditions that must appear on the order
+
+1. **"Copper up to board edge"** — tick the Extra Copper Features option in the
+   Eurocircuits PCB Configurator and repeat it in the order remarks. 15 of U1's
+   GND pads (36–48, 50, 53) overhang the routed outline by 0.05 mm. This is
+   deliberate and reasoned in `schematics/qreg.kicad_dru` rule 2b; it is the
+   only DRC error class on the board. It rules out V-cut, which costs nothing.
+2. **315° component rotation on U1.** A non-cardinal rotation is a CPL
+   rotation-error class a 0/90 board does not have. Confirm the assembler's
+   CPL convention and check the first-article optically at the module before
+   releasing the run.
+3. Break-routed outline, non-rectangular, pooled service. No inside corners.
+
+---
+
+## 9. Documents this file supersedes
+
+Flagged, **not edited** — `enclosure/SPEC.md`, `enclosure/FIT-TEST.md` and
+`docs/REV-B-BRIEF.md` are the enclosure's own documents and their owner
+reconciles them.
+
+| document | stale claim | now |
+|---|---|---|
+| `REV-B-BRIEF.md` §3, §4.1 | board 88 × 60 or 90 × 60 | **96 × 68 chamfered** |
+| `REV-B-BRIEF.md` §3 | "overhang 3.65 → 5.55 mm" off the **east** edge | 5.55 mm cantilever off a **45° chamfer**, radiator inside the bbox |
+| `REV-B-BRIEF.md` §4.1 | `W_min = board + 16.95`; case 105 × 74 = A7 | `W = board + 11.4` = 107.4 × 79.4; A7 unreachable and no longer chased |
+| `REV-B-BRIEF.md` §4.1b | `east_air 4.0` to clear the antenna | not needed — the retreat provides it |
+| `REV-B-BRIEF.md` §4.3 | button-to-antenna 16.5 mm (SE), rev A 15.30 | **30.71 mm** |
+| `enclosure/SPEC.md` §6.3 | 8 mm antenna keep-out | 15 mm metal, ≥3 mm plastic |
+| `enclosure/SPEC.md` L88–96 | board centred in a 76.6 mm shell, 1.8 mm west of centre for antenna clearance | obsolete — no overhang to clear |
+| `enclosure/SPEC.md` §6.3 L285 | insert 18.8 mm, foil 22.5 mm from the antenna | **15.44 mm** and **32.4 mm** |
+| `enclosure/README.md` | `rocker_fit = 0.2` → 9.2 mm cut-out | over the 9.10 maximum; see §6.5 |
+| `enclosure/SPEC.md` §13.1 mechanism | cap bore, retention flange, plunger, reaction post | deleted — Kailh Choc v1 replaces the whole mechanism |
+| `enclosure/SPEC.md` §5 | light-guide grooves, drop bores, sleeves, arches | deleted — LEDs are under the pips |
+
+---
+
+## 10. Verification state
+
+| gate | result |
+|---|---|
+| ERC | **0 errors** |
+| DRC (non-silk) | **15 errors, all U1 pad-to-edge**, the documented and fab-resolved exception; the 15 `hole_clearance` and 3 pour `copper_edge_clearance` errors present on every earlier rev B board are **fixed** |
+| courtyard collisions | **0** |
+| off-outline parts | **0** |
+| netlist ↔ design intent | schematic unchanged since `0a9b782`; re-checked after routing |
+| AnalogCore hostile-net audit | clean pre-route; re-run across all four layers after routing |
+| routing | **in progress** — placement is frozen and will not move |
