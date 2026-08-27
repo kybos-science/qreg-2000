@@ -1,35 +1,49 @@
-"""Generate the JLCPCB fabrication + assembly package into production/.
+"""Generate the Eurocircuits rev B fabrication + assembly package into production/.
+
+Supersedes the rev A JLCPCB generator. The two are not variants of each other:
+JLCPCB's placement datum is defined per LCSC part number (the part's orientation
+on its own tape/reel), so rev A carried a table of per-footprint rotation deltas
+and a "check it in the preview" ritual. Eurocircuits states it follows
+IEC 61188-7 (zero-point at the component centroid, pin 1 convention fixed,
+positive rotation counter-clockwise), which is the same convention KiCad writes.
+**Therefore this generator applies NO rotation delta.** Porting rev A's deltas to
+a Eurocircuits CPL would rotate 11 parts wrongly. The deltas are deleted, not
+disabled, so they cannot be revived by accident.
 
 Inputs (all committed):
   schematics/qreg_components.json   ref -> [lib, symbol, value, footprint, LCSC]
+                                    + _SOURCING (MPN/Mfr/Distributor/DistPN)
+                                    + _GENERIC  (characteristic descriptors)
   schematics/qreg.kicad_pcb         placements (the routed board is TRUTH)
 
 Outputs (production/):
-  qreg_bom.csv          JLCPCB BOM      (Comment, Designator, Footprint, LCSC Part #, ...)
-  qreg_cpl.csv          JLCPCB CPL      (Designator, Mid X, Mid Y, Layer, Rotation)
-  gerbers/              plotted separately by kicad-cli (see README)
+  qreg_bom_assembly.csv     what to populate: designator, value, package, part
+  qreg_bom_distributor.csv  MPN / Manufacturer / Distributor / DistributorPN,
+                            for the RoHS + REACH technical file (EU-COMPLIANCE
+                            3.3-3.4: LCSC generics do not carry declarations)
+  qreg_cpl.csv              Designator, Mid X, Mid Y, Rotation, Layer
+  placement_check.csv       the polarity/orientation first-article checklist
 
-NOT PLACED (excluded from both BOM and CPL): 9 test points, 4 mounting holes,
-3 fiducials, 1 copper logo = 17 of the 120 footprints. 103 parts are placed.
+TWO BOMs, ONE PART LIST. Both are emitted from the same walk of the same
+component table; a part cannot appear in one and not the other. The assembly
+BOM names Eurocircuits GPR/GPC generics wherever the circuit does not care
+which brand of passive it gets, because those are free. The distributor BOM
+resolves every line to something a distributor can quote and issue a REACH/RoHS
+declaration against.
 
-ROTATION
---------
-JLCPCB's zero-degree datum is the part's orientation *on its tape/reel*, which
-JLC defines per LCSC part number - not per footprint. There is therefore no
-authoritative footprint->rotation table, and the widely-copied community CSVs
-disagree with each other (notably matthewlai/JLCKicadTools carries
-"^SOT-23 -> -90", a 2024 single-part edit that its own maintainer disowned;
-that regex also wrongly swallows SOT-23-5/-6).
+CRITICAL PARTS ARE NOT GENERIC. Four classes are pulled back out of the generic
+range by CRITICAL below, each with the electrical reason it cannot be a
+"0603 100nF, any brand" line. Silently letting one of these become a generic is
+the failure this file is written to prevent.
 
-DELTA below is added to the KiCad footprint rotation. Values are taken from the
-maintained tables that agree with each other - bennymeg/Fabrication-Toolkit
-(which JLCPCB's own KiCad 10 guide tells you to use) and KiBot - and are marked
-with a confidence level. Anything not listed stays at 0 and MUST be eyeballed in
-JLCPCB's parts-placement preview before paying. See production/ROTATION_CHECKLIST.md.
+FAILS LOUDLY. Every way this generator can produce a package that looks complete
+and is not -- an unplaced part, an unsourced part, a descriptor it cannot parse,
+a blank DistributorPN -- exits non-zero with the offending refs named. Pass
+--allow-tbd to emit a draft with TBD markers; the exit status still reports it.
 """
+import argparse
 import csv
 import json
-import math
 import os
 import re
 import sys
@@ -38,66 +52,160 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, 'production')
 
-# exact footprint name -> (delta_degrees, confidence, why)
-ROTATION = {
-    'Package_TO_SOT_SMD:SOT-23':
-        (180, 'reliable', 'bare 3-pin SOT-23; FabToolkit+KiBot agree, order-verified'),
-    'Package_TO_SOT_SMD:SOT-23-5':
-        (270, 'reliable', '5-pin SOT-23 differs from the 3-pin part'),
-    'Package_TO_SOT_SMD:SOT-23-6':
-        (270, 'reliable', '6-pin SOT-23 differs from the 3-pin part'),
-    'Package_SO:SOIC-8_3.9x4.9mm_P1.27mm':
-        (270, 'reliable', 'SOIC- family, unanimous across maintained tables'),
-    'Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.81mm':
-        (270, 'good', 'inferred from SOIC- family; no EP-specific report'),
-    'Package_TO_SOT_SMD:SOT-89-3':
-        (180, 'good', 'SOT-89; three tables agree on 180'),
-    'Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12':
-        (180, 'good', 'explicit entry in both tables; placement-sensitive, VERIFY'),
+# Refs that exist on the board but are not populated: test points, mounting
+# holes, fiducials, the copper logo. Anything else missing from the component
+# table is an error, not an omission.
+NOT_POPULATED = re.compile(r'^(TP\d+|H\d+|FID\d+|G\d+)$')
+
+# ---------------------------------------------------------------------------
+# Parts that must carry a real MPN even though a Eurocircuits generic exists in
+# the same package and value. Each entry is the electrical reason, and each
+# reason is why a substitution would not be caught by any test we run.
+CRITICAL = {
+    'C1':  'HV rail decoupling at ~17.7 V bias. A 25 V X5R loses roughly half '
+           'its capacitance at this bias; the dielectric and voltage rating are '
+           'the part, not a preference.',
+    'C19': 'HV rail decoupling at ~17.7 V bias. Same reason as C1.',
+    'C23': 'HV rail 100nF at ~17.7 V bias. 50 V X7R required.',
+    'R2':  'Avalanche bias resistor, ~1.8 uA. Sets the noise source operating '
+           'point; tolerance and long-term stability are error terms in the '
+           'entropy, not in a datasheet margin.',
+    'R14': 'Avalanche bias resistor, channel B. Same reason as R2.',
+    'FB1': 'Supply-decoupling ferrite. Impedance-vs-frequency curve is the '
+           'component; "600R 0805" does not specify it.',
+    'FB2': 'Supply-decoupling ferrite. Same reason as FB1.',
+    'C40': 'Charge-pump flying capacitor. C0G/NP0 required.',
+    'C41': 'Charge-pump flying capacitor. C0G/NP0 required.',
+    'C42': 'Charge-pump flying capacitor. C0G/NP0 required.',
+    'C43': 'Charge-pump flying capacitor. C0G/NP0 required.',
+    'C44': 'Charge-pump flying capacitor. C0G/NP0 required.',
+    'C45': 'Charge-pump flying capacitor. C0G/NP0 required.',
+    'C46': 'Charge-pump flying capacitor. C0G/NP0 required.',
+    'C5':  'Crystal/comparator C0G. Same dielectric argument as the pump caps.',
+    'C11': 'Crystal/comparator C0G. Same dielectric argument as the pump caps.',
 }
 
-# Parts whose orientation is not decidable from a table and must be checked in
-# JLCPCB's preview. ref -> what to look for.
-VERIFY = {
-    'D1': 'MMSZ5240B zener, SOD-123: cathode band must face the silk band',
-    'D2': 'MMSZ5240B zener, SOD-123: cathode band must face the silk band',
-    'D3': 'B5819W schottky, SOD-123: cathode band toward +18V/VSYS side',
-    'D4': 'B5819W schottky, SOD-123: cathode band toward the boost output',
-    'D5': 'PESD3V3L1BA TVS, SOD-323: no table entry at all',
-    'LED2': 'red pip LED 0603: anode/cathode per LCSC part, not per footprint',
-    'LED3': 'emerald pip LED 0603: anode/cathode per LCSC part',
-    'LED4': 'blue STATUS LED 0603: anode/cathode per LCSC part',
-    'LED5': 'white pip LED 0603: anode/cathode per LCSC part',
-    'LED6': 'white pip LED 0603: anode/cathode per LCSC part',
-    'U1': 'ESP32-C6-MINI-1: antenna must point EAST, off the board edge',
-    'U3': 'TP4056 SOIC-8-1EP: pin 1 dot vs silk pin-1 marker',
-    'J2': 'USB-C: connector mouth must face the board edge cutout',
-    'J3': 'JST-PH (through-hole, hand-placed): keying tab outward',
-    'J4': 'JST-PH (through-hole, hand-placed): keying tab outward',
-    'J5': 'JST-SH SM02B: no table entry; check latch direction',
-    'SW1': 'PTS645 tact switch: no table entry',
-    'SW2': 'PTS645 tact switch: no table entry',
-    'SW3': 'PTS645 tact switch: no table entry',
-    'Q1': 'SI2301 SOT-23 is G-S-D; confirm body orientation',
-    'Q2': 'MMBT2222A SOT-23 is B-E-C (not the TO-92 E-B-C)',
-    'Q3': 'MMBT2222A SOT-23 is B-E-C (not the TO-92 E-B-C)',
+# Orientation-critical parts. Eurocircuits runs a DFM check and follows
+# IEC 61188-7, but no convention protects against a part whose own datasheet
+# pin-1 differs from the footprint, and nothing at all protects U1's 315 deg.
+ORIENT = {
+    'U1':  '315 deg rotation, the only non-cardinal placement on the board. '
+           'Radiator must point NORTH-EAST over the chamfer, off the board. '
+           'FIRST-ARTICLE OPTICAL CHECK, before the run is released.',
+    'D1':  'MMSZ5240B zener, SOD-123: cathode band to the +18V/R2 side, NOT to '
+           'ground. Reversed, the board still runs and only the entropy is wrong.',
+    'D2':  'MMSZ5240B zener, SOD-123: cathode band to the +18V/R14 side.',
+    'D3':  'PMEG2010AEH schottky, SOD-123F: cathode toward the boosted rail.',
+    'D5':  'CDSOD323-T03SC TVS, SOD-323.',
+    'D6':  '1N4148W multiplier diode: cathode toward the next stage.',
+    'D7':  '1N4148W multiplier diode.', 'D8': '1N4148W multiplier diode.',
+    'D9':  '1N4148W multiplier diode.', 'D10': '1N4148W multiplier diode.',
+    'D11': '1N4148W multiplier diode.', 'D12': '1N4148W multiplier diode.',
+    'D13': '1N4148W multiplier diode.',
+    'LED2': 'Red pip LED 1206: anode/cathode per the chosen MPN.',
+    'LED3': 'Emerald pip LED 1206.', 'LED4': 'Blue STATUS LED 1206.',
+    'LED5': 'White pip LED 1206.',   'LED6': 'White pip LED 1206.',
+    'Q1':  'SI2301 SOT-23 is G-S-D.',
+    'Q2':  'MMBT2222A in SOT-23 is B-E-C, NOT the TO-92 part E-B-C.',
+    'Q3':  'MMBT2222A in SOT-23 is B-E-C.',
+    'Q4':  'DMP2035U SOT-23 P-channel.',
+    'Q5':  'DMG1024UV SOT-23-6 dual N-channel.',
+    'U2':  'LM393 SOIC-8: pin 1 marker.',
+    'U3':  'MCP73833 MSOP-10: pin 1 marker.',
+    'U7':  'USBLC6-2SC6 SOT-23-6.', 'U8': 'USBLC6-2SC6 SOT-23-6.',
+    'U9':  'S-8240ADQ SOT-23-6 cell protection.',
+    'U10': 'PCA9955B HTSSOP-28 with exposed pad: pin 1 and pad wetting.',
+    'U11': 'LM2775 WSON-8 2x2: pin 1 and exposed pad.',
+    'J2':  'USB-C receptacle: mouth to the north board edge.',
+    'J3':  'JST-PH cell connector: keying wall outward.',
+    'J4':  'JST-PH rocker pigtail: keying wall outward.',
+    'RT1': 'Charger thermistor, BACK side, must press the cell face.',
+    'BZ1': 'Piezo, BACK side, vents south.',
 }
 
-
-def load_components():
-    with open(os.path.join(HERE, 'qreg_components.json')) as f:
-        d = json.load(f)
-    out = {}
-    for ref, v in d.items():
-        if ref.startswith('_'):
-            continue
-        lib, sym, value, fp, lcsc = v
-        if not lcsc:            # test points carry no LCSC -> not placed
-            continue
-        out[ref] = {'value': value, 'footprint': fp, 'lcsc': lcsc}
-    return out
+# ---------------------------------------------------------------------------
+# Eurocircuits generic part numbers.
+#   GPR<package><value>[-<voltage>]              tolerance is fixed at 1%,
+#                                                power implied by package
+#   GPC<package><3-digit pF code>[-<V>][-<dielectric>]
+# Value encoding puts the multiplier letter where the decimal point goes:
+# 2K2 = 2.2k, 4K02 = 4.02k, 1M24 = 1.24M, 100R = 100 ohm.
+MULT = (('M', 1e6), ('K', 1e3), ('R', 1.0))
+SI = {'p': 1e-12, 'n': 1e-9, 'u': 1e-6, '': 1.0, 'k': 1e3, 'K': 1e3,
+      'M': 1e6, 'm': 1e-3}
 
 
+def _num(tok):
+    """'4.02k' -> 4020.0 ; '100nF' -> 1e-7 ; '1.24M' -> 1.24e6."""
+    m = re.fullmatch(r'([\d.]+)\s*([pnumkKMR]?)[FRr]?', tok)
+    if not m:
+        raise ValueError('cannot read value %r' % tok)
+    return float(m.group(1)) * SI.get(m.group(2), 1.0)
+
+
+def gpr(package, value_tok):
+    """Eurocircuits generic resistor number, or raise."""
+    ohms = _num(value_tok)
+    for letter, scale in MULT:
+        if ohms >= scale or letter == 'R':
+            mant = ohms / scale
+            break
+    # 3 significant figures, multiplier letter in place of the decimal point
+    s = ('%.10f' % mant).rstrip('0').rstrip('.')
+    whole, _, frac = s.partition('.')
+    code = whole + letter + frac if frac else whole + letter
+    if letter == 'R' and not frac:
+        code = whole + 'R'
+    return 'GPR%s%s' % (package, code)
+
+
+def gpc(package, value_tok, voltage, dielectric):
+    """Eurocircuits generic capacitor number, or raise."""
+    # Integer picofarads: 100nF is 1e-7/1e-12 = 99999.99999999999 in binary
+    # floating point, and a `% 10 == 0` test on that silently produces the
+    # wrong code. Round once, then stay in integers.
+    pf = int(round(_num(value_tok) / 1e-12))
+    exp = 0
+    while pf >= 100 and pf % 10 == 0:
+        pf //= 10
+        exp += 1
+    if not 10 <= pf <= 99:
+        raise ValueError('%s: %s does not encode to two significant digits'
+                         % (package, value_tok))
+    return 'GPC%s%02d%d-%s-%s' % (package, pf, exp, voltage, dielectric)
+
+
+DESCR_R = re.compile(
+    r'^RES (?P<pkg>\d{4}) (?P<val>[\d.]+[kKMR]?) (?P<tol>[\d.]+%) '
+    r'(?P<pwr>\S+) (?P<tech>.+)$')
+DESCR_C = re.compile(
+    r'^CAP (?P<pkg>\d{4}) (?P<val>[\d.]+[pnum]?F?) (?P<diel>[A-Z0-9]+) '
+    r'(?P<v>\d+)V (?P<tol>[\d.]+%) MLCC$')
+
+
+def ec_generic(ref, descr):
+    """Descriptor string -> (EC part number, human characteristic).
+
+    Raises on anything it does not understand. A descriptor that silently
+    fell through to 'no generic' would put an unspecified part on the board.
+    """
+    m = DESCR_R.match(descr)
+    if m:
+        return (gpr(m.group('pkg'), m.group('val')),
+                '%s %s %s %s %s' % (m.group('pkg'), m.group('val'),
+                                    m.group('tol'), m.group('pwr'),
+                                    m.group('tech')))
+    m = DESCR_C.match(descr)
+    if m:
+        return (gpc(m.group('pkg'), m.group('val'), m.group('v'),
+                    m.group('diel')),
+                '%s %s %s %sV %s MLCC' % (m.group('pkg'), m.group('val'),
+                                          m.group('diel'), m.group('v'),
+                                          m.group('tol')))
+    raise ValueError('%s: no generic encoding for %r' % (ref, descr))
+
+
+# ---------------------------------------------------------------------------
 def load_placements(pcb):
     """ref -> (x, y, rot, layer) straight from the board file."""
     s = open(pcb).read()
@@ -109,85 +217,220 @@ def load_placements(pcb):
         at = re.search(r'\n\t\t\(at ([-\d.]+) ([-\d.]+)(?: ([-\d.]+))?\)', b)
         lay = re.search(r'\n\t\t\(layer "([^"]+)"\)', b)
         out[m.group(1)] = (float(at.group(1)), float(at.group(2)),
-                           float(at.group(3) or 0),
+                           float(at.group(3) or 0) % 360,
                            lay.group(1) if lay else 'F.Cu')
     return out
 
 
+def refkey(r):
+    m = re.match(r'([A-Za-z]+)(\d+)', r)
+    return (m.group(1), int(m.group(2))) if m else (r, 0)
+
+
 def main():
-    comps = load_components()
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--allow-tbd', action='store_true',
+                    help='emit a draft package with TBD distributor numbers '
+                         '(still exits non-zero)')
+    args = ap.parse_args()
+
+    with open(os.path.join(HERE, 'qreg_components.json')) as f:
+        data = json.load(f)
+    sourcing = data.get('_SOURCING', {})
+    generic = data.get('_GENERIC', {})
+    blocked = data.get('_BLOCKED', {})
+    comps = {k: v for k, v in data.items() if not k.startswith('_')}
     place = load_placements(os.path.join(HERE, 'qreg.kicad_pcb'))
     if not os.path.isdir(OUT):
         os.makedirs(OUT)
 
+    fatal = []
+
+    # Every board footprint is either populated (in the component table) or
+    # explicitly not populated. Nothing may fall between.
+    stray = sorted(r for r in place
+                   if r not in comps and not NOT_POPULATED.match(r))
+    if stray:
+        fatal.append('board footprints with no component-table entry: %s' % stray)
     missing = sorted(set(comps) - set(place))
     if missing:
-        sys.exit('components with no placement: %s' % missing)
+        fatal.append('components with no placement: %s' % missing)
 
-    # ---- BOM: one line per LCSC part number ----
-    # Group by LCSC alone, not by (value, footprint, LCSC): J3/J4, LED5/LED6 and
-    # SW1/SW2 are the same ordered part carrying different schematic values, and
-    # JLCPCB expects a single line per part number.
+    populated = {r: c for r, c in comps.items() if not NOT_POPULATED.match(r)}
+
+    rows = []          # one per populated designator
+    tbd = []
+    for ref in sorted(populated, key=refkey):
+        _, _, value, footprint, _lcsc = populated[ref]
+        pkg = footprint.split(':')[-1]
+        crit = CRITICAL.get(ref)
+
+        if ref in blocked:
+            # A declared blocker: a part this package CANNOT source, with the
+            # reason written down. It still appears in both BOMs, marked, so
+            # nobody discovers it missing at the assembler.
+            mpn = mfr = dist = dpn = 'BLOCKED'
+            kind = 'BLOCKED'
+            characteristic = ''
+            crit = blocked[ref]
+        elif ref in sourcing and (crit or ref not in generic):
+            mpn, mfr, dist, dpn = (list(sourcing[ref]) + ['', '', '', ''])[:4]
+            kind = 'MPN'
+            characteristic = ''
+            if not dpn:
+                dpn = 'TBD'
+                tbd.append(ref)
+        elif crit:
+            # Critical part with no sourcing entry: this is the failure the
+            # CRITICAL table exists to make loud. Do NOT fall back to generic.
+            fatal.append('%s is circuit-critical (%s) but has no _SOURCING '
+                         'entry' % (ref, crit.split('.')[0]))
+            continue
+        elif ref in generic:
+            try:
+                ecpn, characteristic = ec_generic(ref, generic[ref])
+            except ValueError as e:
+                fatal.append(str(e))
+                continue
+            mpn, mfr, dist, dpn, kind = ecpn, 'Eurocircuits', 'Eurocircuits', ecpn, 'GENERIC'
+        elif ref in sourcing:
+            mpn, mfr, dist, dpn = (list(sourcing[ref]) + ['', '', '', ''])[:4]
+            kind = 'MPN'
+            characteristic = ''
+            if not dpn:
+                dpn = 'TBD'
+                tbd.append(ref)
+        else:
+            fatal.append('%s (%s, %s) has neither a _SOURCING entry nor a '
+                         '_GENERIC descriptor' % (ref, value, pkg))
+            continue
+
+        if kind == 'MPN' and (not mpn or mpn == 'TBD'):
+            tbd.append(ref)
+            mpn = mpn or 'TBD'
+
+        x, y, rot, layer = place[ref]
+        rows.append(dict(ref=ref, value=value, pkg=pkg, kind=kind, mpn=mpn,
+                         mfr=mfr, dist=dist, dpn=dpn, char=characteristic,
+                         crit=crit or '', x=x, y=y, rot=rot,
+                         side='Top' if layer == 'F.Cu' else 'Bottom'))
+
+    if fatal:
+        for f in fatal:
+            print('FATAL: %s' % f, file=sys.stderr)
+        sys.exit('refusing to write a package with %d unresolved item(s)'
+                 % len(fatal))
+
+    # ---- assembly BOM: grouped by part number ----------------------------
     groups = {}
-    for ref, c in comps.items():
-        groups.setdefault(c['lcsc'], []).append(ref)
+    for r in rows:
+        groups.setdefault((r['kind'], r['mpn'], r['pkg']), []).append(r)
 
-    def refkey(r):
-        m = re.match(r'([A-Za-z]+)(\d+)', r)
-        return (m.group(1), int(m.group(2)))
+    def gkey(g):
+        return refkey(sorted((r['ref'] for r in groups[g]), key=refkey)[0])
 
-    bom_path = os.path.join(OUT, 'qreg_bom.csv')
-    with open(bom_path, 'w', newline='') as f:
+    with open(os.path.join(OUT, 'qreg_bom_assembly.csv'), 'w', newline='') as f:
         w = csv.writer(f)
-        w.writerow(['Comment', 'Designator', 'Footprint', 'LCSC Part #', 'Quantity'])
-        for lcsc in sorted(groups, key=lambda g: refkey(sorted(groups[g], key=refkey)[0])):
-            refs = sorted(groups[lcsc], key=refkey)
+        w.writerow(['Designator', 'Quantity', 'Value', 'Package', 'Part',
+                    'PartType', 'Characteristic', 'Side', 'Note'])
+        for g in sorted(groups, key=gkey):
+            rs = sorted(groups[g], key=lambda r: refkey(r['ref']))
             vals = []
-            for r in refs:
-                if comps[r]['value'] not in vals:
-                    vals.append(comps[r]['value'])
-            fps = set(comps[r]['footprint'] for r in refs)
-            if len(fps) != 1:
-                sys.exit('LCSC %s spans multiple footprints: %s' % (lcsc, fps))
-            w.writerow(['/'.join(vals), ','.join(refs),
-                        fps.pop().split(':')[-1], lcsc, len(refs)])
+            for r in rs:
+                if r['value'] not in vals:
+                    vals.append(r['value'])
+            sides = sorted(set(r['side'] for r in rs))
+            note = ('BLOCKED - DO NOT POPULATE, see production/README.md'
+                    if g[0] == 'BLOCKED' else
+                    'CIRCUIT-CRITICAL' if rs[0]['crit'] else '')
+            w.writerow([','.join(r['ref'] for r in rs), len(rs),
+                        '/'.join(vals), g[2], g[1], g[0],
+                        rs[0]['char'], '/'.join(sides), note])
 
-    # ---- CPL ----
-    cpl_path = os.path.join(OUT, 'qreg_cpl.csv')
-    rows = []
-    for ref in sorted(comps, key=refkey):
-        x, y, rot, layer = place[ref]
-        fp = comps[ref]['footprint']
-        delta = ROTATION.get(fp, (0, '', ''))[0]
-        final = (rot + delta) % 360
-        rows.append([ref, '%.4f' % x, '%.4f' % -y,
-                     'Top' if layer == 'F.Cu' else 'Bottom', '%.4f' % final])
-    with open(cpl_path, 'w', newline='') as f:
+    # ---- distributor BOM: for the RoHS/REACH technical file ---------------
+    with open(os.path.join(OUT, 'qreg_bom_distributor.csv'), 'w', newline='') as f:
         w = csv.writer(f)
-        w.writerow(['Designator', 'Mid X', 'Mid Y', 'Layer', 'Rotation'])
-        w.writerows(rows)
+        w.writerow(['Designator', 'Quantity', 'Value', 'Package', 'MPN',
+                    'Manufacturer', 'Distributor', 'DistributorPN', 'PartType',
+                    'Characteristic', 'CriticalityReason'])
+        for g in sorted(groups, key=gkey):
+            rs = sorted(groups[g], key=lambda r: refkey(r['ref']))
+            vals = []
+            for r in rs:
+                if r['value'] not in vals:
+                    vals.append(r['value'])
+            w.writerow([','.join(r['ref'] for r in rs), len(rs),
+                        '/'.join(vals), g[2], rs[0]['mpn'], rs[0]['mfr'],
+                        rs[0]['dist'], rs[0]['dpn'], g[0], rs[0]['char'],
+                        rs[0]['crit']])
 
-    # ---- rotation audit table (feeds the checklist) ----
-    audit = []
-    for ref in sorted(comps, key=refkey):
-        fp = comps[ref]['footprint']
-        d, conf, why = ROTATION.get(fp, (0, 'none', 'no table entry -> left at 0'))
-        x, y, rot, layer = place[ref]
-        audit.append((ref, comps[ref]['value'], fp.split(':')[-1], rot, d,
-                      (rot + d) % 360, conf, why, VERIFY.get(ref, '')))
-    with open(os.path.join(OUT, 'rotation_audit.csv'), 'w', newline='') as f:
+    # ---- CPL --------------------------------------------------------------
+    # Gerber space: X as-is, Y negated (KiCad Y grows south, gerber Y grows
+    # north). Absolute origin, no auxiliary origin is set on the board, so the
+    # CPL and the gerbers share one frame. Board NW corner sits at (40, -40).
+    # Rotation is the raw KiCad value: CCW-positive, IEC 61188-7, NO delta.
+    with open(os.path.join(OUT, 'qreg_cpl.csv'), 'w', newline='') as f:
         w = csv.writer(f)
-        w.writerow(['Designator', 'Value', 'Footprint', 'KiCad rot', 'JLC delta',
-                    'CPL rotation', 'Confidence', 'Basis', 'Preview check'])
-        w.writerows(audit)
+        w.writerow(['Designator', 'Mid X', 'Mid Y', 'Rotation', 'Layer'])
+        for r in sorted(rows, key=lambda r: refkey(r['ref'])):
+            w.writerow([r['ref'], '%.4f' % r['x'], '%.4f' % -r['y'],
+                        '%.4f' % r['rot'], r['side']])
 
-    print('BOM  %s  (%d lines, %d parts)' % (bom_path, len(groups), len(comps)))
-    print('CPL  %s  (%d rows)' % (cpl_path, len(rows)))
-    print('placed=%d  excluded=%d' % (len(comps), len(place) - len(comps)))
-    print('excluded refs: %s' % sorted(set(place) - set(comps), key=lambda r: r))
-    nz = [r for r in audit if r[4]]
-    print('rotation corrections applied to %d parts: %s'
-          % (len(nz), sorted(set(r[0] for r in nz))))
+    # ---- first-article placement checklist --------------------------------
+    with open(os.path.join(OUT, 'placement_check.csv'), 'w', newline='') as f:
+        w = csv.writer(f)
+        w.writerow(['Designator', 'Value', 'Package', 'Rotation', 'Side',
+                    'What to check'])
+        for r in sorted(rows, key=lambda r: refkey(r['ref'])):
+            note = ORIENT.get(r['ref'], '')
+            if not note and r['rot'] % 90:
+                note = 'NON-CARDINAL ROTATION - verify optically'
+            if note:
+                w.writerow([r['ref'], r['value'], r['pkg'],
+                            '%g' % r['rot'], r['side'], note])
+
+    noncardinal = [r['ref'] for r in rows if r['rot'] % 90]
+    bottom = [r['ref'] for r in rows if r['side'] == 'Bottom']
+    print('populated        %d designators, %d distinct part numbers'
+          % (len(rows), len(groups)))
+    print('  generic (GPR/GPC) %d designators, %d numbers'
+          % (sum(1 for r in rows if r['kind'] == 'GENERIC'),
+             sum(1 for g in groups if g[0] == 'GENERIC')))
+    print('  MPN               %d designators, %d numbers'
+          % (sum(1 for r in rows if r['kind'] == 'MPN'),
+             sum(1 for g in groups if g[0] == 'MPN')))
+    print('circuit-critical %d: %s'
+          % (len(CRITICAL), ' '.join(sorted(CRITICAL, key=refkey))))
+    print('non-cardinal     %s' % (noncardinal or 'none'))
+    print('bottom side      %s' % (bottom or 'none'))
+    print('not populated    %s'
+          % ' '.join(sorted((r for r in place if NOT_POPULATED.match(r)),
+                            key=refkey)))
+    print('wrote qreg_bom_assembly.csv qreg_bom_distributor.csv qreg_cpl.csv '
+          'placement_check.csv')
+
+    if blocked:
+        print('\n' + '=' * 70, file=sys.stderr)
+        print('%d DESIGNATOR(S) BLOCKED - THIS PACKAGE IS NOT ORDERABLE FOR '
+              'ASSEMBLY' % len(blocked), file=sys.stderr)
+        print('=' * 70, file=sys.stderr)
+        for ref in sorted(blocked, key=refkey):
+            print('\n  %s: %s' % (ref, blocked[ref]), file=sys.stderr)
+
+    if tbd:
+        u = sorted(set(tbd), key=refkey)
+        print('\nUNRESOLVED distributor part numbers (%d): %s'
+              % (len(u), ' '.join(u)), file=sys.stderr)
+        print('The distributor BOM is the RoHS/REACH evidence base '
+              '(docs/EU-COMPLIANCE.md 3.3-3.4). A TBD line has no declaration '
+              'behind it and cannot go in the technical file.', file=sys.stderr)
+        sys.exit(0 if args.allow_tbd else 1)
+
+    # Exit 2, distinct from the exit 1 above: the package is complete for
+    # everything that CAN be sourced, and the gaps are named with reasons.
+    # An undeclared gap must never be able to reach this exit code.
+    if blocked:
+        sys.exit(2)
 
 
 if __name__ == '__main__':

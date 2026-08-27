@@ -1,0 +1,268 @@
+"""Verify the generated Eurocircuits package against the board it came from.
+
+This exists because every previous failure on this project was a step that did
+its job badly and said nothing. A fab package is especially good at that: the
+zip is the right size, the filenames look right, and the board comes back
+wrong. So nothing here trusts the exporter's report. Each check re-derives the
+expected answer from `qreg.kicad_pcb` and compares it to what is actually on
+disk in `production/`.
+
+The check that matters most: **the three Kailh Choc holes must be in the
+NON-PLATED drill programme and absent from the plated one.** If they come back
+plated, the switch may not seat and the centre boss can short to a plane. That
+is not a DRC error class -- it is a drill-file classification, invisible to
+every other gate in this repo.
+
+    python3 schematics/verify_fab_package.py     # exits non-zero on failure
+
+Reads only. Never modifies the board or the package.
+"""
+import csv
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+PROD = os.path.join(ROOT, 'production')
+GERB = os.path.join(PROD, 'gerbers')
+PCB = os.path.join(HERE, 'qreg.kicad_pcb')
+
+# Layer name in the board -> the FileFunction the gerber must declare.
+COPPER = [('F.Cu', 'Copper,L1,Top'), ('In1.Cu', 'Copper,L2,Inr'),
+          ('In2.Cu', 'Copper,L3,Inr'), ('B.Cu', 'Copper,L4,Bot')]
+
+NOT_POPULATED = re.compile(r'^(TP\d+|H\d+|FID\d+|G\d+)$')
+
+
+def board_footprints():
+    """ref -> (x, y, rot, layer, npth[list of (dia, x, y)], pth[list])."""
+    s = open(PCB).read()
+    out = {}
+    for b in re.split(r'\n\t\(footprint ', s)[1:]:
+        ref = re.search(r'\(property "Reference" "([^"]+)"', b).group(1)
+        at = re.search(r'\n\t\t\(at ([-\d.]+) ([-\d.]+)(?: ([-\d.]+))?\)', b)
+        lay = re.search(r'\n\t\t\(layer "([^"]+)"\)', b).group(1)
+        fx, fy = float(at.group(1)), float(at.group(2))
+        rot = float(at.group(3) or 0) % 360
+        npth, pth = [], []
+        for pad in re.split(r'\n\t\t\(pad ', b)[1:]:
+            kind = re.match(r'"[^"]*"\s+(\S+)', pad)
+            drill = re.search(r'\(drill (?:oval )?([\d.]+)', pad)
+            pos = re.search(r'\(at ([-\d.]+) ([-\d.]+)', pad)
+            if not (kind and drill and pos):
+                continue
+            (npth if kind.group(1) == 'np_thru_hole' else
+             pth if kind.group(1) == 'thru_hole' else []).append(
+                float(drill.group(1)))
+        out[ref] = dict(x=fx, y=fy, rot=rot, layer=lay, npth=npth, pth=pth)
+    return out
+
+
+def parse_excellon(path):
+    """-> (declared file function, [(diameter_mm, x, y), ...]) including slots."""
+    s = open(path).read()
+    fn = re.search(r'TF\.FileFunction,([^\s*]+)', s)
+    tools = {t: float(d) for t, d in re.findall(r'^T(\d+)C([\d.]+)', s, re.M)}
+    holes = []
+    cur = None
+    for ln in s.splitlines():
+        m = re.match(r'^T(\d+)$', ln)
+        if m:
+            cur = m.group(1)
+            continue
+        m = re.match(r'^(?:G00)?X(-?[\d.]+)Y(-?[\d.]+)', ln)
+        if m and cur:
+            holes.append((tools[cur], float(m.group(1)), float(m.group(2))))
+    return (fn.group(1) if fn else None), holes
+
+
+def main():
+    fails = []
+    notes = []
+
+    def bad(msg):
+        fails.append(msg)
+
+    fps = board_footprints()
+
+    # ---- 1. the gerber set is complete and the layer order is declared ----
+    job = os.path.join(GERB, 'qreg-job.gbrjob')
+    if not os.path.isfile(job):
+        bad('no gerber job file at %s' % job)
+    else:
+        j = json.load(open(job))
+        if j['GeneralSpecs']['LayerNumber'] != 4:
+            bad('gbrjob declares %s layers, board has 4'
+                % j['GeneralSpecs']['LayerNumber'])
+        byfn = {f['FileFunction']: f['Path'] for f in j['FilesAttributes']}
+        for lay, fn in COPPER:
+            if fn not in byfn:
+                bad('gbrjob has no file for %s (%s)' % (lay, fn))
+            else:
+                p = os.path.join(GERB, byfn[fn])
+                if not os.path.isfile(p):
+                    bad('gbrjob points at missing file %s' % byfn[fn])
+                elif 'TF.FileFunction,%s*' % fn not in open(p).read():
+                    bad('%s does not declare %s internally' % (byfn[fn], fn))
+        for need in ['SolderMask,Top', 'SolderMask,Bot', 'Legend,Top',
+                     'Legend,Bot', 'SolderPaste,Top', 'SolderPaste,Bot',
+                     'Profile']:
+            if need not in byfn:
+                bad('gerber set is missing %s' % need)
+        notes.append('gbrjob: 4 layers, %d files, thickness %s mm'
+                     % (len(j['FilesAttributes']),
+                        j['GeneralSpecs'].get('BoardThickness')))
+
+    # ---- 2. NPTH is a separate drill programme, and holds exactly the
+    #         non-plated holes the board defines ------------------------------
+    npth_path = os.path.join(GERB, 'qreg-NPTH.drl')
+    pth_path = os.path.join(GERB, 'qreg-PTH.drl')
+    for p in (npth_path, pth_path):
+        if not os.path.isfile(p):
+            bad('missing drill programme %s' % os.path.basename(p))
+    if os.path.isfile(npth_path) and os.path.isfile(pth_path):
+        nfn, nholes = parse_excellon(npth_path)
+        pfn, pholes = parse_excellon(pth_path)
+        if not (nfn or '').startswith('NonPlated'):
+            bad('NPTH file declares FileFunction %r, expected NonPlated' % nfn)
+        if not (pfn or '').startswith('Plated'):
+            bad('PTH file declares FileFunction %r, expected Plated' % pfn)
+
+        # ground truth: every np_thru_hole pad on the board
+        want = sorted(round(d, 3)
+                      for f in fps.values() for d in f['npth'])
+        got = sorted(round(d, 3) for d, _, _ in nholes)
+        if got != want:
+            bad('NPTH programme holds %s, board defines %s'
+                % (got, want))
+
+        # THE check: SW3's three holes, by coordinate, in NPTH and not in PTH.
+        sw3 = fps.get('SW3')
+        if not sw3:
+            bad('SW3 not found on the board')
+        elif len(sw3['npth']) != 3:
+            bad('SW3 has %d non-plated holes on the board, expected 3 '
+                '(two 1.9 mm pegs + one 3.45 mm centre boss)' % len(sw3['npth']))
+        else:
+            # Excellon Y is negated relative to KiCad Y.
+            near = [(d, x, y) for d, x, y in nholes
+                    if abs(y + sw3['y']) < 6.0 and abs(x - sw3['x']) < 7.0]
+            dias = sorted(round(d, 2) for d, _, _ in near)
+            if dias != sorted(round(d, 2) for d in sw3['npth']):
+                bad('SW3 mounting holes not found in the NPTH programme at '
+                    'the switch position: found %s near (%.2f, %.2f), board '
+                    'defines %s' % (dias, sw3['x'], sw3['y'],
+                                    sorted(sw3['npth'])))
+            else:
+                notes.append('SW3 Kailh Choc: %s mm NON-PLATED at (%.2f, %.2f)'
+                             % (dias, sw3['x'], sw3['y']))
+            trespass = [(d, x, y) for d, x, y in pholes
+                        if abs(y + sw3['y']) < 6.0 and abs(x - sw3['x']) < 7.0
+                        and round(d, 2) in dias]
+            if trespass:
+                bad('SW3 mounting-hole diameters also appear in the PLATED '
+                    'programme: %s. If these are plated the switch may not '
+                    'seat and the centre boss can short to a plane.' % trespass)
+        notes.append('drill: %d plated hits, %d non-plated hits'
+                     % (len(pholes), len(nholes)))
+
+    # ---- 3. CPL matches the board, part for part -------------------------
+    cpl_path = os.path.join(PROD, 'qreg_cpl.csv')
+    populated = sorted(r for r in fps if not NOT_POPULATED.match(r))
+    if not os.path.isfile(cpl_path):
+        bad('no CPL at %s' % cpl_path)
+    else:
+        cpl = {r['Designator']: r for r in csv.DictReader(open(cpl_path))}
+        if sorted(cpl) != populated:
+            bad('CPL designators differ from the board: only in CPL %s, only '
+                'on board %s' % (sorted(set(cpl) - set(populated)),
+                                 sorted(set(populated) - set(cpl))))
+        for ref in sorted(set(cpl) & set(populated)):
+            f, c = fps[ref], cpl[ref]
+            if abs(float(c['Mid X']) - f['x']) > 1e-3:
+                bad('%s CPL X %s vs board %.4f' % (ref, c['Mid X'], f['x']))
+            if abs(float(c['Mid Y']) + f['y']) > 1e-3:
+                bad('%s CPL Y %s vs board %.4f (Y must be negated)'
+                    % (ref, c['Mid Y'], f['y']))
+            if abs(float(c['Rotation']) - f['rot']) > 1e-3:
+                bad('%s CPL rotation %s vs board %.4f. This generator applies '
+                    'NO rotation delta; a difference means one crept back in.'
+                    % (ref, c['Rotation'], f['rot']))
+            want_side = 'Top' if f['layer'] == 'F.Cu' else 'Bottom'
+            if c['Layer'] != want_side:
+                bad('%s CPL side %s vs board %s' % (ref, c['Layer'], want_side))
+        nc = sorted(r for r in populated if fps[r]['rot'] % 90)
+        if nc != ['U1']:
+            bad('non-cardinal rotations are %s, expected exactly [U1] at 315 '
+                'deg' % nc)
+        elif abs(fps['U1']['rot'] - 315.0) > 1e-6:
+            bad('U1 rotation is %.4f, expected 315' % fps['U1']['rot'])
+        else:
+            notes.append('U1 at 315 deg, the only non-cardinal placement')
+
+    # ---- 4. the two BOMs cover the same designators as the CPL ------------
+    for name in ('qreg_bom_assembly.csv', 'qreg_bom_distributor.csv'):
+        p = os.path.join(PROD, name)
+        if not os.path.isfile(p):
+            bad('no %s' % name)
+            continue
+        refs = []
+        for row in csv.DictReader(open(p)):
+            refs += [r for r in row['Designator'].split(',') if r]
+        if sorted(refs) != populated:
+            bad('%s covers %d designators, board has %d populated; only in '
+                'BOM %s, only on board %s'
+                % (name, len(refs), len(populated),
+                   sorted(set(refs) - set(populated)),
+                   sorted(set(populated) - set(refs))))
+        if len(refs) != len(set(refs)):
+            dup = sorted(r for r in set(refs) if refs.count(r) > 1)
+            bad('%s lists %s more than once' % (name, dup))
+
+    # ---- 5. every unsourced line is DECLARED unsourced --------------------
+    # Two failure modes, and they are not the same thing. A TBD is a gap
+    # nobody wrote down. A BLOCKED line is a gap with a reason attached in
+    # qreg_components.json's _BLOCKED table. The first must never pass; the
+    # second must pass ONLY if it is declared, so that a blocker cannot be
+    # invented by the generator and quietly inherited by the package.
+    p = os.path.join(PROD, 'qreg_bom_distributor.csv')
+    declared = set(json.load(
+        open(os.path.join(HERE, 'qreg_components.json'))).get('_BLOCKED', {}))
+    if os.path.isfile(p):
+        tbd, blk = [], set()
+        for row in csv.DictReader(open(p)):
+            refs = [r for r in row['Designator'].split(',') if r]
+            if 'TBD' in (row['MPN'], row['DistributorPN']):
+                tbd += refs
+            if row['PartType'] == 'BLOCKED':
+                blk |= set(refs)
+                if not row['CriticalityReason'].strip():
+                    bad('%s is BLOCKED with no reason recorded' % refs)
+        if tbd:
+            bad('distributor BOM has undeclared TBD lines (%d): %s. These '
+                'have no RoHS/REACH declaration behind them and cannot go in '
+                'the technical file.' % (len(tbd), sorted(tbd)))
+        if blk != declared:
+            bad('BLOCKED lines in the BOM (%s) do not match the declared '
+                '_BLOCKED table (%s)' % (sorted(blk), sorted(declared)))
+        elif blk:
+            notes.append('%d designator(s) BLOCKED and declared: %s - the '
+                         'package is NOT orderable for assembly until these '
+                         'are decided' % (len(blk), ' '.join(sorted(blk))))
+
+    for n in notes:
+        print('  %s' % n)
+    if fails:
+        print()
+        for f in fails:
+            print('FAIL: %s' % f)
+        print('\n%d check(s) failed' % len(fails))
+        return 1
+    print('\nfab package VERIFIED against %s' % os.path.basename(PCB))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

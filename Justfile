@@ -374,24 +374,76 @@ pcb-verify:
 
 # ------------------------------------------------------------------ fab --
 
-# Regenerate BOM + CPL + rotation audit from the board.
+# Regenerate the two BOMs, the CPL and the placement checklist from the board.
+# Exits non-zero on an unsourced part or an unresolved distributor number -
+# a fab package that is quietly incomplete is the failure mode this repo has.
+#   exit 0  complete
+#   exit 2  written, but one or more designators are BLOCKED with a recorded
+#           reason - not orderable for assembly (production/README.md)
+#   exit 1  something is wrong that nobody wrote down
 bom:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    uv run python3 schematics/test_gen_production.py || exit 1
     uv run python3 schematics/gen_production.py
+    exit $?
 
-# Re-export gerbers and drill, then zip for JLCPCB.
+# Re-export the 4-layer gerbers and the two drill programmes, then zip.
+# PTH and NPTH are SEPARATE Excellon files: the three Kailh Choc mounting
+# holes must come back unplated (see production/README.md).
 gerbers:
     #!/usr/bin/env bash
     set -euo pipefail
     cd schematics
+    rm -rf ../production/gerbers && mkdir -p ../production/gerbers
     {{KICAD}} pcb export gerbers --output ../production/gerbers \
-        --layers "F.Cu,B.Cu,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts" \
+        --layers "F.Cu,In1.Cu,In2.Cu,B.Cu,F.SilkS,B.SilkS,F.Mask,B.Mask,F.Paste,B.Paste,Edge.Cuts" \
         --no-protel-ext --subtract-soldermask qreg.kicad_pcb
     {{KICAD}} pcb export drill --output ../production/gerbers/ --format excellon \
         --drill-origin absolute --excellon-zeros-format decimal \
         --excellon-oval-format route --excellon-units mm \
         --excellon-separate-th --generate-map --map-format gerberx2 qreg.kicad_pcb
+    # KiCad names an inner-layer gerber after the layer's USER name, so In1/In2
+    # plot as "GND.gbr"/"PWR.gbr" - two files with no stack position in the
+    # name. The X2 .FileFunction inside each is authoritative and correct, but
+    # a human reading the zip should not have to open them. Rename, and patch
+    # the job file to match; verify_fab_package.py fails if the two disagree.
+    uv run python3 - <<'PY'
+    import json, os
+    d = '../production/gerbers'
+    ren = {'qreg-GND.gbr': 'qreg-In1_Cu.gbr', 'qreg-PWR.gbr': 'qreg-In2_Cu.gbr'}
+    for a, b in ren.items():
+        if os.path.exists(os.path.join(d, a)):
+            os.rename(os.path.join(d, a), os.path.join(d, b))
+    p = os.path.join(d, 'qreg-job.gbrjob')
+    j = json.load(open(p))
+    for f in j['FilesAttributes']:
+        f['Path'] = ren.get(f['Path'], f['Path'])
+    json.dump(j, open(p, 'w'), indent=1)
+    PY
     cd ../production/gerbers && rm -f ../qreg_gerbers.zip && zip -j ../qreg_gerbers.zip *.gbr *.drl *.gbrjob >/dev/null
     echo "production/qreg_gerbers.zip"
 
-# Everything JLCPCB needs.
-fab: bom gerbers
+# Re-derive every claim the package makes from the board and check it.
+fab-verify:
+    uv run python3 schematics/verify_fab_package.py
+
+# The whole Eurocircuits package, verified end to end.
+# Exit 2 means "built and self-consistent, but not orderable for assembly" -
+# a state that has to be distinguishable from both success and breakage,
+# because the bare-board half of the order is unaffected by it.
+fab:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    just bom; b=$?
+    [ "$b" -le 2 ] || exit "$b"
+    just gerbers || exit 1
+    just fab-verify || exit 1
+    if [ "$b" -eq 2 ]; then
+      echo
+      echo "PACKAGE BUILT AND VERIFIED - but NOT ORDERABLE FOR ASSEMBLY."
+      echo "Blocked designators are listed above and in production/README.md."
+      echo "Bare-board fabrication is unaffected."
+      exit 2
+    fi
+    echo "PACKAGE COMPLETE"
