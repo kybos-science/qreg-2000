@@ -23,9 +23,23 @@
 # layers the power pours on In2.Cu are the most likely thing to wander in, and
 # a pour is exactly what the rule area's own flags cannot stop. GND pours do
 # not trip this because the condition excludes the GND net.
+# WHITELIST CORRECTED 2026-08-27. The previous list was
+#   N_.*|GND|\+5VA|\+18V
+# and it omitted FOUR nets that legitimately live inside the sanctuary. The
+# omission was invisible while the board was unrouted - the rule disallows
+# track/via/zone, and there were none - and would have produced a pile of
+# errors against the analogue section's OWN copper the moment routing landed:
+#   +5VA_REG   78L05 output, before the ferrite bead. C24/FB1/U6, and it has
+#              NO node anywhere else on the board.
+#   +HV_RAW    the raw rail feeding U6's input at C23. This is the single
+#              point where the analogue rails enter, by design.
+#   BIT_A      LM393 output. It ORIGINATES at U2 inside the sanctuary and
+#   BIT_B      must be allowed to leave toward U1.
+# The whitelist is a list of what may be here, so anything the front end
+# itself produces has to appear in it.
 (rule "analog-core-no-hostile-copper"
   (severity error)
-  (condition "A.intersectsArea('AnalogCore') && !A.NetName.matches('N_.*|GND|\\+5VA|\\+18V')")
+  (condition "A.intersectsArea('AnalogCore') && !A.NetName.matches('N_.*|GND|\\+5VA|\\+5VA_REG|\\+HV_RAW|\\+18V|BIT_A|BIT_B')")
   (constraint disallow track via zone))
 
 # --- 2. Antenna keep-out ---------------------------------------------------
@@ -108,9 +122,21 @@
 # compartment. Rule 1 keeps hostile nets out of the sanctuary; without this,
 # nothing keeps the sanctuary's own high-impedance nets out of the converter.
 # The 1 Mohm zener bias nodes are the ones that would suffer.
+# DENY LIST CORRECTED 2026-08-27. The previous condition matched 'N_.*',
+# which banned N_SW and N_FB - the boost converter's OWN switching node and
+# feedback divider - from the boost converter's own compartment. Both nets
+# exist nowhere else on the board. The rule would have made the pump
+# unroutable inside its own fence.
+#
+# 'N_' is the front end's naming convention, not a hazard class, so the
+# families are named explicitly instead. Front-end nets: N_AV*, N_B6*,
+# N_B16*, N_BASE*, N_BYPASS*, N_CMP*, N_COLL*, N_EMIT*, N_REF*. Pump nets:
+# N_SW, N_FB - deliberately absent below.
+# '\+5VA.*' covers +5VA and +5VA_REG; neither has a node in the compartment,
+# so denying both is correct.
 (rule "hv-pump-no-analog-nets"
   (severity error)
-  (condition "A.intersectsArea('HVPump') && A.NetName.matches('N_.*|\\+5VA')")
+  (condition "A.intersectsArea('HVPump') && A.NetName.matches('N_(AV|B6|B16|BASE|BYPASS|CMP|COLL|EMIT|REF).*|\\+5VA.*')")
   (constraint disallow track via zone))
 
 # --- 4. HV rail clearance --------------------------------------------------
