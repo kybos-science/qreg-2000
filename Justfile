@@ -348,6 +348,8 @@ pcb-verify:
     {{KPY}} audit_netlist.py 2>&1 | grep -v stdpbase | tail -3 || fail=1
     echo "== AnalogCore / HVPump hostile-net audit, per layer =="
     {{KPY}} audit_analog_core.py 2>&1 | grep -v stdpbase | tail -14 || fail=1
+    echo "== In1.Cu is a solid GND reference =="
+    {{KPY}} audit_plane.py 2>&1 | grep -v stdpbase | tail -6 || fail=1
     echo "== floorplan geometry: courtyards, outline, clearances =="
     {{KPY}} audit_floorplan.py 2>&1 | grep -v stdpbase \
         | grep -E "faults:|overlaps:|retreat|VIOLATION" || fail=1

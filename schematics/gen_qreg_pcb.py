@@ -95,8 +95,18 @@ design turns on are in the PLACE table's header comment below.
 
 Layer stack:
   F.Cu   components, signal, GND fill stitched to In1 on ~5 mm pitch
-  In1.Cu SOLID UNBROKEN GND. No splits, no moats, no routing.
-  In2.Cu power pours only - no fast digital, no USB, no switching nodes
+  In1.Cu SOLID UNBROKEN GND. No splits, no moats, no routing. This one is
+         REAL and enforced twice: export_qreg_dsn.py retypes the layer to
+         "power" so the autorouter will not use it, and qreg.kicad_dru rule 5
+         fails DRC on any non-GND track or via that lands there anyway.
+  In2.Cu power rails AND general routing. It carries no pour, so calling it
+         "power pours only" was never true of the built board - the router
+         uses it as the third signal layer, which is what makes a 3-layer
+         routing problem out of a 4-layer stack and is exactly why In1 can be
+         held sacred. Signals here reference In1 directly, which is fine.
+         The one thing that does NOT belong here is anything whose return
+         path would have to cross a rail edge, and there are no rail pours to
+         cross.
   B.Cu   bottom-side routing, the charger NTC, the piezo, GND fill
 """
 

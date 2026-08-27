@@ -36,6 +36,31 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BOARD = os.path.join(HERE, 'qreg.kicad_pcb')
 SOFT_AREAS = {'AnalogCore', 'HVPump'}   # net-blind: policed by qreg.kicad_dru
 PLANE_LAYER = 'GND'                     # In1.Cu's name on this board
+EDGE_INSET_UM = 350                     # 0.50 board rule - 0.15 router clearance
+
+
+def _inset(poly, d):
+    """Shrink a convex polygon by d: offset each edge inward, intersect."""
+    cx = sum(q[0] for q in poly) / len(poly)
+    cy = sum(q[1] for q in poly) / len(poly)
+    lines = []
+    n = len(poly)
+    for i in range(n):
+        ax, ay = poly[i]
+        bx, by = poly[(i + 1) % n]
+        ex, ey = bx - ax, by - ay
+        L = (ex * ex + ey * ey) ** 0.5
+        nx, ny = -ey / L, ex / L
+        if (cx - ax) * nx + (cy - ay) * ny < 0:
+            nx, ny = -nx, -ny
+        lines.append((nx, ny, nx * (ax + nx * d) + ny * (ay + ny * d)))
+    out = []
+    for i in range(n):
+        a1, b1, c1 = lines[i - 1]
+        a2, b2, c2 = lines[i]
+        det = a1 * b2 - a2 * b1
+        out.append(((c1 * b2 - c2 * b1) / det, (a1 * c2 - a2 * c1) / det))
+    return out
 
 
 def main():
@@ -72,10 +97,34 @@ def main():
                   r'\1power\2', text, count=1)
     if text == before:
         raise SystemExit(f'could not retype layer {PLANE_LAYER!r} to power in {out}')
+    # A wire_keepout over the plane was tried here and REVERTED: freerouting
+    # stops connecting GND pads to the plane through it, so the board came
+    # back with 90 unrouted instead of 39. Retyping is as far as the DSN can
+    # take this; the residual tracks are lifted off the plane afterwards by
+    # lift_plane_tracks.py, and qreg.kicad_dru rule 5 proves the result.
+    # THIRD DSN DEFECT. KiCad writes the boundary as the true board outline,
+    # and freerouting keeps only the NETCLASS clearance (0.15 mm) away from
+    # it - not this board's 0.50 mm copper-to-edge rule. The first clean route
+    # came back with 17 GND tracks inside the edge keepout, reported as
+    # copper_edge_clearance and indistinguishable in the report from U1's 15
+    # documented pad overhangs.
+    # Insetting the boundary by (0.50 - 0.15) makes the router's own clearance
+    # land exactly on our rule.
+    m = re.search(r'\(path pcb 0([-\d.\s]+)\)', text)
+    if not m:
+        raise SystemExit(f'could not find the boundary path in {out}')
+    nums = [float(v) for v in m.group(1).split()]
+    pts = list(zip(nums[0::2], nums[1::2]))
+    if len(pts) > 1 and pts[0] == pts[-1]:
+        pts = pts[:-1]
+    inset = _inset(pts, EDGE_INSET_UM)
+    body = '  '.join('%g %g' % q for q in inset + [inset[0]])
+    text = text.replace(m.group(0), '(path pcb 0  ' + body + ')', 1)
+
     open(out, 'w').write(text)
 
     print(f'exported {out}; dropped soft rule areas: {dropped or "none"}; '
-          f'retyped {PLANE_LAYER} -> power (no routing on the reference plane)')
+          f'retyped {PLANE_LAYER} -> power (router discouraged; lift_plane_tracks.py finishes the job)')
     print('board on disk unchanged (no SaveBoard) - the .dru rules still apply '
           'to whatever the router hands back.')
 

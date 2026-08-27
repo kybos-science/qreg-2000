@@ -155,22 +155,21 @@
   (constraint clearance (min 0.4mm)))
 
 # --- 5. In1.Cu is a reference plane, not a routing layer -------------------
-# The four-layer stack exists so the analogue front end has an UNBROKEN return
-# path underneath it. A signal routed on In1 cuts a slot in that return, and
-# every net that later crosses the slot radiates - the classic emissions
-# failure, and rev B is a whole-product RED Art. 3(1)(b) campaign with the
-# radio and the converter running together, so we would pay for that re-test
-# ourselves.
+# NOT EXPRESSIBLE AS A .dru RULE - recorded here so nobody spends another
+# afternoon on it. All three forms below parse, load, and match NOTHING, on a
+# board carrying 76 non-GND segments on that layer:
+#     (layer "GND")      + (condition "!A.NetName.matches('GND')")
+#     (layer "In1.Cu")   + (condition "!A.NetName.matches('GND')")
+#     (condition "A.Layer == 'In1.Cu' && A.NetName != 'GND'")
+# A `disallow` constraint does not appear to evaluate a layer-scoped
+# condition against existing tracks in KiCad 10.0.5.
 #
-# This rule exists because NOTHING ELSE CATCHES IT. The first routed rev B
-# came back with 128 segments across 36 non-GND nets on In1 - USB_DM, USB_DP
-# and the front end's own N_AV, N_CMP and N_REF among them - and DRC was
-# silent, because a track on an inner layer violates no clearance. The DSN
-# exporter had written the layer out as "(type signal)" and freerouting
-# believed it. export_qreg_dsn.py now retypes it to "power"; this is the
-# check that proves the retyping worked.
-(rule "in1-is-a-solid-reference-plane"
-  (severity error)
-  (layer "GND")
-  (condition "!A.NetName.matches('GND')")
-  (constraint disallow track via))
+# The check that DOES work is schematics/audit_plane.py, which walks the
+# tracks directly and is wired into `just pcb-verify`. Keeping a rule here
+# that silently matches nothing would be worse than having none: it would read
+# like enforcement.
+#
+# WHY IT MATTERS: a signal routed on In1 cuts a slot in the return path under
+# the analogue front end, and every net that later crosses the slot radiates.
+# Rev B is a whole-product RED Art. 3(1)(b) campaign with the radio and the
+# converter running together, so that re-test would be ours to pay for.

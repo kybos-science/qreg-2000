@@ -154,6 +154,42 @@ def main():
                     continue
                 seat = find_seat(pts, hps)
                 if seat is None:
+                    # Documented fallback: a sliver too narrow for a free via
+                    # gets VIA-IN-PAD on a GND pad that lies inside it. The
+                    # pad is already GND, so the via adds a path down to In1
+                    # without changing any net.
+                    for f in bd.GetFootprints():
+                        for pad in f.Pads():
+                            if pad.GetNetname() != 'GND':
+                                continue
+                            if not pad.IsOnLayer(layer):
+                                continue
+                            pp = pad.GetPosition()
+                            if not inside((pp.x, pp.y), pts):
+                                continue
+                            sz = pad.GetSize()
+                            if min(pcbnew.ToMM(sz.x), pcbnew.ToMM(sz.y)) < 0.7:
+                                continue        # pad too small to drill
+                            cand2 = pcbnew.VECTOR2I(pp.x, pp.y)
+                            # The first version of this fallback skipped the
+                            # obstacle check and drilled a via straight through
+                            # an HV_EN track on In1, shorting it to GND. A via
+                            # is a THROUGH feature: it must clear foreign
+                            # copper on EVERY layer, not just this one.
+                            clash2 = False
+                            for ob in obstacles:
+                                o2 = pcbnew.BOX2I(ob.GetOrigin(), ob.GetSize())
+                                o2.Inflate(int(need))
+                                if o2.Contains(cand2):
+                                    clash2 = True
+                                    break
+                            if clash2:
+                                continue
+                            seat = cand2
+                            break
+                        if seat is not None:
+                            break
+                if seat is None:
                     cx = sum(xs) // len(xs)
                     cy = sum(ys) // len(ys)
                     orphaned.append((lname, pcbnew.ToMM(cx), pcbnew.ToMM(cy), area_mm2))
