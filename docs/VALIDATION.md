@@ -725,6 +725,7 @@ board that no longer exists.
 | **Pip drive: PWM from five GPIOs → DC constant current from a PCA9955B** | KYB-28 in its entirety | This is the change that is *supposed* to close it. It must be demonstrated, not asserted — see the sweep below |
 | **A second switching converter (LM2775, 2 MHz) on the UI rail** | the "one switching converter total" premise in the rev A schematic header | New source, new frequency, new load. It did not exist when anything above was measured |
 | **Everything physically moved** — new outline, new placement, front end relocated | every measurement, weakly | Distances changed: the pump is now 46.8 mm from the zeners against rev A's ~15, and the radio 74.7 mm |
+| **The cell protector's over-current trip is now set by a FET R_DS(on) we chose** (`DMG9926UDM`, 2 × 32 mΩ max) | nothing previously measured — this is a **new** measurement, see below | The S-8240A senses over-current as the voltage across the FET pair, so the trip current is a *consequence* of a part choice rather than a declared threshold. Nothing on the board reports it and no gate in this repo can see it |
 
 ### What does NOT need re-running
 
@@ -737,6 +738,69 @@ board that no longer exists.
   top of the one rev B already forces.
 - **The Onod KS-test finding** and the other 14 tests' interpretation. Those
   are properties of the analysis, not of the board.
+
+### Peak cell current vs the protector's trip — a new, load-bearing measurement
+
+**Status: NOT MEASURED. This is an assumption stack, and it is recorded here
+so that a measurement can falsify it.**
+
+The S-8240A detects discharge over-current as the voltage across `Q5`'s FET
+pair, so the trip current is set by a part we chose, not by a threshold anyone
+declared:
+
+| | |
+|---|---|
+| `V_DIOV` / `V_CIOV`, `S-8240ADQ-M6T1U` | **±0.050 V** (ABLIC Rev.3.3_00, Table 2 — the *variant's* row, **not** the 0.200 V series maximum on the front page) |
+| `DMG9926UDM` R_DS(on), V_GS = 2.5 V | 25 mΩ typ / **32 mΩ max** (Diodes DS31770 Rev. 4-2) |
+| Pair resistance, worst case | 64 mΩ |
+| **Discharge trip, worst case** (V_DIOV at its 45 mV minimum) | **0.703 A** |
+| Discharge trip, typical | ~1.0 A |
+| `t_DIOV` (delay combination 4) | 8 ms |
+
+Against an **estimated** peak cell current of **465–500 mA**, that is a
+**margin of about 1.4–1.5×**. A 1.5× margin on a protection trip is not a
+margin.
+
+**The estimate, with its weakest term flagged:**
+
+- **ESP32-C6 radio ≈ 300 mA.** Datasheet v1.5 Table 5-8 gives BLE TX at
+  20.0 dBm = 315 mA peak; this product declares 18.46 dBm EIRP. Table 5-7
+  gives 802.11b at 21 dBm = **354 mA**, and RED Art. 17(1) covers all
+  configurations, so Wi-Fi is the worse case and it is *sustained* rather
+  than bursty.
+- **LED rail ≈ 150 mA referred to the cell. ⚠ UNVERIFIED.** Five LEDs on
+  `+5V0_UI` through the LM2775 doubler, with the PCA9955B's per-channel
+  current set by `R54` = 3.0 kΩ. **The PCA9955B datasheet could not be
+  fetched**, so the 20 mA/channel figure behind this is an assumption, not a
+  reading. At 5 × 20 mA out of a doubler, cell current ≈ 5 × 0.1 / (3.7 ×
+  0.9) ≈ 150 mA. **Read the datasheet or measure the rail before trusting
+  this number.**
+- Mitigating: `C25` (10 µF), `C32` (10 µF) and `C16` (1 µF) buffer
+  sub-millisecond bursts, and BLE TX duty is low.
+- Aggravating: R_DS(on) rises roughly 1.5× at high junction temperature, and
+  802.11b TX is not bursty.
+
+**The procedure.** Measure true peak cell current, in series with the cell,
+with a current probe or a sense resistor and a scope — not a multimeter, which
+will average the bursts away. Conditions: **radio at maximum TX** (run
+802.11b, not only BLE) **and all pips lit at full current**, simultaneously,
+with the instrument acquiring. Record the peak and the duration above 0.5 A.
+
+**What would falsify the current design:** any sustained excursion above
+**0.70 A** for longer than **8 ms**. If that happens the DQ variant is wrong
+for this board, and there is **no clean swap** — `V_DIOV` and `|V_CIOV|` are
+both 50 mV on the DQ and cannot be separated. The only variant with real
+discharge headroom is `S-8240AGJ` (V_DIOV 0.200 V → ~3.1 A trip, V_CIOV
+−0.100 V → 1.56 A), and 3.1 A is arguably no longer protective for a small
+pouch cell. **Do not reach for `ADZ`, `AEA` or `AEH`** — all have `V_CU` at or
+below 4.25 V and would false-trip against a 4.20 V charger.
+
+**One behaviour to expect if it does trip.** The DQ variant releases
+discharge-overcurrent on *load disconnection*, and this board's load is
+permanently attached. After a trip the board loses power, load current falls
+to zero, `VM` rises past `V_RIOV` and it releases — so an over-current event
+presents as a **reboot loop**, not a clean shutdown. Worth knowing before
+someone debugs it as a firmware fault.
 
 ### The KYB-28 closure sweep — the one new procedure
 

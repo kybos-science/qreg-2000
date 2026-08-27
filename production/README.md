@@ -245,6 +245,25 @@ land pattern, body, current rating (1500 mA at ΔT = 20 K) and derating curve,
 so at 0.2% of rated current there is no bias correction to apply to either.
 **`742792040` it is — a BOM edit, board unaffected.**
 
+### 5.1a Board changes queued for the rev B re-spin
+
+Nothing below is in the artwork yet. They are batched deliberately: each one
+would otherwise cost a separate re-route and a separate full verification
+pass, and the design side has outstanding placement requests. They land
+together through `schematics/route_pipeline.sh`, once.
+
+| # | change | why it is not optional |
+|---|---|---|
+| 1 | **`R52` 330 Ω → 1 kΩ** | Limits reverse-cell fault current into `U9` from ~9 mA to ~3.5 mA. `docs/EU-COMPLIANCE.md` §4.3 |
+| 2 | **Clamp diode `BATT_NEG` → `N_PROT_VDD`, cathode on VDD** | The actual fix. R52 only limits current; without the clamp the protector still sits 3.4–3.9 V past absolute maximum, continuously, on a reversed cell. Use `PMEG2010AEH` — **already on this BOM as `D3`**, so it adds a designator, not a line |
+| 3 | **`Q5` symbol pin order → `S1 D S2 G2 D G1`**, five local traces | Every real SOT-26 common-drain dual puts drains on pins 2 and 5. **The SOT-23-6 land is unchanged.** Without this the board has no channel between `BATT_NEG` and `GND` and will not run from the battery at all |
+| 4 | **Stackup defined in `qreg.kicad_pcb`, summing to 1.55 mm** | `docs/REVB-INTERFACE.md` §1 freezes 1.55; the file says 1.6 by default. Currently a deliberate red bar in `fab-verify` — see §8 |
+| 5 | **Symbol *values* for `Q1`, `Q4`, `Q5`** | They still name the superseded parts, so the BOM shows Value/Part contradictions. Cosmetic, but it is the kind of contradiction an assembler stops the line over |
+
+Items 1 and 2 are the only *safety* items in the list, and they are the reason
+the batch should not drift: `U9` is the one component the reverse-polarity FET
+does not protect.
+
 ### 5.2 Sourcing notes that are decisions, not defects
 
 > ### ⚠ Every stock and price figure below is UNVERIFIED. Hand-check before ordering.

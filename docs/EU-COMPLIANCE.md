@@ -662,9 +662,57 @@ A conventional risk assessment, documented, in the technical file. Anchor the me
 **Step 1 — inherently safe design (required before first sale):**
 
 - **Reverse-polarity P-FET in series in the VBAT leg.** Source to `J3` pin 1, drain to everything downstream, gate pulled to board ground through 100 kΩ. With the cell reversed, its positive terminal lands on `J3` pin 2 (hard-wired to the ground pour) and its negative on the blocked side of the FET; V_GS stays positive, the FET stays off, no return path, no current. Normal operation conducts through the **channel**, not the body diode — the diode is oriented to conduct in the normal direction and gets the FET started, after which V_GS goes to −V_BAT and the channel enhances, shunting the diode with tens of milliohms. **DMP2045U-7** (Diodes Incorporated), which also serves `Q1`. Q4's gate sits on `VBAT_GATE` — R50 100 kΩ to board ground — so **\|V_GS\| never exceeds the cell voltage**, bounded at 4.28 V by the protector's own overcharge threshold. The DMP2045U's **±8 V** rating is therefore comfortable margin at no cost, and its 58 mΩ at V_GS = −2.5 V is the number that matters, because the gate drive is one Li-ion cell. *(Corrected 2026-08-27, twice. This line originally named **DMP2035U** and claimed a ±12 V rating; the DMP2035U is rated **±10 V** — Diodes DS31830 Rev. 11, read directly. The part then had to change regardless, because DMP2035U-7 does not restock until ~March 2027, and a safety-critical part that cannot be bought is a blocker in everything but name. A first attempt put **DMP2100U-7** here for its ±10 V headroom; that was withdrawn on two counts. DMP2100U is **NRND** — DS35718 Rev. 9-3 says "NOT RECOMMENDED FOR NEW DESIGN — USE DMP2045U" on every page — and the ±10 V argument rested on a **+5 V USB-insertion case that does not reach Q4's gate at all**. That case belongs to Q1. The conclusion survived every revision; three separate numbers did not.)*
-  **Placement is the whole trick:** the FET must sit between `J3` pin 1 and *everything* — `C25`, the `R48`/`R49` sense divider, `J4`, and the charger's BAT pin. Anything on the connector side of the FET is still exposed to a reversed cell and the protection is decorative. **This is a layout constraint as much as a schematic one.** Note the existing `Q1` (SI2301) gives no reverse protection — it is the USB/battery power-path switch and its body diode points the wrong way for this job.
+  **Placement is the whole trick:** the FET must sit between `J3` pin 1 and *everything*. Anything on the connector side of the FET is still exposed to a reversed cell and the protection is decorative. **This is a layout constraint as much as a schematic one.** Note the existing `Q1` (SI2301) gives no reverse protection — it is the USB/battery power-path switch and its body diode points the wrong way for this job.
+
+  *(Corrected 2026-08-27. This paragraph used to follow the rule with a list — "`C25`, the `R48`/`R49` sense divider, `J4`, and the charger's BAT pin" — and the list was **incomplete**. It omitted `R52` and `U9`, which is where the rule was actually being broken. A rule with an incomplete enumeration beside it is worse than the rule alone, because people check the list. The rule is now stated without one, and what is on which side of the FET is recorded below as fact to be verified against the netlist rather than as a list to be trusted.)*
+
+  **As wired on rev B, verified against `schematics/qreg.net`:**
+
+  | net | nodes | protected by Q4? |
+  |---|---|---|
+  | `VBAT` | `J3.1`, `J4.1`, **`R52.1`** | **NO — connector side** |
+  | `VBAT_SW` | `J4.2`, `Q4.2` (S), `C28.2` | no — after the rocker, before the FET |
+  | `VBAT_PROT` | `Q4.3` (D), `C25`, `R48`, `U3.9/10`, `Q1.3` | yes |
+
+  **`R52` — and therefore `U9`, the protection IC itself — is on the connector side.** With a reversed pack, `V_DD − V_SS` = −3.7 V (−4.2 V on a full cell), against an S-8240A absolute maximum of `V_SS − 0.3 V` (ABLIC Rev.3.3_00, Table 10). That is **3.4–3.9 V beyond absolute maximum**, and the current — `(3.7 − 0.7)/330` = **9.1 mA**, 10.6 mA on a full cell — is limited only by `R52` through U9's substrate diode. The loop closes through the cell itself, so it is **continuous, not transient**. The protection IC is the one component the reverse-polarity FET does not protect.
+
+  **Why it was missed, which matters more than the fix:** 330 Ω is ABLIC's own Table 15 *typical*, and it is correct for the circuit ABLIC designed — a pack-internal IC with a soldered-in cell. This board added a **user-fittable, reversible connector**, a fault case their application circuit does not have, and the value came across without re-derivation. It is the same failure as the `Q5` part choice in a different costume: a correct value from the wrong context.
+
+  **Both mitigations, not one** (owner-ruled 2026-08-27; scheduled for the rev B re-spin):
+
+  1. **`R52` 330 Ω → 1 kΩ.** Still inside ABLIC's stated 270 Ω–1 kΩ range, and it cuts the fault current to ~3.5 mA. It also brings `R1 × C1` to 100 µF·Ω, satisfying Table 15 footnote \*2 — which does **not** bind on the ordered `S-8240ADQ` (\|V_DIOV\| = 50 mV, and the footnote applies only at ≤ 20 mV), but 330 Ω × 100 nF = 33 µF·Ω would fail it if a future variant change ever made it bind.
+  2. **A clamp diode from `BATT_NEG` (VSS) to `N_PROT_VDD` (VDD), cathode on VDD.** This is the actual fix: R52 only limits the current, and the IC is still driven far past absolute maximum without it. The clamp holds VDD no more than one diode drop below VSS.
+
+  **Suggested part: `PMEG2010AEH`, which is already on this BOM as `D3`** — so it adds a designator, not a line. Nexperia's data sheet gives **V_F max 220 mV at I_F = 10 mA**, and the fault current with R52 = 1 kΩ is ~4 mA, so V_F is below that: **≥80 mV of margin against the −0.3 V absolute maximum, at 25 °C**. *Schottky V_F rises as temperature falls*, so **the clamp must be verified at the declared minimum operating temperature** — at a typical −1.5 mV/°C it is still comfortable at 0 °C (~260 mV) and marginal below about −15 °C. This is a second, independent reason to pin the declared operating range; see the overcharge overlap below.
 - **On-board over-discharge cutoff.** A cell protector plus a dual N-FET puts over-charge, over-discharge, over-current and short-circuit protection on our board for about **€1**. A cell's own PCM cascades harmlessly — whichever threshold is tighter trips first. **This is the change of category: the warning stops being something the user must honour and becomes a property of the product.**
   **As built, this is an ABLIC `S-8240A` (U9) driving a dual N-channel pair (Q5) in the cell's negative leg.** *(Corrected 2026-08-27. Two earlier candidate parts named here were both wrong for this position and neither should be reinstated. **AO8810** is **TSSOP-8**, not SOT-23-6 — a good part, wrong package for the drawn land (AOS datasheet Rev 8.1, March 2024). **DMG1024UV** is a signal-level dual at **450 mΩ @ V_GS = 4.5 V**, ~0.9 Ω round-trip in the cell leg; because the protector senses over-current as the voltage across the FET pair, it would have put the trip at **56 mA against this board's own 249 mA charge current** — a **4.5× false trip**, i.e. it would not have charged at all. (V_DIOV and V_CIOV are ±0.050 V for the ordered `S-8240ADQ-M6T1U`, ABLIC Rev.3.3_00 Table 2. An earlier draft said 0.2 A, taken from the 0.200 V *series maximum* on the datasheet's front page instead of the ordered variant's own row.) The part in the position is now **DMG9926UDM-7**, 32 mΩ max at V_GS = 2.5 V. The BQ29700 was moved off separately, for optical inspectability of its DFN terminals.)*
+
+  **RECOMMENDATION, not yet adopted — pin the declared operating range.**
+  The protector's overcharge threshold and the charger's regulation voltage
+  overlap at the temperature extremes, by **3.5 mV**:
+
+  | | |
+  |---|---|
+  | MCP73833-**FCI** `V_REG` | 4.20 V **±0.75 %** → max **4.2315 V** (Microchip `DS22005B`, PID table) |
+  | S-8240A**DQ** `V_CU` min, +25 °C | 4.260 V — 28.5 mV of margin |
+  | `V_CU` min, −10…+60 °C | 4.255 V — 23.5 mV |
+  | `V_CU` min, −20…+60 °C | 4.245 V — 13.5 mV |
+  | **`V_CU` min, −40…+85 °C** (ABLIC Rev.3.3_00 Table 14) | **4.235 V — 3.5 mV** |
+
+  At that corner the protector cuts charging before the charger finishes. The
+  failure mode is benign — CO opens, current falls below `I_TERM` (7.5 % =
+  18.7 mA), the MCP73833 declares the charge complete, and the cell rests at
+  ~4.23 V — but **a protection IC should never operate during normal
+  charging**, and if the operating range declared in this file is wide, the
+  overlap is on the wrong side of the line.
+
+  The cheap answer is to **declare a narrower operating range** — 0–40 °C
+  would restore ~24 mV and, independently, keeps the reverse-polarity clamp
+  above its own cold corner. The expensive answer is a 4.35 V-class `V_CU`
+  variant. **This is a product decision, not an engineering one**: it narrows
+  what the product can claim, so it goes to the owner rather than being
+  adopted here. Note that the obvious substitutes are traps — `ADZ`, `AEA`
+  and `AEH` all have `V_CU` at or below 4.25 V and would overlap *worse*.
 - **A power switch**, so attaching a cell does not immediately energise the device (the ADR SP 188(e) principle, good practice regardless).
 - **Pocket geometry that mechanically limits cell size** and prevents compression on reassembly — the 0.4 mm-per-axis oversize already specified.
 
@@ -681,7 +729,7 @@ A conventional risk assessment, documented, in the technical file. Anchor the me
 | Document | Requirement |
 |---|---|
 | **Risk assessment** | In the technical file. Not published, but must exist and be producible on request. Update on every hardware revision that touches the battery path. |
-| **User manual, Spanish** | Cell specification; opening procedure; polarity measurement; seating; reassembly; charging; storage; disposal. Plus the language of every other member state we open. |
+| **User manual, Spanish** | Cell specification; opening procedure; polarity measurement; seating; reassembly; charging; storage; disposal. Plus the language of every other member state we open. **Must state: "the cell only charges while the instrument is switched on".** Not a quirk to be discovered: `Q4`'s body diode points drain-to-source and the charger sits downstream of both the rocker (`J4`) and `Q4`, so with the rocker off there is no path into the cell. A user who plugs in USB overnight with the switch off gets a flat instrument in the morning and no indication why. |
 | **Enclosure SPEC §8.1** | Currently says the battery is "internal and non-user-serviceable". **False under the no-cell posture. Rewrite**, and add the opening instructions. |
 | **README safety section** | Currently says "Contains a rechargeable lithium cell". **Rewrite** — see §3.7. |
 | **Complaints register** | Not legally required (Art. 9(12) disapplied) but keep one. It is strong Chapter II evidence and costs nothing. |
