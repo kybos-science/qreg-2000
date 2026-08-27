@@ -41,7 +41,14 @@ DEFAULT_H  = 2.0    # the old "everything-else blanket"
 THT_DROP   = 2.0    # solder joint protrusion below the board, owner
                     # estimate 2026-08-25 (was a 1.0 guess).
 
-X0, Y0 = 50.0, 50.0          # Edge.Cuts origin -> board (0,0)
+X0, Y0 = 40.0, 40.0          # Edge.Cuts origin -> board (0,0). Was 50,50, which
+                             # predates the 96x68 outline: every occupant was
+                             # 10 mm off in BOTH axes and all three gates were
+                             # checking geometry that does not exist. Verified
+                             # against Edge.Cuts vertices (40,40) (110,40)
+                             # (136,66) (136,108) (40,108) = board (0,0) (70,0)
+                             # (96,26) (96,68) (0,68), and against U1 at
+                             # (79.288, 16.712) rot -45 per REVB-INTERFACE.md 2.
 
 
 def blocks(s, tag):

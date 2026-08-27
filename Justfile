@@ -241,7 +241,16 @@ gates:
     set -uo pipefail
     cd enclosure
     rc=0
-    run(){ OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "/tmp/kybos-$1.stl" -D "part=\"$1\"" case.scad 2>&1 \
+    # The gates run the AS-BUILT board configuration: sw3_prop=false puts the
+    # collapse key where schematics/qreg.kicad_pcb actually has it, so the
+    # shells are checked against the same occupants.scad the generator
+    # produced. rocker_mode="se" seats the rocker beside the as-built J4, so
+    # the wire corridor is the one that would really be dressed. Rendering
+    # variants (rocker_mode sw|c, sw3_prop=true) are DESIGN PROPOSALS and are
+    # deliberately not what the evidence gate asserts.
+    GATECFG=(-D sw3_prop=false -D 'rocker_mode="se"')
+    run(){ OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "/tmp/kybos-$1.stl" \
+             "${GATECFG[@]}" -D "part=\"$1\"" case.scad 2>&1 \
              | awk '/Volumes:/{print $2}' | tail -1; }
     for g in fitcheck internal; do
       v=$(run $g)
