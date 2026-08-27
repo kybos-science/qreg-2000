@@ -255,7 +255,7 @@ together through `schematics/route_pipeline.sh`, once.
 | # | change | why it is not optional |
 |---|---|---|
 | 1 | **`R52` 330 Ω → 1 kΩ** | Limits reverse-cell fault current into `U9` from ~9 mA to ~3.5 mA. `docs/EU-COMPLIANCE.md` §4.3 |
-| 1a | **Annotate `U9` and the clamp in the schematic: "range-limited: see declared operating range"** | Both parts are only correct while the declared **0 °C…+40 °C** holds. The dependency must be visible at the component, not only in a document nobody opens while substituting a part |
+| 1a | **Annotate `U9`, the clamp and `U2` in the schematic: "range-limited: see declared operating range"** | All three are only correct while the declared **0 °C…+40 °C** holds — `U2`'s `LM393DR` is rated **0…+70 °C**, so its minimum *is* the declared minimum. The dependency must be visible at the component, not only in a document nobody opens while substituting a part |
 | 2 | **Clamp diode `BATT_NEG` → `N_PROT_VDD`, cathode on VDD** | The actual fix. R52 only limits current; without the clamp the protector still sits 3.4–3.9 V past absolute maximum, continuously, on a reversed cell. Use `PMEG2010AEH` — **already on this BOM as `D3`**, so it adds a designator, not a line. **Range-limited:** its V_F rises ~1.5 mV/°C as temperature falls, so it is correct only while the declared 0 °C…+40 °C holds — ~260 mV at 0 °C against a −0.3 V limit, marginal below −15 °C |
 | 3 | **`Q5` symbol pin order → `S1 D S2 G2 D G1`**, five local traces | Every real SOT-26 common-drain dual puts drains on pins 2 and 5. **The SOT-23-6 land is unchanged.** Without this the board has no channel between `BATT_NEG` and `GND` and will not run from the battery at all |
 | 4 | **Stackup defined in `qreg.kicad_pcb`, summing to 1.55 mm** | `docs/REVB-INTERFACE.md` §1 freezes 1.55; the file says 1.6 by default. Currently a deliberate red bar in `fab-verify` — see §8 |
@@ -266,6 +266,54 @@ together through `schematics/route_pipeline.sh`, once.
 Items 1 and 2 are the only *safety* items in the list, and they are the reason
 the batch should not drift: `U9` is the one component the reverse-polarity FET
 does not protect.
+
+### 5.1b Thermal sweep against the declared 0 °C…+40 °C range
+
+Run 2026-08-27 when the range was declared. **No part undercuts it.** One sits
+exactly on the bottom boundary, and four could not be verified at all.
+
+**At the boundary — `U2` `LM393DR`, rated 0 … +70 °C.** The minimum *is* the
+declared minimum, with zero headroom. Confirmed in two independent places in
+TI `SLCS005AH` (rev. April 2025): §5.2 Recommended Operating Conditions gives
+*"LM393, LM393A — 0 … 70 °C"*, and the orderable addendum row for `LM393DR`
+reads `0 to 70`. This matters because `U2` digitises the avalanche noise, so
+its input offset *is* the comparator's threshold — see
+`docs/EU-COMPLIANCE.md` §4.3. **No change is needed at 0–40 °C.** The
+pin-compatible wider grades in the same SOIC-8 `D` package are `LM2903DR`
+(−40…+125 °C) and `LM393BIDR` (−40…+85 °C), both Active, but their different
+offset and propagation-delay specs make either a **re-characterisation of the
+entropy source, not a paperwork swap**.
+
+Also near a limit, at the *top*: the user-fitted cell's typical **charge**
+ceiling is +45 °C against a declared +40 °C — 5 °C of headroom — while its
+discharge ceiling is +60 °C. As at the bottom, charging is the tighter
+constraint at both ends of the range.
+
+**Verified comfortable** (each read from the named manufacturer document):
+`U1` −40…+85 · `U3` −40…+125 · `U4` −40…+125 · `U9` −40…+85 · `U11` −40…+85 ·
+`Q1`/`Q4`/`Q5` −55…+150 · `D3` −65…+150 · `D5` −55…+150 · `D6`–`D13`
+−55…+150 · `RT1` −55…+125 · `FB1`/`FB2` −55…+125 · all MLCCs −55…+125 (X7R,
+C0G) or −55…+85 (X5R) · `J2` −40…+85 · `J3`/`J4` −40…+105 · `LED2`–`LED4`
+−40…+85 · `LED5`/`LED6` −40…+80 · `SW1`/`SW2` −40…+85 · `SW3` −20…+70 ·
+`BZ1` −30…+70.
+
+> **⚠ Four parts are UNVERIFIED and this sweep cannot be cited for them:**
+> `U7`/`U8` `USBLC6-2SC6` (ST), `U10` `PCA9955BTW/Q900J` (NXP), `Q2`/`Q3`
+> `MMBT2222ALT1G` and `D1`/`D2` `MMSZ5240BT1G` (onsemi). ST returns **no
+> bytes at all**, onsemi returns **HTTP 403** and NXP **404** to this
+> machine, on every path tried. None is a plausible thermal constraint — an
+> ESD array, an LED driver, a small-signal BJT and a zener — but "implausible"
+> is not a datasheet figure, and this is a file whose numbers get cited for
+> RED Art. 3(1)(a). **Someone must download those four PDFs by hand before
+> this section is used in the technical file.**
+>
+> These four were briefly reported as verified, with document numbers and
+> revision dates, by a research agent that had **not** actually read them; it
+> retracted them unprompted. That is recorded rather than quietly fixed,
+> because a fabricated citation is worse than a blank: it wears exactly the
+> costume that makes a line look citable. Same failure mode as the Digi-Key
+> `WebFetch` fabrication in §5.2 — **a tool returning something shaped like
+> success.**
 
 ### 5.2 Sourcing notes that are decisions, not defects
 

@@ -739,6 +739,10 @@ board that no longer exists.
 - **The Onod KS-test finding** and the other 14 tests' interpretation. Those
   are properties of the analysis, not of the board.
 
+  **A constraint on that carry-over, added 2026-08-27.** The `LM393DR` is the plain commercial grade, rated **0…+70 °C** (TI `SLCS005AH`, §5.2 and the `LM393DR` orderable row). The product's declared operating range is **0…+40 °C**, so the comparator's minimum *is* the declared minimum. That is fine as declared, and nothing needs to change — but note what `U2` does here: it digitises the avalanche noise, so **its input offset voltage is the decision threshold against the noise distribution**, and offset drift appears directly as raw-bit bias. Below 0 °C that behaviour is simply unspecified by TI.
+
+  So the carry-over cuts both ways. Keeping the `LM393` is what preserves comparability with the NIST-validated bench build. But **widening the declared temperature range would force a grade change** — `LM2903DR` (−40…+125 °C) or `LM393BIDR` (−40…+85 °C), both Active in the same SOIC-8 `D` package — and those have different input-offset and propagation-delay specifications. **That is a re-characterisation of the entropy source, not a paperwork substitution**, and it would put this whole file back in scope. Anyone proposing a wider range should cost that in.
+
 ### Peak cell current vs the protector's trip — a new, load-bearing measurement
 
 **Status: NOT MEASURED. This is an assumption stack, and it is recorded here

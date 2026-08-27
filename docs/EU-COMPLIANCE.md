@@ -19,7 +19,7 @@ Confidence markers are used throughout:
 
 A pocket-sized, mains-isolated electronic instrument. Two zener diodes (MMSZ5240B) reverse-biased into avalanche from a 19.87 V rail generate physical noise; two band-pass amplifier stages and an LM393 comparator pair digitise it; firmware XORs the two channels, applies Von Neumann debiasing and a light xorshift whitening, and streams ~25 kbit/s over **USB-C CDC** or **Bluetooth Low Energy**. An **ESP32-C6-MINI-1** module provides the MCU and the radio. A **7-stage Dickson charge pump** (8 × 1N4148W, 7 × 68 pF C0G, clocked at 648.15 kHz by an MCPWM complementary pair) generates the avalanche rail. *(Corrected 2026-08-27: this sentence described a **TPS61040 boost converter** producing 18 V. That circuit — U5, L1, D4, R28–R30, C18 — was deleted on 2026-08-27 and replaced by the charge pump, which puts no inductor and no switching magnetic near-field on the board. A conformity file that describes a circuit the product does not contain is worse than one with a wrong number in it.)* Power is 5 V from USB-C, or a **single-cell LiPo which we do not supply**.
 
-**Declared operating range: 0 °C to +40 °C ambient** (owner decision, 2026-08-27). This is a **product claim with regulatory weight**, not a note: RED Art. 3(1)(a) safety and the GPSR Chapter II risk assessment are both assessed against the declared conditions of use, and it must appear on the datasheet and in the user manual as well as here. Two components depend on it directly — the `S-8240A` protector (`U9`) and the reverse-polarity clamp — and §4.3 records what breaks first, and at what temperature, if it is ever widened.
+**Declared operating range: 0 °C to +40 °C ambient** (owner decision, 2026-08-27). This is a **product claim with regulatory weight**, not a note: RED Art. 3(1)(a) safety and the GPSR Chapter II risk assessment are both assessed against the declared conditions of use, and it must appear on the datasheet and in the user manual as well as here. **Three components depend on it directly** — the `S-8240A` protector (`U9`), the reverse-polarity clamp, and **`U2`, the `LM393DR` comparator pair, whose rated minimum is *exactly* 0 °C** — and §4.3 records what breaks first, and at what temperature, if it is ever widened.
 
 **Rev B configuration, which this document is written against:**
 
@@ -726,10 +726,7 @@ A conventional risk assessment, documented, in the technical file. Anchor the me
   file, on the datasheet and in the user manual. **RED Art. 3(1)(a)** safety
   and the **GPSR Chapter II** risk assessment are both assessed against the
   declared conditions of use, so 0–40 °C is now part of what conformity
-  *means* for this product. Two components depend on it directly — `U9` and
-  the reverse-polarity clamp — and both are annotated in
-  `production/README.md` §5.1a so the dependency is visible at the component
-  and not only here.
+  *means* for this product. **Three** components depend on it directly — `U9`, the reverse-polarity clamp, and `U2` — and all three are annotated in `production/README.md` §5.1a so the dependency is visible at the component and not only here.
 
   **If the range is ever widened, these break first, in this order:**
 
@@ -737,7 +734,50 @@ A conventional risk assessment, documented, in the technical file. Anchor the me
   |---|---|
   | below ~−15 °C | the reverse-polarity clamp. Schottky `V_F` rises as temperature falls at roughly **−1.5 mV/°C**, and `PMEG2010AEH` at ~4 mA has only ~80 mV of margin against the S-8240A's −0.3 V absolute maximum at +25 °C. It needs a lower-`V_F` part |
   | below −10 °C | the protector's overcharge margin falls from 24 mV toward the 13.5 mV (−20…+60 °C) and 3.5 mV (−40…+85 °C) corners |
+  | **at 0 °C, i.e. immediately** | **`U2`, the `LM393DR`.** Its rated ambient range is **0…+70 °C** — the minimum is *exactly* the declared minimum, with zero headroom. Verified twice in TI `SLCS005AH` (rev. April 2025): §5.2 Recommended Operating Conditions gives *"LM393, LM393A — 0 … 70 °C"*, and the orderable addendum row for `LM393DR` reads `0 to 70` |
   | at 0 °C | the user-fitted cell's own charge window closes — lithium cells must not be charged below 0 °C, which is what the `RT1` thermistor network's 0.0 °C lower trip enforces |
+
+  **`U2` is the tightest of the three dependencies, and it was not
+  previously recorded anywhere.** The `LM393DR` is the plain commercial grade;
+  TI's datasheet covers nine grades with different ranges, and this is the
+  narrowest of them. At 0 °C the part is at the exact edge of the range over
+  which TI guarantees *any* parameter, and one degree of overshoot — a cold
+  room, a cold car, a windowsill in winter — puts it outside.
+
+  That matters more here than it would in a general-purpose circuit. **`U2` is
+  what digitises the avalanche noise, so its input offset voltage *is* the
+  decision threshold against the noise distribution.** Offset drift appears
+  directly as raw-bit bias. The XOR and Von Neumann stages downstream absorb
+  it statistically, so this is not a safety issue and not a failure — but the
+  honest position is that **the entropy source's threshold behaviour is
+  unspecified by the manufacturer at and below the declared minimum ambient.**
+
+  Pin-compatible wider-range grades exist in the same SOIC-8 `D` package and
+  are Active orderables in the same document: **`LM2903DR` (−40…+125 °C)** and
+  `LM393BIDR` (−40…+85 °C). **Neither is a paperwork substitution.** They have
+  different input-offset and propagation-delay specifications, and
+  `docs/VALIDATION.md` records the `LM393` as carried over from the
+  NIST-validated bench build *unchanged and deliberately*. Swapping the grade
+  changes the comparator's operating point and would require re-running the
+  entropy characterisation. **At the declared 0–40 °C the present part is
+  correct and no change is needed** — this is recorded so that a future
+  widening of the range does not get treated as free.
+
+  **One consequence of the declaration that is user-visible, and belongs in
+  the manual.** `RT1`'s cold trip is derived to 0.0 °C, which is exactly the
+  declared minimum ambient. At that point the interlock is *at* its threshold,
+  and across the MCP73833's own tolerances the outcome is genuinely
+  indeterminate: `V_THERM` = 47…53 µA × 24.00 kΩ = **1.128…1.272 V** against
+  `V_T1` = **1.20…1.26 V**. So **at 0 °C, whether a given unit charges depends
+  on where its charger IC falls in its tolerance band.**
+
+  This is not a defect — it is the *safe* direction, because a lithium cell
+  must not be charged below 0 °C, and the alternative (charging a cold cell)
+  is the one that plates lithium. But it means the honest manual sentence is
+  **"the instrument operates from 0 °C, and charges from a few degrees
+  above 0 °C"**, not "operates and charges 0–40 °C". A user in a cold room
+  who sees the instrument run but not charge is seeing correct behaviour, and
+  should be told so rather than filing a fault.
 - **A power switch**, so attaching a cell does not immediately energise the device (the ADR SP 188(e) principle, good practice regardless).
 - **Pocket geometry that mechanically limits cell size** and prevents compression on reassembly — the 0.4 mm-per-axis oversize already specified.
 
