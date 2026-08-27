@@ -81,7 +81,7 @@ rectangle now contains the antenna, and the case is board plus ordinary gaps.
 | nearest foreign component copper | **6.46 mm** (C16), then R13 6.61 | both *beside the module body*, outside the keep-out polygon; this is the normal integration floor for this part |
 | nearest M2 brass insert | **15.44 mm** (H3), then H5 15.99 | both deliberately placed on the 15 mm circle |
 | collapse-key metal | **30.71 mm** | rev A was 15.30 |
-| shield foil east limit (board x 48.5) | **32.4 mm** | rev A was 22.5 |
+| shield foil east limit (board x 39.5) | **≈39.6 mm** | rev A was 22.5; was 32.4 at the old x 48.5 limit |
 | avalanche zeners D1 / D2 | 72.6 / 73.9 mm | |
 | north inner wall (plastic) | **4.16 + north gap** → 4.46 mm at the port-pinned 0.30 gap | target ≥ 3.0 ✓ |
 | east inner wall (plastic) | **4.16 + east gap** → 8.66 mm if the board is centred | target ≥ 3.0 ✓ |
@@ -110,9 +110,9 @@ violation. Same disposition as the collapse key in `REV-B-BRIEF.md` §4.3.
 | RESET / BOOT buttons | SW1, SW2 | (78.00, 32.50) and (78.00, 40.00), 6 mm tact | **no aperture** — service only, reached by opening the case | FROZEN |
 | M2 clearance holes | H1–H5 | (3,3) (3,65) (93,32) (93,65) (63,4.5), Ø2.2 | — | FROZEN |
 | fiducials | FID1–3 | (3,45) (46,3) (93,55) | — | FROZEN |
-| shield foil seating outline | — | silk rect (1.5, 1.5) – (48.5, 41.5) | LID inner face | FROZEN |
+| shield foil seating outline | — | silk rect (1.5, 1.5) – **(39.5, 41.5)** | LID inner face | RE-FROZEN 2026-08-28 — foil east = sanctuary east 38 + 1.5; it may reach no further, because the west pip apertures now sit at x 42 and an aperture may not open onto the foil |
 | shield foam GND contacts | TP8, TP9 | (30, 3) and (4, 32) | LID | FROZEN |
-| die pips (LED centres) | LED5/3/4/2/6 | quincunx centre **(59, 37)**, pitch ±10 → (49,27) (69,27) (59,37) (49,47) (69,47) | LID | FROZEN |
+| die pips (LED centres) | LED5/3/4/2/6 | quincunx centre **(50.5, 37.8)**, pitch **17** → (42,29.3) (59,29.3) (50.5,37.8) (42,46.3) (59,46.3) | LID | **RE-FROZEN 2026-08-28** — centred-die re-floorplan; requires enclosure change **A8**: `x_off` 5.70 → **3.20** so board 50.5 = model 53.70. ⚠ the uncommitted case.scad WIP carries `pip_p 15.40, pip_c (48,37.8), x_off 5.70`, which does **not** match this board and must be reconciled |
 | non-metallic support post | — | **(70.00, 20.00)**, Ø4 keep-clear both sides | reserved | PROVISIONAL |
 
 **The port and the antenna are one decision, and it is settled.** USB-C pins
@@ -258,17 +258,23 @@ Rev A read as ~13 mm. A 13 × 13 printed cap would move these to ~8.5 and is
 
 | zone | extent (board mm) | contents |
 |---|---|---|
-| A — analogue sanctuary | (2, 2) – (45, 42), **17.20 cm²** | zeners at the far NW, both avalanche chains, LM393, +5VA regulator chain |
+| A — analogue sanctuary | (2, 2) – **(38, 42)**, **14.40 cm²** | zeners on the north edge, both avalanche chains in four N–S columns (the 36 parts moved as one rigid 90° CW rotation), LM393 at the south, rail entry through the SE wall (R66 outside → C24 → FB1 inside) |
 | B — power entry | x 46–72, y 0–26 | USB-C, ESD pair, MCP73833 charger, power-path FET, 3V3 LDO in the NE wedge |
 | C — MCU support | x 72–95, y 23–46 | module decoupling, RESET/BOOT, straps, test points |
 | D — radio | chamfered NE corner | U1 at 315° |
-| E — die pips | quincunx (59, 37) ± 10 | five 1206 LEDs **under the pips**, PCA9955B driver, LM2775 |
+| E — die pips | quincunx **(50.5, 37.8) ± 8.5** | five 1206 LEDs **under the pips**; PCA9955B vertical at (42.7, 37.8) in the strip the sanctuary vacated, all connected channels on its east column; LM2775 row at y 42 |
 | F — collapse key | (74.7, 47.2) – (90.3, 62.8) | Kailh Choc v1 |
 | G — HV generator | (2, 48) – (26, 66), **4.32 cm²** — see note | TPS61040 boost, ground-fenced, output RC inside the fence |
 | H — battery / switch | x 28–74, y 48–66 | cell connector, protector, reverse-polarity FET, J4 |
 
-Separations the design turns on: zeners → HV pump **52.4 / 38.6 mm** (brief
-asks ≥ 25); LM393 → HV pump **36.7 mm**.
+Separations the design turns on: zeners → HV pump **53.0 / 53.3 mm** (brief
+asks ≥ 25 — the CW rotation was chosen over CCW precisely to keep this).
+LM393 → HV pump is now **17.2 mm** (was 36.7): U2 moved to the sanctuary's
+south to sit beside its own input nodes. Accepted deliberately — the
+separation requirement protects the **zener bias nodes** (1 MΩ, µA); the
+comparator is post-gain and its inputs are driven at kΩ impedances, and
+the pump remains inside its own ground fence with the .dru deny rule
+keeping every front-end net out of its compartment.
 
 ### Zone G is sized for the circuit that exists, not the one that is proposed
 
@@ -433,6 +439,7 @@ reconciles them.
 | `enclosure/README.md` | `rocker_fit = 0.2` → 9.2 mm cut-out | over the 9.10 maximum; see §6.5 |
 | `enclosure/SPEC.md` §13.1 mechanism | cap bore, retention flange, plunger, reaction post | deleted — Kailh Choc v1 replaces the whole mechanism |
 | `enclosure/SPEC.md` §5 | light-guide grooves, drop bores, sleeves, arches | deleted — LEDs are under the pips |
+| **uncommitted `case.scad` WIP (2026-08-28)** | `pip_p = 15.40`, `pip_c = (48.00, 37.80)`, `x_off = 5.70` | **CONFLICTS with the board as re-floorplanned**: board pips are pitch **17** centred **(50.5, 37.8)**, and A8 shifts `x_off` to **3.20**. At 15.40 with no shift the foil chain needs sanctuary east ≤ 36.3, which nobody approved. The enclosure owner must take A8 or the pips and LEDs will not line up |
 
 ---
 
