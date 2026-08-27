@@ -223,7 +223,7 @@ added or quietly dropped.
 
 | Ref | Problem | Whose decision |
 |---|---|---|
-| **Q5** | **The named part was electrically wrong, not just the wrong package.** Diodes `DMG1024UV` is a *signal-level* dual — **450 mΩ @ V_GS = 4.5 V**, 1.38 A, 530 mW — sitting in the cell’s negative leg as the S-8240A’s protection FET pair. That is ~0.9 Ω round-trip, and because the protector senses over-current as the voltage across the pair, the trip lands near **0.2 A against this board’s own 249 mA charge current**: it would have false-tripped during normal charging. Separately, `DMG1024UV` is supplied only in SOT-563 / SC75-6 and the board draws SOT-23-6, so it could not be placed either | **Board, and approved.** Replacement is Diodes **DMG9926UDM-7** (SOT-26, 20 V, ±8 V V_GS, **32 mΩ max @ V_GS = 2.5 V**, 4.2 A, AEC-Q101). The **SOT-23-6 land is unchanged** — what changes is the symbol pin order and five local traces, because every real SOT-26 common-drain dual puts its drains on pins 2 and 5. Held for the batched re-spin |
+| **Q5** | **The named part was electrically wrong, not just the wrong package.** Diodes `DMG1024UV` is a *signal-level* dual — **450 mΩ @ V_GS = 4.5 V**, 1.38 A, 530 mW — sitting in the cell’s negative leg as the S-8240A’s protection FET pair. That is ~0.9 Ω round-trip, and because the protector senses over-current as the voltage across the pair, the trip lands at **56 mA against this board’s own 249 mA charge current** — a **4.5× false trip**, not a marginal one: it would have refused to charge at all. (V_DIOV / V_CIOV = ±0.050 V for the ordered `S-8240ADQ-M6T1U`, ABLIC Rev.3.3_00 Table 2. An earlier draft of this row said 0.2 A, which came from the 0.200 V *series maximum* on the datasheet front page rather than the ordered variant's row — right diagnosis, wrong arithmetic, and exactly the class of error this entry documents.) Separately, `DMG1024UV` is supplied only in SOT-563 / SC75-6 and the board draws SOT-23-6, so it could not be placed either | **Board, and approved.** Replacement is Diodes **DMG9926UDM-7** (SOT-26, 20 V, ±8 V V_GS, **32 mΩ max @ V_GS = 2.5 V**, 4.2 A, AEC-Q101). The **SOT-23-6 land is unchanged** — what changes is the symbol pin order and five local traces, because every real SOT-26 common-drain dual puts its drains on pins 2 and 5. Held for the batched re-spin |
 | **SW3** | Kailh **CPG135001** (Choc v1) is carried by no mainstream distributor — nothing on Digi-Key, Mouser, Farnell or LCSC | **Procurement.** Hand-fit part, bought through Kailh direct or a keyboard-parts vendor, with its own purchase record for the technical file. Leave unpopulated at assembly unless quoted separately |
 
 **FB1/FB2 — resolved 2026-08-27, and the trade on offer did not exist.**
@@ -286,18 +286,44 @@ so at 0.2% of rated current there is no bias correction to apply to either.
 
   | | replaced by | V_DS | V_GS max | R_DS(on) @ −2.5 V | @ −4.5 V | I_D |
   |---|---|---|---|---|---|---|
-  | **Q4** | **DMP2100U-7** | −20 V | **±10 V** | 75 mΩ | 43 mΩ | −4.0 A |
+  | **Q4** | **DMP2045U-7** | −20 V | ±8 V | **58 mΩ** | 45 mΩ | −4.3 A |
   | **Q1** | **DMP2045U-7** | −20 V | ±8 V | **58 mΩ** | 45 mΩ | −4.3 A |
 
-  Both Diodes Incorporated, both **SOT-23 pin 1 = G, 2 = S, 3 = D** — drop-in
-  on `Package_TO_SOT_SMD:SOT-23`, **no board change**. Specifications read
-  from the Diodes datasheets directly, not from a distributor summary. The
+  **One part serves both**, which halves the line and doubles the order
+  quantity. An earlier draft split them, putting `DMP2100U-7` on Q4 for its
+  ±10 V V_GS headroom. That was wrong twice over and both errors are worth
+  recording. **`DMP2100U` is NRND** — `DS35718 Rev. 9-3` carries
+  *"NOT RECOMMENDED FOR NEW DESIGN — USE DMP2045U"* on every page, so it
+  would have walked the safety-critical position straight back into the
+  obsolescence trap that made `DMP2035U-7` unbuildable. And the ±10 V
+  argument does not apply to Q4 at all: **Q4's gate is on `VBAT_GATE`
+  (R50 100 kΩ to GND), not VBUS**, so its \|V_GS\| never exceeds the cell
+  voltage — 4.28 V at the protector's overcharge threshold. The +5 V
+  USB-insertion case belongs to **Q1**, whose gate *is* on VBUS, and even
+  there the worst case (~5.5 V) sits inside ±8 V. The distinction was not
+  load-bearing at either position.
+
+  Diodes Incorporated, **SOT-23 pin 1 = G, 2 = S, 3 = D** — drop-in on
+  `Package_TO_SOT_SMD:SOT-23`, **no board change**. Specifications read from
+  the Diodes datasheets directly, not from a distributor summary. The
   governing spec is R_DS(on) at **−2.5 V**, because the gate drive is a single
-  Li-ion cell that can sit at 3.0 V. DMP2100U keeps the incumbent's ±10 V V_GS
-  headroom, which is why it takes the safety-critical position; DMP2045U beats
-  the SI2301CDS it replaces on every parameter (58 mΩ against 142 mΩ at the
-  real operating point). **`DMP2045U-7` could serve both** and halve the line
-  count — the only reason it does not is that it would drop Q4 to ±8 V.
+  Li-ion cell that can sit at 3.0 V. DMP2045U beats the SI2301CDS it replaces
+  on every parameter (58 mΩ against 142 mΩ at the real operating point) and is
+  Diodes' own named successor to the DMP2100U.
+
+  Conduction is a non-issue at either position: at an assumed 500 mA peak,
+  58 mΩ is 29 mV and 14.5 mW, against a 0.8 W package — about 2% of rating,
+  ΔT_j ≈ 2 °C.
+
+  **One loose end, visible on the BOM.** The assembly BOM's Q1/Q4 line reads
+  Value `SI2301/DMP2035U` against Part `DMP2045U-7`, because the *schematic
+  symbol values* still name the superseded parts. Changing a symbol value is
+  a schematic edit and therefore a board edit, so it is held for the batched
+  re-spin along with Q5 and the stackup. Until then, **expect the assembler to
+  query it**, and answer that the `Part` column governs. The same will apply
+  to Q5 (`DMG1024UV` → `DMG9926UDM-7`) when it is unblocked. FB1/FB2 do not
+  have this problem: their value was always `FB_600R@100MHz` and the new MPN
+  is the part that matches it — which was the whole point.
 
   Worth knowing before committing: LCSC (cross-reference only, not an approved
   distributor here) shows **both original parts in deep stock** — 200k of
