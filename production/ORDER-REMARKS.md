@@ -1,5 +1,18 @@
 # Kybos QREG-2000 rev B — order remarks
 
+> **BLOCKING — DO NOT UPLOAD THIS PACKAGE YET.** `just fab-verify` is
+> deliberately red on the stackup: `qreg-job.gbrjob` ships a
+> `MaterialStackup` whose dielectric thicknesses are KiCad dividing the
+> board thickness evenly — an invented build-up masquerading as data, which
+> a board↔job consistency check cannot see because both derive from the
+> same number. Before ordering, a human must read Eurocircuits' published
+> 4-layer pooled build-up table, transcribe it into
+> `schematics/verify_fab_package.py` (`EXPECTED_DIELECTRICS_MM`) and the
+> board stackup, and re-run `just fab`. Error direction: the real outer
+> prepreg is usually **thinner** than the even split (~0.2 mm vs 0.46), so
+> every layer-separation argument computed from the even split is
+> **optimistic**. The remarks below remain correct once that is resolved.
+
 Paste the block below into the **Remarks / Special requirements** field of the
 Eurocircuits order, and repeat items 1, 2 and 5 in the covering email — a
 remark that only exists in a free-text box is a remark that can be skipped.
@@ -72,9 +85,11 @@ Board: 96.00 x 68.00 mm, chamfered, 4 layers, 1.55 mm, ENIG.
 7. BUILD: 4 layers, 1.55 mm finished thickness, 35 um outer copper.
    Stack, top to bottom: F.Cu / In1.Cu = solid GND reference plane /
    In2.Cu = PWR / B.Cu.
-   NOTE: qreg-job.gbrjob declares BoardThickness 1.6 — that is KiCad's
-   default for a board with no explicitly defined stackup, and it is NOT
-   the intended build. 1.55 mm is correct. Please build 1.55 mm.
+   NOTE: qreg-job.gbrjob's MaterialStackup section lists dielectric
+   thicknesses that are KiCad's even division of the board thickness, NOT
+   a specified build-up. DISREGARD those dielectric figures and use your
+   standard pooled 4-layer 1.55 mm build. No controlled impedance is
+   specified anywhere on this board.
 
 8. ASSEMBLY IS DOUBLE-SIDED, but only just: 2 of the 130 populated
    designators are on the bottom side (RT1, a charger thermistor that must

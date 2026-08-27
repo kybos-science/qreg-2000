@@ -38,8 +38,29 @@ NOT_POPULATED = re.compile(r'^(TP\d+|H\d+|FID\d+|G\d+)$')
 # docs/REVB-INTERFACE.md section 1 freezes this, and the enclosure is
 # dimensioned to it. KiCad writes 1.6 for a board with no stackup block, so
 # the number in the gbrjob is a default masquerading as a decision until the
-# board file says otherwise.
+# board file says otherwise. 1.55 is what Eurocircuits' pooled 4-layer
+# service actually builds; the board file now says 1.55.
 BOARD_THICKNESS_MM = 1.55
+
+# The dielectric build-up, layer by layer, outer prepreg first:
+# [(name, thickness_mm), ...] against the gbrjob's MaterialStackup.
+#
+# None means UNDERIVED, and while it is None the check below FAILS whenever
+# the gbrjob ships dielectric thicknesses - because the only thing KiCad can
+# put there without a defined stackup is the BOARD THICKNESS DIVIDED EVENLY
+# (0.48 mm x 3 at 1.6; 0.463 x 3 at 1.55), which is an invented build-up
+# masquerading as data. A consistency check cannot catch it: the board and
+# the job file agree with each other, both derived from the same wrong
+# number. So the expected result is asserted outright.
+#
+# TO RESOLVE (a human, not a script): read Eurocircuits' PUBLISHED 4-layer
+# pooled build-up table, transcribe the prepreg/core/prepreg thicknesses
+# here, and define the same stackup in qreg.kicad_pcb board setup. ERROR
+# DIRECTION, for anyone tempted to wave this through: the real outer prepreg
+# is usually THINNER than the 0.46-0.48 mm even split - typically ~0.2 mm -
+# which makes every existing layer-separation argument OPTIMISTIC, not
+# conservative.
+EXPECTED_DIELECTRICS_MM = None
 
 # KiCad names an inner-layer gerber after the layer's USER name, so In1.Cu and
 # In2.Cu -- named "GND" and "PWR" in qreg.kicad_pcb -- plot as qreg-GND.gbr and
@@ -168,6 +189,33 @@ def main():
                 'section 1 freezes %s mm. Define a stackup in qreg.kicad_pcb; '
                 '%s is KiCad\'s default for a board that has none.'
                 % (th, BOARD_THICKNESS_MM, th))
+
+        # The dielectric build-up must be DERIVED, not KiCad's even split.
+        diel = [(m.get('Name'), m.get('Thickness'))
+                for m in j.get('MaterialStackup', [])
+                if m.get('Type') == 'Dielectric']
+        if EXPECTED_DIELECTRICS_MM is None:
+            if diel:
+                even = th / len(diel) if th and diel else None
+                shape = ', '.join('%s=%s' % d for d in diel)
+                bad('gbrjob ships a MaterialStackup (%s) but the build-up is '
+                    'UNDERIVED%s. This is KiCad dividing the board thickness '
+                    'evenly, not the fab\'s build. A human must transcribe '
+                    'Eurocircuits\' published 4-layer build-up into '
+                    'EXPECTED_DIELECTRICS_MM (verify_fab_package.py) and the '
+                    'board stackup, and note: real outer prepreg is usually '
+                    'THINNER than the even split, so separation arguments '
+                    'are currently optimistic.'
+                    % (shape,
+                       ' (dielectrics are the even split %.3f mm)' % even
+                       if even and all(abs(t - even) < 0.01 for _, t in diel)
+                       else ''))
+        else:
+            want = [round(t, 3) for _, t in EXPECTED_DIELECTRICS_MM]
+            got_d = [round(t or 0, 3) for _, t in diel]
+            if got_d != want:
+                bad('gbrjob dielectrics %s do not match the derived build-up '
+                    '%s' % (got_d, want))
 
         notes.append('gbrjob: 4 layers, %d files, thickness %s mm'
                      % (len(j['FilesAttributes']),
