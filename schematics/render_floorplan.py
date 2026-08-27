@@ -17,9 +17,11 @@ OX, OY = 40.0, 40.0
 S = 9.0            # px per mm
 PAD = 26.0         # mm of margin, in board units
 
+# name, rect, colour, label corner ('bl' or 'tr' - chosen to miss the
+# mounting holes and probe pads that sit in the other one)
 ZONES = [
-    ('A  ANALOG SANCTUARY', (2, 2, 45, 42), '#3b82f6'),
-    ('G  HV GENERATOR', (2, 48, 26, 66), '#f97316'),
+    ('A  ANALOG SANCTUARY', (2, 2, 45, 42), '#3b82f6', 'bl'),
+    ('G  HV CHARGE PUMP (7-stage Dickson)', (2, 48, 26, 66), '#f97316', 'tr'),
 ]
 
 
@@ -70,12 +72,17 @@ def main():
         % poly(pts))
 
     # zones
-    for name, (a, c, d, e), col in ZONES:
+    for name, (a, c, d, e), col, corner in ZONES:
         add('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" '
             'fill-opacity="0.10" stroke="%s" stroke-width="1.6" '
             'stroke-dasharray="7 4"/>' % (X(a), Y(c), (d - a) * S, (e - c) * S, col, col))
-        add('<text x="%.1f" y="%.1f" font-size="12" font-weight="700" fill="%s">%s</text>'
-            % (X(a) + 6, Y(e) - 7, col, name))
+        if corner == 'bl':
+            add('<text x="%.1f" y="%.1f" font-size="12" font-weight="700" '
+                'fill="%s">%s</text>' % (X(a) + 6, Y(e) - 7, col, name))
+        else:
+            add('<text x="%.1f" y="%.1f" font-size="11.5" font-weight="700" '
+                'fill="%s" text-anchor="end">%s</text>'
+                % (X(d) - 5, Y(c) + 15, col, name))
 
     # --- U1: body, radiator, keep-out ---------------------------------------
     fps = {f.GetReference(): f for f in bd.GetFootprints()}
@@ -106,7 +113,9 @@ def main():
     # --- footprints ----------------------------------------------------------
     big = {'J2': 'USB-C', 'J3': 'CELL', 'J4': 'ROCKER', 'SW3': 'COLLAPSE KEY',
            'U3': 'CHARGER', 'U2': 'LM393', 'U5': 'BOOST', 'U10': 'PIP DRIVER',
-           'U4': 'LDO', 'U6': '+5VA', 'BZ1': 'PIEZO', 'SW1': 'RESET', 'SW2': 'BOOT'}
+           'U4': 'LDO', 'BZ1': 'PIEZO', 'SW1': 'RESET', 'SW2': 'BOOT',
+           'D6': 'D6', 'D13': 'D13', 'C19': 'RES', 'R1': 'R1', 'C1': 'C1',
+           'FB2': 'FB2', 'R66': 'R66', 'U11': 'LM2775'}
     for ref, f in sorted(fps.items()):
         if ref in ('U1', 'G1'):
             continue

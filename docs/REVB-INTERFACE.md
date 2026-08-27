@@ -398,22 +398,33 @@ to land on 15 pads elsewhere cannot hide inside the allowance.
 | gate | result |
 |---|---|
 | ERC | **0 errors** |
-| DRC (non-silk) | **15 errors, all U1 pad-to-edge** — the documented, fab-resolved exception. The 15 `hole_clearance` and 3 pour `copper_edge_clearance` errors present on every earlier rev B board are **fixed** |
-| unconnected | **0 signal nets.** 7 GND zone-to-zone ratsnest lines remain — see below |
-| GND continuity | **PROVEN** — In1.Cu is ONE unbroken fill region and every GND region reaches it |
-| In1.Cu purity | **PASS** — zero foreign copper on the reference plane (was 76 segments, 530 mm, 25 nets) |
-| netlist ↔ `qreg.net` | **matches**, 390 nodes, 0 findings |
+| DRC (non-silk) | **15 errors, all U1 pad-to-edge** — the documented, fab-resolved exception. The gate asserts the *shape* (15, all on U1), not the count |
+| unconnected | **0 signal nets.** 5 GND zone-to-zone ratsnest lines remain — see below |
+| GND continuity | **PROVEN** — In1.Cu is ONE unbroken fill region, every GND region reaches it |
+| In1.Cu purity | **PASS** — zero foreign copper on the reference plane |
+| netlist ↔ `qreg.net` | **matches**, 0 findings |
 | AnalogCore / HVPump hostile nets | **CLEAN on all four copper layers**, both areas |
 | courtyard collisions / off-outline | **0 / 0** |
-| routing | 861 segments, 155 **through** vias, on 3 signal layers (F.Cu / In2.Cu / B.Cu) |
+| routing | 4 layers; every via **THROUGH** |
 
-The 7 ratsnest lines join F.Cu pour regions that each drop a via into the
-solid In1 plane, so they are connected *through* it; KiCad draws the line
-because they are not joined on that layer. Seven small regions
-(0.36–2.70 mm²) sit on a GND pad without a via of their own — connected, but
-a weaker local return. Recorded, not hidden.
+Reproduce with **`just pcb-verify`** (six gates, non-zero exit on any) and
+re-route with **`schematics/route_pipeline.sh`**.
 
-**Every via is THROUGH.** Handed a three-layer stack the autorouter emitted
-148 F.Cu-to-B.Cu vias, which on a four-layer board are *buried* and never
-reach In1 — they are converted on import. Buried vias are not in this board's
-fab class and would have silently voided the stitching.
+The 5 ratsnest lines join F.Cu pour regions that each drop a via into the
+solid In1 plane and are therefore connected *through* it; KiCad draws the line
+because they are not joined on that layer. Recorded, not hidden.
+
+**Critical-net quality**, which is what the routing was for:
+
+| net | length | vias | layers |
+|---|---|---|---|
+| `N_AV` | **13.6 mm** | **0** | F.Cu only, over unbroken In1 |
+| `N_AV2` | **8.7 mm** | **0** | F.Cu only |
+| `N_CMP` | 36.0 mm | 2 | was 50.5 mm / 4 vias before TP2 moved |
+| `N_REF` | 28.4 mm | 2 | was 53.3 mm / 3 vias before TP3 moved |
+
+The two sub-millivolt nodes behind 1 MΩ carry **no vias at all** and never
+leave F.Cu, so their return path is the solid plane directly beneath them for
+their whole length. `N_CMP` and `N_REF` improved by moving TP2/TP3 off the
+north probe row to sit beside their own nodes — a test point is a
+convenience and does not get to set the topology of the node it observes.
