@@ -781,12 +781,43 @@ PWM path disabled in firmware.
   leg, compare the front-end noise floor on USB against battery at full load.
   If there is a difference, that is where to look first.
 
+### The charge pump landed — 2026-08-27
+
+**Implemented.** The TPS61040 boost is gone (U5, L1, D4, R28, R29, R30, C18
+deleted, and `N_SW` / `N_FB` / `HV_EN` with it) and the HV rail is now a
+**7-stage Dickson charge pump**: 8 × 1N4148W, 7 × 68 pF C0G, clocked by an
+MCPWM complementary pair at `RC_FAST_CLK ÷ 27` = **648.15 kHz**. There is no
+inductor on the board any more.
+
+Two further changes came with it and invalidate their own things:
+
+| Change | What it invalidates | Why |
+|---|---|---|
+| **Boost → 7-stage Dickson charge pump on the HV rail** | every +18 V rail measurement, and the zener-bias entropy curve at its operating point | No inductor, so no switching magnetic near-field 49 mm from a 1 MΩ bias node — but also a new ripple spectrum, a new source impedance (159 kΩ against the boost's milliohms) and a rail that sits at **19.87 V, not 18.0**. R2/R14 went 1 M → **1.24 M** so the bias current lands back at the bench-validated 7.96 µA; that arithmetic has to be confirmed on silicon, because the 2026-08-22 experiment showed entropy moving 0.59 → 0.84 on bias current alone |
+| **+5VA re-sourced from the LM2775 UI rail** through R66 (47 Ω) + FB1, instead of a 78L05 off the HV rail | the analogue supply's noise floor, and KYB-28 again | The analogue rail now shares a source with the pips. Chosen over a second LM2775 because no regulated 5 V charge pump in the survey has a sync input, so two of them would be two free-running ~2 MHz oscillators **beating at a frequency set by manufacturing spread** — which is how you manufacture an intermodulation signature by construction. Chosen over an LDO because an LDO's PSRR at 2 MHz is 20–30 dB against **75.8 dB** for the RC, and the LM2775's fixed 5 V output leaves no headroom to post-regulate anyway |
+
+**The pump's own decorrelation test.** Capture with the pump running and the
+radio idle, then sweep the MCPWM divider ±20 % around ÷27 and confirm no
+spectral line in the conditioned stream tracks the pump frequency or any of
+its first 20 harmonics folded about 100 kHz. The divider was chosen for the
+largest *nominal* alias margin (3.70 kHz at the 2nd harmonic); **no divider
+holds all 20 harmonics above 3 kHz across the RC's ±5 % drift**, so the test
+is looking for a line that *tracks*, which is what a parked harmonic would do
+and a sweeping one would not.
+
+**The +5VA falsification test — its own condition, and load-bearing for
+KYB-28.** Capture with **the pips changing state at the fastest rate firmware
+allows**, against a static-pip control, with +5VA monitored. This is the
+moment the shared rail's load actually steps: a 100 mA pip step moves the rail
+~50 mV and `N_CMP` by 25 mV, and `N_REF` only tracks that out over
+R12·C7 = 1.00 ms. Firmware requirement **F1** (ramp the current DAC over
+≥ 10 ms) exists to make this test pass; the test is what proves it does. If
+the ramp is ever removed, this is the measurement that should fail.
+
 ### Still open at the time of writing
 
-**The HV rail is still the TPS61040 inductive boost in the committed
-schematic.** The move to a charge pump was agreed in principle, conditional on
-clocking it from `RC_FAST_CLK` so its frequency is asynchronous to the
-XTAL-derived sampling timer — but it has **not been implemented**. If it lands,
-it invalidates the +18 V rail measurements a second time and adds its own
-decorrelation test. If it does not, the boost carries forward and this note is
-the record of why the question was open.
+- **Nothing on the HV rail architecture.** The question above is closed.
+- The probe row moved: **TP2 and TP3 are no longer on the north edge**. They
+  sit next to their own nodes now, which took `N_CMP` from 50.5 mm to 36.0 mm
+  and `N_REF` from 53.3 mm to 28.4 mm. Any bring-up procedure that says
+  "the probe row along the top" needs updating.

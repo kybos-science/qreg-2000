@@ -297,6 +297,41 @@ the one area with all flags **on**.
 
 ---
 
+## 6b. Firmware requirements discovered during hardware design
+
+These are **requirements with measured reasons**, not preferences. They exist
+because the hardware relies on them, and they are recorded here because
+firmware requirements found during board design are the ones that get lost.
+
+| # | requirement | why, measured |
+|---|---|---|
+| **F1** | **Ramp the PCA9955B per-channel current DAC over ≥ 10 ms on every pip state change.** No instantaneous steps. | +5VA now shares the LM2775's 5 V rail with the pips. A 100 mA pip step moves the rail ~50 mV, which moves `N_CMP` by **25 mV** (it is a 0.5 divider off the rail). `N_REF` tracks that out through R12·C7 = **1.00 ms**, so the comparator sits off-centre for a few milliseconds — a few hundred correlated samples at 100 kHz. That is the KYB-28 shape. Ramping slower than N_REF's tracking removes it. It also looks better. |
+| **F2** | **Set IO7 and IO14 (the pump clock pair) to the WEAKEST GPIO drive strength (5 mA).** | 5 mA into the 272 pF a phase presents is a ~180 ns edge, 12 % of the 1.54 µs period. This replaces two series damping resistors that were in the schematic and were deleted. Leaving the GPIOs at default drive puts fast edges on a 118 mm clock line. |
+| **F3** | **Clock the pump from MCPWM at `RC_FAST_CLK ÷ 27` = 648.15 kHz**, complementary pair, and never from a crystal-derived clock. | The RC's drift is the mechanism, not a defect: no divider keeps all 20 harmonics above 3 kHz against the 100 kHz sampler across ±5 % drift, so the goal is that no harmonic *parks*. A crystal-locked pump would park one. 1.000 MHz and 250 kHz alias to exactly DC. |
+| **F4** | **Stopping the MCPWM output is the pump's only OFF.** There is no enable pin; `HV_EN` and R30 are deleted with the boost. | The rail decays through R2/R14 (1.24 MΩ) into C1. Firmware must not assume a hardware disable exists. |
+| **F5** | **The pips must be silent-capable during acquisition**, i.e. it must be possible to hold all channels static. | Unchanged in intent from rev A, but now load-bearing for the analogue rail rather than only for the piezo. |
+
+## 6c. The front end rejects rail movement by −32.7 dB, by construction
+
+Worth writing down because **nobody designed it on purpose and the next person
+to touch R5 / R61 / R62 / R63 is holding it.**
+
+With the base divider ratio `k = (R61+R62+R63)/(R5+R61+R62+R63) = 0.2006`, an
+emitter resistor `R_E = 1k` and a collector load `R_C = 5.1k`:
+
+```
+dV_C/dV_rail = 1 - k * R_C / R_E = 1 - 0.2006 * 5.1 = -0.0233     (-32.7 dB)
+```
+
+A 50 mV step on +5VA moves Q2's collector by **1.2 mV, in the opposite
+direction**. The rail feeds both the bias chain and the collector load, and
+the two effects very nearly cancel. Change any of those four resistors and
+this cancellation goes with them — it is a property of the ratio, not of any
+one value.
+
+Note this does **not** protect `N_CMP`, which is a 0.5 divider straight off
+the rail and therefore moves with it. That is what requirement **F1** is for.
+
 ## 7. Tolerances — who absorbs each error
 
 | interface | tolerance | absorbed by |
