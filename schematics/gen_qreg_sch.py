@@ -129,7 +129,7 @@ COMPONENTS = {
     # 7 x 68 pF at 648 kHz draws 1.0 mA of drive, so the GPIOs drive the
     # ladder DIRECTLY - no buffer, and no series damping resistors either.
     # Edge rate is set in FIRMWARE instead, by selecting the ESP32-C6's
-    # WEAKEST GPIO drive strength (5 mA) on IO4/IO5: 5 mA into the 272 pF a
+    # WEAKEST GPIO drive strength (5 mA) on IO7/IO14: 5 mA into the 272 pF a
     # phase presents is ~180 ns for the 3.3 V swing, 12% of the 1.54 us
     # period. That is a firmware requirement with a measured reason, not a
     # preference - see docs/REVB-INTERFACE.md. Two discrete resistors would
@@ -555,10 +555,18 @@ NETS = {
     # MCU
     ('U1', '3'): '+3V3', ('U1', '8'): 'MCU_EN',
     ('U1', '12'): 'BIT_A', ('U1', '13'): 'BIT_B',      # IO0 / IO1
-    # MCPWM complementary pair -> the Dickson ladder. IO4/IO5 are adjacent
-    # pads on the module's south-west facet, which keeps the two clock
-    # lines together as a pair the whole way to the compartment.
-    ('U1', '9'): 'PUMP_A', ('U1', '10'): 'PUMP_B',      # IO4 / IO5
+    # MCPWM complementary pair -> the Dickson ladder, on the module's
+    # SOUTH-WEST facet. Chosen by geometry, like the pip channels: IO4/IO5
+    # (pads 9/10) are on the NORTH-WEST facet, pointing at the USB and
+    # charger cluster and away from the pump, and PUMP_A could not be routed
+    # from there at all once AnalogCore was fenced - not by the autorouter at
+    # any effort, and not by hand: In2 is clear in bands but has no
+    # continuous column between y 12 and y 65.
+    # Pads 16/19 face the board's interior, which is the direction the
+    # corridor to the compartment actually runs. Neither is a strap
+    # (the C6's straps are IO8, IO9, IO15) and the MCPWM signals reach any
+    # GPIO through the matrix, so the choice costs nothing.
+    ('U1', '16'): 'PUMP_A', ('U1', '19'): 'PUMP_B',     # IO7 / IO14
     ('U1', '20'): 'PIEZO_A',                            # IO15
     ('U1', '23'): 'BOOT',                               # IO9 strap
     ('U1', '22'): 'IO8',                                # IO8 strap (BOOT-mode requires 1)
@@ -607,8 +615,21 @@ NETS = {
     ('U10', '28'): '+3V3',
     ('U10', '10'): 'GND', ('U10', '19'): 'GND', ('U10', '24'): 'GND',
     ('U10', '29'): 'GND',
-    ('U10', '6'): 'LED_SW', ('U10', '7'): 'LED_NE', ('U10', '8'): 'LED_NW',
-    ('U10', '9'): 'LED_SE', ('U10', '11'): 'LED_C',
+    # Pip channels are assigned BY GEOMETRY, not by pin order. The PCA9955B's
+    # 16 sinks are interchangeable, so which pin drives which pip is free -
+    # and all five used to come off the SOUTH face while two of the pips sit
+    # NORTH of the part. That put LED_NW and LED_NE into a lane already
+    # carrying LED_SW, LED_SE, LED_C and three vias, and LED_NE could not be
+    # routed at all: not by the autorouter in three passes, and not by hand -
+    # the nearest clear via seat to pad 7 was 2.25 mm away and every path to
+    # it was blocked on all three routable layers.
+    # North pips leave the north face, south pips the south face. Costs
+    # nothing, and it is one line of firmware to match.
+    ('U10', '23'): 'LED_NW',    # north face, west end -> LED5 at (49, 27)
+    ('U10', '15'): 'LED_NE',    # north face, east end -> LED3 at (69, 27)
+    ('U10', '6'): 'LED_SW',     # south face -> LED2 at (49, 47)
+    ('U10', '9'): 'LED_SE',     # south face -> LED6 at (69, 47)
+    ('U10', '11'): 'LED_C',     # south face -> LED4 at (59, 37)
     ('R54', '1'): 'N_REXT', ('R54', '2'): 'GND',
     ('R55', '1'): '+3V3', ('R55', '2'): 'I2C_SDA',
     ('R56', '1'): '+3V3', ('R56', '2'): 'I2C_SCL',

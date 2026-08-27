@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Full rev B routing pipeline. Reproducible end to end from a placed board.
+#
+#   pass 1   router gets the whole board, sanctuary UNFENCED (fencing it here
+#            starves the front end of layers and it comes back unfinished)
+#   rip      every net with copper in AnalogCore that the .dru whitelist does
+#            not admit is ripped out entirely
+#   pass 2   re-route ONLY those, with the sanctuary fenced on all three
+#            routable layers; the rest of the board is fixed wiring in the DSN
+#   finish   through-via conversion, edge-stub trim, hand links,
+#            hand-routed paths (hand_routes.py), GND stitch
+#
+# Every SaveBoard clobbers qreg.kicad_pro, hence restore_qreg_pro.py after
+# each step. Freerouting needs gui.enabled=false in its own config file, which
+# it rewrites on every run, so that is forced before each invocation.
+set -euo pipefail
+cd "$(dirname "$0")"
+K=/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3
+JAVA=/opt/homebrew/opt/openjdk/bin/java
+JAR=/tmp/freerouting-2.3.0.jar
+CFG=/var/folders/m4/jb03rn2j78j3q_l7byh2y0d40000gn/T/freerouting/freerouting.json
+MP=${MP:-10}
+
+force_cfg() { python3 - "$CFG" <<'PY'
+import json,sys
+p=sys.argv[1]; d=json.load(open(p))
+d.setdefault('gui',{})['enabled']=False
+d.setdefault('api_server',{})['enabled']=False
+d.setdefault('feature_flags',{})['logging']=False
+d.setdefault('router',{})['max_threads']=1
+json.dump(d,open(p,'w'),indent=2)
+PY
+}
+route() {  # route <dsn> <ses>
+  force_cfg; rm -f "$2"
+  "$JAVA" -Xmx12g -Djava.awt.headless=true -jar "$JAR" \
+      -de "$1" -do "$2" -mp "$MP" -mt 1 -oit 0.01 -dct 1 -da >/dev/null 2>&1 || true
+  [ -s "$2" ] || { echo "ROUTER PRODUCED NO SES for $1"; exit 1; }
+}
+through_vias() { $K - <<'PY' 2>/dev/null | grep '^vias' || true
+import pcbnew
+P='qreg.kicad_pcb'; b=pcbnew.LoadBoard(P); n=0
+for t in list(b.Tracks()):
+    if t.Type()==pcbnew.PCB_VIA_T and t.GetViaType()!=pcbnew.VIATYPE_THROUGH:
+        t.SetViaType(pcbnew.VIATYPE_THROUGH); t.SetLayerPair(pcbnew.F_Cu,pcbnew.B_Cu); n+=1
+print("vias->THROUGH: %d"%n)
+pcbnew.ZONE_FILLER(b).Fill(b.Zones()); pcbnew.SaveBoard(P,b)
+PY
+}
+q() { $K restore_qreg_pro.py >/dev/null; }
+
+echo "== place =="        ; $K gen_qreg_pcb.py --force 2>/dev/null | grep '^wrote'; q
+echo "== pass 1 =="       ; $K export_qreg_dsn.py /tmp/p1.dsn 2>/dev/null | grep exported
+                            route /tmp/p1.dsn /tmp/p1.ses
+                            $K route_qreg.py /tmp/p1.ses 2>/dev/null | grep imported; q
+                            through_vias; q
+echo "== rip =="          ; $K rip_sanctuary_trespassers.py 2>/dev/null | grep -E 'trespassing|ripping|no trespassers'; q
+echo "== pass 2 =="       ; $K export_qreg_dsn.py /tmp/p2.dsn --fence-analog 2>/dev/null | grep exported
+                            route /tmp/p2.dsn /tmp/p2.ses
+                            $K route_qreg.py /tmp/p2.ses 2>/dev/null | grep imported; q
+                            through_vias; q
+echo "== finish =="       ; $K trim_edge_gnd.py 2>/dev/null | grep '^GND stubs'; q
+                            $K fix_finepitch_shorts.py 2>/dev/null | grep -c linked; q
+                            $K hand_routes.py 2>/dev/null | grep -E 'worst|placed|BLOCKED'; q
+                            $K stitch_qreg.py 2>/dev/null | grep '^stitching'; q
+echo "== done. run: just pcb-verify =="
