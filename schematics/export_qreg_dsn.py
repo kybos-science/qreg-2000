@@ -185,15 +185,21 @@ def main():
     # A keep-out on all four layers would have forbidden the front end its own
     # copper, which is the mistake SOFT_AREAS exists to avoid.
     if fence:
-        ax1, ay1, ax2, ay2 = ANALOG_CORE_MM
-        poly = '  '.join('%g %g' % (1000 * (x + 40), -1000 * (y + 40)) for x, y in
-                         ((ax1, ay1), (ax2, ay1), (ax2, ay2), (ax1, ay2), (ax1, ay1)))
+        # Per-layer growth mirrors the guard rule areas the .dru enforces
+        # (AnalogGuardF +1.0 mm on F.Cu, AnalogGuardIn2 +2.0 mm on In2/PWR;
+        # B.Cu deliberately relaxed to the bare rect). Fencing only the bare
+        # rect makes the router place copper the guards then condemn.
         anchor = '    (keepout "" (polygon F.Cu 0'
         i = text.index(anchor)
-        text = (text[:i]
-                + ''.join('    (keepout "" (polygon %s 0  %s))\n' % (lay, poly)
-                          for lay in ('F.Cu', 'PWR', 'B.Cu'))
-                + text[i:])
+        fences = ''
+        for lay, grow in (('F.Cu', 1.0), ('PWR', 2.0), ('B.Cu', 0.0)):
+            ax1, ay1, ax2, ay2 = ANALOG_CORE_MM
+            ax1, ay1, ax2, ay2 = ax1 - grow, ay1 - grow, ax2 + grow, ay2 + grow
+            poly = '  '.join('%g %g' % (1000 * (x + 40), -1000 * (y + 40))
+                             for x, y in ((ax1, ay1), (ax2, ay1), (ax2, ay2),
+                                          (ax1, ay2), (ax1, ay1)))
+            fences += '    (keepout "" (polygon %s 0  %s))\n' % (lay, poly)
+        text = text[:i] + fences + text[i:]
 
     # THIRD DSN DEFECT. KiCad writes the boundary as the true board outline,
     # and freerouting keeps only the NETCLASS clearance (0.15 mm) from it -

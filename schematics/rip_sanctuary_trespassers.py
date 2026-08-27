@@ -31,13 +31,19 @@ DRU = os.path.join(HERE, 'qreg.kicad_dru')
 
 
 def whitelist():
-    """The AnalogCore whitelist, read out of the .dru so it cannot drift."""
+    """The AnalogCore whitelist, read out of the .dru so it cannot drift.
+
+    Since 2026-08-28 the rule enumerates the sanctuary nets with `==` terms
+    (there is no .matches() in the DRC expression language - it silently
+    matched nothing AND killed every rule after it), so this parses the
+    enumeration back out of rule 1."""
     text = open(DRU).read()
-    m = re.search(r"intersectsArea\('AnalogCore'\) && !A\.NetName\.matches\("
-                  r"'([^']+)'\)", text)
-    if not m:
+    m = re.search(r'\(rule "analog-core-no-hostile-copper".*?'
+                  r'\(condition "([^"]+)"\)', text, re.S)
+    names = re.findall(r"A\.NetName == '([^']+)'", m.group(1)) if m else []
+    if not names:
         raise SystemExit('could not read the AnalogCore whitelist from qreg.kicad_dru')
-    return re.compile('^(%s)$' % m.group(1).replace('\\\\', '\\'))
+    return re.compile('^(%s)$' % '|'.join(re.escape(n) for n in names))
 
 
 def main():
@@ -55,14 +61,33 @@ def main():
     if area is None:
         raise SystemExit('AnalogCore rule area is not on the board')
 
+    # Per-layer standoffs, mirroring the guard rule areas the .dru enforces
+    # (AnalogGuardF = +1.0 mm on F.Cu, AnalogGuardIn2 = +2.0 mm on In2.Cu).
+    # Ripping only to the bare rect would leave guard-margin trespassers in
+    # place, pass 2 would not re-route them, and DRC would stay red after the
+    # pipeline claimed success. A via spans every layer, so it takes the
+    # largest standoff.
+    def envelope(standoff_mm):
+        box = area.BBox()
+        b2 = pcbnew.BOX2I(box.GetOrigin(), box.GetSize())
+        b2.Inflate(pcbnew.FromMM(standoff_mm))
+        return b2
+    env = {pcbnew.F_Cu: envelope(1.0), pcbnew.In1_Cu: envelope(0.0),
+           pcbnew.In2_Cu: envelope(2.0), pcbnew.B_Cu: envelope(0.0)}
+    via_env = envelope(2.0)
+
     tracks = list(bd.Tracks())                        # law 1
     guilty = set()
     for t in tracks:
         net = t.GetNetname()
         if allow.match(net):
             continue
+        box = via_env if t.Type() == pcbnew.PCB_VIA_T else \
+            env.get(t.GetLayer())
+        if box is None:
+            continue
         for p in (t.GetPosition(), t.GetEnd()):
-            if area.Collide(pcbnew.VECTOR2I(p.x, p.y)):
+            if box.Contains(p):
                 guilty.add(net)
                 break
 

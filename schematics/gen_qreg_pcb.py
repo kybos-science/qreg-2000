@@ -74,8 +74,9 @@ Full re-spin pipeline (each step manual; the generator only does step 1):
      BEFORE running DRC.
   9. Verification bar (all four, explicitly): 0 ERC; 0 non-silk DRC;
      netlist export matches design intent; AnalogCore hostile-net audit clean
-     (whitelist N_.*|GND|\\+5VA|\\+18V — enforced by schematics/qreg.kicad_dru,
-     which must ship alongside the board file).
+     (whitelist: the ENUMERATED sanctuary nets in schematics/qreg.kicad_dru
+     rule 1, which must ship alongside the board file; audit_analog_core.py
+     re-states it independently).
 
 Floorplan (rev B: 92 x 68 mm, 4 layers) - full zone map and the distances the
 design turns on are in the PLACE table's header comment below.
@@ -423,10 +424,24 @@ FIDUCIALS = [(3, 45), (46, 3), (93, 55)]
 SUPPORT_POST = (70.0, 20.0, 4.0)   # x, y, keep-clear diameter; 2.83 mm to the
 # nearest courtyard (D3), 3.04 mm to the module body, 14.49 mm to the radiator.
 
-# --- Rule areas, all four copper layers ------------------------------------
+# --- Rule areas ------------------------------------------------------------
 # AnalogCore: flags deliberately OFF (net-blind flags would ban the analog
 # section's own tracks); qreg.kicad_dru does the policing by zone name.
 ANALOG_CORE = {'name': 'AnalogCore', 'rect': (2.0, 2.0, 45.0, 42.0)}
+
+# Layer-scoped guard margins around the sanctuary: grown copies of the
+# AnalogCore rect, each drawn on ONE copper layer, because rule areas are
+# per-layer objects and that is the layer scoping that actually works in the
+# DRC expression language (qreg.kicad_dru rules 1b/1c bind to these BY NAME).
+# F.Cu gets 1.0 mm of standoff, In2.Cu - the layer a long haul dives to, with
+# no pour to stop it - gets 2.0 mm. B.Cu is deliberately relaxed (base rule
+# only): it sits under the solid In1 plane and legitimately carries only
+# BIT_A/BIT_B beneath the sanctuary. audit_analog_core.py re-states the same
+# standoffs independently and self-tests them by injection.
+ANALOG_GUARDS = [
+    ('AnalogGuardF', 1.0, 'F.Cu'),
+    ('AnalogGuardIn2', 2.0, 'In2.Cu'),
+]
 
 # HVPump: same treatment, and it exists for the MIRROR rule - keeping the
 # front end's own 1 Mohm nets OUT of the switching compartment is the failure
@@ -756,13 +771,14 @@ def main():
         zone.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
         board.Add(zone)
 
-    # --- named rule areas, all four copper layers ---------------------------
-    def rule_area(spec, disallow_all):
+    # --- named rule areas ---------------------------------------------------
+    def rule_area(spec, disallow_all, layers=None):
         ra = pcbnew.ZONE(board)
         ra.SetIsRuleArea(True)
         ra.SetZoneName(spec['name'])
         lset = pcbnew.LSET()
-        for lid in (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu):
+        for lid in layers or (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu,
+                              pcbnew.B_Cu):
             lset.AddLayer(lid)
         ra.SetLayerSet(lset)
         ra.SetDoNotAllowTracks(disallow_all)
@@ -792,6 +808,12 @@ def main():
     # own tracks, and the pump compartment's own. qreg.kicad_dru polices both
     # by zone name, which is the only thing that can be net-aware.
     rule_area(ANALOG_CORE, False)
+    lid_by_name = {'F.Cu': pcbnew.F_Cu, 'In2.Cu': pcbnew.In2_Cu}
+    for gname, grow, lname in ANALOG_GUARDS:
+        x1, y1, x2, y2 = ANALOG_CORE['rect']
+        rule_area({'name': gname,
+                   'rect': (x1 - grow, y1 - grow, x2 + grow, y2 + grow)},
+                  False, layers=[lid_by_name[lname]])
     rule_area(HV_PUMP, False)
     # Flags ON for this one: there is no legitimate copper under a radiator.
     rule_area(ANTENNA_KEEPOUT, True)

@@ -36988,6 +36988,37 @@
 		(uuid "8ce0f1c9-73d8-474e-a041-2b7ab1f9c046")
 	)
 	(zone
+		(layer "F.Cu")
+		(uuid "4ea54ca0-5b1b-46c8-a40a-9b5d293f1fdd")
+		(name "AnalogGuardF")
+		(hatch edge 0.5)
+		(connect_pads
+			(clearance 0)
+		)
+		(min_thickness 0.25)
+		(keepout
+			(tracks allowed)
+			(vias allowed)
+			(pads allowed)
+			(copperpour allowed)
+			(footprints allowed)
+		)
+		(placement
+			(enabled no)
+			(sheetname "")
+		)
+		(fill
+			(thermal_gap 0.5)
+			(thermal_bridge_width 0.5)
+			(island_removal_mode 0)
+		)
+		(polygon
+			(pts
+				(xy 41 41) (xy 86 41) (xy 86 83) (xy 41 83)
+			)
+		)
+	)
+	(zone
 		(net "GND")
 		(layer "F.Cu")
 		(uuid "896bbf42-16d4-4cf2-88db-ce4f9d2319a0")
@@ -42082,6 +42113,37 @@
 				(xy 42.087635 41.931758) (xy 41.931758 42.087635) (xy 41.866971 42.176806) (xy 41.802183 42.26598)
 				(xy 41.702102 42.4624) (xy 41.633984 42.672051) (xy 41.5995 42.889774) (xy 40.5005 42.889774) (xy 40.5005 40.5995)
 				(xy 40.519407 40.541309) (xy 40.568907 40.505345) (xy 40.5995 40.5005) (xy 109.751678 40.5005)
+			)
+		)
+	)
+	(zone
+		(layer "In2.Cu")
+		(uuid "4130acaf-4e72-4d66-8233-fd4f9a968090")
+		(name "AnalogGuardIn2")
+		(hatch edge 0.5)
+		(connect_pads
+			(clearance 0)
+		)
+		(min_thickness 0.25)
+		(keepout
+			(tracks allowed)
+			(vias allowed)
+			(pads allowed)
+			(copperpour allowed)
+			(footprints allowed)
+		)
+		(placement
+			(enabled no)
+			(sheetname "")
+		)
+		(fill
+			(thermal_gap 0.5)
+			(thermal_bridge_width 0.5)
+			(island_removal_mode 0)
+		)
+		(polygon
+			(pts
+				(xy 40 40) (xy 87 40) (xy 87 84) (xy 40 84)
 			)
 		)
 	)

@@ -8,38 +8,124 @@
 # other silently disables the enforcement.
 #
 # Rev B is a FOUR-layer board (F.Cu / In1.Cu GND / In2.Cu power / B.Cu).
-# Every rule here is layer-agnostic on purpose: intersectsArea() tests the
-# rule area on all copper layers it is drawn on, and all three areas below are
-# drawn on all four.
+#
+# ============================ EXPRESSION LAWS ==============================
+# Learned by measurement on 2026-08-28 (KiCad 10.0.5, kicad-cli pcb drc on
+# this board), after every net-aware rule in this file turned out to have
+# never enforced anything:
+#
+#   1. There is NO .matches() method in the DRC expression language. It does
+#      not error: the rule loads, kicad-cli exits 0, stderr is empty, and the
+#      rule matches nothing.
+#   2. WORSE: a rule containing .matches() ABORTS PARSING OF THE WHOLE FILE
+#      at that rule. Measured: a good `==` rule AFTER a .matches() rule fires
+#      zero times; the same rule BEFORE it fires normally. The shipped rev of
+#      this file had .matches() in rule 1, so rules 2, 3 and 4 - the antenna
+#      keep-out among them - were ALL dead, not just the three that used the
+#      method. (The antenna survived on the rule area's own zone flags, which
+#      are ON for AntennaKeepout only.)
+#   3. String equality `==` does WILDCARD matching when the right-hand side
+#      contains * or ? - this is the documented, working spell.
+#      Measured on this board: A.NetName == 'PUMP_B' -> 28 track violations,
+#      'PUMP_*' -> 55, 'N_P*' -> 73, 'N_P?' -> 38, .matches('PUMP_B') -> 0.
+#   4. For a given constraint type, when several rules match the same item,
+#      ONE rule reports it (later in file wins), they do not accumulate. All
+#      rules below are disallow/clearance in the same direction, so overlap
+#      is harmless - but a fault-injection assertion must test "did ANY of
+#      the sanctuary rules fire", not one rule's name.
+#
+# RULE ZERO, which this file violated for its whole life until now: a rule
+# must be FAULT-INJECTED before it is trusted. Inject a violating segment and
+# see the catch; inject a conforming one and see the miss. A rule that
+# reports clean because it matches nothing is worse than no rule, because it
+# is also a claim. Injection evidence for every rule below is recorded at the
+# rule. Re-run: schematics/audit_analog_core.py --self-test covers the same
+# geometry from independent code, on every `just pcb-verify`.
 # ---------------------------------------------------------------------------
 
 # --- 1. AnalogCore sanctuary -----------------------------------------------
 # The rule area itself carries ALL disallow flags OFF, deliberately: the zone
 # flags are net-blind and would ban the analog section's own tracks. THIS is
-# the enforcer. Whitelist: the avalanche nets, ground, and the two rails the
-# front end is allowed to be fed from.
+# the enforcer.
 #
-# 'zone' is included alongside 'track via' (rev A had only track/via): on four
-# layers the power pours on In2.Cu are the most likely thing to wander in, and
-# a pour is exactly what the rule area's own flags cannot stop. GND pours do
-# not trip this because the condition excludes the GND net.
-# WHITELIST CORRECTED 2026-08-27. The previous list was
-#   N_.*|GND|\+5VA|\+18V
-# and it omitted FOUR nets that legitimately live inside the sanctuary. The
-# omission was invisible while the board was unrouted - the rule disallows
-# track/via/zone, and there were none - and would have produced a pile of
-# errors against the analogue section's OWN copper the moment routing landed:
-#   +5VA_REG   78L05 output, before the ferrite bead. C24/FB1/U6, and it has
-#              NO node anywhere else on the board.
-#   +HV_RAW    the raw rail feeding U6's input at C23. This is the single
-#              point where the analogue rails enter, by design.
-#   BIT_A      LM393 output. It ORIGINATES at U2 inside the sanctuary and
-#   BIT_B      must be allowed to leave toward U1.
-# The whitelist is a list of what may be here, so anything the front end
-# itself produces has to appear in it.
+# WHITELIST ENUMERATED 2026-08-28. The previous list said 'N_.*' - the front
+# end's naming convention, not a hazard class - and thereby admitted the
+# Dickson stage nodes N_P1..N_P7, the LM2775 flying-cap nodes N_CFLY_P/N,
+# N_PROT_* and N_THERM*: every one of them an aggressor. The 24 nets below
+# are MEASURED from qreg.net: every net with a node on a sanctuary component
+# (both avalanche chains, U2, C8, the rail-entry parts, the test points), and
+# nothing else. The file's own comment always said the whitelist "is a list
+# of what may be here"; now it is a list.
+#   +18V              zener bias rail (R1 -> R2/R14, TP6)
+#   +5VA, +5VA_REG    the filtered analogue rail and its pre-ferrite node
+#   BIT_A, BIT_B      LM393 outputs; they ORIGINATE at U2 and must leave
+#   GND
+#   N_AV,N_AV2  N_BASE,N_BASE2  N_B6A,N_B6B  N_B16A,N_B16B
+#   N_BYPASS,N_BYPASS2  N_CMP,N_CMP2  N_COLL,N_COLL2  N_EMIT,N_EMIT2
+#   N_REF,N_REF2      the two channels' internal nodes
+# +HV_RAW is DELIBERATELY GONE from the whitelist: since the Dickson pump
+# replaced the boost + 78L05 there is no +HV_RAW node anywhere near the
+# sanctuary (C19/C23/D13/R1 all live inside HVPump), so its copper has no
+# business here either.
+#
+# 'zone' is included alongside 'track via': on four layers the power pours on
+# In2.Cu are the most likely thing to wander in, and a pour is exactly what
+# the rule area's own flags cannot stop. GND pours do not trip this because
+# GND is whitelisted.
+#
+# INJECTION EVIDENCE 2026-08-28 (each injected as raw s-expressions into a
+# copy of the routed board, then kicad-cli pcb drc, asserting on the
+# violation coordinates; harness preserved the day's traps below):
+#   +3V3 track  (28,20)->(30,20) B.Cu  inside the rect -> CAUGHT
+#   +3V3 via    (18,34) + its In2 stub inside the rect -> CAUGHT
+#   N_AV track  (28,22)->(30,22) F.Cu  inside the rect -> silent (allowed)
+# HARNESS TRAPS, recorded because they will bite the next injection test:
+#   * pcbnew SetNet + SaveBoard wrote WRONG net names for added items
+#     (a GND track saved as LED_SE; a duplicated GND via as +3V3) - inject at
+#     the text level, not through pcbnew.
+#   * KiCad's loader REASSIGNS a track/via's net from copper it touches or
+#     crosses: a floating hostile via inside the GND pour comes back as GND,
+#     so a via can only be injected hostile WITH a stub track holding its
+#     net, and track injections must land on copper-free coordinates.
 (rule "analog-core-no-hostile-copper"
   (severity error)
-  (condition "A.intersectsArea('AnalogCore') && !A.NetName.matches('N_.*|GND|\\+5VA|\\+5VA_REG|\\+HV_RAW|\\+18V|BIT_A|BIT_B')")
+  (condition "A.intersectsArea('AnalogCore') && !(A.NetName == 'GND' || A.NetName == '+18V' || A.NetName == '+5VA' || A.NetName == '+5VA_REG' || A.NetName == 'BIT_A' || A.NetName == 'BIT_B' || A.NetName == 'N_AV' || A.NetName == 'N_AV2' || A.NetName == 'N_BASE' || A.NetName == 'N_BASE2' || A.NetName == 'N_B6A' || A.NetName == 'N_B6B' || A.NetName == 'N_B16A' || A.NetName == 'N_B16B' || A.NetName == 'N_BYPASS' || A.NetName == 'N_BYPASS2' || A.NetName == 'N_CMP' || A.NetName == 'N_CMP2' || A.NetName == 'N_COLL' || A.NetName == 'N_COLL2' || A.NetName == 'N_EMIT' || A.NetName == 'N_EMIT2' || A.NetName == 'N_REF' || A.NetName == 'N_REF2')")
+  (constraint disallow track via zone))
+
+# --- 1b/1c. Layer-scoped guard margins around the sanctuary ----------------
+# Rule areas are PER-LAYER objects, and that is the layer scoping that
+# actually works in this language (a (layer ...) clause on a disallow rule
+# does not reliably scope against existing copper - see rule 5's history).
+# Two grown copies of AnalogCore, drawn each on ONE layer:
+#   AnalogGuardF    AnalogCore grown 1.0 mm, F.Cu only   - component layer,
+#                   where the front end's own parts live; hostile copper gets
+#                   a 1.0 mm standoff from the wall.
+#   AnalogGuardIn2  AnalogCore grown 2.0 mm, In2.Cu only - the layer a long
+#                   haul dives to in order to cross the board, and the layer
+#                   with no pour to stop it; 2.0 mm standoff.
+#   B.Cu is DELIBERATELY RELAXED (base rule only, no grown guard): it sits
+#   under the solid In1 plane, which is the shield, and legitimately carries
+#   only BIT_A/BIT_B under the sanctuary.
+# The same whitelist, verbatim - anything allowed in the sanctuary is allowed
+# in its margin.
+#
+# INJECTION EVIDENCE 2026-08-28 (sanctuary east wall; threshold -/+ 0.5 mm;
+# the miss assertions are BASELINE-DIFFED because the guards found REAL
+# violations on the routed board the moment they went live - 3 on F.Cu and
+# 12 on In2.Cu, routed before any standoff existed - which is the honest red
+# this fix was ordered to produce):
+#   +3V3 track F.Cu   0.5 mm outside the wall (inside the 1.0 guard) -> CAUGHT
+#   +3V3 track F.Cu   1.5 mm outside the wall                        -> silent
+#   +3V3 track In2.Cu 1.5 mm outside the wall (inside the 2.0 guard) -> CAUGHT
+#   +3V3 track In2.Cu 2.5 mm outside the wall                        -> silent
+(rule "analog-guard-f"
+  (severity error)
+  (condition "A.intersectsArea('AnalogGuardF') && !(A.NetName == 'GND' || A.NetName == '+18V' || A.NetName == '+5VA' || A.NetName == '+5VA_REG' || A.NetName == 'BIT_A' || A.NetName == 'BIT_B' || A.NetName == 'N_AV' || A.NetName == 'N_AV2' || A.NetName == 'N_BASE' || A.NetName == 'N_BASE2' || A.NetName == 'N_B6A' || A.NetName == 'N_B6B' || A.NetName == 'N_B16A' || A.NetName == 'N_B16B' || A.NetName == 'N_BYPASS' || A.NetName == 'N_BYPASS2' || A.NetName == 'N_CMP' || A.NetName == 'N_CMP2' || A.NetName == 'N_COLL' || A.NetName == 'N_COLL2' || A.NetName == 'N_EMIT' || A.NetName == 'N_EMIT2' || A.NetName == 'N_REF' || A.NetName == 'N_REF2')")
+  (constraint disallow track via zone))
+
+(rule "analog-guard-in2"
+  (severity error)
+  (condition "A.intersectsArea('AnalogGuardIn2') && !(A.NetName == 'GND' || A.NetName == '+18V' || A.NetName == '+5VA' || A.NetName == '+5VA_REG' || A.NetName == 'BIT_A' || A.NetName == 'BIT_B' || A.NetName == 'N_AV' || A.NetName == 'N_AV2' || A.NetName == 'N_BASE' || A.NetName == 'N_BASE2' || A.NetName == 'N_B6A' || A.NetName == 'N_B6B' || A.NetName == 'N_B16A' || A.NetName == 'N_B16B' || A.NetName == 'N_BYPASS' || A.NetName == 'N_BYPASS2' || A.NetName == 'N_CMP' || A.NetName == 'N_CMP2' || A.NetName == 'N_COLL' || A.NetName == 'N_COLL2' || A.NetName == 'N_EMIT' || A.NetName == 'N_EMIT2' || A.NetName == 'N_REF' || A.NetName == 'N_REF2')")
   (constraint disallow track via zone))
 
 # --- 2. Antenna keep-out ---------------------------------------------------
@@ -47,7 +133,11 @@
 # KiCad 10.0.5's zone filler SILENTLY IGNORES IT - that is the defect that put
 # copper under rev A's radiator in the fabricated gerbers and cost us the
 # EN 300 328 spectrum inheritance (docs/EU-COMPLIANCE.md 7.1). A board-level
-# rule area plus this rule is the enforcement that actually works.
+# rule area (all disallow flags ON - the one area where the net-blind flags
+# are wanted) plus this rule is the enforcement that actually works. NOTE:
+# until 2026-08-28 this rule was DEAD - it sat downstream of rule 1's
+# .matches() parse abort (expression law 2 above) - and the flags were the
+# only live enforcement. Now both are real.
 #
 # Rev B rotates U1 by 315 degrees into a CHAMFERED north-east corner, so the
 # radiator points north-east over open air. Because the rotation is exactly
@@ -60,7 +150,10 @@
 # No board material sits under any part of the radiator, and the radiator
 # retreats 4.16 mm back INSIDE the 96 x 68 bounding rectangle on both the
 # north and east edges - which is what stops the antenna setting case width.
-# This rule is what proves it rather than asserting it.
+#
+# INJECTION EVIDENCE 2026-08-28: GND track (84,8)->(86,10) F.Cu, across the
+# keep-out diamond -> CAUGHT; GND track (70,20.5)->(71,21.5) F.Cu, outside
+# the polygon beside the module body -> silent.
 (rule "antenna-keepout-absolute"
   (severity error)
   (condition "A.intersectsArea('AntennaKeepout')")
@@ -69,7 +162,7 @@
 # --- 2b. A conflict inside the module footprint that cannot be designed out -
 # KNOWN AND ACCEPTED: 15 of U1's GND pads (36-48, 50, 53) overhang the routed
 # board edge by 0.05 mm, and DRC reports them as copper_edge_clearance every
-# time. They are the ONLY DRC errors on this board.
+# time. They are the ONLY accepted DRC errors on this board.
 #
 # The arithmetic: the ESP32-C6-MINI-1 footprint leaves 0.30 mm between its
 # last pad row (local y -5.30) and its antenna keep-out boundary (local
@@ -122,21 +215,21 @@
 # compartment. Rule 1 keeps hostile nets out of the sanctuary; without this,
 # nothing keeps the sanctuary's own high-impedance nets out of the converter.
 # The 1 Mohm zener bias nodes are the ones that would suffer.
-# DENY LIST CORRECTED 2026-08-27. The previous condition matched 'N_.*',
-# which banned N_SW and N_FB - the boost converter's OWN switching node and
-# feedback divider - from the boost converter's own compartment. Both nets
-# exist nowhere else on the board. The rule would have made the pump
-# unroutable inside its own fence.
 #
 # 'N_' is the front end's naming convention, not a hazard class, so the
-# families are named explicitly instead. Front-end nets: N_AV*, N_B6*,
-# N_B16*, N_BASE*, N_BYPASS*, N_CMP*, N_COLL*, N_EMIT*, N_REF*. Pump nets:
-# N_SW, N_FB - deliberately absent below.
-# '\+5VA.*' covers +5VA and +5VA_REG; neither has a node in the compartment,
-# so denying both is correct.
+# families are named explicitly. Deny list, so wildcards are safe here: over-
+# matching a family cannot ban a pump net (checked: N_P?, N_CFLY_?, PUMP_?,
+# +HV_RAW, +18V, GND match none of the patterns below). '+5VA*' covers +5VA
+# and +5VA_REG; neither has a node in the compartment, so denying both is
+# correct.
+#
+# INJECTION EVIDENCE 2026-08-28:
+#   N_AV track (10,55)->(12,55) In2.Cu inside HVPump   -> CAUGHT
+#   N_P3 track (10,56)->(12,56) F.Cu   inside HVPump   -> silent (pump's own)
+#   N_AV track (30,45.5)->(32,45.5) F.Cu outside       -> silent
 (rule "hv-pump-no-analog-nets"
   (severity error)
-  (condition "A.intersectsArea('HVPump') && A.NetName.matches('N_(AV|B6|B16|BASE|BYPASS|CMP|COLL|EMIT|REF).*|\\+5VA.*')")
+  (condition "A.intersectsArea('HVPump') && (A.NetName == 'N_AV*' || A.NetName == 'N_B6*' || A.NetName == 'N_B16*' || A.NetName == 'N_BASE*' || A.NetName == 'N_BYPASS*' || A.NetName == 'N_CMP*' || A.NetName == 'N_COLL*' || A.NetName == 'N_EMIT*' || A.NetName == 'N_REF*' || A.NetName == '+5VA*')")
   (constraint disallow track via zone))
 
 # --- 4. HV rail clearance --------------------------------------------------
@@ -145,31 +238,51 @@
 # 1 Mohm bias nodes where surface leakage is a real error term, so the
 # clearance here is set by leakage, not by breakdown.
 # Scoped to TRACKS on purpose. A bare net-to-net clearance also governs
-# pad-to-pad inside a single footprint, and 0.4 mm is wider than the pad gap on
-# the 78L05's SOT-89 - so the first version of this rule reported the regulator
-# for its own pinout. The leakage risk is on the routed copper between the
-# converter and the front end, which is what this now covers.
+# pad-to-pad inside a single footprint; when the 78L05 (SOT-89) lived on this
+# rail, 0.4 mm was wider than its own pad gap. The 78L05 is gone with the
+# boost, but the scoping stays correct: the leakage risk is on routed copper.
+#
+# Dead until 2026-08-28 (it used .matches()); the corrected form below found
+# 21 LIVE violations on the routed board on its first run - +18V to N_AV at
+# 0.399 mm and +HV_RAW to +18V at 0.195 mm among them - which are exactly the
+# surface-leakage clearances this rule argues for and had never once checked.
+# The HV netclass clearance in qreg.kicad_pro is raised to 0.4 to match, so
+# the autorouter converges to what this rule demands instead of leaving it to
+# be discovered afterwards.
+#
+# INJECTION EVIDENCE 2026-08-28 (parallel track pair, In2.Cu, copper-free
+# region at board (44,64) / (44,61)):
+#   +18V vs +3V3 surface gap 0.35 mm -> CAUGHT (threshold - 0.05)
+#   +18V vs +3V3 surface gap 0.45 mm -> silent (threshold + 0.05)
 (rule "hv-rail-clearance"
   (severity error)
-  (condition "A.NetName.matches('\\+18V|\\+HV_RAW') && A.Type == 'Track' && B.NetName != A.NetName")
+  (condition "(A.NetName == '+18V' || A.NetName == '+HV_RAW') && A.Type == 'Track' && B.NetName != A.NetName")
   (constraint clearance (min 0.4mm)))
 
 # --- 5. In1.Cu is a reference plane, not a routing layer -------------------
-# NOT EXPRESSIBLE AS A .dru RULE - recorded here so nobody spends another
-# afternoon on it. All three forms below parse, load, and match NOTHING, on a
-# board carrying 76 non-GND segments on that layer:
-#     (layer "GND")      + (condition "!A.NetName.matches('GND')")
-#     (layer "In1.Cu")   + (condition "!A.NetName.matches('GND')")
-#     (condition "A.Layer == 'In1.Cu' && A.NetName != 'GND'")
-# A `disallow` constraint does not appear to evaluate a layer-scoped
-# condition against existing tracks in KiCad 10.0.5.
+# A previous rev of this file declared this "NOT EXPRESSIBLE AS A .dru RULE"
+# after three attempts matched nothing against 76 offending segments. Two of
+# the three failed because of .matches() (expression laws 1 and 2); the form
+# below is the third attempt's structure with a working condition, and it is
+# verified by injection. The claim of inexpressibility is WITHDRAWN.
 #
-# The check that DOES work is schematics/audit_plane.py, which walks the
-# tracks directly and is wired into `just pcb-verify`. Keeping a rule here
-# that silently matches nothing would be worse than having none: it would read
-# like enforcement.
+# schematics/audit_plane.py remains wired into `just pcb-verify` as the
+# second, independent statement of the same intent - two statements catch a
+# typo in either.
 #
 # WHY IT MATTERS: a signal routed on In1 cuts a slot in the return path under
 # the analogue front end, and every net that later crosses the slot radiates.
 # Rev B is a whole-product RED Art. 3(1)(b) campaign with the radio and the
 # converter running together, so that re-test would be ours to pay for.
+#
+# Scoped to Track, not via: every via legitimately passes through the plane.
+#
+# INJECTION EVIDENCE 2026-08-28 (the (layer ...) clause takes the CANONICAL
+# name In1.Cu, not the board's user name GND):
+#   +3V3 track (23,34)->(25,34) on In1.Cu -> CAUGHT
+#   GND  track (23,36)->(25,36) on In1.Cu -> silent (the plane's own net)
+(rule "in1-is-a-plane-not-a-routing-layer"
+  (severity error)
+  (layer "In1.Cu")
+  (condition "A.Type == 'Track' && A.NetName != 'GND'")
+  (constraint disallow track))
