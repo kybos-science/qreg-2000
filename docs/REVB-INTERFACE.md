@@ -363,9 +363,22 @@ to land on 15 pads elsewhere cannot hide inside the allowance.
 | gate | result |
 |---|---|
 | ERC | **0 errors** |
-| DRC (non-silk) | **15 errors, all U1 pad-to-edge**, the documented and fab-resolved exception; the 15 `hole_clearance` and 3 pour `copper_edge_clearance` errors present on every earlier rev B board are **fixed** |
-| courtyard collisions | **0** |
-| off-outline parts | **0** |
-| netlist ↔ design intent | schematic unchanged since `0a9b782`; re-checked after routing |
-| AnalogCore hostile-net audit | clean pre-route; re-run across all four layers after routing |
-| routing | **in progress** — placement is frozen and will not move |
+| DRC (non-silk) | **15 errors, all U1 pad-to-edge** — the documented, fab-resolved exception. The 15 `hole_clearance` and 3 pour `copper_edge_clearance` errors present on every earlier rev B board are **fixed** |
+| unconnected | **0 signal nets.** 7 GND zone-to-zone ratsnest lines remain — see below |
+| GND continuity | **PROVEN** — In1.Cu is ONE unbroken fill region and every GND region reaches it |
+| In1.Cu purity | **PASS** — zero foreign copper on the reference plane (was 76 segments, 530 mm, 25 nets) |
+| netlist ↔ `qreg.net` | **matches**, 390 nodes, 0 findings |
+| AnalogCore / HVPump hostile nets | **CLEAN on all four copper layers**, both areas |
+| courtyard collisions / off-outline | **0 / 0** |
+| routing | 861 segments, 155 **through** vias, on 3 signal layers (F.Cu / In2.Cu / B.Cu) |
+
+The 7 ratsnest lines join F.Cu pour regions that each drop a via into the
+solid In1 plane, so they are connected *through* it; KiCad draws the line
+because they are not joined on that layer. Seven small regions
+(0.36–2.70 mm²) sit on a GND pad without a via of their own — connected, but
+a weaker local return. Recorded, not hidden.
+
+**Every via is THROUGH.** Handed a three-layer stack the autorouter emitted
+148 F.Cu-to-B.Cu vias, which on a four-layer board are *buried* and never
+reach In1 — they are converted on import. Buried vias are not in this board's
+fab class and would have silently voided the stitching.
