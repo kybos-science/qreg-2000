@@ -6,8 +6,9 @@ hand. If this file and `enclosure/SPEC.md`, `enclosure/FIT-TEST.md` or
 `docs/REV-B-BRIEF.md` disagree, **this file is right and those are stale** —
 see §9 for the specific contradictions.
 
-Status: **placement frozen, routing in progress.** Nothing in §1–§4 moves as a
-result of routing.
+Status: **placement frozen, routing COMPLETE, verification bar GREEN**
+(`just pcb-verify`, exit 0, re-run independently on `main` after merge at
+`cb40718`). Nothing in §1–§4 moved as a result of routing.
 
 ![rev B floorplan](img/revb-floorplan.svg)
 
@@ -153,27 +154,37 @@ east air) gave 104.95 for an **88 mm** board. **The antenna no longer buys
 case width**, so a 96 mm board now costs about what an 88 mm board did.
 A7 (105 × 74) is not reachable and is no longer being chased.
 
-### The rocker needs depth the current envelope does not have
+### The rocker's depth — RESOLVED, and it costs nothing
 
-Now that the RS601HL is fixed and wall-mounted, it wants **~12 mm of volume
-behind its wall** (body 8.8 mm tall, ~12 mm intrusion — `enclosure/SPEC.md`
-§3). The gaps this envelope produces are:
+**An earlier version of this section claimed the rocker was 3.3 mm short and
+proposed growing D to ~83. That comparison was wrong and is withdrawn.**
 
-| wall | gap board edge → inner face | can it host the rocker? |
-|---|---|---|
-| north | 0.30 | no — pinned by USB-C |
-| south | 8.70 | **closest, but 3.3 mm short** |
-| east / west | 4.50 each | no |
+It measured the rocker's ~12 mm inward projection against the **horizontal**
+gap between the board's south edge and the south wall (8.70 mm). That budget
+does not apply to this part. `enclosure/SPEC.md` §6.2 says so directly:
 
-So one of three things must give, and it is the enclosure's call, not the
-board's: **D grows by ~3.5 mm** (79.4 → ~83); or the rocker's body is allowed
-to overlap the board's z-band rather than sitting clear behind it, which is
-only safe because **J4 is now an SMT S2B-PH-SM4-TB with zero through-hole
-pads** — nothing protrudes below the board to land on the rocker, so rev A's
-F5 collision is geometrically impossible rather than merely cleared; or the
-rocker moves to a wall whose gap is grown to suit. **The board does not
-constrain this choice** — J4 is a 2-pin wire header and the leads can run
-anywhere. Flagged so it is designed, not discovered.
+> "Body + terminals occupy model y 0–14.0 **under the board**; the battery
+> pocket's south rib starts at y 15.1 → **1.1 mm clear**."
+
+The rocker never sat at board level. Its cut-out is in the **bay band**, at
+z 3.2–12.4, and its depth runs *beneath* the board, where the only thing it
+must clear is the **cell pocket** — not the board edge.
+
+**So D stays 79.4.** The one real requirement transfers to the cell: over the
+rocker's 13.2 mm width, the cell must stop ~3.3 mm short of the board's south
+edge — which is exactly the 1.1 mm-clear rib rev A already had.
+
+**And the bay is a capacity dividend, not a cost.** `bay_h` is 10.8 mm
+*because of the rocker's 9.00 mm body*, not because of the cell (SPEC §11:
+"It is the KCD11's 8.8 mm body plus the 3.16 mm bevel shoulder" — note that
+part name is itself stale; see §9). A 6 mm cell would need 6.4. So **any cell
+up to ~10 mm rides free**, and any proposal to grow H "for a larger cell" is
+buying something the rocker already paid for.
+
+**The only genuinely soft term in the height stack is headroom** (7.25 mm —
+mated JST plug 5.75 + 1.50 wire dressing). A lower-profile connector, or
+dressing the wires laterally into the raceway instead of vertically, is where
+2–3 mm lives. Floor and lid give another 0.8 mm at some stiffness cost.
 
 ### Height stack, term by term
 
