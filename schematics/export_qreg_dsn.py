@@ -39,6 +39,58 @@ PLANE_LAYER = 'GND'                     # In1.Cu's name on this board
 EDGE_INSET_UM = 350                     # 0.50 board rule - 0.15 router clearance
 
 
+def _balanced(text, start):
+    """End index of the s-expression whose '(' is at `start`."""
+    depth = 0
+    for k in range(start, len(text)):
+        if text[k] == '(':
+            depth += 1
+        elif text[k] == ')':
+            depth -= 1
+            if depth == 0:
+                return k + 1
+    raise ValueError('unbalanced')
+
+
+def _drop_all(text, opener):
+    """Remove every balanced s-expression beginning with `opener`."""
+    while True:
+        i = text.find(opener)
+        if i < 0:
+            return text
+        j = _balanced(text, i)
+        # swallow the whitespace/newline the block sat on
+        k = i
+        while k > 0 and text[k - 1] in ' \t':
+            k -= 1
+        if k > 0 and text[k - 1] == '\n':
+            k -= 1
+        text = text[:k] + text[j:]
+
+
+def _drop_layer(text, name):
+    """Remove a copper layer from the DSN completely: its declaration, its
+    plane, its keepouts, and its shape in every padstack. Then renumber the
+    surviving layers so their (index N) is still 0..n-1, which freerouting
+    uses to order the stack."""
+    text = _drop_all(text, '(layer %s\n' % name)
+    text = _drop_all(text, '(plane GND (polygon %s ' % name)
+    text = _drop_all(text, '(keepout "" (polygon %s ' % name)
+    for shape in ('circle', 'path', 'polygon', 'rect'):
+        text = _drop_all(text, '(shape (%s %s ' % (shape, name))
+    if '(layer %s' % name in text:
+        raise SystemExit('layer %s survived the drop' % name)
+    # renumber
+    n = [0]
+
+    def _renum(m):
+        out = '(index %d)' % n[0]
+        n[0] += 1
+        return out
+    text = re.sub(r'\(index \d+\)', _renum, text)
+    return text
+
+
 def _inset(poly, d):
     """Shrink a convex polygon by d: offset each edge inward, intersect."""
     cx = sum(q[0] for q in poly) / len(poly)
@@ -79,37 +131,31 @@ def main():
     if not pcbnew.ExportSpecctraDSN(b, out):
         raise SystemExit(f'DSN export failed: {out}')
 
-    # SECOND DSN DEFECT, and this one is worse than the rule areas.
+    # SECOND DSN DEFECT, and the one that matters most.
     # KiCad writes EVERY copper layer as "(type signal)", including In1.Cu,
-    # which this design defines as a SOLID UNBROKEN GND REFERENCE with no
-    # routing on it at all. Freerouting believes the file, not the docstring,
-    # and treats the reference plane as a free layer: the first routed rev B
-    # came back with 128 segments and 698 mm of track across 36 non-GND nets
-    # on In1 - including USB_DM/USB_DP and the front end's own N_AV, N_CMP and
-    # N_REF - while B.Cu got 14 segments. That is a carved-up reference plane
-    # under the analogue section, i.e. the classic radiated-emissions failure
-    # the four-layer stack existed to avoid, and DRC says nothing about it
-    # because nothing is technically violated.
-    # Retyping the layer to "power" is what actually stops the router.
+    # which this design defines as a SOLID UNBROKEN GND REFERENCE. Freerouting
+    # believes the file, not the docstring, and the first routed rev B came
+    # back with 128 segments across 36 nets on the reference plane - USB_DP
+    # and the post-x50 analogue node N_CMP among them. That plane is what the
+    # whole EMC argument rests on: a track there cuts a slot in the return
+    # path, and rev B's RED Art. 3(1)(b) assessment runs the radio and the
+    # converter together, so the re-test would be ours to pay for.
+    #
+    # Two weaker fixes were tried and are recorded so nobody repeats them:
+    #   retyping the layer to "(type power)"  -> 128 segments down to 76, not 0
+    #   adding a (wire_keepout) over the plane -> router stops connecting GND
+    #                                             pads to it, 90 unrouted
+    # The fix that works is to NOT GIVE THE ROUTER THE LAYER AT ALL. It routes
+    # a three-layer board (F.Cu / PWR / B.Cu); KiCad still fills In1 as solid
+    # GND, and every via is a through via that passes it with an anti-pad.
     text = open(out).read()
-    before = text
-    text = re.sub(r'(\(layer ' + re.escape(PLANE_LAYER) + r'\s*\n\s*\(type )signal(\))',
-                  r'\1power\2', text, count=1)
-    if text == before:
-        raise SystemExit(f'could not retype layer {PLANE_LAYER!r} to power in {out}')
-    # A wire_keepout over the plane was tried here and REVERTED: freerouting
-    # stops connecting GND pads to the plane through it, so the board came
-    # back with 90 unrouted instead of 39. Retyping is as far as the DSN can
-    # take this; the residual tracks are lifted off the plane afterwards by
-    # lift_plane_tracks.py, and qreg.kicad_dru rule 5 proves the result.
+    text = _drop_layer(text, PLANE_LAYER)
+
     # THIRD DSN DEFECT. KiCad writes the boundary as the true board outline,
-    # and freerouting keeps only the NETCLASS clearance (0.15 mm) away from
-    # it - not this board's 0.50 mm copper-to-edge rule. The first clean route
-    # came back with 17 GND tracks inside the edge keepout, reported as
-    # copper_edge_clearance and indistinguishable in the report from U1's 15
-    # documented pad overhangs.
-    # Insetting the boundary by (0.50 - 0.15) makes the router's own clearance
-    # land exactly on our rule.
+    # and freerouting keeps only the NETCLASS clearance (0.15 mm) from it -
+    # not this board's 0.50 mm copper-to-edge rule. Without this, 17 GND
+    # tracks land inside the edge keepout and are reported as
+    # copper_edge_clearance, indistinguishable from U1's 15 documented ones.
     m = re.search(r'\(path pcb 0([-\d.\s]+)\)', text)
     if not m:
         raise SystemExit(f'could not find the boundary path in {out}')
@@ -124,7 +170,7 @@ def main():
     open(out, 'w').write(text)
 
     print(f'exported {out}; dropped soft rule areas: {dropped or "none"}; '
-          f'retyped {PLANE_LAYER} -> power (router discouraged; lift_plane_tracks.py finishes the job)')
+          f'dropped layer {PLANE_LAYER} from the router stack; boundary inset {EDGE_INSET_UM} um')
     print('board on disk unchanged (no SaveBoard) - the .dru rules still apply '
           'to whatever the router hands back.')
 

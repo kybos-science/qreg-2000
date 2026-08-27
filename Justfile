@@ -337,17 +337,32 @@ pcb-verify:
     other = [x for x in v if x['type'] != 'copper_edge_clearance']
     print('  %d errors, %d unconnected; by ref: %s'
           % (len(v), len(d.get('unconnected_items', [])), dict(refs)))
-    unc = len(d.get('unconnected_items', []))
-    ok = (len(v) == 15 and dict(refs) == {'U1': 15} and not other and unc == 0)
+    # Unconnected items are split. A SIGNAL net left unrouted is a failure.
+    # A GND zone-to-zone ratsnest line is not: KiCad draws one between fill
+    # regions not joined ON THAT LAYER, even when both drop a via into the
+    # solid In1 plane and are therefore connected through it. That property is
+    # checked properly by audit_gnd_continuity.py below, which is a stronger
+    # test than the ratsnest count - it fails on floating copper, which the
+    # ratsnest does not distinguish.
+    unc = d.get('unconnected_items', [])
+    zone_zone = [u for u in unc
+                 if all('Zone [GND]' in i.get('description', '')
+                        for i in u.get('items', []))]
+    sig = len(unc) - len(zone_zone)
+    ok = (len(v) == 15 and dict(refs) == {'U1': 15} and not other and sig == 0)
+    print('  %d unconnected: %d signal, %d GND zone-to-zone ratsnest'
+          % (len(unc), sig, len(zone_zone)))
     print('  DRC %s' % ('OK - only the documented exception' if ok else
-                        'FAILED (%d unconnected - board not routed)' % unc
-                        if unc else 'FAILED'))
+                        'FAILED (%d SIGNAL nets unrouted)' % sig if sig else
+                        'FAILED'))
     sys.exit(0 if ok else 1)
     PY
     echo "== netlist vs qreg.net =="
     {{KPY}} audit_netlist.py 2>&1 | grep -v stdpbase | tail -3 || fail=1
     echo "== AnalogCore / HVPump hostile-net audit, per layer =="
     {{KPY}} audit_analog_core.py 2>&1 | grep -v stdpbase | tail -14 || fail=1
+    echo "== GND is electrically whole =="
+    {{KPY}} audit_gnd_continuity.py 2>&1 | grep -v stdpbase | tail -5 || fail=1
     echo "== In1.Cu is a solid GND reference =="
     {{KPY}} audit_plane.py 2>&1 | grep -v stdpbase | tail -6 || fail=1
     echo "== floorplan geometry: courtyards, outline, clearances =="
