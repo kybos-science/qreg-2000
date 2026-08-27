@@ -302,7 +302,7 @@
         "diff_pair_via_gap": 0.25,
         "name": "Power",
         "clearance": 0.15,
-        "track_width": 0.4,
+        "track_width": 0.35,
         "via_diameter": 0.6,
         "via_drill": 0.3,
         "priority": 1

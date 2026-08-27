@@ -33,19 +33,31 @@ CLASSES = [
     # and it is worse, because it does not merely produce violations inside a
     # footprint: it makes the net UNROUTABLE and the autorouter simply hands
     # back an unfinished board.
-    #   escape geometry, 0.5 mm pitch (U3 MSOP-10: VBUS, VBAT_PROT;
-    #   U11 WSON-8: VSYS, +5V0_UI): the neighbouring pad's edge sits 0.36 mm
-    #   from our pad centre, so w/2 + 0.15 <= 0.36 gives w <= 0.42 mm.
-    #   0.65 mm pitch (U10 HTSSOP-28: +3V3) gives w <= 0.60 - exactly at the
-    #   limit, with nothing for the router to work with.
-    # 0.40 mm honours this class's OWN stated target: 60 mm at 0.4 mm on 1 oz
-    # copper is ~73 mohm, i.e. 18 mV at 250 mA and 27 mV at a 370 mA combined
-    # peak - both inside the 50 mV the 0.6 mm figure was chosen to meet. The
-    # 0.6 mm was over-specified against its own requirement and unbuildable
-    # against the parts.
+    # Escape width is set by the FINEST-PITCH PAD the net lands on, measured
+    # from the library footprints rather than assumed:
+    #   U3  MSOP-10   pad 0.350 wide, 0.50 pitch -> w <= 0.35  (VBUS,
+    #                 VBAT_PROT, GND)                            <- binding
+    #   U11 WSON-8    pad 0.250 wide, 0.50 pitch -> w <= 0.45  (VSYS, +5V0_UI)
+    #   U10 HTSSOP-28 pad 0.600 wide, 0.65 pitch -> w <= 0.40  (+3V3)
+    # (w/2 + clearance <= distance from our pad centre to the neighbouring
+    # pad's near edge.)
+    #
+    # So the honest figure is 0.35, and the width premium this class was
+    # created for is simply not deliverable against these packages. That is a
+    # PARTS consequence, not a layout one, and pretending otherwise cost a
+    # full routing cycle: at 0.6 mm the autorouter left roughly the whole
+    # power class unrouted - about 45 connections, which is what +3V3 (19
+    # nodes), VSYS, VBUS, VBAT, VBAT_SW, VBAT_PROT, BATT_NEG and +5V0_UI add
+    # up to - and reported it only as a number in a log nobody was reading.
+    #
+    # 0.35 mm still meets this class's OWN target: 60 mm of 0.35 mm 1 oz
+    # copper is ~84 mohm, i.e. 21 mV at 250 mA and 31 mV at a 370 mA combined
+    # peak, against the 50 mV the 0.6 mm was chosen for. The current-carrying
+    # that matters is done by the In1.Cu plane and by short spine segments,
+    # not by these escapes.
     # The via follows the track: 0.6/0.3 carries >1 A and places where an
     # 0.8/0.4 will not, between 0.5 mm-pitch pads.
-    dict(name='Power', clearance=0.15, track_width=0.4,
+    dict(name='Power', clearance=0.15, track_width=0.35,
          via_diameter=0.6, via_drill=0.3),
     # HV rail. IPC-2221 asks for far less at 18 V, but the front end has 1 Mohm
     # bias nodes where SURFACE LEAKAGE is a real error term, so this clearance
