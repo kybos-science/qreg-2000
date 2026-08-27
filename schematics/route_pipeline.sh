@@ -21,18 +21,24 @@ JAR=/tmp/freerouting-2.3.0.jar
 CFG=/var/folders/m4/jb03rn2j78j3q_l7byh2y0d40000gn/T/freerouting/freerouting.json
 MP=${MP:-10}
 
-force_cfg() { python3 - "$CFG" <<'PY'
-import json,os,sys
-# A fresh jar has never written its config; creating it here is what lets a
-# bare clone route. (This failed as FileNotFoundError once, and the failure
-# was invisible because the caller piped the script through tail - law 3.)
-p=sys.argv[1]
-os.makedirs(os.path.dirname(p), exist_ok=True)
-d=json.load(open(p)) if os.path.exists(p) else {}
+force_cfg() {
+  # A fresh jar has never written its config. Hand-writing a minimal one
+  # does NOT work: v2.3.0 NPEs on the missing profile.userId and exits with
+  # code 0 having routed nothing. Let the jar write its own complete default
+  # (any invocation does it, --help included), then mutate that.
+  if [ ! -f "$CFG" ]; then
+    "${TIMEOUT_BIN:-timeout}" 30 "$JAVA" -Djava.awt.headless=true \
+      -jar "$JAR" --help >/dev/null 2>&1 || true
+    [ -f "$CFG" ] || { echo "freerouting never wrote $CFG - jar broken?"; exit 1; }
+  fi
+  python3 - "$CFG" <<'PY'
+import json,sys
+p=sys.argv[1]; d=json.load(open(p))
 d.setdefault('gui',{})['enabled']=False
 d.setdefault('api_server',{})['enabled']=False
 d.setdefault('feature_flags',{})['logging']=False
 d.setdefault('router',{})['max_threads']=1
+d.setdefault('profile',{})['allow_telemetry']=False
 json.dump(d,open(p,'w'),indent=2)
 PY
 }
@@ -97,6 +103,7 @@ echo "== pass 2 =="       ; $K export_qreg_dsn.py /tmp/p2.dsn --fence-analog 2>/
                             through_vias; q
 echo "== finish =="       ; $K trim_edge_gnd.py 2>/dev/null | grep '^GND stubs'; q
                             $K fix_finepitch_shorts.py 2>/dev/null | grep -c linked; q
-                            $K hand_routes.py 2>/dev/null | grep -E 'worst|placed|BLOCKED'; q
+                            $K hand_routes.py 2>/dev/null | grep -E 'worst|placed|BLOCKED|saved|no such net' \
+                              || { echo 'hand_routes: EMPTY PATHS is valid but it must still SAVE - no output at all means it died'; exit 1; }; q
                             $K stitch_qreg.py 2>/dev/null | grep '^stitching'; q
 echo "== done. run: just pcb-verify =="
