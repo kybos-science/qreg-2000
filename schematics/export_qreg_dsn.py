@@ -38,7 +38,7 @@ SOFT_AREAS = {'AnalogCore', 'HVPump'}   # net-blind: policed by qreg.kicad_dru
 PLANE_LAYER = 'GND'                     # In1.Cu's name on this board
 EDGE_INSET_UM = 350
 # Must match ANALOG_CORE['rect'] in gen_qreg_pcb.py.
-ANALOG_CORE_MM = (2.0, 2.0, 45.0, 42.0)                     # 0.50 board rule - 0.15 router clearance
+ANALOG_CORE_MM = (2.0, 2.0, 38.0, 42.0)   # must match gen_qreg_pcb.ANALOG_CORE
 
 
 def _balanced(text, start):

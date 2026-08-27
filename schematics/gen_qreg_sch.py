@@ -711,19 +711,20 @@ NETS = {
     ('U10', '29'): 'GND',
     # Pip channels are assigned BY GEOMETRY, not by pin order. The PCA9955B's
     # 16 sinks are interchangeable, so which pin drives which pip is free -
-    # and all five used to come off the SOUTH face while two of the pips sit
-    # NORTH of the part. That put LED_NW and LED_NE into a lane already
-    # carrying LED_SW, LED_SE, LED_C and three vias, and LED_NE could not be
-    # routed at all: not by the autorouter in three passes, and not by hand -
-    # the nearest clear via seat to pad 7 was 2.25 mm away and every path to
-    # it was blocked on all three routable layers.
-    # North pips leave the north face, south pips the south face. Costs
-    # nothing, and it is one line of firmware to match.
-    ('U10', '23'): 'LED_NW',    # north face, west end -> LED5 at (49, 27)
-    ('U10', '15'): 'LED_NE',    # north face, east end -> LED3 at (69, 27)
-    ('U10', '6'): 'LED_SW',     # south face -> LED2 at (49, 47)
-    ('U10', '9'): 'LED_SE',     # south face -> LED6 at (69, 47)
-    ('U10', '11'): 'LED_C',     # south face -> LED4 at (59, 37)
+    # this has now paid twice: first when all five came off the south face at
+    # rot 90 and LED_NE could not be routed at all, and again in the 2026-08-28
+    # re-floorplan, where U10 stands at rot 0 beside the sanctuary's east wall
+    # (42.7, 37.8) and pins 1-14 face WEST into the AnalogGuardF band - so
+    # every connected channel must live on the EAST column (pins 15-28),
+    # ordered south-to-north to meet its pip (pitch-17 quincunx centred
+    # (50.5, 37.8)). The west column carries only GND, N_REXT and spares.
+    # When a net will not route, check which PIN it is on before drawing
+    # copper. One line of firmware to match.
+    ('U10', '15'): 'LED_SW',    # east column, south end -> LED2 at (42, 46.3)
+    ('U10', '16'): 'LED_SE',    #                        -> LED6 at (59, 46.3)
+    ('U10', '21'): 'LED_C',     # mid-column, straight east -> LED4 (50.5, 37.8)
+    ('U10', '22'): 'LED_NE',    #                        -> LED3 at (59, 29.3)
+    ('U10', '23'): 'LED_NW',    # north end              -> LED5 at (42, 29.3)
     ('R54', '1'): 'N_REXT', ('R54', '2'): 'GND',
     ('R55', '1'): '+3V3', ('R55', '2'): 'I2C_SDA',
     ('R56', '1'): '+3V3', ('R56', '2'): 'I2C_SCL',
@@ -802,10 +803,11 @@ NO_CONNECTS = ([('J2', 'A8'), ('J2', 'B8'), ('U4', '4'), ('U8', '4'), ('U8', '6'
                # and if that abort is piped through `tail` it is invisible -
                # the script exits, writes nothing, and every later step
                # silently rebuilds from a stale qreg.net. That happened here.
-               # Used after the geometry remap: 6 SW, 9 SE, 11 C (south face),
-               # 15 NE, 23 NW (north face). Everything else is spare.
-               + [('U10', n) for n in ('7', '8', '12', '13', '14', '16', '17',
-                                       '18', '20', '21', '22')])
+               # Used after the rot-0 geometry remap: 15 SW, 16 SE, 21 C,
+               # 22 NE, 23 NW - all on the east column, facing the pips.
+               # Everything else is spare.
+               + [('U10', n) for n in ('6', '7', '8', '9', '11', '12', '13',
+                                       '14', '17', '18', '20')])
 AUTO_NC = {'U1'}          # unassigned module pins (unused GPIOs, NC) -> no-connect
 # No flag on nets already driven by a power_out pin (+3V3 from U4, +5V0_UI
 # from U11, VBAT_PROT from U3) - that is an ERC error, not a belt-and-braces.

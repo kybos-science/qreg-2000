@@ -22,8 +22,13 @@ CFG=/var/folders/m4/jb03rn2j78j3q_l7byh2y0d40000gn/T/freerouting/freerouting.jso
 MP=${MP:-10}
 
 force_cfg() { python3 - "$CFG" <<'PY'
-import json,sys
-p=sys.argv[1]; d=json.load(open(p))
+import json,os,sys
+# A fresh jar has never written its config; creating it here is what lets a
+# bare clone route. (This failed as FileNotFoundError once, and the failure
+# was invisible because the caller piped the script through tail - law 3.)
+p=sys.argv[1]
+os.makedirs(os.path.dirname(p), exist_ok=True)
+d=json.load(open(p)) if os.path.exists(p) else {}
 d.setdefault('gui',{})['enabled']=False
 d.setdefault('api_server',{})['enabled']=False
 d.setdefault('feature_flags',{})['logging']=False

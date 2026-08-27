@@ -208,21 +208,23 @@ LAYERS = 4                 # F.Cu / In1.Cu (solid GND) / In2.Cu (power) / B.Cu
 # it buys 2 mm toward the face's SE corner AND lifts the antenna clearance
 # from 14.2 to 15.2 mm, over Espressif's recommendation for the first time.
 #
-# ZONE MAP
-#   A  ANALOG SANCTUARY   (2,2)-(45,42)    zeners at the far NW, both chains,
-#                                          LM393, the +5VA regulator chain
+# ZONE MAP (re-floorplanned 2026-08-28 for the centred die)
+#   A  ANALOG SANCTUARY   (2,2)-(38,42)    zeners at the north edge, chains
+#                                          in four N-S columns, LM393 south
 #   B  POWER ENTRY        (52,0)-(90,14)   USB-C on the NORTH edge, ESD,
 #                                          MCP73833 charger, power path, LDO
 #   C  MCU SUPPORT        (62,16)-(80,27)  EN/BOOT, decoupling, BIT pullups
 #   D  RADIO              (81.25,17.25)-(97.85,30.75)  module, 5.85 overhang
-#   E  UI / DIE PIPS      quincunx centre (59,37), pitch +-10 mm
+#   E  UI / DIE PIPS      quincunx centre (50.5,37.8), pitch 17; U10 in the
+#                         vacated strip at (42.7,37.8); LM2775 row at y 42
 #   F  COLLAPSE KEY       (73.5,45.5)-(88.5,60.5)   Kailh Choc v1
 #   G  HV GENERATOR       (2,48)-(26,66)   ground-fenced, output RC inside
 #   H  BATTERY / SWITCH   (28,52)-(74,66)  cell, protector, RP FET, J4
 #   J  POWER SPINE        x 46-50          VBUS/VSYS/VBAT/+3V3 north<->south
 #
 # DISTANCES THE DESIGN TURNS ON (all derived from the table below)
-#   zeners -> HV pump centre        49 mm   (brief asks >=25)
+#   zeners -> HV pump centre        ~53 mm  (brief asks >=25; D1 (22.98,3.74)
+#                                   and D2 (8.98,3.74) to pump centre (14,57))
 #   zeners -> antenna radiator      89 mm
 #   LM393  -> HV pump centre        30 mm
 #   shield foil east limit -> radiator  43.5 mm   (rev A: 22.5)
@@ -235,39 +237,52 @@ LAYERS = 4                 # F.Cu / In1.Cu (solid GND) / In2.Cu (power) / B.Cu
 # ref -> (x, y, rot_deg) relative to board top-left.
 # J2 and U1 are re-anchored to the board edge from their bounding boxes.
 PLACE = {
-    # -- ZONE A: analog sanctuary, NW. Zeners at the extreme NW corner, which
-    # is the point furthest from every switching node on the board. The chains
-    # run west->east on a 4 mm pitch (rev A used 3.5 and had no room to probe).
-    'D1': (6, 8, 90), 'D2': (6, 22, 90),
-    'R2': (10, 6, 0), 'C3': (14, 6, 0), 'R5': (18, 6, 0), 'R61': (22, 6, 0),
-    'R62': (26, 6, 0), 'R63': (30, 6, 0), 'Q2': (34, 6, 0), 'R7': (38, 6, 0),
-    'R8': (10, 11, 0), 'R9': (14, 11, 0), 'C4': (18, 11, 0), 'C5': (22, 11, 0),
-    'C6': (26, 11, 0), 'R10': (30, 11, 0), 'R11': (34, 11, 0), 'R12': (38, 11, 0),
-    'C7': (42, 8.5, 0),
-    'R14': (10, 20, 0), 'C9': (14, 20, 0), 'R15': (18, 20, 0), 'R161': (22, 20, 0),
-    'R162': (26, 20, 0), 'R163': (30, 20, 0), 'Q3': (34, 20, 0), 'R17': (38, 20, 0),
-    'R18': (10, 25, 0), 'R19': (14, 25, 0), 'C10': (18, 25, 0), 'C11': (22, 25, 0),
-    'C12': (26, 25, 0), 'R20': (30, 25, 0), 'R21': (34, 25, 0), 'R22': (38, 25, 0),
-    'C13': (42, 22.5, 0),
-    'U2': (34, 30, 0), 'C8': (40, 30, 0),
-    # +5VA chain at the sanctuary's SE corner: the analog rails enter at ONE
-    # point (~x 45, y 36) so the front end's return currents flow east, away
-    # from the zeners, instead of across them.
-    'C24': (36, 37, 0),
-    'FB1': (26, 41, 0), 'C2': (31, 41, 0), 'C14': (36, 41, 0),
-    # probe row on the north edge; TP9 is the second shield-foam GND contact
-    # TP1 stays on the north row: it is on N_AV, whose cluster (D1, R2, C3)
-    # is right there, and N_AV routes in 13.5 mm with ZERO vias as a result.
-    # TP2 and TP3 came OFF that row. They sit on N_CMP and N_REF - the
-    # post-x50 comparator input and its reference - and at (14,3) and (18,3)
-    # they were 25 mm from their own clusters at x 26-38 and 30 mm from the
-    # LM393 at (34,30). The probe row was dragging the two most sensitive
-    # nodes after the amplifier diagonally across the whole sanctuary:
-    # N_CMP came out 50.5 mm with 4 vias over three layers, N_REF 53.3 mm
-    # with 3. A test point is a convenience; it does not get to set the
-    # topology of the node it observes.
-    'TP1': (10, 3, 0), 'TP6': (22, 3, 0), 'TP7': (26, 3, 0), 'TP8': (30, 3, 0),
-    'TP2': (28, 15, 0), 'TP3': (40, 15, 0), 'TP9': (4, 32, 0),
+    # -- ZONE A: analog sanctuary, NW - RE-FLOORPLANNED 2026-08-28 for the
+    # centred die (owner-ruled: "if the pcb is preventing the pips from being
+    # in the center, the pcb needs rearranging"). The sanctuary's east wall
+    # moves 45 -> 38, and the 36 signal-chain parts move as ONE RIGID 90-deg
+    # CLOCKWISE rotation:  X = 30.98 - y_old,  Y = x_old - 2.26,  rot -= 90.
+    # A placement change, not a topology change: spacings, relative
+    # orientations and pin geometry all rotate together, the two channels
+    # stay exact translations of each other, and no net, value, ground
+    # reference or rail-entry structure changes. CW and not CCW: CCW would
+    # have put the zeners ~10 mm from the HV pump - a 4x degradation on the
+    # one hard aggressor - where CW keeps them ~53 mm away at the north edge.
+    # The chains now run NORTH -> SOUTH in four columns (A pair x 24.98 and
+    # 19.98, B pair x 10.98 and 5.98), zeners at the top.
+    'D1': (22.98, 3.74, 0), 'D2': (8.98, 3.74, 0),
+    'R2': (24.98, 7.74, 270), 'C3': (24.98, 11.74, 270), 'R5': (24.98, 15.74, 270),
+    'R61': (24.98, 19.74, 270), 'R62': (24.98, 23.74, 270), 'R63': (24.98, 27.74, 270),
+    'Q2': (24.98, 31.74, 270), 'R7': (24.98, 35.74, 270),
+    'R8': (19.98, 7.74, 270), 'R9': (19.98, 11.74, 270), 'C4': (19.98, 15.74, 270),
+    'C5': (19.98, 19.74, 270), 'C6': (19.98, 23.74, 270), 'R10': (19.98, 27.74, 270),
+    'R11': (19.98, 31.74, 270), 'R12': (19.98, 35.74, 270),
+    'C7': (22.48, 39.74, 270),
+    'R14': (10.98, 7.74, 270), 'C9': (10.98, 11.74, 270), 'R15': (10.98, 15.74, 270),
+    'R161': (10.98, 19.74, 270), 'R162': (10.98, 23.74, 270), 'R163': (10.98, 27.74, 270),
+    'Q3': (10.98, 31.74, 270), 'R17': (10.98, 35.74, 270),
+    'R18': (5.98, 7.74, 270), 'R19': (5.98, 11.74, 270), 'C10': (5.98, 15.74, 270),
+    'C11': (5.98, 19.74, 270), 'C12': (5.98, 23.74, 270), 'R20': (5.98, 27.74, 270),
+    'R21': (5.98, 31.74, 270), 'R22': (5.98, 35.74, 270),
+    'C13': (8.48, 39.74, 270),
+    # Re-placed (not rotated): the comparator sits in the inter-column gap at
+    # the south, inputs beside their own output nodes (C7/C13 columns),
+    # BIT_A/BIT_B leaving south-east toward U1. C8 decouples its V+ pin.
+    'U2': (15.4, 40.4, 0), 'C8': (15.4, 35.2, 0),
+    # Rail entry stays a SINGLE point, now on the SOUTH-EAST wall - the point
+    # furthest from the zeners (which are north): R66 sits OUTSIDE the wall
+    # (zone E below), +5VA_REG crosses at y ~40, then C24 -> FB1 -> +5VA with
+    # C2/C14 on two staggered rows against the south wall.
+    'C24': (36.3, 39.9, 0),
+    'FB1': (32.4, 41.3, 0), 'C2': (28.4, 39.9, 0), 'C14': (25.0, 41.3, 0),
+    # Test points: TP1 (N_AV) and TP6 (+18V) on the north row beside the
+    # zeners; TP2/TP3 beside the comparator inputs they probe (a test point
+    # does not get to set the topology of the node it observes); TP7 (+5VA)
+    # beside the rail entry; TP8/TP9 are the shield-foam GND contacts and are
+    # FROZEN by the enclosure at (30, 3) and (4, 32) - they do not move.
+    'TP1': (27.0, 3.5, 0), 'TP6': (17.5, 4.2, 0),
+    'TP2': (14.6, 31.5, 0), 'TP3': (17.8, 31.5, 0),
+    'TP7': (30.9, 37.4, 0), 'TP8': (30, 3, 0), 'TP9': (4, 32, 0),
 
     # -- ZONE B: power entry, north edge. USB-C moves to the NORTH wall, which
     # frees the west wall entirely for board insertion (REV-B-BRIEF.md 4.2)
@@ -314,12 +329,14 @@ PLACE = {
     # buying case width.
     'U1': (U1_POS[0], U1_POS[1], U1_ROT),
 
-    # -- ZONE E: die pips. Quincunx centre (59,37), pitch +-10 mm, 1206 parts.
-    # The LEDs are now UNDER the pips, which is what deletes the entire light
-    # guide subsystem (grooves, drop bores, sleeves, arches, and five hand-cut
-    # filament offcuts per unit).
-    'LED5': (49, 27, 0), 'LED3': (69, 27, 0), 'LED4': (59, 37, 0),
-    'LED2': (49, 47, 0), 'LED6': (69, 47, 0),
+    # -- ZONE E: die pips. Quincunx centre (50.5, 37.8), pitch 17 - the die
+    # is CENTRED on the face: 50.5 = sanctuary_east 38 + 1.5 (foil cover)
+    # + 0.8 (aperture off the foil) + 1.7 (aperture radius) + 8.5 (pitch/2),
+    # and the enclosure shifts the board 2.5 mm west in the cavity (x_off
+    # 5.70 -> 3.20, change A8, case.scad) so board 50.5 = model 53.70, the
+    # exact face centre. The LEDs stay UNDER the pips (no light guides).
+    'LED5': (42, 29.3, 0), 'LED3': (59, 29.3, 0), 'LED4': (50.5, 37.8, 0),
+    'LED2': (42, 46.3, 0), 'LED6': (59, 46.3, 0),
 
     # -- ZONE F: collapse key
     # Cap is 17.5 x 16.5 mm (Choc 1u). Seated so the CAP EDGE - the line the
@@ -361,23 +378,35 @@ PLACE = {
     'U9': (44, 51, 0), 'Q5': (50, 51, 0),
     'R52': (56, 51, 0), 'C29': (60, 51, 0), 'R53': (64, 51, 0), 'C25': (70, 51, 0),
     'R48': (50, 55.5, 0), 'R49': (54, 55.5, 0), 'C27': (58, 55.5, 0),
+    # Reverse-cell clamp across U9's supply (anode BATT_NEG, cathode
+    # N_PROT_VDD), beside the protector it protects.
+    'D14': (46, 55.5, 0),
 
     # -- ZONE E (cont): pip driver and the 5 V UI rail.
-    # U10 lies along x (rot 90) so its 16 outputs face the pips rather than
-    # the sanctuary, and so the I2C/control side faces the module.
-    'U10': (59, 31, 90),
-    'R54': (50.5, 31, 0), 'R55': (50.5, 34, 0), 'C31': (50.5, 37, 0),
-    'R56': (67.5, 31, 0), 'R57': (67.5, 34, 0), 'C30': (67.5, 37, 0),
-    # C34 is the LM2775's FLYING CAP and it was 14 mm from the part - the
-    # charge it shuttles at 2 MHz was being sent down a 14 mm round trip.
-    # It belongs against pins 2/3 on the west face; the input and output
-    # caps follow their own pins east.
+    # U10 stands VERTICAL (rot 0) in the strip the sanctuary vacated, its
+    # EAST column (pins 15-28) carrying every connected channel toward the
+    # pips (the schematic's channel remap - see gen_qreg_sch.py). It cannot
+    # sit at the wall itself: at rot 0 the west pads land 3.05 mm west of the
+    # origin, and AnalogGuardF bans non-sanctuary copper west of x 39, so
+    # x = 42.7 puts the west pads at 39.65 with 0.65 mm to spare - and the
+    # west column carries only GND, N_REXT and unconnected spares anyway.
+    'U10': (42.7, 37.8, 0),
+    # N_REXT's resistor right at pin 1 (west column, north end), clear of the
+    # guard; the +3V3-side support (VDD decouple, I2C pullups, RESET pullup)
+    # in one row along U10's north-east shoulder, between the NW/NE pips.
+    'R54': (40.2, 31.5, 0),
+    'C30': (45.6, 31.9, 0), 'R57': (48.6, 31.9, 0), 'R55': (51.6, 31.9, 0),
+    'R56': (54.6, 31.9, 0),
+    # C34 is the LM2775's FLYING CAP - against pins 2/3 on the west face; the
+    # input and output caps follow their own pins east, and C31 (the +5V0_UI
+    # bulk that used to sit alone in the pip field) joins the cluster.
     'U11': (54, 42, 0), 'C34': (50, 42, 0), 'C33': (58, 42, 0),
-    'C32': (62, 42, 0),
-    # The 2 MHz filter into the analogue rail. It sits EAST of x=45 because
-    # its input is +5V0_UI, which the AnalogCore whitelist does not admit -
-    # only the filtered +5VA_REG may cross into the sanctuary.
-    'R66': (47, 44.5, 0),
+    'C32': (62, 42, 0), 'C31': (66, 42, 0),
+    # The 2 MHz filter into the analogue rail sits JUST OUTSIDE the east wall
+    # at the +5VA_REG crossing (y ~44), so unfiltered +5V0_UI never enters
+    # the sanctuary: its east pad (+5V0_UI) stays east of the F.Cu guard at
+    # x 39; only the filtered +5VA_REG crosses the wall to C24.
+    'R66': (40.6, 43.8, 0),
 
     # Charger thermistor: BOTTOM SIDE, over the cell pocket, pressed to the
     # cell face by a compliant pad in the bay ceiling.
@@ -427,7 +456,10 @@ SUPPORT_POST = (70.0, 20.0, 4.0)   # x, y, keep-clear diameter; 2.83 mm to the
 # --- Rule areas ------------------------------------------------------------
 # AnalogCore: flags deliberately OFF (net-blind flags would ban the analog
 # section's own tracks); qreg.kicad_dru does the policing by zone name.
-ANALOG_CORE = {'name': 'AnalogCore', 'rect': (2.0, 2.0, 45.0, 42.0)}
+# East wall 45 -> 38 (2026-08-28): the sanctuary gives up the strip the
+# centred die needs; the signal chains fill (2,2)-(38,42) with 4 mm of margin
+# east of the columns rather than 2.25.
+ANALOG_CORE = {'name': 'AnalogCore', 'rect': (2.0, 2.0, 38.0, 42.0)}
 
 # Layer-scoped guard margins around the sanctuary: grown copies of the
 # AnalogCore rect, each drawn on ONE copper layer, because rule areas are
@@ -442,6 +474,12 @@ ANALOG_GUARDS = [
     ('AnalogGuardF', 1.0, 'F.Cu'),
     ('AnalogGuardIn2', 2.0, 'In2.Cu'),
 ]
+
+# GND stitching fence just east of the chain columns: through vias on ~4.5 mm
+# pitch tying F.Cu pour, In1 plane, and B.Cu pour into a wall between the
+# front end and everything east of it - the gradient the disallow rules
+# cannot build in copper. All GND, all inside the sanctuary (whitelisted).
+GND_FENCE = [(33.0, y) for y in (3, 7.5, 12, 16.5, 21, 25.5, 30, 34.5, 39)]
 
 # HVPump: same treatment, and it exists for the MIRROR rule - keeping the
 # front end's own 1 Mohm nets OUT of the switching compartment is the failure
@@ -463,9 +501,11 @@ ANTENNA_KEEPOUT = {'name': 'AntennaKeepout',
                    'poly': [_u1(-21.6, -5.6), _u1(21.6, -5.6),
                             _u1(21.6, -26.0), _u1(-21.6, -26.0)]}
 
-# EMI shield fence silk: foil lid seating outline + label. East limit x 48.5
-# puts the nearest metal 43.5 mm from the radiator (rev A: 22.5).
-SHIELD_SILK_RECT = (1.5, 1.5, 48.5, 41.5)
+# EMI shield fence silk: foil lid seating outline + label.
+# Foil east limit = sanctuary_east + 1.5 (the foil must cover the sanctuary)
+# and it may reach no further: a pip aperture may not open onto the foil, and
+# the west pip column now sits at x 42 (42 - 1.7 aperture - 0.8 = 39.5).
+SHIELD_SILK_RECT = (1.5, 1.5, 39.5, 41.5)
 SHIELD_SILK_WIDTH = 0.15
 SHIELD_LABEL = ('SHIELD ZONE - FIT FOIL LID  TP8+TP9 = GND', 4.0, 44.0, 0.9)
 
@@ -573,6 +613,11 @@ def main():
             'Use --out for a scratch location, or --force if you REALLY mean it.' % out)
 
     board = pcbnew.NewBoard(out)
+    # 1.55 mm: what Eurocircuits' pooled 4-layer service builds and what
+    # docs/REVB-INTERFACE.md 1 froze. NewBoard defaults to 1.6, and a
+    # regeneration that silently reverted the declared thickness is exactly
+    # the both-halves-drift failure verify_fab_package.py now refuses.
+    board.GetDesignSettings().SetBoardThickness(pcbnew.FromMM(1.55))
     # Four layers. L2 is a solid unbroken GND reference and L3 carries the
     # power pours; segregation of the analog section is done by GEOMETRY and
     # by the AnalogCore net rule, never by cutting the plane. A split plane
@@ -719,6 +764,14 @@ def main():
     # get farms instead, at the board's own 0.3 mm drill - the library's
     # _ThermalVias footprint variants carry 0.2 mm drills, below what this
     # board (and Eurocircuits' standard class) works to.
+    for fx, fy in GND_FENCE:
+        via = pcbnew.PCB_VIA(board)
+        via.SetPosition(vec(fx, fy))
+        via.SetDrill(mm(0.3))
+        via.SetWidth(mm(0.6))
+        via.SetViaType(pcbnew.VIATYPE_THROUGH)
+        via.SetNet(nets['GND'])
+        board.Add(via)
     via_farm('U1', '54', 3, 3, 1.6)
     # Farm extents must fit INSIDE the exposed pad: a 0.6 mm via at 1.0 mm
     # pitch needs pad >= (n-1)*pitch + 0.6 in each axis.
@@ -821,7 +874,9 @@ def main():
     # silkscreen: board name, shield fence + label
     txt = pcbnew.PCB_TEXT(board)
     txt.SetText('Kybos QREG rev G')
-    txt.SetPosition(vec(50, 46.5))
+    # Between the pip rows: the SW/SE pips now own y ~45-47.5, so the name
+    # sits below them, above the battery row.
+    txt.SetPosition(vec(50.5, 49.0))
     txt.SetLayer(pcbnew.F_SilkS)
     txt.SetTextSize(pcbnew.VECTOR2I(mm(1.2), mm(1.2)))
     board.Add(txt)

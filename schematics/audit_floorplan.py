@@ -154,7 +154,7 @@ def main():
                  'ok' if d_rad((96, yc)) >= 17.6 else 'under 17.6'))
     print('  shield foil east limit x=48.5 -> radiator %.1f mm' % d_rad((48.5, 20)))
     # areas
-    print('  AnalogCore area    %.2f cm2' % ((45 - 2) * (42 - 2) / 100.0))
+    print('  AnalogCore area    %.2f cm2' % ((38 - 2) * (42 - 2) / 100.0))
     print('  HVPump area        %.2f cm2' % ((26 - 2) * (66 - 48) / 100.0))
     print('  board area         %.2f cm2 (bbox %.2f)'
           % ((W * H - C * C / 2) / 100.0, W * H / 100.0))

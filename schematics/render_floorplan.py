@@ -20,7 +20,7 @@ PAD = 26.0         # mm of margin, in board units
 # name, rect, colour, label corner ('bl' or 'tr' - chosen to miss the
 # mounting holes and probe pads that sit in the other one)
 ZONES = [
-    ('A  ANALOG SANCTUARY', (2, 2, 45, 42), '#3b82f6', 'bl'),
+    ('A  ANALOG SANCTUARY', (2, 2, 38, 42), '#3b82f6', 'bl'),
     ('G  HV CHARGE PUMP (7-stage Dickson)', (2, 48, 26, 66), '#f97316', 'tr'),
 ]
 

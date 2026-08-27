@@ -61,12 +61,17 @@ CLASSES = [
          via_diameter=0.6, via_drill=0.3),
     # HV rail. IPC-2221 asks for far less at 18 V, but the front end has 1 Mohm
     # bias nodes where SURFACE LEAKAGE is a real error term, so this clearance
-    # is set by leakage, not by breakdown. Mirrors the .dru rule.
-    # Clearance 0.2, not 0.4: a netclass clearance also governs pad-to-pad
-    # WITHIN a footprint, and 0.4 mm is wider than the pad gap on the 78L05's
-    # SOT-89. The leakage argument still holds, so the 0.4 mm lives in
-    # qreg.kicad_dru where it can be scoped to routed copper only.
-    dict(name='HV', clearance=0.15, track_width=0.4,
+    # is set by leakage, not by breakdown. Mirrors qreg.kicad_dru rule 4.
+    # CLEARANCE 0.15 -> 0.4, 2026-08-28. The old comment kept it at 0.15
+    # because a netclass clearance also governs pad-to-pad within a footprint
+    # and 0.4 was wider than the 78L05's SOT-89 pad gap - but the 78L05 left
+    # with the boost. Every part now touching +18V / +HV_RAW / N_SW / N_FB is
+    # an 0603/1206 passive, a SOD-123 diode or a test point, minimum
+    # foreign-net pad gap ~0.9 mm. And 0.15 was exactly how the corrected
+    # rule 4 found 21 live violations on a routed board: the router routes to
+    # the netclass, then DRC condemns what it drew. The netclass now demands
+    # what the rule enforces, so the router converges to a passing board.
+    dict(name='HV', clearance=0.4, track_width=0.4,
          via_diameter=0.6, via_drill=0.3),
     # Avalanche front end. Narrow tracks keep stray capacitance off the
     # high-impedance nodes; the wide clearance is the same leakage argument.
