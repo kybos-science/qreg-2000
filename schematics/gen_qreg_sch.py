@@ -70,7 +70,12 @@ COMPONENTS = {
     'LED3': ('Device', 'LED', 'PIP_NE', LED1206, 'C965804'),
     'J3':   ('Connector_Generic', 'Conn_01x02', 'LiPo_JST-PH',
              'Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal', ''),
-    'Q1':   ('Transistor_FET', 'Q_PMOS_GSD', 'SI2301', 'Package_TO_SOT_SMD:SOT-23', 'C10487'),
+    # Power-path PMOS. Was drawn 'SI2301' with the SI2301CDS sourced against
+    # it; the ordered part is now DMP2045U-7 for BOTH Q1 and Q4 (one line,
+    # +/-12 V V_GS abs max vs the CDS's +/-8 V, and in stock - see
+    # production/README.md 5.2). The VALUE names the real part so the BOM
+    # cannot show a Value/Part contradiction an assembler stops the line over.
+    'Q1':   ('Transistor_FET', 'Q_PMOS_GSD', 'DMP2045U', 'Package_TO_SOT_SMD:SOT-23', 'C459541'),
     # VBAT bypass. DS22005B: minimum 1 uF below 250 mA, minimum 4.7 uF above
     # it, and 4.7 uF recommended for constant-voltage loop stability with no
     # battery connected. We sit exactly on the 250 mA boundary, so 10 uF.
@@ -268,7 +273,9 @@ COMPONENTS = {
     # CORRECTLY-KEYED PH 2.0 HOUSINGS, four times. No keying defeats a vendor
     # who crimps the housing backwards. The FET is the only measure that
     # addresses the failure actually observed on this bench.
-    'Q4':   ('Transistor_FET', 'Q_PMOS_GSD', 'DMP2035U', 'Package_TO_SOT_SMD:SOT-23', ''),
+    # Value follows the ordered part (DMP2045U-7, shared line with Q1): the
+    # drawn DMP2035U-7 hit an obsolescence trap (restock ~March 2027).
+    'Q4':   ('Transistor_FET', 'Q_PMOS_GSD', 'DMP2045U', 'Package_TO_SOT_SMD:SOT-23', 'C459541'),
     'R50':  ('Device', 'R', '100k', R, ''),
     # C28 across gate-source gives the ~1 ms turn-on ramp (tau = R50 x C28 =
     # 1.0 ms). This is NOT arc protection - below ~12 V a silver contact cannot
@@ -286,10 +293,43 @@ COMPONENTS = {
     # Common-drain dual N-ch in the cell NEGATIVE leg. Vgs(th) must be <= the
     # overdischarge detection voltage (2.800 V) or discharge stops before
     # overdischarge is ever detected.
-    'Q5':   ('Transistor_FET', 'Q_Dual_NMOS_S1G1D2S2G2D1', 'DMG1024UV',
-             'Package_TO_SOT_SMD:SOT-23-6', ''),
-    'R52':  ('Device', 'R', '330', R, ''),
+    # Q5 REPLACED 2026-08-28 (owner-approved; production/README.md 5.1). The
+    # drawn DMG1024UV was the WRONG PART, not a footprint mismatch: a
+    # signal-level dual (450 mOhm @ 4.5 V) whose ~0.9 Ohm round trip put the
+    # S-8240A's over-current trip at 56 mA against this board's own 249 mA
+    # charge current - it would have false-tripped on every normal charge.
+    # DMG9926UDM-7: 32 mOhm max @ V_GS 2.5 V, 20 V, +/-8 V V_GS, 4.2 A,
+    # AEC-Q101 (Diodes DS31770 Rev. 4-2, read directly). Trip becomes
+    # 0.050 V / 0.064 Ohm = ~0.78 A against 249 mA - 3.1x headroom.
+    # The SOT-23-6 LAND IS UNCHANGED; what changes is the symbol pin order
+    # (S1 D S2 G2 D G1 - every real SOT-26 common-drain dual puts the drains
+    # on pins 2 and 5) and the five local traces. Symbol is generated in
+    # kybos.kicad_sym (gen_kybos_syms.py) from the datasheet pin table.
+    # WARNING: the MCC SIL2300 alternate has MIRRORED gate assignments
+    # (4=G1, 6=G2) and is NOT a drop-in substitute.
+    'Q5':   ('Kybos', 'DMG9926UDM', 'DMG9926UDM',
+             'Package_TO_SOT_SMD:SOT-23-6', 'C156289'),
+    # Protector VDD series resistor. ABLIC's own typical is 330 Ohm and it is
+    # WRONG HERE: R52 sits on VBAT, the raw connector node, UPSTREAM of the
+    # reverse-polarity FET - the one place Q4 protects nothing. On a reversed
+    # user-fitted cell it is the only thing limiting current while U9 sits
+    # 3.4-3.9 V beyond absolute maximum. 330 Ohm is correct for the circuit
+    # ABLIC designed (a pack-internal IC with a soldered cell); this board
+    # added a reversible connector, a fault case their application circuit
+    # does not have. 1 k limits the reverse fault to ~3.5 mA (with D14
+    # clamping the voltage); delay-time shift from the larger R*C29 is inside
+    # the S-8240A's tolerance (docs/EU-COMPLIANCE.md 4.3).
+    'R52':  ('Device', 'R', '1k', R, ''),
     'C29':  ('Device', 'C', '100nF', C0603, ''),
+    # Reverse-cell clamp across the protector's supply: anode BATT_NEG (U9
+    # VSS), cathode N_PROT_VDD. R52 only LIMITS the reverse fault current;
+    # without this clamp U9 still sits 3.4-3.9 V past absolute maximum,
+    # continuously, on a reversed cell. PMEG2010AEH is already on this BOM as
+    # D3, so this adds a designator, not a line. RANGE-LIMITED: V_F rises
+    # ~1.5 mV/degC as temperature falls - ~260 mV at 0 degC against U9's
+    # -0.3 V limit, marginal below -15 degC. Correct only inside the declared
+    # 0..+40 degC ambient range.
+    'D14':  ('Device', 'D_Schottky', 'PMEG2010AEH', SOD.replace('123', '123F'), ''),
     'R53':  ('Device', 'R', '470', R, ''),
     # Charger thermistor. Sits on the BOARD UNDERSIDE over the cell pocket with
     # a compliant thermal pad - no wires, no extra connector, and a located
@@ -370,34 +410,82 @@ COMPONENTS = {
 # ref -> (MPN, Manufacturer, Distributor, DistributorPN)
 # '' for DistributorPN means "stocked, order code not yet captured".
 SOURCING = {
-    'U1':  ('ESP32-C6-MINI-1-N4', 'Espressif Systems', 'Mouser', ''),
-    'U2':  ('LM393DR', 'Texas Instruments', 'Digi-Key', ''),
-    'U7':  ('USBLC6-2SC6', 'STMicroelectronics', 'Digi-Key', ''),
-    'U8':  ('USBLC6-2SC6', 'STMicroelectronics', 'Digi-Key', ''),
-    'D1':  ('MMSZ5240BT1G', 'onsemi', 'Digi-Key', ''),
-    'D2':  ('MMSZ5240BT1G', 'onsemi', 'Digi-Key', ''),
-    'Q1':  ('SI2301CDS-T1-GE3', 'Vishay Siliconix', 'Digi-Key', ''),
-    'Q2':  ('MMBT2222ALT1G', 'onsemi', 'Digi-Key', ''),
-    'Q3':  ('MMBT2222ALT1G', 'onsemi', 'Digi-Key', ''),
-    'FB1': ('742792022', 'Wurth Elektronik', 'Digi-Key', ''),
-    'FB2': ('742792022', 'Wurth Elektronik', 'Digi-Key', ''),
-    # The ladder's diode. Vf sets the rail: 8 x (3.3 - Vf) open-circuit,
-    # so a Schottky would overshoot and a 1N4148 at ~0.5 V at these
-    # microamp currents lands it where the arithmetic says.
-    'D6':  ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', ''),
-    'D7':  ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', ''),
-    'D8':  ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', ''),
-    'D9':  ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', ''),
-    'D10':  ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', ''),
-    'D11':  ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', ''),
-    'D12':  ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', ''),
-    'D13':  ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', ''),
+    # PORTED BACK from qreg_components.json on 2026-08-28. The 2026-08-27
+    # sourcing pass (production/README.md 5.2) was made by editing the JSON
+    # hand-off directly, so ONE regeneration of the schematic would have
+    # silently reverted 55 sourced lines to the stale table that used to
+    # live here - the exact both-halves-drift failure this repo documents.
+    # This dict is now the single source again; edit it HERE, never the JSON.
+    # The ladder's diode (D6-D13): Vf sets the rail - a Schottky would
+    # overshoot and a 1N4148 at ~0.5 V at these microamp currents lands it
+    # where the arithmetic says.
+    'BZ1': ('CPT-9019S-SMT-TR', 'Same Sky (CUI Devices)', 'Digi-Key', '102-3761-2-ND'),
+    'C1':  ('CL31B475KBHNFNE', 'Samsung Electro-Mechanics', 'Digi-Key', '1276-3179-1-ND'),
+    'C5':  ('C0603C220J5GACTU', 'Kemet', 'Digi-Key', '399-C0603C220J5GACTUCT-ND'),
+    'C11': ('C0603C220J5GACTU', 'Kemet', 'Digi-Key', '399-C0603C220J5GACTUCT-ND'),
+    'C19': ('CL31B475KBHNFNE', 'Samsung Electro-Mechanics', 'Digi-Key', '1276-3179-1-ND'),
+    'C23': ('GRM188R72A104KA35D', 'Murata', 'Digi-Key', '490-3285-1-ND'),
+    'C28': ('GRM188R72A103KA01D', 'Murata', 'Digi-Key', '490-GRM188R72A103KA01DCT-ND'),
+    'C33': ('KGM21AR71C106KU', 'Kyocera AVX', 'Digi-Key', '478-KGM21AR71C106KUCT-ND'),
+    'C40': ('C0603C680J5GACTU', 'Kemet', 'Digi-Key', '399-C0603C680J5GACTUCT-ND'),
+    'C41': ('C0603C680J5GACTU', 'Kemet', 'Digi-Key', '399-C0603C680J5GACTUCT-ND'),
+    'C42': ('C0603C680J5GACTU', 'Kemet', 'Digi-Key', '399-C0603C680J5GACTUCT-ND'),
+    'C43': ('C0603C680J5GACTU', 'Kemet', 'Digi-Key', '399-C0603C680J5GACTUCT-ND'),
+    'C44': ('C0603C680J5GACTU', 'Kemet', 'Digi-Key', '399-C0603C680J5GACTUCT-ND'),
+    'C45': ('C0603C680J5GACTU', 'Kemet', 'Digi-Key', '399-C0603C680J5GACTUCT-ND'),
+    'C46': ('C0603C680J5GACTU', 'Kemet', 'Digi-Key', '399-C0603C680J5GACTUCT-ND'),
+    'D1':  ('MMSZ5240BT1G', 'onsemi', 'Digi-Key', 'MMSZ5240BT1GOSCT-ND'),
+    'D2':  ('MMSZ5240BT1G', 'onsemi', 'Digi-Key', 'MMSZ5240BT1GOSCT-ND'),
+    'D3':  ('PMEG2010AEH,115', 'Nexperia', 'Digi-Key', '1157670'),
+    'D5':  ('CDSOD323-T03SC', 'Bourns', 'Digi-Key', 'CDSOD323-T03SCCT-ND'),
+    'D6':  ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', '1N4148W-FDICT-ND'),
+    'D7':  ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', '1N4148W-FDICT-ND'),
+    'D8':  ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', '1N4148W-FDICT-ND'),
+    'D9':  ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', '1N4148W-FDICT-ND'),
+    'D10': ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', '1N4148W-FDICT-ND'),
+    'D11': ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', '1N4148W-FDICT-ND'),
+    'D12': ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', '1N4148W-FDICT-ND'),
+    'D13': ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', '1N4148W-FDICT-ND'),
+    'D14': ('PMEG2010AEH,115', 'Nexperia', 'Digi-Key', '1157670'),
+    'FB1': ('742792040', 'Wurth Elektronik', 'Digi-Key', ''),
+    'FB2': ('742792040', 'Wurth Elektronik', 'Digi-Key', ''),
+    'J2':  ('USB4105-GF-A', 'GCT', 'Digi-Key', '2073-USB4105-GF-ACT-ND'),
+    'J3':  ('S2B-PH-SM4-TB(LF)(SN)', 'JST', 'Digi-Key', '455-S2B-PH-SM4-TBCT-ND'),
+    'J4':  ('S2B-PH-SM4-TB(LF)(SN)', 'JST', 'Digi-Key', '455-S2B-PH-SM4-TBCT-ND'),
+    'LED2':('150120RS75000', 'Wurth Elektronik', 'Digi-Key', '732-4991-1-ND'),
+    'LED3':('150120GS75000', 'Wurth Elektronik', 'Digi-Key', '732-4990-1-ND'),
+    'LED4':('150120BS75000', 'Wurth Elektronik', 'Digi-Key', '732-4989-1-ND'),
+    'LED5':('QBLP650-IW', 'QT Brightek', 'Digi-Key', '1516-1164-1-ND'),
+    'LED6':('QBLP650-IW', 'QT Brightek', 'Digi-Key', '1516-1164-1-ND'),
+    'Q1':  ('DMP2045U-7', 'Diodes Incorporated', 'Digi-Key', ''),
+    'Q2':  ('MMBT2222ALT1G', 'onsemi', 'Digi-Key', 'MMBT2222ALT1GOSCT-ND'),
+    'Q3':  ('MMBT2222ALT1G', 'onsemi', 'Digi-Key', 'MMBT2222ALT1GOSCT-ND'),
+    'Q4':  ('DMP2045U-7', 'Diodes Incorporated', 'Digi-Key', ''),
+    'Q5':  ('DMG9926UDM-7', 'Diodes Incorporated', 'Digi-Key', ''),
+    'R2':  ('RC0603FR-071M24L', 'Yageo', 'Digi-Key', '13-RC0603FR-071M24LCT-ND'),
+    'R14': ('RC0603FR-071M24L', 'Yageo', 'Digi-Key', '13-RC0603FR-071M24LCT-ND'),
+    'RT1': ('NCU18XH103F60RB', 'Murata', 'Digi-Key', '7363023-ND'),
+    'SW1': ('430182050816', 'Wurth Elektronik', 'Digi-Key', '732-7005-1-ND'),
+    'SW2': ('430182050816', 'Wurth Elektronik', 'Digi-Key', '732-7005-1-ND'),
+    'U1':  ('ESP32-C6-MINI-1-N4', 'Espressif Systems', 'Digi-Key', '1965-ESP32-C6-MINI-1-N4CT-ND'),
+    'U2':  ('LM393DR', 'Texas Instruments', 'Digi-Key', '296-1015-1-ND'),
+    'U3':  ('MCP73833-FCI/UN', 'Microchip', 'Digi-Key', 'MCP73833-FCI/UN-ND'),
+    'U4':  ('TLV75533PDBVR', 'Texas Instruments', 'Digi-Key', '296-50411-1-ND'),
+    'U7':  ('USBLC6-2SC6', 'STMicroelectronics', 'Digi-Key', '497-5235-1-ND'),
+    'U8':  ('USBLC6-2SC6', 'STMicroelectronics', 'Digi-Key', '497-5235-1-ND'),
+    'U9':  ('S-8240ADQ-M6T1U', 'ABLIC', 'Digi-Key', '1662-S-8240ADQ-M6T1UCT-ND'),
+    'U10': ('PCA9955BTW/Q900J', 'NXP', 'Digi-Key', '568-12501-1-ND'),
+    'U11': ('LM2775DSGT', 'Texas Instruments', 'Digi-Key', '296-42149-1-ND'),
+}
 
-    'J2':  ('USB4105-GF-A', 'GCT', 'Digi-Key', ''),
-    'J3':  ('S2B-PH-SM4-TB(LF)(SN)', 'JST', 'Digi-Key', ''),
-    'J4':  ('S2B-PH-SM4-TB(LF)(SN)', 'JST', 'Digi-Key', ''),
-    'SW1': ('430182050816', 'Wurth Elektronik', 'Digi-Key', ''),
-    'SW2': ('430182050816', 'Wurth Elektronik', 'Digi-Key', ''),
+
+# Designators with NO orderable distributor path, with the reason recorded.
+# Dumped as _BLOCKED into qreg_components.json; gen_production marks them
+# BLOCKED - DO NOT POPULATE and verify_fab_package requires the BOM's BLOCKED
+# lines to match this table exactly, in both directions.
+# Q5 LEFT THIS TABLE 2026-08-28: DMG9926UDM-7 is real, sourced and drawn.
+BLOCKED = {
+    'SW3': 'NO DISTRIBUTOR PATH. Kailh CPG135001 (Choc v1) is not carried by Digi-Key, Mouser or Farnell, and returns nothing on LCSC. It is a hand-fit mechanical part bought through Kailh direct or a keyboard parts vendor, and needs its own purchase record in the technical file. Leave unpopulated at assembly unless quoted separately.',
 }
 
 # Capacitor dielectric + voltage by (footprint, value). Rev A recorded neither,
@@ -509,8 +597,14 @@ NETS = {
     # gate on DO; FET2 (charge) source at pack negative, gate on CO. DO is
     # referenced to VSS and CO to VM, which is what puts the two sources at
     # the two ends and the drains in the middle.
-    ('Q5', '1'): 'BATT_NEG', ('Q5', '2'): 'N_PROT_DO', ('Q5', '6'): 'N_PROT_D',
-    ('Q5', '4'): 'GND', ('Q5', '5'): 'N_PROT_CO', ('Q5', '3'): 'N_PROT_D',
+    # DMG9926UDM pin order: 1=S1 2=D 3=S2 4=G2 5=D 6=G1 (DS31770 Rev. 4-2).
+    # Pairing kept from the S-8240A application: DO gates the cell-side FET
+    # (S1 = BATT_NEG), CO gates the pack-side FET (S2 = GND); the common
+    # drain node is N_PROT_D on pins 2 and 5.
+    ('Q5', '1'): 'BATT_NEG', ('Q5', '2'): 'N_PROT_D', ('Q5', '3'): 'GND',
+    ('Q5', '4'): 'N_PROT_CO', ('Q5', '5'): 'N_PROT_D', ('Q5', '6'): 'N_PROT_DO',
+    # Reverse-cell clamp: D_Schottky pin 1 = K, pin 2 = A (as D3 above).
+    ('D14', '1'): 'N_PROT_VDD', ('D14', '2'): 'BATT_NEG',
     ('R27', '1'): 'VBUS', ('R27', '2'): 'GND',
     ('D3', '2'): 'VBUS', ('D3', '1'): 'VSYS',
     # 3V3 LDO
@@ -736,17 +830,28 @@ ROWS = {
     342.9:  ['C11', 'C12', 'R20', 'R21', 'R22', 'C13', ('U2', 2)],
     378.46: ['TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6', 'TP7', 'TP8', 'TP9'],
     # rev B: battery protection + master-switch interface
-    416.56: ['J4', 'Q4', 'R50', 'C28', 'U9', ('Q5', 1), ('Q5', 2), 'R52', 'C29',
+    416.56: ['J4', 'Q4', 'R50', 'C28', 'U9', 'Q5', 'R52', 'C29', 'D14',
              'R53', 'R48', 'R49', 'C27'],
     # rev B: pip drive + 5 V UI rail + piezo
     454.66: ['U10', 'R54', 'R55', 'R56', 'R57', 'C30', 'C31', 'U11', 'C32', 'C33', 'C34', 'BZ1'],
     492.76: ['LED2', 'LED3', 'LED4', 'LED5', 'LED6', 'SW3', 'R37', 'R38', 'C26', 'D5'],
 }
 EXTRAS = [('U1', 1, 480.06, 259.08)]
+# Component-level annotations that must be VISIBLE AT THE PART, not only in
+# a document nobody opens while substituting: all three items below are only
+# correct while the declared 0..+40 degC ambient range holds
+# (docs/REVB-INTERFACE.md 3b, production/README.md 5.1a item 1a).
+NOTES = [
+    # beside U9 / R52 / C29 / D14 in the battery-protection row
+    (116.84, 424.5, 'U9 + D14: RANGE-LIMITED to the declared 0..+40 degC. D14 V_F ~260 mV at 0 degC vs U9 -0.3 V abs max (marginal below -15 degC). R52 = 1k, NOT ABLIC 330R typ: it alone limits reverse-cell current, upstream of Q4.'),
+    # beside U2 channel A unit
+    (162.56, 264.2, 'U2 LM393DR: rated 0..+70 degC - the declared 0 degC minimum IS the part minimum, zero headroom. RANGE-LIMITED. LM2903/LM393B substitutes need re-characterisation of the entropy source, not a paperwork swap.'),
+]
+
 HEADERS = [
     (25.4, 27.94, 'USB-C + CHARGER: VBUS -> MCP73833 -> cell. NTC RT1 is on the BOARD UNDERSIDE, pressed to the cell.'),
-    (25.4, 73.66, 'POWER PATH + RAILS: VSYS = USB (via D3) or cell (via Q1); TLV75533P 3V3; TPS61040 -> 17.7V'),
-    (25.4, 116.84, 'ANALOG SUPPLY: 17.7V -> 78L05 -> ferrite -> +5VA; R1/C1 -> +18V zener bias'),
+    (25.4, 73.66, 'POWER PATH + RAILS: VSYS = USB (via D3) or cell (via Q1); TLV75533P 3V3. HV comes from the Dickson pump below.'),
+    (25.4, 116.84, 'ANALOG SUPPLY: 7-stage Dickson (MCPWM pair, no inductor) -> +HV_RAW; R1/C1 -> +18V zener bias; +5V0_UI -> R66 -> FB1 -> +5VA'),
     (25.4, 160.02, 'MCU SUPPORT: EN/BOOT, decoupling, BIT pullups, charger STAT sense'),
     (25.4, 208.28, 'CHANNEL A: zener avalanche -> band-pass amp -> comparator (validated topology, UNCHANGED in rev B)'),
     (25.4, 294.64, 'CHANNEL B: identical, XORed with A in firmware'),
@@ -879,6 +984,10 @@ def main() -> None:
         body.append(f'''  (text "{txt}" (at {x} {y} 0)
     (effects (font (size 2 2) (bold yes)) (justify left))
     (uuid "{u()}"))''')
+    for x, y, txt in NOTES:
+        body.append(f'''  (text "{txt}" (at {x} {y} 0)
+    (effects (font (size 1.27 1.27) (italic yes)) (justify left))
+    (uuid "{u()}"))''')
 
     libsym_block = '\n'.join(libsyms.values())
     out = f'''(kicad_sch (version 20231120) (generator "gen_qreg_sch.py")
@@ -887,7 +996,7 @@ def main() -> None:
   (title_block
     (title "Kybos QREG — dual-channel quantum avalanche REG, product board rev G")
     (date "2026-08-08")
-    (comment 1 "USB-C data+charge | LiPo + TP4056 power path | TPS61040 HV boost | 78L05 analog rail")
+    (comment 1 "USB-C data+charge | MCP73833 charger + S-8240A cell protection | 7-stage Dickson HV pump | R66/FB1 analog rail")
     (comment 2 "front-end topology validated on bench 2026-08-07 (self-run NIST SP 800-22-style battery); ESP32-C6-MINI-1 runs bench firmware unmodified")
     (comment 3 "LCSC properties = JLCPCB assembly part numbers (verified in stock 2026-08-08)"))
   (lib_symbols
@@ -911,6 +1020,7 @@ def main() -> None:
     # generator; gen_qreg_pcb.py only looks up the refs it places, so the
     # first five positional fields must stay exactly as they are.
     dump['_SOURCING'] = {r: list(v) for r, v in SOURCING.items()}
+    dump['_BLOCKED'] = dict(BLOCKED)
     dump['_GENERIC'] = {r: generic_for(v[0], v[1], v[2], v[3])
                         for r, v in COMPONENTS.items()
                         if generic_for(v[0], v[1], v[2], v[3])}

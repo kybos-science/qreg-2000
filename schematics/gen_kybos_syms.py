@@ -1,4 +1,4 @@
-"""Generate schematics/kybos.kicad_sym - the two symbols KiCad 10 does not ship.
+"""Generate schematics/kybos.kicad_sym - the symbols KiCad 10 does not ship.
 
 Everything else in this design uses official library symbols embedded verbatim
 (gen_bench_sch.embed / flatten). These two have no upstream symbol, so they are
@@ -13,6 +13,11 @@ Pin data is transcribed from the manufacturers' own datasheets:
               NOTE the SNT-6A and HSNT-6 packages have a DIFFERENT pin order
               (NC=1, CO=2, DO=3, VSS=4, VDD=5, VM=6) - this symbol is
               SOT-23-6 ONLY and must not be reused across packages.
+  DMG9926UDM - Diodes DS31770 Rev. 4-2, SOT-26 pin table: 1=S1 2=D 3=S2
+              4=G2 5=D 6=G1. The library Q_Dual_NMOS_S1G1D2S2G2D1 symbol the
+              old Q5 (DMG1024UV) used has a DIFFERENT order, which is why
+              this symbol exists. WARNING: the MCC SIL2300 alternate has
+              MIRRORED gate assignments (4=G1, 6=G2) and is NOT drop-in.
 
 Run:  python3 schematics/gen_kybos_syms.py
 """
@@ -60,6 +65,20 @@ SYMBOLS = {
          ('3', 'CO', 'output', 'r', 5.08),
          ('1', 'DO', 'output', 'r', 2.54),
          ('2', 'VM', 'input', 'r', -5.08)],
+    ),
+    'DMG9926UDM': (
+        'DMG9926UDM',
+        'https://www.diodes.com/assets/Datasheets/DMG9926UDM.pdf',
+        'Dual N-channel MOSFET, common-drain wired as battery-protection '
+        'pair, 20V, 32mOhm max @ VGS=2.5V, 4.2A, SOT-26. Drains on pins '
+        '2 and 5.',
+        7.62, 7.62,
+        [('1', 'S1', 'passive', 'l', 5.08),
+         ('6', 'G1', 'input', 'l', 0.0),
+         ('2', 'D', 'passive', 't', -2.54),
+         ('5', 'D', 'passive', 't', 2.54),
+         ('3', 'S2', 'passive', 'r', 5.08),
+         ('4', 'G2', 'input', 'r', 0.0)],
     ),
 }
 
