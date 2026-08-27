@@ -127,6 +127,42 @@ face composition solves around this, not the reverse.
 
 ---
 
+## 3b. Declared operating range — 0 °C to +40 °C, and the enclosure inherits it
+
+**The product's declared ambient operating range is 0 °C to +40 °C** (owner
+decision, 2026-08-27). It is recorded here because **the enclosure inherits
+it, and the enclosure is what turns ambient into internal**.
+
+A sealed case containing a charging lithium cell has a self-heating term the
+declaration does not. The relevant numbers, from the electrical side:
+
+| | |
+|---|---|
+| Charge current | 249 mA (`R43` = 4.02 kΩ) |
+| Hottest part | `U3` MCP73833, **MSOP-10 with no exposed pad**, θ_JA ≈ 113 °C/W |
+| Worst-case `U3` dissipation | ~0.56 W at the precondition→CC transition |
+| `U3` junction rise | **≈ 63 °C above ambient** |
+| So at the declared +40 °C ambient | T_j ≈ **103 °C** inside a still-air case |
+
+That is below the part's limit but it is the thermal design driver, and it is
+**not** where the constraint bites hardest. The constraint bites at `RT1`.
+
+**`RT1` is the charge-safety interlock, and the enclosure decides what it
+reads.** §3 freezes it on the B side, pressed against the cell face, because
+the `R58`/`R59` network is derived to inhibit charging outside **0.0 °C to
+45.0 °C** — the JEITA window. Its ground pad ties into the pour, so it reads a
+*blend* of cell and board temperature. **Anything the enclosure does that puts
+`U3`'s heat into `RT1`'s pour — a tight bay, a blocked convection path, a
+thermal bridge from the charger side to the cell side — biases the interlock
+warm and can inhibit charging at a legitimate ambient.** The failure presents
+as "it stops charging on hot days", which is very hard to diagnose from the
+outside.
+
+**For the designer, concretely:** do not add material that couples the `U3`
+region to the `RT1` region, and do not seal the cell bay so completely that a
+40 °C ambient plus 0.56 W has nowhere to go. If the enclosure is aluminium,
+this gets easier, not harder — but the coupling question stays.
+
 ## 4. Case envelope
 
 Two constraints, and the larger wins. `REV-B-BRIEF.md` §4 established that

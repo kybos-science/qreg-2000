@@ -19,6 +19,8 @@ Confidence markers are used throughout:
 
 A pocket-sized, mains-isolated electronic instrument. Two zener diodes (MMSZ5240B) reverse-biased into avalanche from a 19.87 V rail generate physical noise; two band-pass amplifier stages and an LM393 comparator pair digitise it; firmware XORs the two channels, applies Von Neumann debiasing and a light xorshift whitening, and streams ~25 kbit/s over **USB-C CDC** or **Bluetooth Low Energy**. An **ESP32-C6-MINI-1** module provides the MCU and the radio. A **7-stage Dickson charge pump** (8 × 1N4148W, 7 × 68 pF C0G, clocked at 648.15 kHz by an MCPWM complementary pair) generates the avalanche rail. *(Corrected 2026-08-27: this sentence described a **TPS61040 boost converter** producing 18 V. That circuit — U5, L1, D4, R28–R30, C18 — was deleted on 2026-08-27 and replaced by the charge pump, which puts no inductor and no switching magnetic near-field on the board. A conformity file that describes a circuit the product does not contain is worse than one with a wrong number in it.)* Power is 5 V from USB-C, or a **single-cell LiPo which we do not supply**.
 
+**Declared operating range: 0 °C to +40 °C ambient** (owner decision, 2026-08-27). This is a **product claim with regulatory weight**, not a note: RED Art. 3(1)(a) safety and the GPSR Chapter II risk assessment are both assessed against the declared conditions of use, and it must appear on the datasheet and in the user manual as well as here. Two components depend on it directly — the `S-8240A` protector (`U9`) and the reverse-polarity clamp — and §4.3 records what breaks first, and at what temperature, if it is ever widened.
+
 **Rev B configuration, which this document is written against:**
 
 | Attribute | Rev B |
@@ -683,11 +685,13 @@ A conventional risk assessment, documented, in the technical file. Anchor the me
   1. **`R52` 330 Ω → 1 kΩ.** Still inside ABLIC's stated 270 Ω–1 kΩ range, and it cuts the fault current to ~3.5 mA. It also brings `R1 × C1` to 100 µF·Ω, satisfying Table 15 footnote \*2 — which does **not** bind on the ordered `S-8240ADQ` (\|V_DIOV\| = 50 mV, and the footnote applies only at ≤ 20 mV), but 330 Ω × 100 nF = 33 µF·Ω would fail it if a future variant change ever made it bind.
   2. **A clamp diode from `BATT_NEG` (VSS) to `N_PROT_VDD` (VDD), cathode on VDD.** This is the actual fix: R52 only limits the current, and the IC is still driven far past absolute maximum without it. The clamp holds VDD no more than one diode drop below VSS.
 
-  **Suggested part: `PMEG2010AEH`, which is already on this BOM as `D3`** — so it adds a designator, not a line. Nexperia's data sheet gives **V_F max 220 mV at I_F = 10 mA**, and the fault current with R52 = 1 kΩ is ~4 mA, so V_F is below that: **≥80 mV of margin against the −0.3 V absolute maximum, at 25 °C**. *Schottky V_F rises as temperature falls*, so **the clamp must be verified at the declared minimum operating temperature** — at a typical −1.5 mV/°C it is still comfortable at 0 °C (~260 mV) and marginal below about −15 °C. This is a second, independent reason to pin the declared operating range; see the overcharge overlap below.
+  **Suggested part: `PMEG2010AEH`, which is already on this BOM as `D3`** — so it adds a designator, not a line. Nexperia's data sheet gives **V_F max 220 mV at I_F = 10 mA**, and the fault current with R52 = 1 kΩ is ~4 mA, so V_F is below that: **≥80 mV of margin against the −0.3 V absolute maximum, at 25 °C**. *Schottky V_F rises as temperature falls*, at roughly **−1.5 mV/°C**. **At the declared 0 °C minimum that is ~260 mV against the −0.3 V absolute maximum — still inside, with ~40 mV to spare.** Below about **−15 °C it goes marginal**, so this part is only correct while the declared range holds: **range-limited, see the declared operating range below.** That sensitivity is written down here deliberately — if anyone ever widens the range, this clamp is the first thing that breaks, and the reason should not have to be rediscovered.
 - **On-board over-discharge cutoff.** A cell protector plus a dual N-FET puts over-charge, over-discharge, over-current and short-circuit protection on our board for about **€1**. A cell's own PCM cascades harmlessly — whichever threshold is tighter trips first. **This is the change of category: the warning stops being something the user must honour and becomes a property of the product.**
   **As built, this is an ABLIC `S-8240A` (U9) driving a dual N-channel pair (Q5) in the cell's negative leg.** *(Corrected 2026-08-27. Two earlier candidate parts named here were both wrong for this position and neither should be reinstated. **AO8810** is **TSSOP-8**, not SOT-23-6 — a good part, wrong package for the drawn land (AOS datasheet Rev 8.1, March 2024). **DMG1024UV** is a signal-level dual at **450 mΩ @ V_GS = 4.5 V**, ~0.9 Ω round-trip in the cell leg; because the protector senses over-current as the voltage across the FET pair, it would have put the trip at **56 mA against this board's own 249 mA charge current** — a **4.5× false trip**, i.e. it would not have charged at all. (V_DIOV and V_CIOV are ±0.050 V for the ordered `S-8240ADQ-M6T1U`, ABLIC Rev.3.3_00 Table 2. An earlier draft said 0.2 A, taken from the 0.200 V *series maximum* on the datasheet's front page instead of the ordered variant's own row.) The part in the position is now **DMG9926UDM-7**, 32 mΩ max at V_GS = 2.5 V. The BQ29700 was moved off separately, for optical inspectability of its DFN terminals.)*
 
-  **RECOMMENDATION, not yet adopted — pin the declared operating range.**
+  **DECLARED OPERATING RANGE: 0 °C to +40 °C ambient** (owner decision,
+  2026-08-27). This subsection is why.
+
   The protector's overcharge threshold and the charger's regulation voltage
   overlap at the temperature extremes, by **3.5 mV**:
 
@@ -706,13 +710,34 @@ A conventional risk assessment, documented, in the technical file. Anchor the me
   charging**, and if the operating range declared in this file is wide, the
   overlap is on the wrong side of the line.
 
-  The cheap answer is to **declare a narrower operating range** — 0–40 °C
-  would restore ~24 mV and, independently, keeps the reverse-polarity clamp
-  above its own cold corner. The expensive answer is a 4.35 V-class `V_CU`
-  variant. **This is a product decision, not an engineering one**: it narrows
-  what the product can claim, so it goes to the owner rather than being
-  adopted here. Note that the obvious substitutes are traps — `ADZ`, `AEA`
-  and `AEH` all have `V_CU` at or below 4.25 V and would overlap *worse*.
+  **At the declared 0–40 °C the overlap does not arise.** `V_CU` min is
+  4.260 V at +25 °C and 4.255 V across −10…+60 °C, so the applicable
+  guaranteed minimum sits **~24 mV above** the charger's 4.2315 V worst case.
+  The protector's threshold is outside the charger's regulation band, and
+  `U9` therefore does not operate during normal charging — which is the
+  property a protection IC has to have.
+
+  The alternative was a 4.35 V-class `V_CU` variant, which the declaration
+  makes unnecessary. **Do not substitute `ADZ`, `AEA` or `AEH`** if the part
+  is ever re-sourced: all three have `V_CU` at or below 4.25 V and would
+  overlap *worse* than the part they replaced, at any declared range.
+
+  **This is a claim, not a note.** The declared range goes in the technical
+  file, on the datasheet and in the user manual. **RED Art. 3(1)(a)** safety
+  and the **GPSR Chapter II** risk assessment are both assessed against the
+  declared conditions of use, so 0–40 °C is now part of what conformity
+  *means* for this product. Two components depend on it directly — `U9` and
+  the reverse-polarity clamp — and both are annotated in
+  `production/README.md` §5.1a so the dependency is visible at the component
+  and not only here.
+
+  **If the range is ever widened, these break first, in this order:**
+
+  | at | what fails |
+  |---|---|
+  | below ~−15 °C | the reverse-polarity clamp. Schottky `V_F` rises as temperature falls at roughly **−1.5 mV/°C**, and `PMEG2010AEH` at ~4 mA has only ~80 mV of margin against the S-8240A's −0.3 V absolute maximum at +25 °C. It needs a lower-`V_F` part |
+  | below −10 °C | the protector's overcharge margin falls from 24 mV toward the 13.5 mV (−20…+60 °C) and 3.5 mV (−40…+85 °C) corners |
+  | at 0 °C | the user-fitted cell's own charge window closes — lithium cells must not be charged below 0 °C, which is what the `RT1` thermistor network's 0.0 °C lower trip enforces |
 - **A power switch**, so attaching a cell does not immediately energise the device (the ADR SP 188(e) principle, good practice regardless).
 - **Pocket geometry that mechanically limits cell size** and prevents compression on reassembly — the 0.4 mm-per-axis oversize already specified.
 
@@ -729,7 +754,7 @@ A conventional risk assessment, documented, in the technical file. Anchor the me
 | Document | Requirement |
 |---|---|
 | **Risk assessment** | In the technical file. Not published, but must exist and be producible on request. Update on every hardware revision that touches the battery path. |
-| **User manual, Spanish** | Cell specification; opening procedure; polarity measurement; seating; reassembly; charging; storage; disposal. Plus the language of every other member state we open. **Must state: "the cell only charges while the instrument is switched on".** Not a quirk to be discovered: `Q4`'s body diode points drain-to-source and the charger sits downstream of both the rocker (`J4`) and `Q4`, so with the rocker off there is no path into the cell. A user who plugs in USB overnight with the switch off gets a flat instrument in the morning and no indication why. |
+| **User manual, Spanish** | Cell specification; opening procedure; polarity measurement; seating; reassembly; charging; storage; disposal. Plus the language of every other member state we open. **Must state the declared operating range, 0 °C to +40 °C**, and **"the cell only charges while the instrument is switched on".** Not a quirk to be discovered: `Q4`'s body diode points drain-to-source and the charger sits downstream of both the rocker (`J4`) and `Q4`, so with the rocker off there is no path into the cell. A user who plugs in USB overnight with the switch off gets a flat instrument in the morning and no indication why. |
 | **Enclosure SPEC §8.1** | Currently says the battery is "internal and non-user-serviceable". **False under the no-cell posture. Rewrite**, and add the opening instructions. |
 | **README safety section** | Currently says "Contains a rechargeable lithium cell". **Rewrite** — see §3.7. |
 | **Complaints register** | Not legally required (Art. 9(12) disapplied) but keep one. It is strong Chapter II evidence and costs nothing. |
@@ -763,6 +788,14 @@ Because `just gates` returns a real exit code it is CI-usable, which turns this 
 > **Location: on `main` as of 2026-08-25** (merge commit `1f703c4`). `just gates`, `just occupants`, `enclosure/gen_occupants.py` and `enclosure/FIT-TEST.md` are all present, so the commands above run from a bare clone. Verified by running `just gates` on `main` at that commit: it exits 1 and reports the two failures named above.
 >
 > **If this is ever replaced by an archived result rather than a runnable command**, the report must record **what it was run against** — the commit SHA, and ideally a hash of the generated `occupants.scad`. A green report with no provenance is weaker evidence than a red command with it, because the command can always be re-run against a known tree and the report cannot be re-attached to one. A submitted technical file eventually wants both: the command for reproducibility, the dated artefact for the record.
+
+> **Second disclosure, rev B (2026-08-27): part of the occupant model is now hand-entered, and it can drift.** The power rocker is panel-mounted in a wall. `gen_occupants.py` reads *footprints*, and a switch screwed to a wall is not a footprint — which is precisely why rev A's two rocker defects (F5, F6) had to be found by hand on a physical build. The rocker's bezel, body, three terminals, its soldered leads, the cell, the thermal pad, the piezo duct and the wire corridor are therefore **declared by hand in `enclosure/case.scad` §[3] and §[11], from `docs/datasheets/RS601HL-rocker.pdf` drawing RS601HL-1010011BB**, with the datasheet's own dimension table transcribed beside them so a reviewer can check the model against the drawing in ten seconds. That is weaker evidence than the generated half and the file should say so: **the generated part cannot drift from the board, the declared part can drift from the datasheet.** The mitigation is the transcription and the drawing number, not a claim that it cannot happen.
+>
+> **And the generated half was itself wrong until 2026-08-27.** `gen_occupants.py` carried `X0, Y0 = 50.0, 50.0` as the Edge.Cuts origin. When the board grew to the 96 × 68 chamfered outline the origin moved to (40, 40) and the constant did not, so **every occupant was offset by 10 mm in both axes and all three gates were checking geometry that does not exist.** Found by cross-checking the generated positions against `docs/REVB-INTERFACE.md` §3 rather than by any gate; fixed, and verified against the Edge.Cuts vertices and against U1 at (79.288, 16.712). A second finding from the same check: the generator emits a *bounding box* built from pads ∪ F.SilkS, which is correct for a cardinal part and overstates a 45°-rotated one by up to 3.6 mm on the diagonal — enough to report the reserved support post at board (70, 20) as a collision against a real 3.04 mm clearance. `case.scad` overrides U1 with its true rotated body.
+>
+> **Both belong in the file for the same reason the first disclosure does.** A verification method that keeps finding its own blind spots, and is strengthened each time, is stronger evidence of a controlled process than one with no failure history — and an assessor who later discovers an undisclosed 10 mm offset will discount everything else.
+>
+> **What the gates assert, and what they do not.** `just gates` runs the **as-built** board configuration (`sw3_prop=false`, `rocker_mode="se"`), so the shells are checked against the same `occupants.scad` the generator produced from `schematics/qreg.kicad_pcb`. The rendering variants in `enclosure/render_views.sh` — other rocker seats, the proposed collapse-key position — are **design proposals** and are deliberately not what the evidence gate asserts. If a proposal is adopted, the board changes, `just occupants` regenerates, and the gate re-runs against the new truth.
 
 **Disclose the known false pass.** An earlier single-gate version **passed a case the board could not physically be inserted into** — it checked shell-versus-occupant only, so an occupant-versus-occupant interference (J4's through-hole joints landing on the rocker body, with a 9.00 mm datasheet body against 8.8 mm modelled) went undetected until a physical fit test on 2026-08-25. The `internal` and `minclear` gates exist because of it.
 
