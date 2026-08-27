@@ -129,7 +129,7 @@ def main():
         return poly_dist(pt, radiator)
 
     zeners = [fpos('D1'), fpos('D2')]
-    pump = [fpos(r) for r in ('U5', 'L1', 'D4', 'C18', 'C19')]
+    pump = [fpos(r) for r in ('D6', 'D9', 'D13', 'C43', 'C19')]   # Dickson ladder
     px = sum(p[0] for p in pump) / len(pump)
     py = sum(p[1] for p in pump) / len(pump)
     print('  zeners -> HV pump centre      %.1f / %.1f mm  (>= 25)'

@@ -252,7 +252,7 @@ PLACE = {
     # +5VA chain at the sanctuary's SE corner: the analog rails enter at ONE
     # point (~x 45, y 36) so the front end's return currents flow east, away
     # from the zeners, instead of across them.
-    'C23': (26, 37, 0), 'U6': (31, 37, 0), 'C24': (36, 37, 0),
+    'C24': (36, 37, 0),
     'FB1': (26, 41, 0), 'C2': (31, 41, 0), 'C14': (36, 41, 0),
     # probe row on the north edge; TP9 is the second shield-foam GND contact
     'TP1': (10, 3, 0), 'TP2': (14, 3, 0), 'TP3': (18, 3, 0),
@@ -319,10 +319,22 @@ PLACE = {
 
     # -- ZONE G: HV generator, ground-fenced. The output RC (R1/C1) sits INSIDE
     # the fence so what leaves the compartment is already filtered.
-    'R1': (8, 52, 0), 'C1': (14, 52, 0),
-    'U5': (8, 58, 0), 'L1': (14, 58, 0), 'D4': (20, 58, 90),
-    'C18': (8, 63, 0), 'C19': (14, 63, 0), 'R28': (20, 63, 0),
-    'R29': (24, 63, 0), 'R30': (24, 58, 0),
+    # The 7-stage Dickson, laid out IN LADDER ORDER as a serpentine so the
+    # chain is a physical chain: the node between each diode pair is exactly
+    # where its flying cap sits, and no intermediate node runs more than one
+    # pitch. Stage voltages climb ~2.8 V a row, so the top of the ladder and
+    # the bottom never end up adjacent.
+    'FB2': (5, 50, 0), 'C47': (9.5, 50, 0),
+    'D6': (14, 50, 0), 'C40': (18.5, 50, 0), 'D7': (23, 50, 0),
+    'C41': (5, 54, 0), 'D8': (9.5, 54, 0), 'C42': (14, 54, 0),
+    'D9': (18.5, 54, 0), 'C43': (23, 54, 0),
+    'D10': (5, 58, 0), 'C44': (9.5, 58, 0), 'D11': (14, 58, 0),
+    'C45': (18.5, 58, 0), 'D12': (23, 58, 0),
+    'C46': (7.5, 62, 0), 'D13': (12.5, 62, 0),
+    # pump output: reservoir, HF decoupling, then the RC out to +18V, so what
+    # leaves the fence is already filtered.
+    'C19': (17.5, 62, 0), 'C23': (22, 62, 0), 'R1': (25.5, 62, 0),
+    'C1': (10, 65.5, 0),
 
     # -- ZONE H: battery, protection, master-switch interface.
     # J3 and J4 are S2B-PH-SM4-TB: ZERO through-hole pads (verified against the
@@ -345,7 +357,16 @@ PLACE = {
     'U10': (59, 31, 90),
     'R54': (50.5, 31, 0), 'R55': (50.5, 34, 0), 'C31': (50.5, 37, 0),
     'R56': (67.5, 31, 0), 'R57': (67.5, 34, 0), 'C30': (67.5, 37, 0),
-    'U11': (54, 42, 0), 'C32': (59, 42, 0), 'C33': (63, 42, 0), 'C34': (67, 42, 0),
+    # C34 is the LM2775's FLYING CAP and it was 14 mm from the part - the
+    # charge it shuttles at 2 MHz was being sent down a 14 mm round trip.
+    # It belongs against pins 2/3 on the west face; the input and output
+    # caps follow their own pins east.
+    'U11': (54, 42, 0), 'C34': (50, 42, 0), 'C33': (58, 42, 0),
+    'C32': (62, 42, 0),
+    # The 2 MHz filter into the analogue rail. It sits EAST of x=45 because
+    # its input is +5V0_UI, which the AnalogCore whitelist does not admit -
+    # only the filtered +5VA_REG may cross into the sanctuary.
+    'R66': (47, 44.5, 0),
 
     # Charger thermistor: BOTTOM SIDE, over the cell pocket, pressed to the
     # cell face by a compliant pad in the bay ceiling.

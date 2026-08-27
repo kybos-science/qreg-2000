@@ -36,7 +36,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BOARD = os.path.join(HERE, 'qreg.kicad_pcb')
 SOFT_AREAS = {'AnalogCore', 'HVPump'}   # net-blind: policed by qreg.kicad_dru
 PLANE_LAYER = 'GND'                     # In1.Cu's name on this board
-EDGE_INSET_UM = 350                     # 0.50 board rule - 0.15 router clearance
+EDGE_INSET_UM = 350
+# Must match ANALOG_CORE['rect'] in gen_qreg_pcb.py.
+ANALOG_CORE_MM = (2.0, 2.0, 45.0, 42.0)                     # 0.50 board rule - 0.15 router clearance
 
 
 def _balanced(text, start):
@@ -116,7 +118,22 @@ def _inset(poly, d):
 
 
 def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else '/tmp/qreg.dsn'
+    """Two passes, and the fence is what separates them.
+
+    PASS 1 (no fence): the router gets the whole board and finishes it. The
+    sanctuary is not fenced, so the analogue section's own local nets route
+    normally - but nothing stops a long haul taking the short diagonal
+    across it, and the pump clock did exactly that.
+
+    PASS 2 (--fence-analog): the offending nets are deleted from the routed
+    board, and the sanctuary is fenced on ALL THREE routable layers. The rest
+    of the board is already wiring in the DSN, so the router only has the
+    deleted nets to do - and now it must go around. Fencing on pass 1 instead
+    just starves the front end of layers and it comes back unfinished.
+    """
+    args = [a for a in sys.argv[1:] if a != '--fence-analog']
+    fence = '--fence-analog' in sys.argv[1:]
+    out = args[0] if args else '/tmp/qreg.dsn'
     b = pcbnew.LoadBoard(BOARD)
 
     # Law 1: snapshot before mutation. Zone proxies break after Remove(),
@@ -151,6 +168,33 @@ def main():
     text = open(out).read()
     text = _drop_layer(text, PLANE_LAYER)
 
+    # FOURTH: the sanctuary is invisible to the router, by our own doing.
+    # SOFT_AREAS drops AnalogCore from the DSN so the router is not forbidden
+    # to place the analogue section's OWN copper - but nothing then stops a
+    # hostile net taking the short diagonal across it. The pump clock did
+    # exactly that: PUMP_A and PUMP_B ran north-east to south-west straight
+    # through the front end, vias and all, and only the .dru audit caught it.
+    #
+    # The fix is asymmetric on purpose. A keep-out on the INNER and BOTTOM
+    # layers only:
+    #   * the analogue section's own nets are all short, local and on F.Cu
+    #     (its parts are on F.Cu), so they lose nothing;
+    #   * a long haul crossing the sanctuary needs to dive to In2 or B.Cu to
+    #     get past the component field, and now it cannot, so the cheapest
+    #     path becomes going around.
+    # A keep-out on all four layers would have forbidden the front end its own
+    # copper, which is the mistake SOFT_AREAS exists to avoid.
+    if fence:
+        ax1, ay1, ax2, ay2 = ANALOG_CORE_MM
+        poly = '  '.join('%g %g' % (1000 * (x + 40), -1000 * (y + 40)) for x, y in
+                         ((ax1, ay1), (ax2, ay1), (ax2, ay2), (ax1, ay2), (ax1, ay1)))
+        anchor = '    (keepout "" (polygon F.Cu 0'
+        i = text.index(anchor)
+        text = (text[:i]
+                + ''.join('    (keepout "" (polygon %s 0  %s))\n' % (lay, poly)
+                          for lay in ('F.Cu', 'PWR', 'B.Cu'))
+                + text[i:])
+
     # THIRD DSN DEFECT. KiCad writes the boundary as the true board outline,
     # and freerouting keeps only the NETCLASS clearance (0.15 mm) from it -
     # not this board's 0.50 mm copper-to-edge rule. Without this, 17 GND
@@ -170,7 +214,8 @@ def main():
     open(out, 'w').write(text)
 
     print(f'exported {out}; dropped soft rule areas: {dropped or "none"}; '
-          f'dropped layer {PLANE_LAYER} from the router stack; boundary inset {EDGE_INSET_UM} um')
+          f'dropped layer {PLANE_LAYER} from the router stack; boundary inset '
+          f'{EDGE_INSET_UM} um; analog fence {"ON" if fence else "off"}')
     print('board on disk unchanged (no SaveBoard) - the .dru rules still apply '
           'to whatever the router hands back.')
 

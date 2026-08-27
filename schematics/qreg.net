@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "schematics/qreg.kicad_sch")
-		(date "2026-08-26T22:41:17")
+		(date "2026-08-27T15:19:38")
 		(tool "Eeschema 10.0.5")
 		(sheet
 			(number "1")
@@ -93,7 +93,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "1a44185a-8582-4b04-a908-baa979b2b735")
+			(tstamps "4b3c8a93-a49d-43ff-8761-25490ff876dc")
 			(units
 				(unit
 					(name "A")
@@ -159,7 +159,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "05d3a82d-d7a6-46aa-b8e7-081f211a02b6")
+			(tstamps "89c38d8d-6d0b-48da-940f-b6e333513886")
 			(units
 				(unit
 					(name "A")
@@ -225,7 +225,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "3a1f9e6a-43d1-47f4-a235-9221a922553b")
+			(tstamps "e66e40ce-fbb7-449a-8c5a-c8209061ede3")
 			(units
 				(unit
 					(name "A")
@@ -291,7 +291,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "97191cff-58c9-4a10-b410-b4b6c68f7978")
+			(tstamps "713b13c0-d8ed-4e4a-899e-d65196edcf51")
 			(units
 				(unit
 					(name "A")
@@ -357,7 +357,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "35c8b0f1-a507-4809-b279-a1a3107f88cd")
+			(tstamps "8675cd74-5296-40ff-8c95-5fb4ee5fc3c3")
 			(units
 				(unit
 					(name "A")
@@ -423,7 +423,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "174ed00a-ab61-4d9c-b152-93b0c330734c")
+			(tstamps "5caba541-e5e3-459e-9eed-de0aa8b0603e")
 			(units
 				(unit
 					(name "A")
@@ -489,7 +489,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "d82e0948-9366-4bd2-83af-ca93d4989f6d")
+			(tstamps "1f1ae8eb-22e3-45fd-bec7-ae5ae8a4f475")
 			(units
 				(unit
 					(name "A")
@@ -555,7 +555,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "f6cc93e3-0899-4083-b8f6-ad01bd1d9e88")
+			(tstamps "288e2651-193c-45ef-ad9d-955951962ae4")
 			(units
 				(unit
 					(name "A")
@@ -621,7 +621,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "4abbfee3-8f13-489a-a6b6-12efdb7bdc4d")
+			(tstamps "f40e5376-89e9-4f99-ab6c-1b037311a6f7")
 			(units
 				(unit
 					(name "A")
@@ -687,7 +687,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "97f35a2e-7d9e-4b63-8628-614f891db79e")
+			(tstamps "ad428541-20f7-47eb-b4c4-5bd118037fc9")
 			(units
 				(unit
 					(name "A")
@@ -753,7 +753,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "8e92db99-14a7-4cf5-aad2-b76acd5ffec0")
+			(tstamps "3a681d3f-a425-4db2-8871-7b4ad11025e1")
 			(units
 				(unit
 					(name "A")
@@ -819,7 +819,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "176d0da8-7296-466a-9f45-a8f91efff645")
+			(tstamps "3a660ac1-9948-4efa-b39f-726708f69a30")
 			(units
 				(unit
 					(name "A")
@@ -885,7 +885,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "ee4f7b67-db2c-4377-8921-8df57805a7ee")
+			(tstamps "3a0f6449-9987-4878-a934-6d30ae65709d")
 			(units
 				(unit
 					(name "A")
@@ -951,7 +951,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "05fd8e20-b3de-4d88-808e-4222216740ce")
+			(tstamps "2c69a286-19cd-4167-89dc-195178cb5b46")
 			(units
 				(unit
 					(name "A")
@@ -1017,7 +1017,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "3fa61fdc-ae5f-43b2-a0c3-04e2419a1736")
+			(tstamps "d3453f1a-bf0d-4ec3-9d8a-4fd5ea383c7c")
 			(units
 				(unit
 					(name "A")
@@ -1083,7 +1083,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "9d20f40f-48f7-4f13-ae0a-8233f47f2563")
+			(tstamps "35e53422-6c39-44b1-b207-fff2cf88859e")
 			(units
 				(unit
 					(name "A")
@@ -1149,7 +1149,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "56dd1a7a-df61-43a0-b8ba-f20109ff9c69")
+			(tstamps "e22f09be-6522-42ed-985a-cd6687f8eca6")
 			(units
 				(unit
 					(name "A")
@@ -1215,73 +1215,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "a31181a9-4295-40c7-b796-d2391b432101")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "C18")
-			(value "10uF")
-			(footprint "Capacitor_SMD:C_0805_2012Metric")
-			(fields
-				(field
-					(name "LCSC") "C15850")
-				(field
-					(name "Generic") "CAP 0805 10uF X5R 25V 10% MLCC")
-				(field
-					(name "Footprint") "Capacitor_SMD:C_0805_2012Metric")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "Device")
-				(part "C")
-				(description "Unpolarized capacitor")
-			)
-			(property
-				(name "LCSC")
-				(value "C15850")
-			)
-			(property
-				(name "Generic")
-				(value "CAP 0805 10uF X5R 25V 10% MLCC")
-			)
-			(property
-				(name "Sheetname")
-				(value "qreg")
-			)
-			(property
-				(name "Sheetfile")
-				(value "qreg.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "cap capacitor")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "C_*")
-			)
-			(sheetpath
-				(names "/")
-				(tstamps "/")
-			)
-			(tstamps "3cd5eb7d-b1ce-4d5a-9852-a52970146e37")
+			(tstamps "7a2cdd29-6b89-4555-98b0-35c827e0a677")
 			(units
 				(unit
 					(name "A")
@@ -1347,7 +1281,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "2d1a2f56-ff91-4565-88a7-df3036995934")
+			(tstamps "7e059377-84d5-4833-976e-02936ce3567b")
 			(units
 				(unit
 					(name "A")
@@ -1413,7 +1347,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "145d42fb-fab7-4d83-8582-54e49028c6e9")
+			(tstamps "5585ac02-429f-479b-86a0-e599ceed8d35")
 			(units
 				(unit
 					(name "A")
@@ -1479,7 +1413,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "56ce73d2-a653-4f6a-832a-92662f289dcd")
+			(tstamps "bd51c807-f569-46c1-8d70-7b1a75d4c084")
 			(units
 				(unit
 					(name "A")
@@ -1545,7 +1479,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "7b98cbb7-91e5-4209-adab-e0a080889e39")
+			(tstamps "84d87857-0409-4980-8944-0cd9b395b08a")
 			(units
 				(unit
 					(name "A")
@@ -1562,13 +1496,9 @@
 		)
 		(comp
 			(ref "C23")
-			(value "100nF")
+			(value "100nF/50V")
 			(footprint "Capacitor_SMD:C_0603_1608Metric")
 			(fields
-				(field
-					(name "LCSC") "C14663")
-				(field
-					(name "Generic") "CAP 0603 100nF X7R 50V 10% MLCC")
 				(field
 					(name "Footprint") "Capacitor_SMD:C_0603_1608Metric")
 				(field
@@ -1582,14 +1512,6 @@
 				(lib "Device")
 				(part "C")
 				(description "Unpolarized capacitor")
-			)
-			(property
-				(name "LCSC")
-				(value "C14663")
-			)
-			(property
-				(name "Generic")
-				(value "CAP 0603 100nF X7R 50V 10% MLCC")
 			)
 			(property
 				(name "Sheetname")
@@ -1611,7 +1533,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "46aca386-c87e-4783-b34f-988c7a95664a")
+			(tstamps "5b9bc5a6-1ef5-4753-989b-ca7e4c766143")
 			(units
 				(unit
 					(name "A")
@@ -1677,7 +1599,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "4506ce35-3010-411f-97d7-ed02e6ec0ddd")
+			(tstamps "dc030bad-ca42-4032-941b-19eaa0fa62ce")
 			(units
 				(unit
 					(name "A")
@@ -1743,7 +1665,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "0ec2df78-99e2-4bda-ba27-0f933f2cbd50")
+			(tstamps "0d9e8868-dff8-41e4-8c34-c14769ec16da")
 			(units
 				(unit
 					(name "A")
@@ -1809,7 +1731,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "91aeb4ab-3bad-4908-9d54-cdfb2d7b2a3e")
+			(tstamps "6996a98e-1d8c-4494-818b-75e85026ceee")
 			(units
 				(unit
 					(name "A")
@@ -1875,7 +1797,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "bfdba675-ab1e-4aa5-8e85-dc04d56b84e9")
+			(tstamps "14fcdec8-06d4-450f-9371-968f64a08d7e")
 			(units
 				(unit
 					(name "A")
@@ -1929,7 +1851,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "738398eb-0780-4d39-babc-d388fa5e38e7")
+			(tstamps "8d6311d3-f07f-463a-9366-b79d65c99e1d")
 			(units
 				(unit
 					(name "A")
@@ -1989,7 +1911,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "6e6bedd3-3203-44f8-a184-0264fd3a4b67")
+			(tstamps "3e991e85-abeb-4d32-853a-dbe5f4b7e753")
 			(units
 				(unit
 					(name "A")
@@ -2049,7 +1971,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "cb183a5c-a8c0-40e7-a64c-27fe5843a558")
+			(tstamps "c860765d-a803-460c-8387-4b5cbb8bd807")
 			(units
 				(unit
 					(name "A")
@@ -2109,7 +2031,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "816223e6-402d-403d-b15a-6a1c5fe32c4e")
+			(tstamps "bbafc987-41ec-4a00-8da8-dd41c9f12f00")
 			(units
 				(unit
 					(name "A")
@@ -2169,7 +2091,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "1be82d23-d5bc-4bc4-8808-121c36f13c1c")
+			(tstamps "d9f686f2-eabe-446e-aa6c-18321976564b")
 			(units
 				(unit
 					(name "A")
@@ -2223,7 +2145,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "c37ee858-fec1-4368-afd7-57fcd0620348")
+			(tstamps "c3e11465-10f7-4a01-ac5b-5287c2ac423e")
 			(units
 				(unit
 					(name "A")
@@ -2283,7 +2205,493 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "014958fc-8580-4c47-9339-85c336742c7a")
+			(tstamps "0332602f-8346-451e-b4ed-37a12ed7e48e")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C40")
+			(value "68pF/50V")
+			(footprint "Capacitor_SMD:C_0603_1608Metric")
+			(fields
+				(field
+					(name "LCSC") "C1680")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1680")
+			)
+			(property
+				(name "Sheetname")
+				(value "qreg")
+			)
+			(property
+				(name "Sheetfile")
+				(value "qreg.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "3a43ff65-53dc-458e-b5cf-e95797c3821a")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C41")
+			(value "68pF/50V")
+			(footprint "Capacitor_SMD:C_0603_1608Metric")
+			(fields
+				(field
+					(name "LCSC") "C1680")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1680")
+			)
+			(property
+				(name "Sheetname")
+				(value "qreg")
+			)
+			(property
+				(name "Sheetfile")
+				(value "qreg.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "9b66062f-7637-49a5-bfc9-8bcdce3cab96")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C42")
+			(value "68pF/50V")
+			(footprint "Capacitor_SMD:C_0603_1608Metric")
+			(fields
+				(field
+					(name "LCSC") "C1680")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1680")
+			)
+			(property
+				(name "Sheetname")
+				(value "qreg")
+			)
+			(property
+				(name "Sheetfile")
+				(value "qreg.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "7204effa-fb3f-46f6-916b-730466c086da")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C43")
+			(value "68pF/50V")
+			(footprint "Capacitor_SMD:C_0603_1608Metric")
+			(fields
+				(field
+					(name "LCSC") "C1680")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1680")
+			)
+			(property
+				(name "Sheetname")
+				(value "qreg")
+			)
+			(property
+				(name "Sheetfile")
+				(value "qreg.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "b85617a6-4237-4f5e-b75c-3e63a1e8d88a")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C44")
+			(value "68pF/50V")
+			(footprint "Capacitor_SMD:C_0603_1608Metric")
+			(fields
+				(field
+					(name "LCSC") "C1680")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1680")
+			)
+			(property
+				(name "Sheetname")
+				(value "qreg")
+			)
+			(property
+				(name "Sheetfile")
+				(value "qreg.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "2a2ecd4b-82c6-4111-b7e3-57b173aeb1e3")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C45")
+			(value "68pF/50V")
+			(footprint "Capacitor_SMD:C_0603_1608Metric")
+			(fields
+				(field
+					(name "LCSC") "C1680")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1680")
+			)
+			(property
+				(name "Sheetname")
+				(value "qreg")
+			)
+			(property
+				(name "Sheetfile")
+				(value "qreg.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "64f4567e-56d1-40f1-872a-387ad1bb52cf")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C46")
+			(value "68pF/50V")
+			(footprint "Capacitor_SMD:C_0603_1608Metric")
+			(fields
+				(field
+					(name "LCSC") "C1680")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1680")
+			)
+			(property
+				(name "Sheetname")
+				(value "qreg")
+			)
+			(property
+				(name "Sheetfile")
+				(value "qreg.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "d0b61d49-5838-41d2-8ff1-5e6cbfe8fdc5")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C47")
+			(value "100nF")
+			(footprint "Capacitor_SMD:C_0603_1608Metric")
+			(fields
+				(field
+					(name "LCSC") "C14663")
+				(field
+					(name "Generic") "CAP 0603 100nF X7R 50V 10% MLCC")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C14663")
+			)
+			(property
+				(name "Generic")
+				(value "CAP 0603 100nF X7R 50V 10% MLCC")
+			)
+			(property
+				(name "Sheetname")
+				(value "qreg")
+			)
+			(property
+				(name "Sheetfile")
+				(value "qreg.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "c6dc6683-b2dd-4aaa-afc2-ffebabe513ae")
 			(units
 				(unit
 					(name "A")
@@ -2361,7 +2769,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "44808fef-d130-4440-b9ff-fd5563a61eed")
+			(tstamps "accc4d66-94d8-41f7-8a48-f3f6ba49686e")
 			(units
 				(unit
 					(name "A")
@@ -2439,7 +2847,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "05626287-6bd7-4880-b6e4-c3ae47ce0ca3")
+			(tstamps "f9293b57-b4f4-4689-b913-25c5b22b6419")
 			(units
 				(unit
 					(name "A")
@@ -2493,61 +2901,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "3c453f47-2db3-406b-bdb0-67c505b7f3b1")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "D4")
-			(value "PMEG2010AEH")
-			(footprint "Diode_SMD:D_SOD-123F")
-			(fields
-				(field
-					(name "Footprint") "Diode_SMD:D_SOD-123F")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "Device")
-				(part "D_Schottky")
-				(description "Schottky diode")
-			)
-			(property
-				(name "Sheetname")
-				(value "qreg")
-			)
-			(property
-				(name "Sheetfile")
-				(value "qreg.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "diode Schottky")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "TO-???* *_Diode_* *SingleDiode* D_*")
-			)
-			(sheetpath
-				(names "/")
-				(tstamps "/")
-			)
-			(tstamps "21b6eef5-54cc-4183-888b-7eed17ef7dd8")
+			(tstamps "c7e6fea5-2884-4cc3-9fc6-1a68ccec978d")
 			(units
 				(unit
 					(name "A")
@@ -2601,7 +2955,631 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "65abb641-d3c3-4cdd-8d63-6c3b686f2330")
+			(tstamps "be57b431-9d62-4a6a-abbf-8050e59761ec")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D6")
+			(value "1N4148W")
+			(footprint "Diode_SMD:D_SOD-123")
+			(fields
+				(field
+					(name "LCSC") "C81598")
+				(field
+					(name "MPN") "1N4148W-7-F")
+				(field
+					(name "Manufacturer") "Diodes Incorporated")
+				(field
+					(name "Distributor") "Digi-Key")
+				(field
+					(name "Footprint") "Diode_SMD:D_SOD-123")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "D")
+				(description "Diode")
+			)
+			(property
+				(name "LCSC")
+				(value "C81598")
+			)
+			(property
+				(name "MPN")
+				(value "1N4148W-7-F")
+			)
+			(property
+				(name "Manufacturer")
+				(value "Diodes Incorporated")
+			)
+			(property
+				(name "Distributor")
+				(value "Digi-Key")
+			)
+			(property
+				(name "Sheetname")
+				(value "qreg")
+			)
+			(property
+				(name "Sheetfile")
+				(value "qreg.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "a796219c-550a-48ed-a1d4-051de421b494")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D7")
+			(value "1N4148W")
+			(footprint "Diode_SMD:D_SOD-123")
+			(fields
+				(field
+					(name "LCSC") "C81598")
+				(field
+					(name "MPN") "1N4148W-7-F")
+				(field
+					(name "Manufacturer") "Diodes Incorporated")
+				(field
+					(name "Distributor") "Digi-Key")
+				(field
+					(name "Footprint") "Diode_SMD:D_SOD-123")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "D")
+				(description "Diode")
+			)
+			(property
+				(name "LCSC")
+				(value "C81598")
+			)
+			(property
+				(name "MPN")
+				(value "1N4148W-7-F")
+			)
+			(property
+				(name "Manufacturer")
+				(value "Diodes Incorporated")
+			)
+			(property
+				(name "Distributor")
+				(value "Digi-Key")
+			)
+			(property
+				(name "Sheetname")
+				(value "qreg")
+			)
+			(property
+				(name "Sheetfile")
+				(value "qreg.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "174731f0-c51e-4b1b-9829-dd2d924085ff")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D8")
+			(value "1N4148W")
+			(footprint "Diode_SMD:D_SOD-123")
+			(fields
+				(field
+					(name "LCSC") "C81598")
+				(field
+					(name "MPN") "1N4148W-7-F")
+				(field
+					(name "Manufacturer") "Diodes Incorporated")
+				(field
+					(name "Distributor") "Digi-Key")
+				(field
+					(name "Footprint") "Diode_SMD:D_SOD-123")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "D")
+				(description "Diode")
+			)
+			(property
+				(name "LCSC")
+				(value "C81598")
+			)
+			(property
+				(name "MPN")
+				(value "1N4148W-7-F")
+			)
+			(property
+				(name "Manufacturer")
+				(value "Diodes Incorporated")
+			)
+			(property
+				(name "Distributor")
+				(value "Digi-Key")
+			)
+			(property
+				(name "Sheetname")
+				(value "qreg")
+			)
+			(property
+				(name "Sheetfile")
+				(value "qreg.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "0419e936-ffb1-4c93-b98e-a2b1eb21fc10")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D9")
+			(value "1N4148W")
+			(footprint "Diode_SMD:D_SOD-123")
+			(fields
+				(field
+					(name "LCSC") "C81598")
+				(field
+					(name "MPN") "1N4148W-7-F")
+				(field
+					(name "Manufacturer") "Diodes Incorporated")
+				(field
+					(name "Distributor") "Digi-Key")
+				(field
+					(name "Footprint") "Diode_SMD:D_SOD-123")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "D")
+				(description "Diode")
+			)
+			(property
+				(name "LCSC")
+				(value "C81598")
+			)
+			(property
+				(name "MPN")
+				(value "1N4148W-7-F")
+			)
+			(property
+				(name "Manufacturer")
+				(value "Diodes Incorporated")
+			)
+			(property
+				(name "Distributor")
+				(value "Digi-Key")
+			)
+			(property
+				(name "Sheetname")
+				(value "qreg")
+			)
+			(property
+				(name "Sheetfile")
+				(value "qreg.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "88264df6-577a-49a7-9803-84a53e64d61f")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D10")
+			(value "1N4148W")
+			(footprint "Diode_SMD:D_SOD-123")
+			(fields
+				(field
+					(name "LCSC") "C81598")
+				(field
+					(name "MPN") "1N4148W-7-F")
+				(field
+					(name "Manufacturer") "Diodes Incorporated")
+				(field
+					(name "Distributor") "Digi-Key")
+				(field
+					(name "Footprint") "Diode_SMD:D_SOD-123")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "D")
+				(description "Diode")
+			)
+			(property
+				(name "LCSC")
+				(value "C81598")
+			)
+			(property
+				(name "MPN")
+				(value "1N4148W-7-F")
+			)
+			(property
+				(name "Manufacturer")
+				(value "Diodes Incorporated")
+			)
+			(property
+				(name "Distributor")
+				(value "Digi-Key")
+			)
+			(property
+				(name "Sheetname")
+				(value "qreg")
+			)
+			(property
+				(name "Sheetfile")
+				(value "qreg.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "d9e43b93-5122-4351-a680-8ed23f01958e")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D11")
+			(value "1N4148W")
+			(footprint "Diode_SMD:D_SOD-123")
+			(fields
+				(field
+					(name "LCSC") "C81598")
+				(field
+					(name "MPN") "1N4148W-7-F")
+				(field
+					(name "Manufacturer") "Diodes Incorporated")
+				(field
+					(name "Distributor") "Digi-Key")
+				(field
+					(name "Footprint") "Diode_SMD:D_SOD-123")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "D")
+				(description "Diode")
+			)
+			(property
+				(name "LCSC")
+				(value "C81598")
+			)
+			(property
+				(name "MPN")
+				(value "1N4148W-7-F")
+			)
+			(property
+				(name "Manufacturer")
+				(value "Diodes Incorporated")
+			)
+			(property
+				(name "Distributor")
+				(value "Digi-Key")
+			)
+			(property
+				(name "Sheetname")
+				(value "qreg")
+			)
+			(property
+				(name "Sheetfile")
+				(value "qreg.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "bfc20ab7-6508-4c76-8fdc-2666cf0d4f3e")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D12")
+			(value "1N4148W")
+			(footprint "Diode_SMD:D_SOD-123")
+			(fields
+				(field
+					(name "LCSC") "C81598")
+				(field
+					(name "MPN") "1N4148W-7-F")
+				(field
+					(name "Manufacturer") "Diodes Incorporated")
+				(field
+					(name "Distributor") "Digi-Key")
+				(field
+					(name "Footprint") "Diode_SMD:D_SOD-123")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "D")
+				(description "Diode")
+			)
+			(property
+				(name "LCSC")
+				(value "C81598")
+			)
+			(property
+				(name "MPN")
+				(value "1N4148W-7-F")
+			)
+			(property
+				(name "Manufacturer")
+				(value "Diodes Incorporated")
+			)
+			(property
+				(name "Distributor")
+				(value "Digi-Key")
+			)
+			(property
+				(name "Sheetname")
+				(value "qreg")
+			)
+			(property
+				(name "Sheetfile")
+				(value "qreg.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "96762e30-febc-4a77-ab0c-94670701006e")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D13")
+			(value "1N4148W")
+			(footprint "Diode_SMD:D_SOD-123")
+			(fields
+				(field
+					(name "LCSC") "C81598")
+				(field
+					(name "MPN") "1N4148W-7-F")
+				(field
+					(name "Manufacturer") "Diodes Incorporated")
+				(field
+					(name "Distributor") "Digi-Key")
+				(field
+					(name "Footprint") "Diode_SMD:D_SOD-123")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "D")
+				(description "Diode")
+			)
+			(property
+				(name "LCSC")
+				(value "C81598")
+			)
+			(property
+				(name "MPN")
+				(value "1N4148W-7-F")
+			)
+			(property
+				(name "Manufacturer")
+				(value "Diodes Incorporated")
+			)
+			(property
+				(name "Distributor")
+				(value "Digi-Key")
+			)
+			(property
+				(name "Sheetname")
+				(value "qreg")
+			)
+			(property
+				(name "Sheetfile")
+				(value "qreg.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "5d3b9212-2b0d-4e5d-bcac-7a3a0bbbac17")
 			(units
 				(unit
 					(name "A")
@@ -2685,7 +3663,85 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "3d23d715-9c6d-4b7b-99a7-b4fb7f91b504")
+			(tstamps "f74af6e9-f753-434a-b224-61e3ee1d6f59")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "FB2")
+			(value "FB_600R@100MHz")
+			(footprint "Inductor_SMD:L_0805_2012Metric")
+			(fields
+				(field
+					(name "MPN") "742792022")
+				(field
+					(name "Manufacturer") "Wurth Elektronik")
+				(field
+					(name "Distributor") "Digi-Key")
+				(field
+					(name "Generic") "FERRITE-BEAD 0805 600R@100MHz 1.5A")
+				(field
+					(name "Footprint") "Inductor_SMD:L_0805_2012Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "FerriteBead")
+				(description "Ferrite bead")
+			)
+			(property
+				(name "MPN")
+				(value "742792022")
+			)
+			(property
+				(name "Manufacturer")
+				(value "Wurth Elektronik")
+			)
+			(property
+				(name "Distributor")
+				(value "Digi-Key")
+			)
+			(property
+				(name "Generic")
+				(value "FERRITE-BEAD 0805 600R@100MHz 1.5A")
+			)
+			(property
+				(name "Sheetname")
+				(value "qreg")
+			)
+			(property
+				(name "Sheetfile")
+				(value "qreg.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "L ferrite bead inductor filter")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "Inductor_* L_* *Ferrite*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "d61ece45-1bab-43d8-b63d-489e33cd2516")
 			(units
 				(unit
 					(name "A")
@@ -2757,7 +3813,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "6c492008-2cb3-41d9-b7c7-fbd846056827")
+			(tstamps "9f4c74de-f978-4407-8251-1fdf130494d9")
 			(units
 				(unit
 					(name "A")
@@ -2874,7 +3930,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "e28d66a4-e2b4-4901-8bb5-b077c2510971")
+			(tstamps "a4e847c1-065d-4f5b-ac6c-52c636fbb27f")
 			(units
 				(unit
 					(name "A")
@@ -2946,85 +4002,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "d66afd12-163e-4003-a7a0-c7b8462fe6cd")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "L1")
-			(value "4.7uH")
-			(footprint "Inductor_SMD:L_Bourns-SRN4018")
-			(fields
-				(field
-					(name "LCSC") "C60117")
-				(field
-					(name "MPN") "SRN4018-4R7M")
-				(field
-					(name "Manufacturer") "Bourns")
-				(field
-					(name "Distributor") "Digi-Key")
-				(field
-					(name "Footprint") "Inductor_SMD:L_Bourns-SRN4018")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "Device")
-				(part "L")
-				(description "Inductor")
-			)
-			(property
-				(name "LCSC")
-				(value "C60117")
-			)
-			(property
-				(name "MPN")
-				(value "SRN4018-4R7M")
-			)
-			(property
-				(name "Manufacturer")
-				(value "Bourns")
-			)
-			(property
-				(name "Distributor")
-				(value "Digi-Key")
-			)
-			(property
-				(name "Sheetname")
-				(value "qreg")
-			)
-			(property
-				(name "Sheetfile")
-				(value "qreg.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "inductor choke coil reactor magnetic")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "Choke_* *Coil* Inductor_* L_*")
-			)
-			(sheetpath
-				(names "/")
-				(tstamps "/")
-			)
-			(tstamps "7dbf98ee-7794-49ff-9e56-bf3c9480315f")
+			(tstamps "6687f212-4096-449b-9368-669781316912")
 			(units
 				(unit
 					(name "A")
@@ -3084,7 +4062,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "3e339700-51a9-48b4-af65-de4e844e0551")
+			(tstamps "5de02d71-6236-40d9-8879-a8aaa72ca247")
 			(units
 				(unit
 					(name "A")
@@ -3144,7 +4122,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "635ebaef-2126-4056-8a83-e64576929c02")
+			(tstamps "ae87a8e9-2551-4f25-a3ea-b44d4a7e05d1")
 			(units
 				(unit
 					(name "A")
@@ -3204,7 +4182,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "59cc40ac-9ae8-4b83-8d47-f461e2c32a41")
+			(tstamps "a53cdafd-8a5d-4003-ade4-017796376707")
 			(units
 				(unit
 					(name "A")
@@ -3264,7 +4242,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "277fa728-3951-4d0c-8608-793ec878e473")
+			(tstamps "f2e9ac33-e82a-4b36-80bf-8dd7e821476a")
 			(units
 				(unit
 					(name "A")
@@ -3324,7 +4302,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "343a6d20-afef-42ed-b9ae-8ed930c1b052")
+			(tstamps "e66c50f9-c913-4d0c-ae88-0578c512ce79")
 			(units
 				(unit
 					(name "A")
@@ -3398,7 +4376,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "fe30f928-6bf1-4e7c-81c5-809fd772e8ac")
+			(tstamps "10a8d6bb-154d-432e-be89-50213aab61e7")
 			(units
 				(unit
 					(name "A")
@@ -3475,7 +4453,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "437d81b8-d49a-45ba-a74d-aa08bf1a8662")
+			(tstamps "83af7738-6979-42eb-9198-4ee13816887f")
 			(units
 				(unit
 					(name "A")
@@ -3552,7 +4530,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "6625ecad-0e56-410f-b828-8dc854d20715")
+			(tstamps "8a7a01cc-c54f-400f-bf0d-fdb1eda9dd7b")
 			(units
 				(unit
 					(name "A")
@@ -3605,7 +4583,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "277b973b-e8c8-41a3-9fe2-9e8858f6397a")
+			(tstamps "00bd573f-f1dc-431b-8f66-929feaede244")
 			(units
 				(unit
 					(name "A")
@@ -3658,7 +4636,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "6e643b4d-8996-4204-b303-931a14df6d67" "40446598-939f-45e1-beaa-5e188d60595a")
+			(tstamps "8eee6585-e3df-441e-807e-24aa7a2432a6" "16661cf1-483e-4cf4-8431-258e3e502249")
 			(units
 				(unit
 					(name "A")
@@ -3741,7 +4719,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "184648b5-2ae8-43b4-8f5b-cd30df0cc148")
+			(tstamps "4ea45c0f-ba5e-42da-b398-f6e0cf40cb2e")
 			(units
 				(unit
 					(name "A")
@@ -3758,13 +4736,11 @@
 		)
 		(comp
 			(ref "R2")
-			(value "1M")
+			(value "1.24M")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
 				(field
-					(name "LCSC") "C22935")
-				(field
-					(name "Generic") "RES 0603 1M 1% 100mW thick-film")
+					(name "Generic") "RES 0603 1.24M 1% 100mW thick-film")
 				(field
 					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
 				(field
@@ -3780,12 +4756,8 @@
 				(description "Resistor")
 			)
 			(property
-				(name "LCSC")
-				(value "C22935")
-			)
-			(property
 				(name "Generic")
-				(value "RES 0603 1M 1% 100mW thick-film")
+				(value "RES 0603 1.24M 1% 100mW thick-film")
 			)
 			(property
 				(name "Sheetname")
@@ -3807,7 +4779,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "3cc43742-2239-4a8c-8dbd-435a6c41639c")
+			(tstamps "87a59d00-887a-4f98-81d3-1df20176fc2e")
 			(units
 				(unit
 					(name "A")
@@ -3873,7 +4845,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "ba0c5d4d-8a56-401b-bd4a-26797a190e77")
+			(tstamps "9ce769e0-a812-488a-892d-a9f891deb2ea")
 			(units
 				(unit
 					(name "A")
@@ -3939,7 +4911,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "2226980e-8f80-43f8-97ec-3b24b4201cf4")
+			(tstamps "e64e4338-0f99-4ffa-9d30-ae4e80de991a")
 			(units
 				(unit
 					(name "A")
@@ -4005,7 +4977,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "89854147-cf25-4001-8f38-819e4a0ea629")
+			(tstamps "7c4d85ad-2637-4c96-8b05-aff8a71f5100")
 			(units
 				(unit
 					(name "A")
@@ -4071,7 +5043,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "d6b7e542-e7fa-4eab-82c8-8eec29a3745c")
+			(tstamps "9fd27d60-84b1-4fce-baa4-8f3822c56f0d")
 			(units
 				(unit
 					(name "A")
@@ -4137,7 +5109,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "3fff3801-7a91-441b-aedf-a5f360b52548")
+			(tstamps "e780ae59-8716-458d-9fa2-7fa4d97e8d65")
 			(units
 				(unit
 					(name "A")
@@ -4203,7 +5175,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "5a12cb5a-b952-4627-ba05-e036232841dd")
+			(tstamps "7862e20f-66a3-4205-9e51-c1319c6b1506")
 			(units
 				(unit
 					(name "A")
@@ -4269,7 +5241,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "861b7dcd-5156-4f8b-9e8b-bedc023a0832")
+			(tstamps "e8da593d-d705-42d5-b6d8-ad7ad093e84d")
 			(units
 				(unit
 					(name "A")
@@ -4335,7 +5307,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "7c7fc31f-a8b1-4886-bbf1-c7be8429e7ba")
+			(tstamps "1707e9ab-10f1-40bc-86b5-ddc0fd5ab69a")
 			(units
 				(unit
 					(name "A")
@@ -4352,13 +5324,11 @@
 		)
 		(comp
 			(ref "R14")
-			(value "1M")
+			(value "1.24M")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
 				(field
-					(name "LCSC") "C22935")
-				(field
-					(name "Generic") "RES 0603 1M 1% 100mW thick-film")
+					(name "Generic") "RES 0603 1.24M 1% 100mW thick-film")
 				(field
 					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
 				(field
@@ -4374,12 +5344,8 @@
 				(description "Resistor")
 			)
 			(property
-				(name "LCSC")
-				(value "C22935")
-			)
-			(property
 				(name "Generic")
-				(value "RES 0603 1M 1% 100mW thick-film")
+				(value "RES 0603 1.24M 1% 100mW thick-film")
 			)
 			(property
 				(name "Sheetname")
@@ -4401,7 +5367,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "efb0292e-9827-43ac-99ae-be8ad33d7385")
+			(tstamps "c139a977-074d-461d-ab4e-a09100c547d9")
 			(units
 				(unit
 					(name "A")
@@ -4467,7 +5433,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "d09a4988-4fcb-485b-bb9f-86c40cdcbb9e")
+			(tstamps "8f3d7dac-9b86-46e1-9adf-c1e74e5c1a5a")
 			(units
 				(unit
 					(name "A")
@@ -4533,7 +5499,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "d79aa17f-baab-4f93-8400-0b32ba46ed3f")
+			(tstamps "05b5f447-4097-46bf-813e-5d4f4405ccb4")
 			(units
 				(unit
 					(name "A")
@@ -4599,7 +5565,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "efffce8d-ae4e-4a70-acfb-d79c0da9a8f0")
+			(tstamps "5d49a8c5-dcbb-42c6-bc6d-b936e7225da3")
 			(units
 				(unit
 					(name "A")
@@ -4665,7 +5631,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "350aa5be-516b-43a9-bdad-9591601e0691")
+			(tstamps "e0b41664-de4c-47cc-88ae-c0cc2acfe6e7")
 			(units
 				(unit
 					(name "A")
@@ -4731,7 +5697,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "38c99098-4a58-43b8-891b-423640e23fd6")
+			(tstamps "7dbfecad-eb84-46be-96b8-96e123673400")
 			(units
 				(unit
 					(name "A")
@@ -4797,7 +5763,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "eabb3ac4-9c83-4546-95bf-7ede35154a01")
+			(tstamps "30c350c5-cf19-4c79-8d72-0b24c453126b")
 			(units
 				(unit
 					(name "A")
@@ -4863,7 +5829,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "e074926f-e2f4-49b1-95d2-ddfb8e9a1140")
+			(tstamps "3b70c51b-b37d-4395-87b3-acd1931d5c99")
 			(units
 				(unit
 					(name "A")
@@ -4929,7 +5895,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "e71f9cf7-2f28-4d03-be03-5c12a23baca3")
+			(tstamps "34dec005-9566-4206-adeb-c655ee3f639d")
 			(units
 				(unit
 					(name "A")
@@ -4995,205 +5961,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "7c47b141-777f-437d-81cb-742a28a8449a")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "R28")
-			(value "1M")
-			(footprint "Resistor_SMD:R_0603_1608Metric")
-			(fields
-				(field
-					(name "LCSC") "C22935")
-				(field
-					(name "Generic") "RES 0603 1M 1% 100mW thick-film")
-				(field
-					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "Device")
-				(part "R")
-				(description "Resistor")
-			)
-			(property
-				(name "LCSC")
-				(value "C22935")
-			)
-			(property
-				(name "Generic")
-				(value "RES 0603 1M 1% 100mW thick-film")
-			)
-			(property
-				(name "Sheetname")
-				(value "qreg")
-			)
-			(property
-				(name "Sheetfile")
-				(value "qreg.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "R res resistor")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "R_*")
-			)
-			(sheetpath
-				(names "/")
-				(tstamps "/")
-			)
-			(tstamps "cfc1540a-8ea9-45d2-93ca-ed7924bbb6bb")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "R29")
-			(value "75k")
-			(footprint "Resistor_SMD:R_0603_1608Metric")
-			(fields
-				(field
-					(name "LCSC") "C23242")
-				(field
-					(name "Generic") "RES 0603 75k 1% 100mW thick-film")
-				(field
-					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "Device")
-				(part "R")
-				(description "Resistor")
-			)
-			(property
-				(name "LCSC")
-				(value "C23242")
-			)
-			(property
-				(name "Generic")
-				(value "RES 0603 75k 1% 100mW thick-film")
-			)
-			(property
-				(name "Sheetname")
-				(value "qreg")
-			)
-			(property
-				(name "Sheetfile")
-				(value "qreg.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "R res resistor")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "R_*")
-			)
-			(sheetpath
-				(names "/")
-				(tstamps "/")
-			)
-			(tstamps "971e6aa4-1063-4041-81e7-41df50bde03b")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "R30")
-			(value "100k")
-			(footprint "Resistor_SMD:R_0603_1608Metric")
-			(fields
-				(field
-					(name "LCSC") "C25803")
-				(field
-					(name "Generic") "RES 0603 100k 1% 100mW thick-film")
-				(field
-					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "Device")
-				(part "R")
-				(description "Resistor")
-			)
-			(property
-				(name "LCSC")
-				(value "C25803")
-			)
-			(property
-				(name "Generic")
-				(value "RES 0603 100k 1% 100mW thick-film")
-			)
-			(property
-				(name "Sheetname")
-				(value "qreg")
-			)
-			(property
-				(name "Sheetfile")
-				(value "qreg.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "R res resistor")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "R_*")
-			)
-			(sheetpath
-				(names "/")
-				(tstamps "/")
-			)
-			(tstamps "9e3fe87d-5a20-4fcc-94a0-b6b7a0d90c4b")
+			(tstamps "0282a5ed-470e-4063-9170-837e27391eb9")
 			(units
 				(unit
 					(name "A")
@@ -5259,7 +6027,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "b1820a70-8515-42d3-8430-2f0926fcff89")
+			(tstamps "040f5e43-bc69-4532-8b59-c52c31c3bebf")
 			(units
 				(unit
 					(name "A")
@@ -5325,7 +6093,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "3d946ae6-e7a5-4c45-adf7-805567e57548")
+			(tstamps "27cb6b50-b188-435e-8f82-c2b588561d2a")
 			(units
 				(unit
 					(name "A")
@@ -5391,7 +6159,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "6ceecc33-29ba-4956-9ea3-48af8b930f6a")
+			(tstamps "1627d87f-093b-4188-91fe-3de152a56d41")
 			(units
 				(unit
 					(name "A")
@@ -5457,7 +6225,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "c58b91d5-db3a-43b9-9912-e7f3895da303")
+			(tstamps "8658d905-f113-4c8c-974e-0bd84c1948f2")
 			(units
 				(unit
 					(name "A")
@@ -5523,7 +6291,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "ee6877ee-db03-47e9-a87e-965ff3d0609a")
+			(tstamps "870fbbd4-3489-4f5c-bf63-56c116d639fb")
 			(units
 				(unit
 					(name "A")
@@ -5589,7 +6357,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "3faa8c62-7a85-4991-ba9a-b6e78e6b4e11")
+			(tstamps "ec2c2f42-162c-4703-9041-df0c7a77afda")
 			(units
 				(unit
 					(name "A")
@@ -5655,7 +6423,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "78b4b67a-83e6-44b7-ba22-5aea888aa536")
+			(tstamps "44383065-ce48-4d56-a6b2-046d3e794b2e")
 			(units
 				(unit
 					(name "A")
@@ -5715,7 +6483,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "687c25af-b601-41ed-a40c-26fd68435933")
+			(tstamps "11abb21d-3e83-436a-a647-283903e4ccf2")
 			(units
 				(unit
 					(name "A")
@@ -5781,7 +6549,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "5bfe402e-8abb-4745-acfa-571ac62e1491")
+			(tstamps "bdefa767-4ae8-49f5-9ba2-0f093b36ee6d")
 			(units
 				(unit
 					(name "A")
@@ -5847,7 +6615,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "ce2075db-31aa-4501-a639-cedd954fde31")
+			(tstamps "8272172e-a538-41e0-a8a3-6774738c7fd4")
 			(units
 				(unit
 					(name "A")
@@ -5913,7 +6681,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "c08d683c-4474-4407-94e6-099dab9b3922")
+			(tstamps "5c88c2fd-f1bb-4e4c-b1ab-52f7c1d39e0c")
 			(units
 				(unit
 					(name "A")
@@ -5979,7 +6747,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "b4e225a8-84cd-4192-8dbc-832033a310ef")
+			(tstamps "1d88eafb-c95e-4047-a9f4-196e4175a475")
 			(units
 				(unit
 					(name "A")
@@ -6039,7 +6807,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "1748ef3a-9314-4220-b691-a1bc1f06e395")
+			(tstamps "7eb95800-62e3-4e3b-b56c-6f07997f7095")
 			(units
 				(unit
 					(name "A")
@@ -6099,7 +6867,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "2561e047-2ed0-4827-b6d3-10f1a7d75833")
+			(tstamps "38324782-e535-4474-bd10-29abb9a0f687")
 			(units
 				(unit
 					(name "A")
@@ -6159,7 +6927,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "a7376341-f872-4578-8d67-6daca502c6dd")
+			(tstamps "62b81b35-f3f9-4aa9-8691-831f9090e60c")
 			(units
 				(unit
 					(name "A")
@@ -6219,7 +6987,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "a0d10cd3-2a2b-4c4b-a82c-b66b8149ffbd")
+			(tstamps "2f01b96b-785b-4c09-8bcb-ea31e26813d2")
 			(units
 				(unit
 					(name "A")
@@ -6279,7 +7047,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "9af07212-3d6f-4c3b-a667-b3091837e0c0")
+			(tstamps "f0fdd28d-edcb-4bc7-bb77-8b0f7ef1c83c")
 			(units
 				(unit
 					(name "A")
@@ -6339,7 +7107,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "0f4f0e64-f237-4c1c-bf7e-7432049a6e33")
+			(tstamps "affa0395-03dc-435a-9917-3135436304ee")
 			(units
 				(unit
 					(name "A")
@@ -6399,7 +7167,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "19ea1cbb-9ae5-4426-9975-265422f3872d")
+			(tstamps "2d40dede-973e-4f8a-808b-6ff2cf67cfde")
 			(units
 				(unit
 					(name "A")
@@ -6459,7 +7227,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "99e32da7-6c2a-480d-b7f2-7496d5e570a5")
+			(tstamps "6325ea3b-8f0c-4ba2-858a-12920da8ca4a")
 			(units
 				(unit
 					(name "A")
@@ -6519,7 +7287,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "3d50e9d2-dafb-425c-b5ee-23df6c324e4f")
+			(tstamps "75ce3878-8570-4775-9cc2-59650ed6eb50")
 			(units
 				(unit
 					(name "A")
@@ -6585,7 +7353,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "33542c45-abea-42e5-9e45-f7c1f6068b47")
+			(tstamps "7c7e38fc-94ca-4785-93c2-a45fe69be504")
 			(units
 				(unit
 					(name "A")
@@ -6651,7 +7419,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "fc5a5caf-2eb2-4a91-8d79-af0e3fb00c55")
+			(tstamps "ef92fa21-69c6-435b-acec-4e4d31500c6a")
 			(units
 				(unit
 					(name "A")
@@ -6717,7 +7485,73 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "4017ce3b-bbce-4c5c-b344-783832779afa")
+			(tstamps "809b447f-de4a-4ea6-8f82-2fab6d2b7026")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R66")
+			(value "47")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
+			(fields
+				(field
+					(name "LCSC") "C25190")
+				(field
+					(name "Generic") "RES 0603 47 1% 100mW thick-film")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25190")
+			)
+			(property
+				(name "Generic")
+				(value "RES 0603 47 1% 100mW thick-film")
+			)
+			(property
+				(name "Sheetname")
+				(value "qreg")
+			)
+			(property
+				(name "Sheetfile")
+				(value "qreg.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "2c20c9bb-5f72-4bc1-b808-fd47ce83b8b7")
 			(units
 				(unit
 					(name "A")
@@ -6783,7 +7617,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "dcc916f7-302f-4871-bfeb-e30e0ce0c4d9")
+			(tstamps "122e8c52-dbf1-4c62-94ae-ebc4524d23c5")
 			(units
 				(unit
 					(name "A")
@@ -6849,7 +7683,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "02574760-f704-48f9-a767-4e9741a9255c")
+			(tstamps "ada8b225-0b77-4d48-bb50-98b5c394d994")
 			(units
 				(unit
 					(name "A")
@@ -6915,7 +7749,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "2d5a1e8b-210d-4f1b-a460-4f354e15d1e1")
+			(tstamps "26895726-014b-4537-a3ea-b1aeafdb6baf")
 			(units
 				(unit
 					(name "A")
@@ -6969,7 +7803,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "87e42d3e-9873-41a0-97ba-60becc4286a9")
+			(tstamps "c9a2d0d0-968c-4db7-a6a7-f2b007081b48")
 			(units
 				(unit
 					(name "A")
@@ -7043,7 +7877,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "874c6f68-ee40-4d9e-8c35-13add0fb6c64")
+			(tstamps "ea2ab636-1b0f-42d5-9088-0c2f14f71a3a")
 			(units
 				(unit
 					(name "A")
@@ -7117,7 +7951,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "00a58f28-5f16-410a-96e2-42d5d6d4019f")
+			(tstamps "7ae4399f-2b15-4fe2-b536-31a0fbbd8f0d")
 			(units
 				(unit
 					(name "A")
@@ -7167,7 +8001,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "f6e3ed7d-cfda-4b75-bf4d-9ba4433f375d")
+			(tstamps "0f060620-bebf-4fb2-a387-28220aa0a346")
 			(units
 				(unit
 					(name "A")
@@ -7221,7 +8055,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "8615e8cc-18f9-4a8a-b6fa-ef71423f2ed7")
+			(tstamps "3b38798a-4ec8-4a17-9393-66e9104f7b72")
 			(units
 				(unit
 					(name "A")
@@ -7272,7 +8106,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "bc34a95e-be36-4a80-adde-f68260eb6473")
+			(tstamps "b8f645e8-3166-485c-9693-b2c82efea3a0")
 			(units
 				(unit
 					(name "A")
@@ -7323,7 +8157,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "eab5b2df-6af8-4e3d-a960-8693e02ca8fa")
+			(tstamps "6e78e4e7-385a-4826-a824-605249e217f6")
 			(units
 				(unit
 					(name "A")
@@ -7374,7 +8208,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "3879d2e8-3b36-4b9a-b58f-4b769330198a")
+			(tstamps "9b849e1b-4f7c-4d6b-9d25-47a20bbb4ab3")
 			(units
 				(unit
 					(name "A")
@@ -7425,7 +8259,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "34498390-9c18-4ffd-82e4-57a991a6f8da")
+			(tstamps "99f6ca11-5ff6-44f5-96fc-2cf1558730c4")
 			(units
 				(unit
 					(name "A")
@@ -7476,7 +8310,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "e682715e-d7ce-439b-9c40-bfecd4b4b3d8")
+			(tstamps "5e8f3da2-4d76-4c11-b1ef-8cb2eb659a50")
 			(units
 				(unit
 					(name "A")
@@ -7527,7 +8361,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "529ddcf1-716b-45f2-8057-7e46b115e4ac")
+			(tstamps "12442a27-34d9-4457-8487-e6b887c59279")
 			(units
 				(unit
 					(name "A")
@@ -7578,7 +8412,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "84056cf6-1a9f-4ef8-b2a0-0e61914f6a28")
+			(tstamps "457e62e3-e89d-4a4f-bbda-e2c251ff59a0")
 			(units
 				(unit
 					(name "A")
@@ -7629,7 +8463,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "b01bbd85-b5cb-497e-818b-88bd54d07e0f")
+			(tstamps "89e5773b-ec2a-49f9-9871-8522dbfa3ff3")
 			(units
 				(unit
 					(name "A")
@@ -7704,7 +8538,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "16798221-51fd-4b03-bf77-e39a01252f09")
+			(tstamps "72aeffbf-6840-4d1b-8eda-12678dceab63")
 			(units
 				(unit
 					(name "A")
@@ -7935,8 +8769,8 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "b980716c-4674-4763-8b8f-5d3b0a618661" "978a413c-7311-43e7-a5d3-67c898def97f"
-				"7fcb5ad4-f41f-44f9-a77a-70c69e605c0b"
+			(tstamps "0e4042ac-8838-4285-b1ef-cd1e24da4128" "602eeb7f-c183-453c-93ca-e5a90d45d741"
+				"0225bb20-a915-429e-a482-e1a9b1ad135c"
 			)
 			(units
 				(unit
@@ -8019,7 +8853,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "68f370b3-72a1-4911-8b95-c1c3c48736e4")
+			(tstamps "9b006c38-ced3-4885-a4ef-43596df2320c")
 			(units
 				(unit
 					(name "A")
@@ -8097,7 +8931,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "283350ae-429f-4f30-bcea-7032c66f8aed")
+			(tstamps "ccdde24d-be7f-4187-a2c1-78cdffec5d9f")
 			(units
 				(unit
 					(name "A")
@@ -8116,174 +8950,6 @@
 						)
 						(pin
 							(num "5")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "U5")
-			(value "TPS61040")
-			(footprint "Package_TO_SOT_SMD:SOT-23-5")
-			(fields
-				(field
-					(name "LCSC") "C7722")
-				(field
-					(name "MPN") "TPS61040DBVR")
-				(field
-					(name "Manufacturer") "Texas Instruments")
-				(field
-					(name "Distributor") "Digi-Key")
-				(field
-					(name "Footprint") "Package_TO_SOT_SMD:SOT-23-5")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "Regulator_Switching")
-				(part "TPS61040DBV")
-				(description "Synchronous Boost Regulator, Adjustable Output up to 28V, 400 mA Switch Current Limit, SOT-23-5")
-			)
-			(property
-				(name "LCSC")
-				(value "C7722")
-			)
-			(property
-				(name "MPN")
-				(value "TPS61040DBVR")
-			)
-			(property
-				(name "Manufacturer")
-				(value "Texas Instruments")
-			)
-			(property
-				(name "Distributor")
-				(value "Digi-Key")
-			)
-			(property
-				(name "Sheetname")
-				(value "qreg")
-			)
-			(property
-				(name "Sheetfile")
-				(value "qreg.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "Step-Up Boost DC-DC Regulator Adjustable")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "SOT?23*")
-			)
-			(sheetpath
-				(names "/")
-				(tstamps "/")
-			)
-			(tstamps "a6115182-a87d-41ba-b54e-644667ab0480")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "5")
-						)
-						(pin
-							(num "4")
-						)
-						(pin
-							(num "2")
-						)
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "3")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "U6")
-			(value "78L05")
-			(footprint "Package_TO_SOT_SMD:SOT-89-3")
-			(fields
-				(field
-					(name "LCSC") "C347258")
-				(field
-					(name "MPN") "L78L05ACUTR")
-				(field
-					(name "Manufacturer") "STMicroelectronics")
-				(field
-					(name "Distributor") "Digi-Key")
-				(field
-					(name "Footprint") "Package_TO_SOT_SMD:SOT-89-3")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "Regulator_Linear")
-				(part "L78L05_SOT89")
-				(description "Positive 100mA 30V Linear Regulator, Fixed Output 5V, SOT-89")
-			)
-			(property
-				(name "LCSC")
-				(value "C347258")
-			)
-			(property
-				(name "MPN")
-				(value "L78L05ACUTR")
-			)
-			(property
-				(name "Manufacturer")
-				(value "STMicroelectronics")
-			)
-			(property
-				(name "Distributor")
-				(value "Digi-Key")
-			)
-			(property
-				(name "Sheetname")
-				(value "qreg")
-			)
-			(property
-				(name "Sheetfile")
-				(value "qreg.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "Voltage Regulator 100mA Positive")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "SOT?89*")
-			)
-			(sheetpath
-				(names "/")
-				(tstamps "/")
-			)
-			(tstamps "0fdba696-e1a3-46db-a3e3-293c4aba4c3f")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "3")
-						)
-						(pin
-							(num "2")
-						)
-						(pin
-							(num "1")
 						)
 					)
 				)
@@ -8352,7 +9018,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "223a0c4f-8459-43c6-955b-21d9181d45e1")
+			(tstamps "5af89490-20f5-45d3-a93f-06dc9d4e54b7")
 			(units
 				(unit
 					(name "A")
@@ -8442,7 +9108,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "d367b7fa-461f-4d1d-9526-a98abfb63037")
+			(tstamps "01f3d28c-ce8b-45eb-ab3a-c8bfae63d4ac")
 			(units
 				(unit
 					(name "A")
@@ -8500,7 +9166,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "bc18727e-3d26-4b84-b4fc-c0d582587a29")
+			(tstamps "f14e0b3d-42ce-4e0c-80d3-950ea22ce6ee")
 			(units
 				(unit
 					(name "A")
@@ -8558,7 +9224,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "14c01881-debb-4910-a29e-77ddad2132fc")
+			(tstamps "924302ed-786b-4471-93eb-68e6b3ee7d53")
 			(units
 				(unit
 					(name "A")
@@ -8693,7 +9359,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "d7c00ffe-b8e3-4785-89d5-5b5bf03f96a6")
+			(tstamps "650f5aaf-bcb0-4d30-9446-125be5c15e8e")
 			(units
 				(unit
 					(name "A")
@@ -9117,6 +9783,47 @@
 		)
 		(libpart
 			(lib "Device")
+			(part "D")
+			(description "Diode")
+			(footprints
+				(fp "TO-???*")
+				(fp "*_Diode_*")
+				(fp "*SingleDiode*")
+				(fp "D_*")
+			)
+			(fields
+				(field
+					(name "Reference") "D")
+				(field
+					(name "Value") "D")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Diode")
+				(field
+					(name "Sim.Device") "D")
+				(field
+					(name "Sim.Pins") "1=K 2=A")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "K")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "A")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Device")
 			(part "D_Schottky")
 			(description "Schottky diode")
 			(footprints
@@ -9258,43 +9965,6 @@
 				(pin
 					(num "2")
 					(name "")
-					(type "passive")
-				)
-			)
-		)
-		(libpart
-			(lib "Device")
-			(part "L")
-			(description "Inductor")
-			(footprints
-				(fp "Choke_*")
-				(fp "*Coil*")
-				(fp "Inductor_*")
-				(fp "L_*")
-			)
-			(fields
-				(field
-					(name "Reference") "L")
-				(field
-					(name "Value") "L")
-				(field
-					(name "Footprint")
-				)
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description") "Inductor")
-			)
-			(pins
-				(pin
-					(num "1")
-					(name "1")
-					(type "passive")
-				)
-				(pin
-					(num "2")
-					(name "2")
 					(type "passive")
 				)
 			)
@@ -9966,44 +10636,6 @@
 		)
 		(libpart
 			(lib "Regulator_Linear")
-			(part "L78L05_SOT89")
-			(description "Positive 100mA 30V Linear Regulator, Fixed Output 5V, SOT-89")
-			(docs "http://www.st.com/content/ccc/resource/technical/document/datasheet/15/55/e5/aa/23/5b/43/fd/CD00000446.pdf/files/CD00000446.pdf/jcr:content/translations/en.CD00000446.pdf")
-			(footprints
-				(fp "SOT?89*")
-			)
-			(fields
-				(field
-					(name "Reference") "U")
-				(field
-					(name "Value") "L78L05_SOT89")
-				(field
-					(name "Footprint") "Package_TO_SOT_SMD:SOT-89-3")
-				(field
-					(name "Datasheet") "http://www.st.com/content/ccc/resource/technical/document/datasheet/15/55/e5/aa/23/5b/43/fd/CD00000446.pdf/files/CD00000446.pdf/jcr:content/translations/en.CD00000446.pdf")
-				(field
-					(name "Description") "Positive 100mA 30V Linear Regulator, Fixed Output 5V, SOT-89")
-			)
-			(pins
-				(pin
-					(num "1")
-					(name "OUT")
-					(type "power_out")
-				)
-				(pin
-					(num "2")
-					(name "GND")
-					(type "power_in")
-				)
-				(pin
-					(num "3")
-					(name "IN")
-					(type "power_in")
-				)
-			)
-		)
-		(libpart
-			(lib "Regulator_Linear")
 			(part "TLV75533PDBV")
 			(description "500mA Low Dropout Voltage Regulator, Fixed Output 3.3V, SOT-23-5")
 			(docs "http://www.ti.com/lit/ds/symlink/tlv755p.pdf")
@@ -10115,54 +10747,6 @@
 					(num "9")
 					(name "GND")
 					(type "passive")
-				)
-			)
-		)
-		(libpart
-			(lib "Regulator_Switching")
-			(part "TPS61040DBV")
-			(description "Synchronous Boost Regulator, Adjustable Output up to 28V, 400 mA Switch Current Limit, SOT-23-5")
-			(docs "http://www.ti.com/lit/ds/symlink/tps61040.pdf")
-			(footprints
-				(fp "SOT?23*")
-			)
-			(fields
-				(field
-					(name "Reference") "U")
-				(field
-					(name "Value") "TPS61040DBV")
-				(field
-					(name "Footprint") "Package_TO_SOT_SMD:SOT-23-5")
-				(field
-					(name "Datasheet") "http://www.ti.com/lit/ds/symlink/tps61040.pdf")
-				(field
-					(name "Description") "Synchronous Boost Regulator, Adjustable Output up to 28V, 400 mA Switch Current Limit, SOT-23-5")
-			)
-			(pins
-				(pin
-					(num "1")
-					(name "SW")
-					(type "power_out")
-				)
-				(pin
-					(num "2")
-					(name "GND")
-					(type "power_in")
-				)
-				(pin
-					(num "3")
-					(name "FB")
-					(type "input")
-				)
-				(pin
-					(num "4")
-					(name "EN")
-					(type "input")
-				)
-				(pin
-					(num "5")
-					(name "VIN")
-					(type "power_in")
 				)
 			)
 		)
@@ -10367,10 +10951,6 @@
 			(uri "${KICAD10_SYMBOL_DIR}/Regulator_SwitchedCapacitor.kicad_sym")
 		)
 		(library
-			(logical "Regulator_Switching")
-			(uri "${KICAD10_SYMBOL_DIR}/Regulator_Switching.kicad_sym")
-		)
-		(library
 			(logical "Switch")
 			(uri "${KICAD10_SYMBOL_DIR}/Switch.kicad_sym")
 		)
@@ -10387,7 +10967,7 @@
 		(net
 			(code "1")
 			(name "+3V3")
-			(class "Default")
+			(class "Power")
 			(node
 				(ref "C17")
 				(pin "1")
@@ -10409,17 +10989,17 @@
 				(pintype "passive")
 			)
 			(node
+				(ref "FB2")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
 				(ref "R13")
 				(pin "1")
 				(pintype "passive")
 			)
 			(node
 				(ref "R23")
-				(pin "1")
-				(pintype "passive")
-			)
-			(node
-				(ref "R30")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -10489,8 +11069,29 @@
 		)
 		(net
 			(code "2")
-			(name "+5V0_UI")
+			(name "+3V3P")
 			(class "Default")
+			(node
+				(ref "C47")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "D6")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "FB2")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "3")
+			(name "+5V0_UI")
+			(class "Power")
 			(node
 				(ref "C31")
 				(pin "1")
@@ -10532,6 +11133,11 @@
 				(pintype "passive")
 			)
 			(node
+				(ref "R66")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
 				(ref "U11")
 				(pin "6")
 				(pinfunction "VOUT_6")
@@ -10539,9 +11145,9 @@
 			)
 		)
 		(net
-			(code "3")
+			(code "4")
 			(name "+5VA")
-			(class "Default")
+			(class "Analog")
 			(node
 				(ref "C14")
 				(pin "1")
@@ -10606,7 +11212,7 @@
 			)
 		)
 		(net
-			(code "4")
+			(code "5")
 			(name "+5VA_REG")
 			(class "Default")
 			(node
@@ -10620,16 +11226,15 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "U6")
-				(pin "1")
-				(pinfunction "OUT_1")
-				(pintype "power_out")
+				(ref "R66")
+				(pin "2")
+				(pintype "passive")
 			)
 		)
 		(net
-			(code "5")
+			(code "6")
 			(name "+18V")
-			(class "Default")
+			(class "HV")
 			(node
 				(ref "C1")
 				(pin "1")
@@ -10658,9 +11263,9 @@
 			)
 		)
 		(net
-			(code "6")
+			(code "7")
 			(name "+HV_RAW")
-			(class "Default")
+			(class "HV")
 			(node
 				(ref "C19")
 				(pin "1")
@@ -10672,9 +11277,9 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "D4")
-				(pin "1")
-				(pinfunction "K_1")
+				(ref "D13")
+				(pin "2")
+				(pinfunction "A_2")
 				(pintype "passive")
 			)
 			(node
@@ -10682,22 +11287,11 @@
 				(pin "1")
 				(pintype "passive")
 			)
-			(node
-				(ref "R28")
-				(pin "1")
-				(pintype "passive")
-			)
-			(node
-				(ref "U6")
-				(pin "3")
-				(pinfunction "IN_3")
-				(pintype "power_in")
-			)
 		)
 		(net
-			(code "7")
+			(code "8")
 			(name "BATT_NEG")
-			(class "Default")
+			(class "Power")
 			(node
 				(ref "C29")
 				(pin "2")
@@ -10723,7 +11317,7 @@
 			)
 		)
 		(net
-			(code "8")
+			(code "9")
 			(name "BIT_A")
 			(class "Default")
 			(node
@@ -10750,7 +11344,7 @@
 			)
 		)
 		(net
-			(code "9")
+			(code "10")
 			(name "BIT_B")
 			(class "Default")
 			(node
@@ -10777,7 +11371,7 @@
 			)
 		)
 		(net
-			(code "10")
+			(code "11")
 			(name "BOOT")
 			(class "Default")
 			(node
@@ -10799,7 +11393,7 @@
 			)
 		)
 		(net
-			(code "11")
+			(code "12")
 			(name "BTN")
 			(class "Default")
 			(node
@@ -10831,7 +11425,7 @@
 			)
 		)
 		(net
-			(code "12")
+			(code "13")
 			(name "BTN_MCU")
 			(class "Default")
 			(node
@@ -10847,7 +11441,7 @@
 			)
 		)
 		(net
-			(code "13")
+			(code "14")
 			(name "CC1")
 			(class "Default")
 			(node
@@ -10869,7 +11463,7 @@
 			)
 		)
 		(net
-			(code "14")
+			(code "15")
 			(name "CC2")
 			(class "Default")
 			(node
@@ -10891,9 +11485,9 @@
 			)
 		)
 		(net
-			(code "15")
+			(code "16")
 			(name "GND")
-			(class "Default")
+			(class "Power")
 			(node
 				(ref "C1")
 				(pin "2")
@@ -10931,11 +11525,6 @@
 			)
 			(node
 				(ref "C17")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
-				(ref "C18")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -11011,6 +11600,11 @@
 			)
 			(node
 				(ref "C4")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C47")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -11105,11 +11699,6 @@
 			)
 			(node
 				(ref "R27")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
-				(ref "R29")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -11415,18 +12004,6 @@
 				(pintype "power_in")
 			)
 			(node
-				(ref "U5")
-				(pin "2")
-				(pinfunction "GND_2")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U6")
-				(pin "2")
-				(pinfunction "GND_2")
-				(pintype "power_in")
-			)
-			(node
 				(ref "U7")
 				(pin "2")
 				(pinfunction "GND_2")
@@ -11437,28 +12014,6 @@
 				(pin "2")
 				(pinfunction "GND_2")
 				(pintype "passive")
-			)
-		)
-		(net
-			(code "16")
-			(name "HV_EN")
-			(class "Default")
-			(node
-				(ref "R30")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
-				(ref "U1")
-				(pin "6")
-				(pinfunction "IO3_6")
-				(pintype "bidirectional")
-			)
-			(node
-				(ref "U5")
-				(pin "4")
-				(pinfunction "EN_4")
-				(pintype "input")
 			)
 		)
 		(net
@@ -11636,7 +12191,7 @@
 		(net
 			(code "26")
 			(name "N_AV")
-			(class "Default")
+			(class "Analog")
 			(node
 				(ref "C3")
 				(pin "1")
@@ -11663,7 +12218,7 @@
 		(net
 			(code "27")
 			(name "N_AV2")
-			(class "Default")
+			(class "Analog")
 			(node
 				(ref "C9")
 				(pin "1")
@@ -11684,7 +12239,7 @@
 		(net
 			(code "28")
 			(name "N_B6A")
-			(class "Default")
+			(class "Analog")
 			(node
 				(ref "R61")
 				(pin "2")
@@ -11699,7 +12254,7 @@
 		(net
 			(code "29")
 			(name "N_B6B")
-			(class "Default")
+			(class "Analog")
 			(node
 				(ref "R62")
 				(pin "2")
@@ -11714,7 +12269,7 @@
 		(net
 			(code "30")
 			(name "N_B16A")
-			(class "Default")
+			(class "Analog")
 			(node
 				(ref "R161")
 				(pin "2")
@@ -11729,7 +12284,7 @@
 		(net
 			(code "31")
 			(name "N_B16B")
-			(class "Default")
+			(class "Analog")
 			(node
 				(ref "R162")
 				(pin "2")
@@ -11744,7 +12299,7 @@
 		(net
 			(code "32")
 			(name "N_BASE")
-			(class "Default")
+			(class "Analog")
 			(node
 				(ref "C3")
 				(pin "2")
@@ -11770,7 +12325,7 @@
 		(net
 			(code "33")
 			(name "N_BASE2")
-			(class "Default")
+			(class "Analog")
 			(node
 				(ref "C9")
 				(pin "2")
@@ -11796,7 +12351,7 @@
 		(net
 			(code "34")
 			(name "N_BYPASS")
-			(class "Default")
+			(class "Analog")
 			(node
 				(ref "C4")
 				(pin "1")
@@ -11811,7 +12366,7 @@
 		(net
 			(code "35")
 			(name "N_BYPASS2")
-			(class "Default")
+			(class "Analog")
 			(node
 				(ref "C10")
 				(pin "1")
@@ -11880,7 +12435,7 @@
 		(net
 			(code "39")
 			(name "N_CMP")
-			(class "Default")
+			(class "Analog")
 			(node
 				(ref "C6")
 				(pin "2")
@@ -11917,7 +12472,7 @@
 		(net
 			(code "40")
 			(name "N_CMP2")
-			(class "Default")
+			(class "Analog")
 			(node
 				(ref "C12")
 				(pin "2")
@@ -11948,7 +12503,7 @@
 		(net
 			(code "41")
 			(name "N_COLL")
-			(class "Default")
+			(class "Analog")
 			(node
 				(ref "C5")
 				(pin "1")
@@ -11974,7 +12529,7 @@
 		(net
 			(code "42")
 			(name "N_COLL2")
-			(class "Default")
+			(class "Analog")
 			(node
 				(ref "C11")
 				(pin "1")
@@ -12000,7 +12555,7 @@
 		(net
 			(code "43")
 			(name "N_EMIT")
-			(class "Default")
+			(class "Analog")
 			(node
 				(ref "Q2")
 				(pin "2")
@@ -12021,7 +12576,7 @@
 		(net
 			(code "44")
 			(name "N_EMIT2")
-			(class "Default")
+			(class "Analog")
 			(node
 				(ref "Q3")
 				(pin "2")
@@ -12041,27 +12596,160 @@
 		)
 		(net
 			(code "45")
-			(name "N_FB")
+			(name "N_P1")
 			(class "Default")
 			(node
-				(ref "R28")
+				(ref "C40")
 				(pin "2")
 				(pintype "passive")
 			)
 			(node
-				(ref "R29")
-				(pin "1")
+				(ref "D6")
+				(pin "2")
+				(pinfunction "A_2")
 				(pintype "passive")
 			)
 			(node
-				(ref "U5")
-				(pin "3")
-				(pinfunction "FB_3")
-				(pintype "input")
+				(ref "D7")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
 			)
 		)
 		(net
 			(code "46")
+			(name "N_P2")
+			(class "Default")
+			(node
+				(ref "C41")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "D7")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "D8")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "47")
+			(name "N_P3")
+			(class "Default")
+			(node
+				(ref "C42")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "D8")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "D9")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "48")
+			(name "N_P4")
+			(class "Default")
+			(node
+				(ref "C43")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "D10")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "D9")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "49")
+			(name "N_P5")
+			(class "Default")
+			(node
+				(ref "C44")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "D10")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "D11")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "50")
+			(name "N_P6")
+			(class "Default")
+			(node
+				(ref "C45")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "D11")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "D12")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "51")
+			(name "N_P7")
+			(class "Default")
+			(node
+				(ref "C46")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "D12")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "D13")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "52")
 			(name "N_PROT_CO")
 			(class "Default")
 			(node
@@ -12078,7 +12766,7 @@
 			)
 		)
 		(net
-			(code "47")
+			(code "53")
 			(name "N_PROT_D")
 			(class "Default")
 			(node
@@ -12095,7 +12783,7 @@
 			)
 		)
 		(net
-			(code "48")
+			(code "54")
 			(name "N_PROT_DO")
 			(class "Default")
 			(node
@@ -12112,7 +12800,7 @@
 			)
 		)
 		(net
-			(code "49")
+			(code "55")
 			(name "N_PROT_VDD")
 			(class "Default")
 			(node
@@ -12133,7 +12821,7 @@
 			)
 		)
 		(net
-			(code "50")
+			(code "56")
 			(name "N_PROT_VM")
 			(class "Default")
 			(node
@@ -12149,9 +12837,9 @@
 			)
 		)
 		(net
-			(code "51")
+			(code "57")
 			(name "N_REF")
-			(class "Default")
+			(class "Analog")
 			(node
 				(ref "C7")
 				(pin "1")
@@ -12176,9 +12864,9 @@
 			)
 		)
 		(net
-			(code "52")
+			(code "58")
 			(name "N_REF2")
-			(class "Default")
+			(class "Analog")
 			(node
 				(ref "C13")
 				(pin "1")
@@ -12197,7 +12885,7 @@
 			)
 		)
 		(net
-			(code "53")
+			(code "59")
 			(name "N_REXT")
 			(class "Default")
 			(node
@@ -12213,7 +12901,7 @@
 			)
 		)
 		(net
-			(code "54")
+			(code "60")
 			(name "N_RST9955")
 			(class "Default")
 			(node
@@ -12229,7 +12917,7 @@
 			)
 		)
 		(net
-			(code "55")
+			(code "61")
 			(name "N_STDBY")
 			(class "Default")
 			(node
@@ -12251,30 +12939,7 @@
 			)
 		)
 		(net
-			(code "56")
-			(name "N_SW")
-			(class "Default")
-			(node
-				(ref "D4")
-				(pin "2")
-				(pinfunction "A_2")
-				(pintype "passive")
-			)
-			(node
-				(ref "L1")
-				(pin "2")
-				(pinfunction "2_2")
-				(pintype "passive")
-			)
-			(node
-				(ref "U5")
-				(pin "1")
-				(pinfunction "SW_1")
-				(pintype "power_out")
-			)
-		)
-		(net
-			(code "57")
+			(code "62")
 			(name "N_THERM")
 			(class "Default")
 			(node
@@ -12290,7 +12955,7 @@
 			)
 		)
 		(net
-			(code "58")
+			(code "63")
 			(name "N_THERM_T")
 			(class "Default")
 			(node
@@ -12310,7 +12975,7 @@
 			)
 		)
 		(net
-			(code "59")
+			(code "64")
 			(name "PIEZO_A")
 			(class "Default")
 			(node
@@ -12327,7 +12992,7 @@
 			)
 		)
 		(net
-			(code "60")
+			(code "65")
 			(name "PIEZO_B")
 			(class "Default")
 			(node
@@ -12344,7 +13009,7 @@
 			)
 		)
 		(net
-			(code "61")
+			(code "66")
 			(name "PROG")
 			(class "Default")
 			(node
@@ -12360,7 +13025,64 @@
 			)
 		)
 		(net
-			(code "62")
+			(code "67")
+			(name "PUMP_A")
+			(class "Default")
+			(node
+				(ref "C40")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C42")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C44")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C46")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "9")
+				(pinfunction "IO4_9")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "68")
+			(name "PUMP_B")
+			(class "Default")
+			(node
+				(ref "C41")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C43")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C45")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "10")
+				(pinfunction "IO5_10")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "69")
 			(name "UI_PUMP_EN")
 			(class "Default")
 			(node
@@ -12377,9 +13099,9 @@
 			)
 		)
 		(net
-			(code "63")
+			(code "70")
 			(name "USB_DM")
-			(class "Default")
+			(class "USB")
 			(node
 				(ref "U1")
 				(pin "17")
@@ -12394,9 +13116,9 @@
 			)
 		)
 		(net
-			(code "64")
+			(code "71")
 			(name "USB_DM_C")
-			(class "Default")
+			(class "USB")
 			(node
 				(ref "J2")
 				(pin "A7")
@@ -12417,9 +13139,9 @@
 			)
 		)
 		(net
-			(code "65")
+			(code "72")
 			(name "USB_DP")
-			(class "Default")
+			(class "USB")
 			(node
 				(ref "U1")
 				(pin "18")
@@ -12434,9 +13156,9 @@
 			)
 		)
 		(net
-			(code "66")
+			(code "73")
 			(name "USB_DP_C")
-			(class "Default")
+			(class "USB")
 			(node
 				(ref "J2")
 				(pin "A6")
@@ -12457,9 +13179,9 @@
 			)
 		)
 		(net
-			(code "67")
+			(code "74")
 			(name "VBAT")
-			(class "Default")
+			(class "Power")
 			(node
 				(ref "J3")
 				(pin "1")
@@ -12479,7 +13201,7 @@
 			)
 		)
 		(net
-			(code "68")
+			(code "75")
 			(name "VBAT_GATE")
 			(class "Default")
 			(node
@@ -12500,9 +13222,9 @@
 			)
 		)
 		(net
-			(code "69")
+			(code "76")
 			(name "VBAT_PROT")
-			(class "Default")
+			(class "Power")
 			(node
 				(ref "C25")
 				(pin "1")
@@ -12539,7 +13261,7 @@
 			)
 		)
 		(net
-			(code "70")
+			(code "77")
 			(name "VBAT_SENSE")
 			(class "Default")
 			(node
@@ -12565,9 +13287,9 @@
 			)
 		)
 		(net
-			(code "71")
+			(code "78")
 			(name "VBAT_SW")
-			(class "Default")
+			(class "Power")
 			(node
 				(ref "C28")
 				(pin "2")
@@ -12587,9 +13309,9 @@
 			)
 		)
 		(net
-			(code "72")
+			(code "79")
 			(name "VBUS")
-			(class "Default")
+			(class "Power")
 			(node
 				(ref "C15")
 				(pin "1")
@@ -12662,16 +13384,11 @@
 			)
 		)
 		(net
-			(code "73")
+			(code "80")
 			(name "VSYS")
-			(class "Default")
+			(class "Power")
 			(node
 				(ref "C16")
-				(pin "1")
-				(pintype "passive")
-			)
-			(node
-				(ref "C18")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -12684,12 +13401,6 @@
 				(ref "D3")
 				(pin "1")
 				(pinfunction "K_1")
-				(pintype "passive")
-			)
-			(node
-				(ref "L1")
-				(pin "1")
-				(pinfunction "1_1")
 				(pintype "passive")
 			)
 			(node
@@ -12722,15 +13433,9 @@
 				(pinfunction "EN_3")
 				(pintype "input")
 			)
-			(node
-				(ref "U5")
-				(pin "5")
-				(pinfunction "VIN_5")
-				(pintype "power_in")
-			)
 		)
 		(net
-			(code "74")
+			(code "81")
 			(name "unconnected-(J2-SBU1-PadA8)")
 			(class "Default")
 			(node
@@ -12741,7 +13446,7 @@
 			)
 		)
 		(net
-			(code "75")
+			(code "82")
 			(name "unconnected-(J2-SBU2-PadB8)")
 			(class "Default")
 			(node
@@ -12752,29 +13457,18 @@
 			)
 		)
 		(net
-			(code "76")
-			(name "unconnected-(U1-IO4-Pad9)")
+			(code "83")
+			(name "unconnected-(U1-IO3-Pad6)")
 			(class "Default")
 			(node
 				(ref "U1")
-				(pin "9")
-				(pinfunction "IO4_9")
+				(pin "6")
+				(pinfunction "IO3_6")
 				(pintype "bidirectional+no_connect")
 			)
 		)
 		(net
-			(code "77")
-			(name "unconnected-(U1-IO5-Pad10)")
-			(class "Default")
-			(node
-				(ref "U1")
-				(pin "10")
-				(pinfunction "IO5_10")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "78")
+			(code "84")
 			(name "unconnected-(U1-IO7-Pad16)")
 			(class "Default")
 			(node
@@ -12785,7 +13479,7 @@
 			)
 		)
 		(net
-			(code "79")
+			(code "85")
 			(name "unconnected-(U1-IO14-Pad19)")
 			(class "Default")
 			(node
@@ -12796,7 +13490,7 @@
 			)
 		)
 		(net
-			(code "80")
+			(code "86")
 			(name "unconnected-(U1-NC-Pad4)")
 			(class "Default")
 			(node
@@ -12807,7 +13501,7 @@
 			)
 		)
 		(net
-			(code "81")
+			(code "87")
 			(name "unconnected-(U1-NC-Pad7)")
 			(class "Default")
 			(node
@@ -12818,7 +13512,7 @@
 			)
 		)
 		(net
-			(code "82")
+			(code "88")
 			(name "unconnected-(U1-NC-Pad21)")
 			(class "Default")
 			(node
@@ -12829,7 +13523,7 @@
 			)
 		)
 		(net
-			(code "83")
+			(code "89")
 			(name "unconnected-(U1-NC-Pad32)")
 			(class "Default")
 			(node
@@ -12840,7 +13534,7 @@
 			)
 		)
 		(net
-			(code "84")
+			(code "90")
 			(name "unconnected-(U1-NC-Pad33)")
 			(class "Default")
 			(node
@@ -12851,7 +13545,7 @@
 			)
 		)
 		(net
-			(code "85")
+			(code "91")
 			(name "unconnected-(U1-NC-Pad34)")
 			(class "Default")
 			(node
@@ -12862,7 +13556,7 @@
 			)
 		)
 		(net
-			(code "86")
+			(code "92")
 			(name "unconnected-(U1-NC-Pad35)")
 			(class "Default")
 			(node
@@ -12873,7 +13567,7 @@
 			)
 		)
 		(net
-			(code "87")
+			(code "93")
 			(name "unconnected-(U1-RXD0-Pad30)")
 			(class "Default")
 			(node
@@ -12884,7 +13578,7 @@
 			)
 		)
 		(net
-			(code "88")
+			(code "94")
 			(name "unconnected-(U1-TXD0-Pad31)")
 			(class "Default")
 			(node
@@ -12895,7 +13589,7 @@
 			)
 		)
 		(net
-			(code "89")
+			(code "95")
 			(name "unconnected-(U3-~{PG}-Pad7)")
 			(class "Default")
 			(node
@@ -12906,7 +13600,7 @@
 			)
 		)
 		(net
-			(code "90")
+			(code "96")
 			(name "unconnected-(U4-NC-Pad4)")
 			(class "Default")
 			(node
@@ -12917,7 +13611,7 @@
 			)
 		)
 		(net
-			(code "91")
+			(code "97")
 			(name "unconnected-(U8-I{slash}O1-Pad6)")
 			(class "Default")
 			(node
@@ -12928,7 +13622,7 @@
 			)
 		)
 		(net
-			(code "92")
+			(code "98")
 			(name "unconnected-(U8-I{slash}O2-Pad4)")
 			(class "Default")
 			(node
@@ -12939,7 +13633,7 @@
 			)
 		)
 		(net
-			(code "93")
+			(code "99")
 			(name "unconnected-(U9-NC-Pad4)")
 			(class "Default")
 			(node
@@ -12950,7 +13644,7 @@
 			)
 		)
 		(net
-			(code "94")
+			(code "100")
 			(name "unconnected-(U10-LED5-Pad12)")
 			(class "Default")
 			(node
@@ -12961,7 +13655,7 @@
 			)
 		)
 		(net
-			(code "95")
+			(code "101")
 			(name "unconnected-(U10-LED6-Pad13)")
 			(class "Default")
 			(node
@@ -12972,7 +13666,7 @@
 			)
 		)
 		(net
-			(code "96")
+			(code "102")
 			(name "unconnected-(U10-LED7-Pad14)")
 			(class "Default")
 			(node
@@ -12983,7 +13677,7 @@
 			)
 		)
 		(net
-			(code "97")
+			(code "103")
 			(name "unconnected-(U10-LED8-Pad15)")
 			(class "Default")
 			(node
@@ -12994,7 +13688,7 @@
 			)
 		)
 		(net
-			(code "98")
+			(code "104")
 			(name "unconnected-(U10-LED9-Pad16)")
 			(class "Default")
 			(node
@@ -13005,7 +13699,7 @@
 			)
 		)
 		(net
-			(code "99")
+			(code "105")
 			(name "unconnected-(U10-LED10-Pad17)")
 			(class "Default")
 			(node
@@ -13016,7 +13710,7 @@
 			)
 		)
 		(net
-			(code "100")
+			(code "106")
 			(name "unconnected-(U10-LED11-Pad18)")
 			(class "Default")
 			(node
@@ -13027,7 +13721,7 @@
 			)
 		)
 		(net
-			(code "101")
+			(code "107")
 			(name "unconnected-(U10-LED12-Pad20)")
 			(class "Default")
 			(node
@@ -13038,7 +13732,7 @@
 			)
 		)
 		(net
-			(code "102")
+			(code "108")
 			(name "unconnected-(U10-LED13-Pad21)")
 			(class "Default")
 			(node
@@ -13049,7 +13743,7 @@
 			)
 		)
 		(net
-			(code "103")
+			(code "109")
 			(name "unconnected-(U10-LED14-Pad22)")
 			(class "Default")
 			(node
@@ -13060,7 +13754,7 @@
 			)
 		)
 		(net
-			(code "104")
+			(code "110")
 			(name "unconnected-(U10-LED15-Pad23)")
 			(class "Default")
 			(node

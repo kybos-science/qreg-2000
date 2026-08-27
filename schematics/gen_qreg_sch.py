@@ -99,16 +99,79 @@ COMPONENTS = {
     'U4':   ('Regulator_Linear', 'TLV75533PDBV', 'TLV75533P', 'Package_TO_SOT_SMD:SOT-23-5', ''),
     'C16':  ('Device', 'C', '1uF', C0603, 'C15849'),
     'C17':  ('Device', 'C', '1uF', C0603, 'C15849'),
-    'U5':   ('Regulator_Switching', 'TPS61040DBV', 'TPS61040', 'Package_TO_SOT_SMD:SOT-23-5', 'C7722'),
-    'L1':   ('Device', 'L', '4.7uH', 'Inductor_SMD:L_Bourns-SRN4018', 'C60117'),
-    'D4':   ('Device', 'D_Schottky', 'PMEG2010AEH', SOD.replace('123', '123F'), ''),
-    'R28':  ('Device', 'R', '1M', R, 'C22935'),
-    'R29':  ('Device', 'R', '75k', R, 'C23242'),
-    'C18':  ('Device', 'C', '10uF', C0805, 'C15850'),
+    # --- HV rail: 7-stage Dickson charge pump, MCU-clocked ----------------
+    # Replaces the TPS61040 boost (U5, L1, D4, R28, R29, R30, C18) and the
+    # 78L05 (U6). The point is the INDUCTOR: L1 put a switching magnetic
+    # near-field 49 mm from a 1 Mohm avalanche bias node, and rev B's EMC
+    # assessment is a whole-product RED Art. 3(1)(b) campaign with the radio
+    # and the converter running together.
+    #
+    # WHY A PUMP CAN DO THIS JOB AND NOT THE OTHER ONE. For an N-stage
+    # Dickson the switching loss and the output impedance are locked
+    # together:  P_sw = N^2 * Vin^2 / R_out.  Frequency and capacitance drop
+    # out, so there is nothing to tune. At N=7 from 3.3 V:
+    #     +18V rail, 16 uA  -> R_out 275k is fine -> P_sw 1.9 mW   VIABLE
+    #     +5VA rail, 1.2 mA -> R_out 2.4k needed  -> P_sw 222 mW   NOT
+    # which is why +5VA is re-sourced from the existing LM2775 below and is
+    # NOT hung off this rail. The load was measured off the netlist, not
+    # assumed: 2 x 8 uA of zener bias here, against 2 x (350 uA collector +
+    # 40 uA base divider) + 50 uA of comparator dividers + ~400 uA of LM393
+    # there.
+    #
+    # Clock: MCPWM complementary pair off RC_FAST_CLK / 27 = 648.15 kHz. The
+    # divider is chosen for the largest NOMINAL alias margin against the
+    # 100 kHz sampler - 3.70 kHz at the 2nd harmonic. No divider holds all 20
+    # harmonics above 3 kHz across the RC's +-5% drift; that is arithmetic,
+    # not a design failure, and the drift is the mechanism: a harmonic that
+    # sweeps does not accumulate into a DC bias the way a parked one does.
+    # 1.000 MHz and 250 kHz both alias to exactly DC - the trap this avoids.
+    #
+    # 7 x 68 pF at 648 kHz draws 1.0 mA of drive, so the GPIOs drive the
+    # ladder DIRECTLY - no buffer, and no series damping resistors either.
+    # Edge rate is set in FIRMWARE instead, by selecting the ESP32-C6's
+    # WEAKEST GPIO drive strength (5 mA) on IO4/IO5: 5 mA into the 272 pF a
+    # phase presents is ~180 ns for the 3.3 V swing, 12% of the 1.54 us
+    # period. That is a firmware requirement with a measured reason, not a
+    # preference - see docs/REVB-INTERFACE.md. Two discrete resistors would
+    # have done the same job and cost two parts and a placement fight.
+    'D6':   ('Device', 'D', '1N4148W', SOD, 'C81598'),
+    'D7':   ('Device', 'D', '1N4148W', SOD, 'C81598'),
+    'D8':   ('Device', 'D', '1N4148W', SOD, 'C81598'),
+    'D9':   ('Device', 'D', '1N4148W', SOD, 'C81598'),
+    'D10':  ('Device', 'D', '1N4148W', SOD, 'C81598'),
+    'D11':  ('Device', 'D', '1N4148W', SOD, 'C81598'),
+    'D12':  ('Device', 'D', '1N4148W', SOD, 'C81598'),
+    'D13':  ('Device', 'D', '1N4148W', SOD, 'C81598'),
+    # C0G, not X7R: an X7R 68 pF would be fine on tolerance but the ladder's
+    # output voltage is set by these, and C0G costs nothing at this value.
+    'C40':  ('Device', 'C', '68pF/50V', C0603, 'C1680'),
+    'C41':  ('Device', 'C', '68pF/50V', C0603, 'C1680'),
+    'C42':  ('Device', 'C', '68pF/50V', C0603, 'C1680'),
+    'C43':  ('Device', 'C', '68pF/50V', C0603, 'C1680'),
+    'C44':  ('Device', 'C', '68pF/50V', C0603, 'C1680'),
+    'C45':  ('Device', 'C', '68pF/50V', C0603, 'C1680'),
+    'C46':  ('Device', 'C', '68pF/50V', C0603, 'C1680'),
+    'C47':  ('Device', 'C', '100nF', C0603, 'C14663'),
+    # The pump's 3V3 tap is fenced off the MCU rail. 1.0 mA of switched drive
+    # current has to come from somewhere, and it must not come through the
+    # module's decoupling.
+    'FB2':  ('Device', 'FerriteBead', 'FB_600R@100MHz',
+             'Inductor_SMD:L_0805_2012Metric', ''),
     'C19':  ('Device', 'C', '4.7uF/50V', 'Capacitor_SMD:C_1206_3216Metric', 'C29823'),
-    'R30':  ('Device', 'R', '100k', R, 'C25803'),
-    'U6':   ('Regulator_Linear', 'L78L05_SOT89', '78L05', 'Package_TO_SOT_SMD:SOT-89-3', 'C347258'),
-    'C23':  ('Device', 'C', '100nF', C0603, 'C14663'),
+    # --- +5VA: re-sourced from the LM2775 UI rail, not from the HV rail ----
+    # R66 + C2 is the 2 MHz filter, and it is here INSTEAD of an LDO on
+    # purpose. Measured at 2 MHz: this RC gives 75.8 dB; a micropower LDO's
+    # PSRR is 20-30 dB, because a regulator is a control loop and its loop
+    # gain is gone by then. The LM2775's fixed 5 V output leaves no headroom
+    # to post-regulate anyway. Cost: 56 mV of rail at 1.2 mA.
+    # A SECOND LM2775 was the obvious alternative and is rejected: no
+    # regulated 5 V charge pump in the survey has a sync input, so two of
+    # them are two free-running ~2 MHz oscillators that BEAT at a difference
+    # frequency set by manufacturing spread. KYB-28 is already an
+    # intermodulation signature; manufacturing another one by construction
+    # is not a trade.
+    'R66':  ('Device', 'R', '47', R, 'C25190'),
+    'C23':  ('Device', 'C', '100nF/50V', C0603, ''),   # pump output HF decoupling
     'C24':  ('Device', 'C', '1uF', C0603, 'C15849'),
     'FB1':  ('Device', 'FerriteBead', 'FB_600R@100MHz', 'Inductor_SMD:L_0805_2012Metric', 'C1017'),
     'C2':   ('Device', 'C', '10uF', C0805, 'C15850'),
@@ -152,7 +215,13 @@ COMPONENTS = {
     # --- analog front-end (bench-validated topology, SMT) ---
     'U2':   ('Comparator', 'LM393', 'LM393', 'Package_SO:SOIC-8_3.9x4.9mm_P1.27mm', 'C7955'),
     'C8':   ('Device', 'C', '100nF', C0603, 'C14663'),
-    'R2':   ('Device', 'R', '1M', R, 'C22935'),
+    # 1.24M, not the bench's 1M. The pump's rail settles at 19.87 V, not
+    # 18.0: open-circuit 8 x (3.3 - 0.5) = 22.4 V less 159k of Dickson
+    # output impedance. Solving the loop with the zener at 10 V gives
+    # 7.96 uA per chain through 1.24M - the bias the bench was validated
+    # at. Changing the RAIL and leaving the resistor would have moved the
+    # noise source's operating point by 24%.
+    'R2':   ('Device', 'R', '1.24M', R, ''),
     'D1':   ('Device', 'D_Zener', 'MMSZ5240B', SOD, 'C19077425'),
     'C3':   ('Device', 'C', '100nF', C0603, 'C14663'),
     'R5':   ('Device', 'R', '100k', R, 'C25803'),
@@ -170,7 +239,7 @@ COMPONENTS = {
     'R11':  ('Device', 'R', '100k', R, 'C25803'),
     'R12':  ('Device', 'R', '10k', R, 'C25804'),
     'C7':   ('Device', 'C', '100nF', C0603, 'C14663'),
-    'R14':  ('Device', 'R', '1M', R, 'C22935'),
+    'R14':  ('Device', 'R', '1.24M', R, ''),   # see R2
     'D2':   ('Device', 'D_Zener', 'MMSZ5240B', SOD, 'C19077425'),
     'C9':   ('Device', 'C', '100nF', C0603, 'C14663'),
     'R15':  ('Device', 'R', '100k', R, 'C25803'),
@@ -303,8 +372,6 @@ COMPONENTS = {
 SOURCING = {
     'U1':  ('ESP32-C6-MINI-1-N4', 'Espressif Systems', 'Mouser', ''),
     'U2':  ('LM393DR', 'Texas Instruments', 'Digi-Key', ''),
-    'U5':  ('TPS61040DBVR', 'Texas Instruments', 'Digi-Key', ''),
-    'U6':  ('L78L05ACUTR', 'STMicroelectronics', 'Digi-Key', ''),
     'U7':  ('USBLC6-2SC6', 'STMicroelectronics', 'Digi-Key', ''),
     'U8':  ('USBLC6-2SC6', 'STMicroelectronics', 'Digi-Key', ''),
     'D1':  ('MMSZ5240BT1G', 'onsemi', 'Digi-Key', ''),
@@ -312,8 +379,20 @@ SOURCING = {
     'Q1':  ('SI2301CDS-T1-GE3', 'Vishay Siliconix', 'Digi-Key', ''),
     'Q2':  ('MMBT2222ALT1G', 'onsemi', 'Digi-Key', ''),
     'Q3':  ('MMBT2222ALT1G', 'onsemi', 'Digi-Key', ''),
-    'L1':  ('SRN4018-4R7M', 'Bourns', 'Digi-Key', ''),
     'FB1': ('742792022', 'Wurth Elektronik', 'Digi-Key', ''),
+    'FB2': ('742792022', 'Wurth Elektronik', 'Digi-Key', ''),
+    # The ladder's diode. Vf sets the rail: 8 x (3.3 - Vf) open-circuit,
+    # so a Schottky would overshoot and a 1N4148 at ~0.5 V at these
+    # microamp currents lands it where the arithmetic says.
+    'D6':  ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', ''),
+    'D7':  ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', ''),
+    'D8':  ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', ''),
+    'D9':  ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', ''),
+    'D10':  ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', ''),
+    'D11':  ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', ''),
+    'D12':  ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', ''),
+    'D13':  ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', ''),
+
     'J2':  ('USB4105-GF-A', 'GCT', 'Digi-Key', ''),
     'J3':  ('S2B-PH-SM4-TB(LF)(SN)', 'JST', 'Digi-Key', ''),
     'J4':  ('S2B-PH-SM4-TB(LF)(SN)', 'JST', 'Digi-Key', ''),
@@ -439,18 +518,33 @@ NETS = {
     ('C16', '1'): 'VSYS', ('C16', '2'): 'GND',
     ('C17', '1'): '+3V3', ('C17', '2'): 'GND',
     # HV boost (FB target 1.233V * (1 + 1M/75k) = 17.67V)
-    ('U5', '5'): 'VSYS', ('U5', '4'): 'HV_EN', ('U5', '2'): 'GND',
-    ('U5', '1'): 'N_SW', ('U5', '3'): 'N_FB',
-    ('L1', '1'): 'VSYS', ('L1', '2'): 'N_SW',
-    ('D4', '2'): 'N_SW', ('D4', '1'): '+HV_RAW',
-    ('R28', '1'): '+HV_RAW', ('R28', '2'): 'N_FB',
-    ('R29', '1'): 'N_FB', ('R29', '2'): 'GND',
-    ('C18', '1'): 'VSYS', ('C18', '2'): 'GND',
+    # --- 7-stage Dickson, ladder order ------------------------------------
+    # +3V3 -FB2-> +3V3P, then D6..D13 in series with the flying caps hung on
+    # the intermediate nodes, odd nodes on phase A and even on phase B.
+    ('FB2', '1'): '+3V3', ('FB2', '2'): '+3V3P',
+    ('C47', '1'): '+3V3P', ('C47', '2'): 'GND',
+    ('D6', '1'): '+3V3P', ('D6', '2'): 'N_P1',
+    ('D7', '1'): 'N_P1', ('D7', '2'): 'N_P2',
+    ('D8', '1'): 'N_P2', ('D8', '2'): 'N_P3',
+    ('D9', '1'): 'N_P3', ('D9', '2'): 'N_P4',
+    ('D10', '1'): 'N_P4', ('D10', '2'): 'N_P5',
+    ('D11', '1'): 'N_P5', ('D11', '2'): 'N_P6',
+    ('D12', '1'): 'N_P6', ('D12', '2'): 'N_P7',
+    ('D13', '1'): 'N_P7', ('D13', '2'): '+HV_RAW',
+    ('C40', '1'): 'PUMP_A', ('C40', '2'): 'N_P1',
+    ('C41', '1'): 'PUMP_B', ('C41', '2'): 'N_P2',
+    ('C42', '1'): 'PUMP_A', ('C42', '2'): 'N_P3',
+    ('C43', '1'): 'PUMP_B', ('C43', '2'): 'N_P4',
+    ('C44', '1'): 'PUMP_A', ('C44', '2'): 'N_P5',
+    ('C45', '1'): 'PUMP_B', ('C45', '2'): 'N_P6',
+    ('C46', '1'): 'PUMP_A', ('C46', '2'): 'N_P7',
     ('C19', '1'): '+HV_RAW', ('C19', '2'): 'GND',
-    ('R30', '1'): '+3V3', ('R30', '2'): 'HV_EN',
-    # analog LDO chain: +HV_RAW -> 78L05 -> ferrite -> +5VA
-    ('U6', '3'): '+HV_RAW', ('U6', '2'): 'GND', ('U6', '1'): '+5VA_REG',
     ('C23', '1'): '+HV_RAW', ('C23', '2'): 'GND',
+    # --- +5VA, from the UI rail through the 2 MHz filter ------------------
+    # +5V0_UI -R66-> +5VA_REG -FB1-> +5VA. R66 (47R) into C2 (10uF) is
+    # 75.8 dB at 2 MHz. The front end then adds -32.7 dB of its own by
+    # construction - see the note on R5/R61/R62/R63.
+    ('R66', '1'): '+5V0_UI', ('R66', '2'): '+5VA_REG',
     ('C24', '1'): '+5VA_REG', ('C24', '2'): 'GND',
     ('FB1', '1'): '+5VA_REG', ('FB1', '2'): '+5VA',
     ('C2', '1'): '+5VA', ('C2', '2'): 'GND',
@@ -461,7 +555,10 @@ NETS = {
     # MCU
     ('U1', '3'): '+3V3', ('U1', '8'): 'MCU_EN',
     ('U1', '12'): 'BIT_A', ('U1', '13'): 'BIT_B',      # IO0 / IO1
-    ('U1', '6'): 'HV_EN',                               # IO3
+    # MCPWM complementary pair -> the Dickson ladder. IO4/IO5 are adjacent
+    # pads on the module's south-west facet, which keeps the two clock
+    # lines together as a pair the whole way to the compartment.
+    ('U1', '9'): 'PUMP_A', ('U1', '10'): 'PUMP_B',      # IO4 / IO5
     ('U1', '20'): 'PIEZO_A',                            # IO15
     ('U1', '23'): 'BOOT',                               # IO9 strap
     ('U1', '22'): 'IO8',                                # IO8 strap (BOOT-mode requires 1)
@@ -598,8 +695,11 @@ SP = 22.86
 ROWS = {
     38.1:  ['J2', 'R41', 'R42', 'U7', 'C15', 'U3', 'R43', 'R58', 'R59', 'RT1', 'U8',
              'J3', 'C25'],
-    83.82: ['Q1', 'R27', 'D3', 'U4', 'C16', 'C17', 'U5', 'L1', 'D4', 'R28', 'R29', 'C18'],
-    127.0: ['C19', 'R30', 'U6', 'C23', 'C24', 'FB1', 'C2', 'C14', 'R1', 'C1', ('U2', 3), 'C8'],
+    83.82: ['Q1', 'R27', 'D3', 'U4', 'C16', 'C17', 'FB2', 'C47'],
+    # the Dickson ladder, in ladder order so the sheet reads as the circuit
+    105.0: ['D6', 'C40', 'D7', 'C41', 'D8', 'C42', 'D9', 'C43', 'D10', 'C44',
+            'D11', 'C45', 'D12', 'C46', 'D13'],
+    127.0: ['C19', 'C23', 'R66', 'C24', 'FB1', 'C2', 'C14', 'R1', 'C1', ('U2', 3), 'C8'],
     170.18: ['R32', 'C20', 'SW1', 'R33', 'SW2', 'C21', 'C22', 'R13', 'R23', 'R34', 'R46', 'R47'],
     218.44: ['R2', 'D1', 'C3', 'R5', 'R61', 'R62', 'R63', 'Q2', 'R7', 'R8', 'R9', 'C4'],
     256.54: ['C5', 'C6', 'R10', 'R11', 'R12', 'C7', ('U2', 1)],
