@@ -270,7 +270,7 @@ does not protect.
 ### 5.1b Thermal sweep against the declared 0 °C…+40 °C range
 
 Run 2026-08-27 when the range was declared. **No part undercuts it.** One sits
-exactly on the bottom boundary, and four could not be verified at all.
+exactly on the bottom boundary, and three could not be verified at all.
 
 **At the boundary — `U2` `LM393DR`, rated 0 … +70 °C.** The minimum *is* the
 declared minimum, with zero headroom. Confirmed in two independent places in
@@ -290,30 +290,54 @@ discharge ceiling is +60 °C. As at the bottom, charging is the tighter
 constraint at both ends of the range.
 
 **Verified comfortable** (each read from the named manufacturer document):
-`U1` −40…+85 · `U3` −40…+125 · `U4` −40…+125 · `U9` −40…+85 · `U11` −40…+85 ·
+`U1` −40…+85 · `U3` −40…+125 · `U4` −40…+125 · `U9` −40…+85 · **`U10` −40…+105** (Tamb; Tj −40…+125) · `U11` −40…+85 ·
 `Q1`/`Q4`/`Q5` −55…+150 · `D3` −65…+150 · `D5` −55…+150 · `D6`–`D13`
 −55…+150 · `RT1` −55…+125 · `FB1`/`FB2` −55…+125 · all MLCCs −55…+125 (X7R,
 C0G) or −55…+85 (X5R) · `J2` −40…+85 · `J3`/`J4` −40…+105 · `LED2`–`LED4`
 −40…+85 · `LED5`/`LED6` −40…+80 · `SW1`/`SW2` −40…+85 · `SW3` −20…+70 ·
 `BZ1` −30…+70.
 
-> **⚠ Four parts are UNVERIFIED and this sweep cannot be cited for them:**
-> `U7`/`U8` `USBLC6-2SC6` (ST), `U10` `PCA9955BTW/Q900J` (NXP), `Q2`/`Q3`
-> `MMBT2222ALT1G` and `D1`/`D2` `MMSZ5240BT1G` (onsemi). ST returns **no
-> bytes at all**, onsemi returns **HTTP 403** and NXP **404** to this
-> machine, on every path tried. None is a plausible thermal constraint — an
-> ESD array, an LED driver, a small-signal BJT and a zener — but "implausible"
-> is not a datasheet figure, and this is a file whose numbers get cited for
-> RED Art. 3(1)(a). **Someone must download those four PDFs by hand before
-> this section is used in the technical file.**
+`U10` is worth a line of its own, because the question was whether the
+automotive `/Q900J` grade differs. It does not: NXP's limiting-values table
+reads *"Tamb ambient temperature — **operating for non AEC-Q100 or
+AEC-Q100** — −40 … +105 °C"*, and the ordering table lists the exact
+orderable `PCA9955BTW/Q900J` at `Tamb = -40 °C to +105 °C`. `PCA9955B`
+**Rev. 2.3, 27 September 2024**.
+
+> **⚠ Three parts are UNVERIFIED and this sweep cannot be cited for them:**
+> `U7`/`U8` `USBLC6-2SC6` (ST), `Q2`/`Q3` `MMBT2222ALT1G` and `D1`/`D2`
+> `MMSZ5240BT1G` (onsemi). `www.st.com` resolves through Akamai and returns
+> **zero bytes** on every request; `www.onsemi.com` returns a hard **403** to
+> every path and every user agent, `onsemi.cn` serves a JavaScript shell with
+> no PDF links, and `cache.onsemi.com` does not resolve. None is a plausible
+> thermal constraint — an ESD array, a small-signal BJT and a zener — but
+> "implausible" is not a datasheet figure, and this is a file whose numbers
+> get cited for RED Art. 3(1)(a). **Someone must download those three PDFs by
+> hand, from a machine with working access, and drop them in
+> `docs/datasheets/`.** The canonical ST path is confirmed correct via ST's
+> own store: `https://www.st.com/resource/en/datasheet/usblc6-2.pdf` — the
+> host is unreachable, not the path.
 >
-> These four were briefly reported as verified, with document numbers and
-> revision dates, by a research agent that had **not** actually read them; it
-> retracted them unprompted. That is recorded rather than quietly fixed,
-> because a fabricated citation is worse than a blank: it wears exactly the
-> costume that makes a line look citable. Same failure mode as the Digi-Key
+> **Route that does work, recorded so nobody re-derives it:** NXP documents
+> fetch from **`cache.nxp.com`** where `www.nxp.com` returns 404 —
+> `https://cache.nxp.com/docs/en/data-sheet/PCA9955B.pdf` is how `U10` above
+> was read.
+>
+> **Why this block exists at all.** Four of these parts were briefly reported
+> as verified, **with document numbers and revision dates**, by a research
+> agent that had not read them; it retracted them unprompted and then
+> genuinely verified one. That is recorded rather than quietly fixed, because
+> a fabricated citation is worse than a blank: the revision date is exactly
+> what makes a line look citable. Same failure mode as the Digi-Key
 > `WebFetch` fabrication in §5.2 — **a tool returning something shaped like
 > success.**
+>
+> And the sharpest part of it, in the agent's own words: the figure it
+> invented for `U10` **happened to be right**. *"That is luck, not method,
+> and it makes the fabrication more dangerous rather than less — a wrong
+> invented number gets caught, a right one gets trusted and propagates."*
+> Which is the whole argument for citing the document rather than the
+> number.
 
 ### 5.2 Sourcing notes that are decisions, not defects
 
