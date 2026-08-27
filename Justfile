@@ -18,6 +18,7 @@ IDF_PROJ  := "firmware/kybos_qreg_idf"
 # provenance. Bump this deliberately and re-run `just validate`.
 IDF_IMAGE := "espressif/idf:release-v5.5"
 KICAD    := "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
+KPY      := "/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3"
 OPENSCAD := "openscad"
 FONTS    := "../brand/fonts"
 
@@ -300,6 +301,59 @@ render:
     {{KICAD}} sch export svg -o /tmp/kybos-sch --exclude-drawing-sheet qreg.kicad_sch
     cp /tmp/kybos-sch/qreg.svg ../docs/img/schematic.svg
     echo "docs/img refreshed"
+
+# ------------------------------------------------------------ board bar --
+
+# The rev B verification bar, all five gates, in one command. Anything that
+# changes the board must leave this green. Exits non-zero on any failure, so
+# it is usable as a gate and not just as a report.
+#
+# The 15 copper_edge_clearance errors on U1's GND pads are the ONE documented
+# exception - Espressif's land pattern leaves 0.30 mm between the last pad row
+# and the antenna keep-out, which cannot hold both a 0.30 mm edge clearance
+# and a 0.20 mm outline tolerance. Resolved at the fab with Eurocircuits'
+# "copper up to board edge" option; reasoned in schematics/qreg.kicad_dru 2b.
+pcb-verify:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    cd schematics
+    fail=0
+    echo "== netclasses survived the last SaveBoard =="
+    {{KPY}} restore_qreg_pro.py --check 2>&1 | grep -v stdpbase || fail=1
+    echo "== ERC =="
+    {{KICAD}} sch erc --severity-error --exit-code-violations \
+        --format json -o /tmp/kybos-erc.json qreg.kicad_sch 2>&1 \
+        | grep -E "^Found" || fail=1
+    echo "== DRC (15 U1 pad-to-edge errors are the documented exception) =="
+    {{KICAD}} pcb drc --severity-error --format json \
+        -o /tmp/kybos-drc.json qreg.kicad_pcb 2>&1 | grep -E "^Found"
+    {{KPY}} - <<'PY' || fail=1
+    import collections, json, sys
+    d = json.load(open('/tmp/kybos-drc.json'))
+    v = d['violations']
+    refs = collections.Counter(
+        i['description'].split(' of ')[1].split(' ')[0]
+        for x in v for i in x['items'] if ' of ' in i.get('description', ''))
+    other = [x for x in v if x['type'] != 'copper_edge_clearance']
+    print('  %d errors, %d unconnected; by ref: %s'
+          % (len(v), len(d.get('unconnected_items', [])), dict(refs)))
+    unc = len(d.get('unconnected_items', []))
+    ok = (len(v) == 15 and dict(refs) == {'U1': 15} and not other and unc == 0)
+    print('  DRC %s' % ('OK - only the documented exception' if ok else
+                        'FAILED (%d unconnected - board not routed)' % unc
+                        if unc else 'FAILED'))
+    sys.exit(0 if ok else 1)
+    PY
+    echo "== netlist vs qreg.net =="
+    {{KPY}} audit_netlist.py 2>&1 | grep -v stdpbase | tail -3 || fail=1
+    echo "== AnalogCore / HVPump hostile-net audit, per layer =="
+    {{KPY}} audit_analog_core.py 2>&1 | grep -v stdpbase | tail -14 || fail=1
+    echo "== floorplan geometry: courtyards, outline, clearances =="
+    {{KPY}} audit_floorplan.py 2>&1 | grep -v stdpbase \
+        | grep -E "faults:|overlaps:|retreat|VIOLATION" || fail=1
+    echo
+    [ "$fail" = 0 ] && echo "BAR GREEN" || echo "BAR RED"
+    exit "$fail"
 
 # ------------------------------------------------------------------ fab --
 
