@@ -70,13 +70,35 @@ under_scheme = "cyan";   // "cyan" (cyan floors on black) | "white"
 // board (50.50, 37.80) is still model (53.70, 39.70), the exact centre of
 // the face in both axes — but only at x_off 3.20, which is the board side's
 // ask A8 and is granted in [2]. SPEC.md 7.2 has the chain.
-sw3_prop     = false;    // false = SW3 as built at (82.5,55)  <- SHIPPING
-                         // true  = SW3 moved 5 mm south to (82.5,60),
-                         //         BOARD ASK A1', still OPEN and declinable
-// ONE RULE FOR EVERY FLAG IN THIS BLOCK, adopted 2026-08-28:
+// A1' IS NO LONGER DECLINABLE, and that is the 2026-08-28 keycap ruling
+// doing it, not a designer preference. The owner chose cap_style="tight"
+// ("loove the tight corner one with the cyan dot on it"), and `tight` is
+// only square-on-the-corner-diagonal at A1' — see [4b]. So the SHIPPING
+// enclosure now DEPENDS on the board taking A1', the flag defaults true,
+// and the fallback if the board refuses is cap_style="baseline" (SPEC 7.6).
+sw3_prop     = true;     // true  = SW3 at board (86.59,60), ask A1' <- SHIPPING
+                         //         REQUIRED by cap_style="tight".
+                         // false = SW3 wherever the BOARD file has it,
+                         //         which is (82.5,55) until it moves
+// ONE RULE FOR EVERY FLAG IN THIS BLOCK, adopted 2026-08-28 and AMENDED
+// the same day. It used to read:
 //
 //     THE DEFAULTS DESCRIBE THE PRODUCT AS IT CAN BE BUILT TODAY.
 //     EVERY OPEN BOARD ASK IS OFF.
+//
+// The second line is now wrong for exactly one flag and the amendment has
+// to be explicit rather than quietly made:
+//
+//     EVERY *OPEN* BOARD ASK IS OFF. A1' IS NOT OPEN — IT IS APPROVED AND
+//     THE SHIPPING FACE NOW REQUIRES IT, SO IT IS ON.
+//
+// The cost of the amendment is real and is stated where it bites: until
+// qreg.kicad_pcb moves SW3, THESE STLs DO NOT MATCH THE BOARD YOU CAN ORDER
+// TODAY — the keycap aperture is 4.09 east and 5.00 south of the switch.
+// That is the precise failure the `just stl` banner was written to prevent,
+// so that banner is corrected too, and [12c] echoes a warning on every run
+// that reads the board's own anchor and compares it. The enclosure is
+// allowed to be ahead of the board; it is not allowed to be quiet about it.
 //
 // So the renders, the STLs and the gates all show the same object, and none
 // of them can flatter the design with a board change nobody has agreed to.
@@ -104,6 +126,40 @@ a4_rt1       = false;    // false = RT1 where the BOARD says  <- SHIPPING
 // different walls now, so the piezo has no reason to move and the default is
 // the board as it actually is. The flag stays because "sw" still cannot be
 // built without A3 and the assert still has to be able to say so.
+
+// THE COLLAPSE KEYCAP'S TREATMENT. The keycap is the only part of this
+// object anybody touches and it is the only thing on the face that is
+// registered to NOTHING: as built its face corner sits 8.10 mm from the
+// face's east edge and 9.90 from its south edge (ratio 0.8182), 0.50 mm
+// off the wordmark baseline, and 2.86 from the plateau. Every one of those
+// is an accident. Each style below names ONE datum and derives the cap's
+// face from it -- no style types a keycap dimension.
+//
+//   asbuilt   the shipping geometry, unchanged. Reference.
+//   corner45  datum: the face's SE CORNER. Equal margins east and south,
+//             so the cap's corner sits on the corner's true 45 deg
+//             diagonal -- the same 45 deg every other facet on this object
+//             uses. At the as-built SW3 this costs a PORTRAIT cap
+//             (22.0 x 23.6) because SW3 is 0.80 mm nearer the south edge
+//             than the east one.
+//   baseline  datum: the WORDMARK BASELINE. The cap's south flank lands on
+//             bl_lock, so KYBOS, QREG-2000 and the key stand on one line.
+//             Needs no board change. Cannot survive A1'.
+//   diekey    datum: BOTH, and it only exists at A1'. Square cap, south
+//             flank on the STRAPLINE baseline, margins to the face's east
+//             and south edges equal to within 0.11 mm. See [4b].
+//   tight     diekey with the lockup following the key down, so the cap's
+//             edge margin equals the face's own inset (ins_face).
+//
+// OWNER RULING 2026-08-28: "loove the tight corner one with the cyan dot on
+// it". `tight` SHIPS, and it ships with the filled dot, not the ring.
+cap_style = "tight";    // asbuilt|corner45|baseline|diekey|tight
+// The dot's floor is a 5.05 mm bridge (7.6.1). It is printable and it will
+// be matte; that finish is UNVERIFIED until someone prints one, and a matte
+// dot against the gloss may be exactly what is wanted. This flag is the
+// named fallback if it is not — NOT a substitution to be made in CAD,
+// because which one looks right is the owner's call and not visible here.
+dot_fallback_ring = false;   // true swaps the filled dot for a 0.90 ring
 
 // The board occupant model, generated from the PCB. Included HERE, above
 // [2], because [2] reads rt1/bz1/j3/j4 out of its OCC_ANCHOR table. See
@@ -263,7 +319,35 @@ pips  = [[pip_c[0]-pip_p/2, pip_c[1]-pip_p/2],
 // so the key slides along the diagonal out of the face's SE corner at an
 // unchanged 50.71 deg, which is the geometric statement of what he asked
 // for. New gaps 4.009 / 4.900, ratio 0.8182 — identical to four places.
-sw3   = sw3_prop ? [86.59,60] : [82.5,55]; // collapse keyswitch, Kailh Choc
+// THE FALSE BRANCH READS THE BOARD, the same correction A4 got: a literal
+// here is a second source of truth and it is the channel a silent board
+// move walks through. The day qreg.kicad_pcb moves SW3 to (86.59,60), the
+// delta below goes to zero and sw3_prop quietly stops mattering.
+sw3_a1    = [86.59, 60.00];                // A1', approved and now REQUIRED
+sw3_board = occ_anchor("SW3");             // where the PCB has it TODAY
+sw3   = sw3_prop ? sw3_a1 : sw3_board;     // collapse keyswitch, Kailh Choc
+// A1' is a rigid translation of one footprint at unchanged orientation, so
+// the OCCUPANT MODEL CAN TAKE IT TOO — and it must, or the gates are a
+// false pass: with the aperture, the guide skirt and the reaction post all
+// moved and SW3's body left where the board has it, fitcheck checks the new
+// furniture against bare laminate and proves nothing about the switch. [11]
+// applies this shift to every SW3 body and solder joint, BY NAME.
+sw3_shift = [sw3[0] - sw3_board[0], sw3[1] - sw3_board[1]];   // board frame
+a1_landed = abs(sw3_shift[0]) < 0.005 && abs(sw3_shift[1]) < 0.005;
+// STANDING WARNING, not a comment and not an assert. Not a comment because
+// the last three weeks proved comments do not stop this; not an assert
+// because the enclosure is legitimately ahead of the board here and an
+// assert would make the repo unbuildable until someone else edits a file.
+// It fires on EVERY run, including every render, which is the intent.
+if (sw3_prop && !a1_landed)
+  echo(str("WARNING: THE ENCLOSURE IS AHEAD OF THE BOARD. cap_style=\"",
+       cap_style, "\" requires board ask A1' (SW3 -> ", sw3_a1[0], ",",
+       sw3_a1[1], ") and qreg.kicad_pcb still has SW3 at ", sw3_board[0],
+       ",", sw3_board[1], ". These STLs will NOT fit a board ordered today: ",
+       "the keycap aperture is ", sw3_shift[0], " east and ", sw3_shift[1],
+       " south of the switch. Move SW3, run `just occupants`, and this line ",
+       "disappears on its own. To build the board as it is, use ",
+       "cap_style=\"baseline\" -D sw3_prop=false (SPEC 7.6)."));
 usb_x = 53;                                // J2 centreline, board frame
 j3    = occ_anchor("J3"); j4_built = occ_anchor("J4");
 // A4 -- GRANTED BY THE OWNER 2026-08-28. RT1 moves to board (45, 37) so the
@@ -443,6 +527,30 @@ assert(rk_wall != "s" ||
       " two ends of a 107 mm wall. Either the board takes ask A3 (BZ1 ->",
       " board 81.5) or the rocker leaves this seat. SPEC.md 8 A3."));
 
+// A1' RETIRES THE "se" FALLBACK SEAT, and the model refuses to draw it
+// rather than reporting two collision volumes and leaving someone to work
+// out which. Found by the gate on 2026-08-28 the moment sw3_prop became the
+// shipping default: a south-wall rocker needs 16.70 mm of intrusion
+// (body 10.20 + terminals 6.50) and A1' brings the collapse key's Ø7.0
+// reaction post south to model y 17.50, so its south face lands at 14.00 —
+// 2.70 mm INSIDE the terminal band. At the as-built SW3 the same post sat
+// at 22.50 and cleared the intrusion by 2.30 mm. This is a genuine cost of
+// A1' and it is recorded as one (SPEC 6.5, 6.3): the SHIPPING seat is
+// "e" and is untouched, "sw" and "c" are untouched, and "se" is the one
+// south seat A1' takes away.
+rk_s_reach = rk_body_d + rk_term_l;                 // 16.70 behind the face
+assert(rk_wall != "s"
+       || by(sw3[1]) - 3.5 >= rk_s_reach
+       || abs(bx(sw3[0]) - rk_x) >= 3.5 + rk_body[0]/2,
+  str("SOUTH SEAT CONFLICT — the collapse key's reaction post is inside the ",
+      "rocker's intrusion. Post Ø7.0 at model (", bx(sw3[0]), ", ",
+      by(sw3[1]), ") reaches south to ", by(sw3[1]) - 3.5,
+      "; a south-wall rocker at x ", rk_x, " occupies y 0..", rk_s_reach,
+      " across x ", rk_x - rk_body[0]/2, "..", rk_x + rk_body[0]/2, ". ",
+      "This is what board ask A1' costs: at SW3 (82.5,55) the post cleared ",
+      "by 2.30 mm, at (86.59,60) it laps by 2.70. The shipping seat is the ",
+      "EAST wall and is unaffected. SPEC.md 6.5."));
+
 // ---------------------------------------------------------------------
 // [4] Face composition
 // The whole face sits on ONE four-line horizontal grid, and every line of
@@ -588,7 +696,16 @@ tile_arm = 5.0;        // web arm width
 // top-right, right-keyed. The diagonal between them is the composition, and
 // the collapse key in the south-east corner is what closes the triangle.
 nm_x   = 6.5;                    // nameplate left margin
-bl_lock = 12.0;                  // the shared wordmark baseline
+// THE LOCKUP MAY FOLLOW THE KEY DOWN, and how far is DERIVED, not chosen.
+// "tight" wants the cap's south margin to equal the face's own edge inset
+// (ins_face, 2.60) -- so the key stands off the face edge by exactly as
+// much as the face stands off the body edge. The cap's south flank sits on
+// the strapline baseline, so that baseline must land at 2*ins_face and the
+// whole bottom-left block moves by the difference. Nothing else may move:
+// bl_desc 5.20 still leaves 2.60 mm under the strapline to the face edge.
+bl_desc0 = 6.60;                 // the strapline baseline, undropped
+lk_drop  = cap_style == "tight" ? bl_desc0 - 2*ins_face : 0;   // 1.40 or 0
+bl_lock = 12.0 - lk_drop;        // the shared wordmark baseline
 grk_r  = W - ins_face - 7.0;     // Greek is RIGHT-keyed, not left-set
 bl_grk = 70.0;
 cap_kyb = 5.96; cap_qrg = cap_kyb/2; cap_grk = 3.06;   // true mm
@@ -603,7 +720,10 @@ qrg_x  = 42.8;                   // KYBOS ends 39.7; rev A's 2.25 mm gap
 // 2.25 it had. The alternative was to drop the whole bottom-left lockup by
 // 0.60 mm to buy 1.75 / 1.75, which is not mine to do: the wordmark's
 // placement is settled. Left as an open question in SPEC 11.
-hz_y   = 19.75;                  // = (17.96 + 21.56)/2, the band's centre
+// -lk_drop/2, not -lk_drop: only the band's LOWER bound (the wordmark's
+// cap top) moves with the lockup; the upper bound is the plateau's riser
+// and the plateau does not move. Half the drop keeps the rule centred.
+hz_y   = 19.75 - lk_drop/2;      // = (17.96 + 21.56)/2, the band's centre
 hz_w   = 0.7; hz_d = 0.60;       // 0.60 deep so its floor takes the cyan
 type_fat = 0.10;   // 2D offset that fattens every cut so a 0.4 mm nozzle
                    // can actually form the deboss floor
@@ -628,7 +748,7 @@ type_fat = 0.10;   // 2D offset that fattens every cut so a 0.4 mm nozzle
 // margin and its strokes finish at 0.60 mm after type_fat. That is 33 %
 // over the 0.45 mm floor, not 33 % under it.
 // Tier 2 stays on the underside, where it is legally required anyway.
-cap_desc = 2.10; bl_desc = 6.60;   // true mm; strokes finish at 0.60
+cap_desc = 2.10; bl_desc = bl_desc0 - lk_drop;  // true mm; strokes 0.60
 desc_txt = "QUANTUM RANDOM EVENT GENERATOR";
 // cap height -> font size. THESE WERE WRONG, and it is repo error #14.
 // They claimed cap/size = 0.72, 0.70, 0.70. MEASURED off the TTFs in
@@ -648,6 +768,90 @@ desc_txt = "QUANTUM RANDOM EVENT GENERATOR";
 fs_audio = 1/0.975; fs_michr = 1/1.045; fs_jura = 1/0.900;
 cut_cyan = 0.60;       // deboss depth that prints CYAN (swap at Z 0.60)
 cut_dark = 0.25;       // deboss depth that stays body colour
+
+// ---------------------------------------------------------------------
+// [4b] THE COLLAPSE KEYCAP, SOLVED FROM A DATUM
+//
+// The face's drawn corner is the top edge of the deck, inset ins_face from
+// the body: (face_e, face_s) = (104.80, 2.60), plan radius 0.40. That is
+// the corner the owner means by "closer to the edge of the box", and it is
+// the ONLY datum on this face that survives board ask A1' -- A1' slides the
+// key along a corner ray, so a corner registration moves WITH it while
+// every horizontal datum (a type baseline, the horizon rule) is left
+// behind. Named datums, and what each one costs:
+face_e = W - ins_face;                 // 104.80  face top edge, east
+face_s = ins_face;                     //   2.60  face top edge, south
+sw3_mx = bx(sw3[0]); sw3_my = by(sw3[1]);        // the key's centre, model
+//
+// THE ARITHMETIC THAT DECIDES THIS. Distance from the key's CENTRE to the
+// two face edges:
+//     as built  (85.70, 22.50)   east 19.10   south 19.90   differ 0.80
+//     A1'       (89.79, 17.50)   east 15.01   south 14.90   differ 0.11
+// A SQUARE cap has equal margins exactly when those two are equal. At A1'
+// they differ by 0.11 mm -- less than the 0.20 mm XY tolerance this process
+// holds -- so at A1' a square key is ON the corner's 45 deg diagonal and at
+// the as-built position no square key can be. That is not a preference; it
+// is the board move deciding the composition. A1' also halves both gaps
+// (8.10/9.90 -> 4.01/4.90), which is the "tighter into the corner" the
+// owner asked for, so the approved move and the registration are the same
+// change.
+cap_sq_err = abs((face_e - sw3_mx) - (sw3_my - face_s));
+// face size, per style. NOTHING BELOW IS TYPED — each line is its datum.
+cap_fw = cap_sz[0] + 2*cap_gap + 1.3;                      // 22.00, fixed:
+                                                           // 0.65 overhang
+cap_fd = cap_style == "corner45"
+           // equal margins east and south, at whatever SW3 the board has
+           ? 2*(sw3_my - face_s - face_e + sw3_mx + cap_fw/2)
+       : cap_style == "baseline"
+           // south flank ON the wordmark baseline
+           ? 2*(sw3_my - bl_lock)
+       : (cap_style == "diekey" || cap_style == "tight")
+           // south flank ON the strapline baseline, and SQUARE
+           ? 2*(sw3_my - bl_desc)
+           : cap_sz[1] + 2*cap_gap + 1.3;                  // 20.00 as built
+// "diekey"/"tight" are square by construction: the width follows the depth,
+// not the other way round, because the depth is what carries the datum.
+cap_w  = (cap_style == "diekey" || cap_style == "tight") ? cap_fd : cap_fw;
+cap_d  = cap_fd;
+assert(cap_style == "asbuilt" ||
+       (cap_w >= cap_sz[0]+2*cap_gap+0.6 && cap_d >= cap_sz[1]+2*cap_gap+0.6),
+  str("KEYCAP TOO SMALL — the face must overhang the ",
+      cap_sz[0]+2*cap_gap, " x ", cap_sz[1]+2*cap_gap,
+      " aperture by at least 0.30 mm per side to cover the sliding gap. ",
+      "cap_style=\"", cap_style, "\" derives ", cap_w, " x ", cap_d, "."));
+assert((cap_style != "diekey" && cap_style != "tight") || sw3_prop,
+  str("cap_style=\"", cap_style, "\" IS THE A1' COMPOSITION and is only ",
+      "square-on-the-diagonal at SW3 (86.59,60). Run it with sw3_prop=true, ",
+      "or the render claims a registration the board cannot give it."));
+// Corner radius from the MARK's own ratio, the same 26/144 the plateau
+// uses. Square corners were half of why the key read as a slab: every
+// other object on this face is radiused and the key was not.
+cap_cr = cap_style == "asbuilt" ? 0 : cap_w * mark_r / mark_face;
+// PROFILE. "slab" is the as-built single 23 deg chamfer, which belongs to
+// nothing. "deck" is the PLATEAU's own two-facet profile one step down:
+// a vertical riser that throws a hard dark line all the way round, then
+// 45 deg — the same chamfer the deck, the plateau and the feet all use.
+cap_riser = 0.40;                       // as plat_riser
+cap_bev   = cap_prd - cap_riser;        // 0.80, at 45 deg
+// THE MARK IN THE KEY'S FACE, and it is where the cyan goes. See SPEC 6.4:
+// the cap prints TOP FACE DOWN, so a deboss of exactly cut_cyan comes out
+// Quantum Cyan on the same filament swap the top shell already pauses for.
+//   none  flat top (the control, if the swap is ever refused)
+//   rule  the face's horizon groove, CONTINUED THROUGH the key
+//   dot   the mark's own pip, Ø mark_pip_d — the key is one face of the die
+//   ring  the same pip as an outline: no long bridge over the recess
+cap_mark = cap_style == "baseline" ? "rule"
+         : (cap_style == "diekey" || cap_style == "tight")
+             ? (dot_fallback_ring ? "ring" : "dot")
+             : "none";
+// The horizon rule's east terminus. As built it was measured to the
+// APERTURE, not to the visible cap edge, so the drawn gap is 4.15 mm and
+// not the 3.50 it claims; corrected for every style but "asbuilt", which
+// stays bit-identical because it is the shipping part.
+hz_gap = cap_mark == "rule" ? 1.2 : 3.5;
+hz_end = cap_style == "asbuilt"
+           ? bx(sw3[0]) - (cap_sz[0]+2*cap_gap)/2 - 3.5
+           : sw3_mx - cap_w/2 - hz_gap;
 
 // underside
 reg_r  = [12, 20, 96, 56];       // regulatory panel  84 x 36 (min 45 x 30).
@@ -1214,8 +1418,7 @@ module type_cyan() offset(r=type_fat) {
     // the horizon, drawn on the face as rev A drew it — and interrupted by
     // the collapse key's west flank exactly as rev A's beltline was
     // interrupted by the rocker crown
-    translate([nm_x, hz_y - hz_w/2])
-      square([bx(sw3[0]) - (cap_sz[0]+2*cap_gap)/2 - 3.5 - nm_x, hz_w]);
+    translate([nm_x, hz_y - hz_w/2]) square([hz_end - nm_x, hz_w]);
 }
 module type_dark() offset(r=type_fat)
   translate([grk_r, bl_grk])
@@ -1265,6 +1468,12 @@ module face_ink() {
   color("#4FC3E0") translate([0,0,H-cut_cyan]) ex(cut_cyan-0.12) type_cyan();
   color("#0a0a0c") translate([0,0,H-cut_dark]) ex(cut_dark-0.08) type_dark();
 }
+// render-only: the cyan sitting in the keycap's mark, same swap, same Z
+module cap_ink() if (cap_mark != "none")
+  color("#4FC3E0") translate([bx(sw3[0]), by(sw3[1]),
+                              H+cap_prd-cut_cyan]) linear_extrude(cut_cyan-0.12)
+    cap_mark_2d();
+
 // render-only: the swapped filament in the marking floors. The foot seats
 // and the Birth Byte outline are recesses, not marks — they stay body colour.
 module under_ink()
@@ -1285,22 +1494,68 @@ module tile_web_2d()
 // =====================================================================
 // [10] Small parts
 // =====================================================================
+// The key's face in plan, inset by i. A TRUE offset — the corner ARC grows
+// with the inset and the corner CENTRE does not move, the same rule the
+// case bevel stack and the plateau are drawn by.
+module cap_plan(i=0)
+  if (cap_cr > 0) offset(r=cap_cr-i)
+       square([cap_w-2*cap_cr, cap_d-2*cap_cr], center=true);
+  else square([cap_w-2*i, cap_d-2*i], center=true);
+
+// The cyan mark, cap-local, clipped to the key's TOP FACE so it can never
+// run off onto the 45 deg bevel: a swap-at-Z floor has to be one flat plane
+// at one height or it is not one colour.
+module cap_mark_2d() intersection() {
+  cap_plan(cap_bev);
+  if (cap_mark == "dot") circle(d=mark_pip_d);
+  else if (cap_mark == "ring")
+    difference() { circle(d=mark_pip_d); circle(d=mark_pip_d-1.8); }
+  else if (cap_mark == "rule")
+    translate([0, hz_y - sw3_my])
+      square([cap_w, hz_w + 2*type_fat], center=true);
+  else circle(d=0.001);          // unreachable: cap() guards on "none"
+}
+
 module cap() {
   // A top-hat keycap: the face overhangs its aperture by 0.65 mm all round,
   // so the 0.35 mm sliding gap is covered instead of being a visible slot.
   // That also deletes the retention flange rev A needed — a cap wider than
   // its hole cannot fall through, and it lifts off from outside for service.
-  fw = cap_sz[0] + 2*cap_gap + 1.3;        // 22.0
-  fd = cap_sz[1] + 2*cap_gap + 1.3;        // 20.0
+  fw = cap_w; fd = cap_d;
   translate([bx(sw3[0]), by(sw3[1]), 0]) {
-    difference() {
+    if (cap_style == "asbuilt") difference() {
       hull() {
         translate([0,0,H-face_t]) linear_extrude(eps)
           square([fw, fd], center=true);
         translate([0,0,H+cap_prd-eps]) linear_extrude(eps)
           square([fw-2*cap_prd, fd-2*cap_prd], center=true);
       }
+      // THE DIMPLE. r 8.75 centred 8.40 above the top face meets that face
+      // on a Ø4.90 circle and is 0.35 mm deep: a scoop a fifth of the key
+      // wide, not the finger dish it was drawn as. It is also the one
+      // feature on this part that cannot print cleanly — the key prints
+      // TOP FACE DOWN, so the dimple is a void in the first layers of the
+      // show surface and has to be bridged. Kept here because "asbuilt" is
+      // the reference; deleted in every other style.
       translate([0,0,H+cap_prd+8.4]) sphere(r=8.75);   // shallow dish
+    }
+    else difference() {
+      union() {
+        // brim + riser: vertical, full size, so the riser draws a hard
+        // shadow line all the way round where the key leaves the face
+        translate([0,0,H-face_t]) linear_extrude(face_t+cap_riser)
+          cap_plan(0);
+        // then 45 deg, exactly as the plateau and the deck do it
+        hull() {
+          translate([0,0,H+cap_riser]) linear_extrude(eps) cap_plan(0);
+          translate([0,0,H+cap_prd-eps]) linear_extrude(eps)
+            cap_plan(cap_bev);
+        }
+      }
+      // the cyan mark: a deboss of exactly cut_cyan, flat floor, one Z
+      if (cap_mark != "none")
+        translate([0,0,H+cap_prd-cut_cyan]) linear_extrude(cut_cyan+eps)
+          cap_mark_2d();
     }
     // skirt through the aperture, 0.35 per side
     translate([0,0,z_face_in]) linear_extrude(face_t+eps)
@@ -1470,14 +1725,33 @@ module occ_u1() {
     polygon([for (p = radiator) [bx(p[0]), by(p[1])]]);
 }
 
+// A1' MOVED BY NAME. gen_occupants.py reads the PCB, and the PCB has not
+// taken A1' yet, so every SW3 body and solder joint in occupants.scad is
+// 4.09 west and 5.00 north of where this enclosure is built for. A1' is a
+// rigid footprint translation at unchanged orientation, so applying the
+// same translation to SW3's occupants is exact — and it is a NO-OP the day
+// the board moves, because sw3_shift is then [0,0]. Without this the gates
+// are a false pass: the reaction post, the guide skirt and the aperture all
+// moved and the thing they have to clear did not.
+module sw3_move()
+  translate([sw3_shift[0], -sw3_shift[1], 0]) children();
+
 module occ_components() {
   occ_u1();
   for (o = OCC_TOP) if (o[0] != "U1")
-    translate([bx(o[1]), by(o[4]), z_board_top])
-      cube([o[3]-o[1], o[4]-o[2], o[5]]);
+    if (o[0] == "SW3") sw3_move()
+      translate([bx(o[1]), by(o[4]), z_board_top])
+        cube([o[3]-o[1], o[4]-o[2], o[5]]);
+    else
+      translate([bx(o[1]), by(o[4]), z_board_top])
+        cube([o[3]-o[1], o[4]-o[2], o[5]]);
   for (o = OCC_BOT)
-    translate([bx(o[1]), by(o[4]), z_board_bot-o[5]])
-      cube([o[3]-o[1], o[4]-o[2], o[5]]);
+    if (o[0] == "SW3") sw3_move()
+      translate([bx(o[1]), by(o[4]), z_board_bot-o[5]])
+        cube([o[3]-o[1], o[4]-o[2], o[5]]);
+    else
+      translate([bx(o[1]), by(o[4]), z_board_bot-o[5]])
+        cube([o[3]-o[1], o[4]-o[2], o[5]]);
   // 2.0 mm everything-else blanket, minus the documented-bare zones
   difference() {
     translate([0,0,z_board_top]) linear_extrude(2.0)
@@ -1695,6 +1969,7 @@ module assembly() {
   seam_ink();
   color("#141417") die();
   color("#111")    cap();
+  cap_ink();
   color("#cfe9f2", 0.85) tile();
   color("#222")    occ_rocker();
   ghosts();

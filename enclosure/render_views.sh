@@ -34,14 +34,15 @@ sel hero && r hero "$CX,$CY,$CZ,62,0,25,330" "Tomorrow Night" \
 # 2. the face, straight on, true proportion
 sel face && r face "$CX,$CY,$CZ,0,0,0,250" "Tomorrow Night" \
     -D 'part="assembly"'
-# 2b. the face with board ask A1' TAKEN. A1' is now APPROVED (owner,
-#     2026-08-28) in its COMBINED form -- 5 mm south AND 4.091 east, the key
-#     sliding along the face's SE-corner diagonal so the 0.8182 edge-gap
-#     ratio is preserved. This is therefore the APPROVED face, and `face`
-#     above is the one the board can build today. They differ, and they stay
-#     both rendered until qreg.kicad_pcb moves SW3 to (86.59, 60).
-sel face && r face-a1prop "$CX,$CY,$CZ,0,0,0,250" "Tomorrow Night" \
-    -D 'part="assembly"' -D 'sw3_prop=true'
+# 2b. THE FALLBACK FACE. The polarity of this render flipped on 2026-08-28:
+#     it used to show A1' TAKEN against a shipping default that did not have
+#     it. Now `face` above IS A1' (cap_style="tight" requires it), so the
+#     picture that was missing is the other branch -- what ships if the board
+#     DECLINES A1'. That is cap_style="baseline" with sw3_prop=false: a
+#     22.0 x 21.0 key on the wordmark baseline with the horizon rule run
+#     through it, needing nothing from the board. SPEC 7.6.
+sel face && r face-fallback "$CX,$CY,$CZ,0,0,0,250" "Tomorrow Night" \
+    -D 'part="assembly"' -D 'sw3_prop=false' -D 'cap_style="baseline"'
 
 # 2c. THE FOUR CORNERS, close. This is a STANDING view, not a one-off.
 #     The bevel stack is five offset profiles against a radiused wall and
@@ -57,13 +58,11 @@ for c in "se 104.8 2.6 45" "sw 2.6 2.6 315" "nw 2.6 76.8 225" "ne 104.8 76.8 135
       -D 'part="assembly"'
 done
 
-# 2c-bis. THE SE CORNER WITH A1' TAKEN. The four-corner loop above renders
-#     case.scad's defaults, i.e. the board as built -- so it shows the key
-#     where it is today and NOT where the approved move puts it. A1' moves
-#     the key into this exact corner, so the corner set had a hole precisely
-#     where the decision lands. Standing view, paired with corner-se.
-sel corners && r corner-se-a1prop "104.8,2.6,$H_TOP,64,0,45,58" "Tomorrow Night" \
-    -D 'part="assembly"' -D 'sw3_prop=true'
+# 2c-bis. THE SE CORNER, FALLBACK. Same polarity flip as 2b: corner-se above
+#     now renders the shipping key (tight, at A1', 2.60 mm off the face edge)
+#     and this one renders what that corner looks like if A1' is declined.
+sel corners && r corner-se-fallback "104.8,2.6,$H_TOP,64,0,45,58" "Tomorrow Night" \
+    -D 'part="assembly"' -D 'sw3_prop=false' -D 'cap_style="baseline"'
 
 # 2d. the die plateau's own edge, raking, and the pip crowns standing proud
 sel die && r die-detail "53.7,39.7,25.0,72,0,20,72" "Tomorrow Night" \
@@ -96,10 +95,16 @@ sel elev && r south-elev "$CX,$CY,$CZ,90,0,0,215" "Cornfield" -D 'part="assembly
 #      sw  needs a3_piezo=true   (A3 granted — the vent goes east)
 #      c   works either way      (rendered as built)
 #      se  needs a3_piezo=false  (the board as it is)
+#    ALL THREE ARE RENDERED ON THE PRE-A1' BOARD (sw3_prop=false, and hence
+#    the fallback keycap), because that is the only configuration in which
+#    all three are legal. A1' retires the "se" seat outright -- the collapse
+#    key's reaction post lands 2.70 mm inside the rocker's terminal band --
+#    and case.scad asserts on that combination by name. SPEC 6.5.
 for cfg in "sw true" "c false" "se false"; do
   set -- $cfg
   sel south && r "south-$1" "$CX,$CY,$CZ,90,0,0,215" "Cornfield" \
-      -D 'part="assembly"' -D "rocker_mode=\"$1\"" -D "a3_piezo=$2"
+      -D 'part="assembly"' -D "rocker_mode=\"$1\"" -D "a3_piezo=$2" \
+      -D 'sw3_prop=false' -D 'cap_style="baseline"'
 done
 
 # 3b. THE WALL COMPARISON, for the owner's 2026-08-28 question. Two candidate
@@ -111,13 +116,15 @@ done
 for cfg in "east e false" "west sw true"; do
   set -- $cfg
   sel walls && r "rocker-$1-hero" "$CX,$CY,$CZ,62,0,25,330" "Tomorrow Night" \
-      -D 'part="assembly"' -D "rocker_mode=\"$2\"" -D "a3_piezo=$3"
+      -D 'part="assembly"' -D "rocker_mode=\"$2\"" -D "a3_piezo=$3" \
+      $([ "$2" = "e" ] || echo "-D sw3_prop=false -D cap_style=baseline")
 done
 # and each aperture straight on, in its own wall
 sel walls && r "rocker-east-elev" "$CX,$CY,$CZ,90,0,90,150" "Cornfield" \
     -D 'part="assembly"' -D 'rocker_mode="e"' -D 'a3_piezo=false'
 sel walls && r "rocker-west-elev" "$CX,$CY,$CZ,90,0,0,150" "Cornfield" \
-    -D 'part="assembly"' -D 'rocker_mode="sw"' -D 'a3_piezo=true' 
+    -D 'part="assembly"' -D 'rocker_mode="sw"' -D 'a3_piezo=true' \
+    -D 'sw3_prop=false' -D 'cap_style="baseline"' 
 
 # 4. underside — regulatory block, Birth Byte seat, feet. Both swaps.
 sel under && r under-cyan  "$CX,$CY,$CZ,0,180,0,250" "Tomorrow Night" \
@@ -132,10 +139,41 @@ sel exploded && r exploded "$CX,$CY,28,68,0,28,430" "Tomorrow Night" \
 # 6. section through the rocker: cut-out in the wall, retention buttress,
 #    terminals clear of the board, seam roofing the notch
 sel section && r section-sw "27,12,7,90,0,90,95" "Cornfield" \
-    -D 'part="section"' -D 'rocker_mode="sw"' -D 'a3_piezo=true'
+    -D 'part="section"' -D 'rocker_mode="sw"' -D 'a3_piezo=true' \
+    -D 'sw3_prop=false' -D 'cap_style="baseline"'
 # the same cut through the east seat, where 16.70 mm of body and terminals
 # has to pass under the board between H4's boss and H3's
 sel section && r section-e "90,34,7,90,0,0,95" "Cornfield" \
     -D 'part="section"' -D 'rocker_mode="e"' -D 'a3_piezo=false'
+
+# 7. THE KEYCAP VARIANTS. The owner decides visual questions by looking, so
+#    every candidate registration is rendered IN PLACE at the SE corner, in
+#    the same three cameras, against the as-built key. case.scad [4b] carries
+#    the datum each style is derived from; these are the pictures of it.
+#    Two of them need board ask A1' (sw3_prop=true) and case.scad asserts if
+#    they are run without it, so the flag is paired with the style here.
+#      0 asbuilt   nothing — the reference
+#      1 corner45  the face's SE corner, equal margins (portrait cap)
+#      2 baseline  the wordmark baseline, horizon run through the key
+#      3 diekey    A1': square, corner diagonal AND strapline baseline
+#      4 tight     A1' + the lockup follows the key down
+for cfg in "0-asbuilt asbuilt false 85.7 22.5" \
+           "1-corner45 corner45 false 85.7 22.5" \
+           "2-baseline baseline false 85.7 22.5" \
+           "3-diekey  diekey  true  89.79 17.5" \
+           "4-tight   tight   true  89.79 17.5"; do
+  set -- $cfg
+  # NOT `n` — r() assigns n/cam/cs globally and would eat it on the first
+  # call, which is how the first cut produced keycap-keycap-keycap-*.png
+  vn=$1; st=$2; a1=$3; kx=$4; ky=$5
+  sel keycap && r "keycap-$vn-corner" "104.8,2.6,$H_TOP,64,0,45,58" \
+      "Tomorrow Night" -D 'part="assembly"' -D "cap_style=\"$st\"" -D "sw3_prop=$a1"
+  sel keycap && r "keycap-$vn-face" "$CX,$CY,$CZ,0,0,0,250" \
+      "Tomorrow Night" -D 'part="assembly"' -D "cap_style=\"$st\"" -D "sw3_prop=$a1"
+  # raking, close: this is the view the bevel argument lives or dies in —
+  # a slab with a 23 deg chamfer against a 0.40 riser + 45 deg
+  sel keycap && r "keycap-$vn-rake" "$kx,$ky,25.8,72,0,20,46" \
+      "Tomorrow Night" -D 'part="assembly"' -D "cap_style=\"$st\"" -D "sw3_prop=$a1"
+done
 
 echo "done."

@@ -53,12 +53,27 @@
 >
 > ### Gates
 >
-> `just gates` runs the **as-built** board configuration
-> (`sw3_prop=false`, `rocker_mode="se"`) so the shells are checked against
-> the `occupants.scad` the generator produced from the real board file.
-> The
-> other rocker seats and the proposed collapse-key position are **design
-> proposals**, deliberately not what the evidence gate asserts. See
+> `just gates` runs the **shipping** configuration —
+> `rocker_mode="e"`, `cap_style="tight"`, **`sw3_prop=true`** — across the
+> seats `e` and `c`.
+>
+> **That is no longer the same thing as "the board as built", and the
+> difference is deliberate.** The owner's 2026-08-28 keycap ruling chose
+> `cap_style="tight"`, whose registration exists only at board ask **A1′**
+> (`SW3` → 86.59, 60.00), so the shipping enclosure now *requires* a board
+> move that `qreg.kicad_pcb` has not made. Everything says so out loud:
+> `case.scad` echoes a warning on every run, `just stl` prints it in its
+> banner, and both go quiet by themselves once the board moves and
+> `just occupants` is re-run.
+>
+> The gate is still real evidence rather than a false pass: A1′ is a rigid
+> footprint translation, so `case.scad` applies the same translation to
+> `SW3`'s occupant bodies and joints (`sw3_move`). What it **cannot** prove
+> is `SW3`'s pads and courtyard against the board edge — that lives in the
+> PCB and is the board's gate to run.
+>
+> **To build against the board as it is today**, the documented fallback is
+> `-D cap_style="baseline" -D sw3_prop=false`. See `SPEC.md` §7.6 and
 > `docs/EU-COMPLIANCE.md` §4.5.
 
 ---

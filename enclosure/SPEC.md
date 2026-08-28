@@ -614,12 +614,52 @@ regardless, because the finished product must be re-assessed in its
 enclosure. If it shows detuning the cell moves on evidence rather than on a
 folk number — which is the whole reason 17.6 had to go.
 
-### 6.5 A1′ — approved in the combined form, and only in that form
+### 6.5 A1′ — approved in the combined form, and now REQUIRED
 
 **Owner ruling, 2026-08-28:** *"the button moved is fine if its also moved
 east, the proportion from the edge is what matters"*. A pure 5 mm south move
 is **declined**; south plus the east component that preserves the proportion
 is **approved**.
+
+**ESCALATED THE SAME DAY, by the keycap ruling (§7.6).** The owner chose
+`cap_style = "tight"`, and `tight` is only registered on the face's SE corner
+at A1′ — at the as-built `SW3` no square cap can sit on the corner diagonal
+at all (§7.6.1's three numbers). **A1′ is therefore no longer a cosmetic ask
+the board may decline at no cost. It is a dependency of the shipping face.**
+
+* `sw3_prop` now defaults **true** and `just gates` pins it true.
+* `case.scad` echoes a **standing warning on every run** while
+  `qreg.kicad_pcb` still has `SW3` at (82.5, 55), and `just stl` prints the
+  same warning in its banner. The enclosure is allowed to be ahead of the
+  board; it is not allowed to be quiet about it.
+* **The gate is real evidence, not a false pass.** A1′ is a rigid footprint
+  translation at unchanged orientation, so `case.scad` [11] applies the same
+  translation to every `SW3` body and solder joint in the generated occupant
+  model (`sw3_move`). Without that, the aperture, the guide skirt and the
+  reaction post would all have moved while the thing they must clear stayed
+  put, and `fitcheck` would have cleared the new furniture against bare
+  laminate. `sw3_move` becomes a **no-op** the day the board moves, because
+  the shift is then [0, 0].
+* **What the enclosure's gate still cannot prove:** `SW3`'s own pads and
+  courtyard against the board edge. Those live in the PCB. The arithmetic is
+  below (1.66 mm east, 0.25 mm south) and it is the board's gate to run.
+* **A1′ COSTS THE `"se"` SOUTH-WALL FALLBACK SEAT, and the gate is what
+  found it.** The moment `sw3_prop` became the shipping default, `fitcheck`
+  went red on `"se"` with two collision volumes. Diagnosed: a south-wall
+  rocker needs **16.70 mm** of intrusion (body 10.20 + terminals 6.50) and
+  A1′ brings the collapse key's Ø7.0 reaction post south to model y 17.50,
+  its south face to **14.00** — **2.70 mm inside the terminal band**, where
+  the as-built `SW3` cleared it by **2.30 mm**. `case.scad` now asserts on
+  that combination by name rather than emitting two anonymous volumes, and
+  `"se"` is out of the gate's seat list with the reason written beside it.
+  **The shipping seat is the EAST wall and is untouched; `"c"` still
+  exercises a south seat, so the south-wall geometry is not ungated; `"sw"`
+  is untouched and still needs A3.** This is a real cost of A1′ and it is
+  recorded as one rather than absorbed. It matters only if the antenna
+  margin is ever measured and found wanting, which is the whole reason the
+  south seats are kept (§6.3).
+* **If the board declines A1′**, the enclosure falls back to
+  `cap_style = "baseline"` with `sw3_prop = false` — §7.6.
 
 **The invariant is the keycap against the FACE's south-east corner** — the
 visible relationship on the top face, which is what he is looking at — not
@@ -960,6 +1000,261 @@ put a feature. The argument that carried it — "gold only where physically
 real" — came from `docs/DESIGN.md`, which is a 2026-08-08 document written
 for a 70 × 50 board in a 76 × 57 case and does not get to carry that weight.
 
+### 7.6 The keycap — DECIDED: `tight`, with the filled dot
+
+**Owner ruling, 2026-08-28:** *"loove the tight corner one with the cyan dot
+on it"*. **`cap_style = "tight"` ships, with `cap_mark = "dot"`.** What that
+decides, recorded as decided rather than assumed:
+
+* the cap is **24.6 mm square**, its south flank on the strapline baseline,
+  its margins to the face's east and south edges **2.71 / 2.60** — equal to
+  the 0.11 mm the geometry allows, and equal to `ins_face`, the face's own
+  edge inset;
+* the bottom-left lockup drops **1.40 mm** (`bl_lock` 10.60, `bl_desc` 5.20)
+  and `hz_y` follows by **half** that, to 19.05. **Both are derived, not
+  typed** — he bought the rule (*the key stands off the face edge by exactly
+  as much as the face stands off the body edge*), so the numbers stay
+  computed from it and cannot drift;
+* the dimple is **deleted**, the plateau's two-facet bevel (0.40 riser +
+  0.80 at 45°) and the mark's 26/144 corner radius are **in**;
+* `hz_end` is corrected: the horizon rule's east terminus was measured to
+  the *aperture* and not to the visible cap edge, so the drawn gap was 4.15
+  where the source claimed 3.50. It is now measured to the cap;
+* **the filled Ø5.05 dot, not the ring.** Its floor is a 5 mm bridge and
+  **will be matte; that finish is unverified until someone prints one**. A
+  matte dot against a gloss face may be exactly right. `dot_fallback_ring`
+  is the named fallback and it is **the owner's call, not a CAD
+  substitution** — do not swap it because the ring renders better.
+
+**A1′ is now a hard dependency, not a cosmetic ask** — see §6.5 and
+`docs/REVB-INTERFACE.md`. **If the board declines it, the enclosure falls
+back to `cap_style = "baseline"` with `sw3_prop = false`**: 22.0 × 21.0, the
+cap's south flank on the wordmark baseline, the horizon rule run through the
+key, no board change of any kind. That is the whole decision path and it is
+written down so nobody has to re-derive it under pressure.
+
+#### 7.6.0 Why the cap needed solving at all
+
+**The owner's finding, 2026-08-28:** *"the hero looks great but the button is
+kind of [image]"*, and, ranked by him, *"for me the alignment is the most
+egregious"*. Three faults were put to him; all three are real and this
+section is what each one actually was.
+
+**Fault 1, alignment.** The cap's face is 22.0 × 20.0 centred on `SW3`. On
+the face canvas that leaves **8.10 mm** east and **9.90 mm** south, it sits
+**0.50 mm** off the wordmark baseline, **2.86 mm** off the plateau's east
+flank, and the horizon rule stops **4.15 mm** short of it (the rule's east
+terminus was measured to the *aperture*, not to the visible cap edge, so
+even the 3.50 it claims was not what got drawn). **Every one of those numbers
+is a by-product of where `SW3` landed.** The 0.8182 ratio §6.5 preserves is
+not a datum either — it is the fingerprint of the accident, held because the
+owner asked for the *proportion* to survive the move, which was the right
+instinct about a relationship nobody had yet made real.
+
+**Fault 2, the bevel.** The cap is hulled from 22.0 × 20.0 at the face's
+inner plane to a face inset `cap_prd` per side — a **23°** slope over 2.8 mm
+of z, of which only the top 1.2 mm is visible. Everything else on this object
+leaves a surface at **45°**: the deck's five facets, the plateau's bevel, the
+foot flare. The cap was the one exception, and it had square corners on a
+face where the case (r 3.00), the plateau (r 5.97) and the mark itself are
+all radiused. That is why it reads as a slab dropped on the deck.
+
+**Fault 3, the dimple.** `sphere(r=8.75)` centred 8.40 mm above the top face
+meets that face on a **Ø4.90** circle and is **0.35 mm** deep — a scoop a
+fifth of the key wide, not the finger dish it was drawn as. It is also the
+one feature on this part that cannot print cleanly: the cap prints **top face
+down**, so the dimple is a void in the *first layers of the show surface* and
+has to be bridged. It is deleted in every style but `asbuilt`.
+
+#### The datum, and why the corner is the only one that survives A1′
+
+The owner's own instinct, when asked about moving the button: *"if it doesnt
+make it easier to align closer to the edge of the box, forget about it"*.
+The corner is therefore treated as a first-class datum and not as a leftover.
+
+**A1′ slides the key along a ray out of the face's SE corner** (§6.5). So a
+*corner* registration moves with the key and every *horizontal* datum — a
+type baseline, the horizon rule — is left behind by it. That is the whole
+decision, and the arithmetic is three numbers:
+
+```
+distance from the key's CENTRE to the face's two edges
+    as built  (85.70, 22.50)   east 19.10   south 19.90   differ 0.80
+    A1'       (89.79, 17.50)   east 15.01   south 14.90   differ 0.11
+```
+
+A **square** cap has equal margins exactly when those two are equal. At the
+as-built `SW3` they differ by 0.80 mm, so no square key can sit on the
+corner's 45° diagonal and `corner45` has to buy the registration with a
+**portrait 22.0 × 23.6** cap. At A1′ they differ by **0.11 mm** — inside the
+±0.20 mm this process holds in XY — so **at A1′ a square key is on the
+diagonal, and it is on it at any size.** A1′ also takes the gaps from
+8.10/9.90 to 4.01/4.90, which *is* the "closer to the edge" he asked for.
+The move he already approved and the registration are the same change.
+
+**And A1′ does not break the baseline relationship — it hands it to a
+different line.** The recovery proposed for A1′ was to move the whole
+bottom-left lockup down ~5 mm to follow the key. **That is not needed and it
+is not possible**: `bl_desc` is 6.60 and the face edge is 2.60, so the block
+has 3.0 mm of room, not 5. It is also unnecessary, because at A1′ the key's
+centre is at model y 17.50 and a **21.80 mm square** cap puts its south flank
+on **6.60 — the strapline baseline — exactly**, while holding the corner
+diagonal to 0.11 mm. Two datums, one cap, no board change beyond the one
+already approved. That is `diekey`, and it is the recommendation.
+
+| style | datum | cap face | E / S margin | south flank | needs |
+|---|---|---|---|---|---|
+| `asbuilt` | none | 22.0 × 20.0 | 8.10 / 9.90 | 12.50 (0.50 off `bl_lock`) | — |
+| `corner45` | face SE corner, equal margins | 22.0 × **23.6** | **8.10 / 8.10** | 10.70 | — |
+| `baseline` | the wordmark baseline | 22.0 × **21.0** | 8.10 / 9.40 | **12.00 = `bl_lock`** | — |
+| `diekey` | both: corner diagonal + strapline baseline | 21.8 sq | 4.11 / 4.00 | 6.60 = `bl_desc` | A1′ |
+| **`tight` — SHIPS** | **margin = the face's own inset** | **24.6 sq** | **2.71 / 2.60** | **5.20 = `bl_desc`** | **A1′** |
+
+`tight` is `diekey` with the lockup following the key down. How far is
+derived, not chosen: it wants the cap's south margin to equal `ins_face`
+(2.60) — *the key stands off the face edge by exactly as much as the face
+stands off the body edge* — which fixes `bl_desc` at 2 × `ins_face` = 5.20
+and drops the block by **1.40**. `hz_y` follows by **half** that, because
+only the band's lower bound (the wordmark's cap top) moves with the lockup;
+the plateau's riser, the upper bound, does not.
+
+#### The profile, and the corner radius
+
+Every style but `asbuilt` takes **the plateau's own two-facet profile one
+scale down**: a 0.40 mm vertical riser at the face, then 0.80 mm at 45°.
+The riser is the load-bearing part — it throws a hard dark line all the way
+round, which is what makes a thing read as *emerging from* a surface rather
+than *sitting on* it (§7.1 makes the same argument at 2.00 mm for the
+plateau). The corner radius comes from **the mark's own 26/144 ratio**, the
+same ratio the plateau's r 5.97 comes from, so the key is a third instance
+of one language and not a fourth idea.
+
+#### 7.6.1 Cyan on the keycap — it works, and it is free
+
+**Verdict: manufacturable, no new process, no measurable cost.** The claim
+was doubted and it holds, for a reason slightly better than the one first
+given.
+
+The mechanism is not "the first 0.60 mm prints cyan". It is: **the shell
+prints face-down, the face skin prints in body colour, and the swap to cyan
+happens *at* Z 0.60 — so a deboss cut exactly `cut_cyan` deep has its FLOOR
+in the cyan layers and is seen through the recess from outside**, while a
+deboss cut `cut_dark` (0.25) has its floor below the swap and stays dark.
+That is why this file carries two depths and not one.
+
+**The cap takes it unchanged**, and the argument is one line: the cap prints
+**top face down** — its show surface is the bed plane, exactly as the shell's
+face is — so a deboss in the cap's top face lands at the same *print* Z
+regardless of where it sits in model z. **Both parts can go on the same
+plate, and the pause at Z 0.60 the top shell already stops for colours the
+key at the same time.** Not "a few centimetres of filament": **zero extra
+filament, zero extra pauses, zero extra parts.**
+
+Checked, not assumed:
+
+* **Print orientation is forced the right way already.** Top face down, the
+  cap only ever widens going up (the 45° bevel at 23°→45°, then the top-hat
+  brim), the brim's underside is an *upward*-facing surface in print space,
+  and the Choc stem socket prints as a hole. No supports, and the Choc stem
+  does not fight it — the socket is a blind square pocket with a cross slot,
+  which is the orientation it wants anyway.
+* **No interaction with the seam swap.** The cap's total height is 10.0 mm,
+  under the seam swap at Z 11.70, so it is a one-pause part.
+* **The mark is clipped to the top FACE**, never onto the bevel: a
+  swap-at-Z floor has to be one flat plane at one height or it is not one
+  colour. `cap_mark_2d()` intersects with the top face's plan for exactly
+  this reason.
+* **Bridged floors.** A cyan deboss floor is a bridge over the recess. The
+  face's own type gets away with it because its strokes finish at 0.60 mm
+  wide. A **Ø5.05 filled dot** (`diekey`) is a 5 mm bridge — printable, but
+  it will be matte and slightly rough, which on a recessed floor reads as
+  texture rather than as a defect. **`tight` carries the same pip as a 0.90
+  mm-wide ring instead**, which has no long span at all. If the dot's floor
+  disappoints on a first print, the ring is the drop-in.
+* **The one thing that would break it** is any *raised* graphic on the cap's
+  top face: it would lift the show surface off the bed and lose both the
+  finish and the swap. None is proposed.
+
+The marks offered, all `cut_cyan` deep, all one flat floor: `rule` — the
+face's horizon groove **continued through the key**, so the key is what
+interrupts the horizon rather than an object standing beside it (this is what
+rev A's beltline did against the rocker crown, and §7.4 says so); `dot` — the
+mark's own pip at `mark_pip_d`, making the key **one face of the die**;
+`ring` — the same pip as an outline; `none` — flat, and it is the control: if
+the swap is ever refused, `corner45` needs no colour at all.
+
+The variants stay in the file and stay rendered (`img/keycap-*`); `asbuilt`
+is kept as the reference and `diekey`/`tight` assert without `sw3_prop=true`
+rather than drawing a registration the board cannot give.
+
+#### 7.6.2 Is 2.60 mm too tight? — checked, and the answer is "not for the reason you would expect"
+
+`tight` puts the cap **2.60 mm** from the face's south edge and **2.71** from
+the east. That is the tightest thing on the top face and it was chosen off a
+render, so the render owes him an honest account of what the part can do.
+
+**The print process is not the risk, and this is the part that is easy to get
+wrong by intuition.** That 2.60 mm land is on the **top shell**, which prints
+**face down** — so the land is *bed surface*, first layer, 6.5 extrusion
+widths at a 0.4 mm nozzle. Beyond it the deck's bevel **widens at 45° going
+up in print** and is self-supporting; under it the face plate is solid for
+**3.60 mm** to the cavity wall at y 1.60. There is no thin wall, no
+unsupported edge, no bridge and no overhang anywhere near it. **It is the
+same geometry as the rest of the face's perimeter, which already prints
+clean all the way round.** 2.60 mm will not crack and will not print rough.
+
+**Three things are genuinely worse at `tight` than at `diekey`, and all three
+are visual or tactile, not structural.**
+
+**(a) The gap is now something the eye is asked to *measure*.** The cap is a
+moving part. It is located by the Choc stem, not by the aperture — the 0.35
+mm aperture gap is clearance, not location — so realistic lateral play is
+~0.10–0.15 mm, plus ±0.2 mm of XY process tolerance on two parts. Worst
+realistic asymmetry is therefore about **0.30 mm on a 2.60 mm gap: ±11 %**,
+against ±7 % at `diekey`'s 4.00. Visible if you look for it, and he will,
+because the whole point of the change was to make that gap legible. Accepted,
+not fixed — there is no cheap way to locate a keycap better than its stem.
+
+**(b) The corner opens, and this is the one finding I would not have
+predicted.** The cap's corner radius is 4.44 (the mark's 26/144) and the
+face's plan corner radius at `ins_face` is only **0.40** — a near-sharp
+corner. Measured: the margin is 2.71 / 2.60 at the flanks and **5.19 mm on
+the diagonal**. *The key stands off the corner by twice as much exactly where
+he is looking.*
+
+This is inherent to a radiused square inside a sharp one and it **cannot be
+closed from the cap side**: even at `cap_cr = 0` the diagonal gap is 3.36 mm.
+The only lever is the **case's own plan radius** — `r_pl` would have to go
+3.00 → **5.60** to bring the diagonal to 2.60, which re-cuts the entire bevel
+stack, the seam's turn and all four corners. **That is §4.0 territory, which
+is where the last corner defect came from, and I am not proposing it.**
+Recorded as an open question (§11) with its price attached.
+
+**(c) The cap's lever on the Choc stem, and this is the likeliest
+disappointment on a first print.** Half-diagonal 17.39 mm against a stem
+socket 3.25 mm wide: **5.35 : 1**, where a normal 1u Choc cap is 3.7 : 1 —
+**45 % more lever than any keyboard cap.** What resists tilt is not the stem
+but the **guide skirt**, and the engagement there is thin: the shell's guide
+ring occupies z 21.40–23.40 and the cap's skirt runs 23.00–24.60, so they
+overlap by **0.40 mm**. That is a pre-existing condition — the as-built 22 ×
+20 cap has exactly the same 0.40 mm — but `tight` is the largest cap in the
+set and it loads that 0.40 mm hardest. **A corner press may rock visibly
+before the switch actuates.**
+
+**The fix is cheap and bounded, and I have not made it**, because it changes
+the cap's internals at the end of a session and it is not what was decided:
+run the cap's skirt down from 23.00 to **22.00**, giving **1.40 mm** of
+engagement instead of 0.40. It cannot go to the ring's full 2.00 mm: at 3.00
+mm of Choc travel a skirt starting at 21.40 bottoms at 18.40 against a switch
+body topping out at 17.75, and 22.00 keeps **1.25 mm** of clearance at full
+travel. Logged in §11; it is a one-line change and it should be made before
+the first print, not after.
+
+**Verdict.** 2.60 mm is safe to print and safe to hold. Ship it. The two
+things that will decide whether it *feels* like the render are the dot's
+matte floor and the 0.40 mm of skirt engagement, and both are cheap to
+correct on the strength of one printed part.
+
 ## 8. What the object asks of the board
 
 One ask matters, and the rest are small.
@@ -1107,6 +1402,28 @@ disconnects. The increase buys 2.5× the volume, a 150 % larger cell, two
 disconnects that remove a pinch hazard, and feet.
 
 ## 11. Still open, and not mine to invent
+
+**From the keycap ruling (§7.6), in the order they will bite:**
+
+1. **The cap's guide-skirt engagement is 0.40 mm** and `tight` has a 5.35 : 1
+   lever on the Choc stem. Running the cap's skirt from 23.00 down to 22.00
+   gives 1.40 mm and keeps 1.25 mm at full travel. **One line, and it should
+   land before the first print.** §7.6.2(c).
+2. **The filled dot's floor is a 5 mm bridge and will be matte.** Unverified
+   until a part exists. `dot_fallback_ring = true` is the named fallback and
+   the choice is the owner's, not CAD's. §7.6.1.
+3. **The margin opens from 2.60 at the flanks to 5.19 on the diagonal**,
+   because the cap's corner is radiused 4.44 and the face's is 0.40. It
+   cannot be closed from the cap side; the only lever is `r_pl` 3.00 → 5.60,
+   which re-cuts the whole bevel stack. Recorded, not proposed. §7.6.2(b).
+4. **The `"se"` south-wall fallback seat is retired by A1′** (§6.5). If the
+   antenna margin is ever measured and the rocker has to leave the east
+   wall, the surviving south seats are `"c"` and `"sw"` (the latter needing
+   ask A3). Whether `"se"` can be re-derived west of the reaction post —
+   the clear limit is `rk_x ≤ 78.5` — has **not** been checked and is not a
+   number anyone should use until it is.
+5. **A1′ has not landed in `qreg.kicad_pcb`.** Until it does, every export in
+   `stl/` is ahead of the board and says so on every run. §6.5.
 
 1. **A named cell.** The pocket is parametric on `cell_w`/`cell_d`/`cell_t`
    (currently 50 × 34 × 8.0 at board x 18–68, y 20–54) and the envelope may

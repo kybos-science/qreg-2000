@@ -211,17 +211,28 @@ stl:
     #!/usr/bin/env bash
     set -euo pipefail
     cd enclosure
-    # CORRECTED 2026-08-28, and the correction is the point: this text used
-    # to say the export was the PROPOSAL (sw3_prop=true, rocker "sw"),
-    # needing two board asks nobody had granted, so a print off these files
-    # would have had its keycap aperture 5 mm off the switch. Since the
-    # defaults were inverted, case.scad's own defaults ARE the board as
-    # built, and that is what ships.
-    echo "configuration: rocker_mode=e, sw3_prop=false, a3_piezo=false,"
-    echo "  a4_rt1=false  --  THE BOARD AS BUILT. Needs nothing from anyone."
-    echo "  Board asks A1' (SW3 -> 86.59,60) and A4 (RT1 -> 45,37) are"
-    echo "  GRANTED but not yet in qreg.kicad_pcb; their flags stay false"
-    echo "  until it moves, so these STLs match the board you can order today."
+    # CORRECTED TWICE, and both corrections are the point.
+    # 2026-08-28 (first): this text used to claim the export was the
+    #   PROPOSAL when it was not.
+    # 2026-08-28 (second): it then claimed "these STLs match the board you
+    #   can order today", and the keycap ruling made that FALSE. The owner
+    #   chose cap_style="tight", which is only registered at A1', so the
+    #   shipping export now REQUIRES A1' and is deliberately ahead of
+    #   qreg.kicad_pcb. Saying so here is not a disclaimer, it is the whole
+    #   reason this banner exists: the failure it was written to prevent is
+    #   exactly the one we are now knowingly carrying.
+    echo "configuration: rocker_mode=e, cap_style=tight, sw3_prop=TRUE,"
+    echo "  a3_piezo=false, a4_rt1=false"
+    echo ""
+    echo "  *** THESE STLs REQUIRE BOARD ASK A1' (SW3 -> board 86.59,60). ***"
+    echo "  qreg.kicad_pcb still has SW3 at (82.5,55). A cap printed from"
+    echo "  these files sits 4.09 mm east and 5.00 mm south of the switch on"
+    echo "  a board ordered today. Move SW3, then run \`just occupants\`."
+    echo "  To print against the board as it IS, the fallback is documented"
+    echo "  in SPEC 7.6:  -D cap_style=\"baseline\" -D sw3_prop=false"
+    echo ""
+    echo "  A4 (RT1 -> 45,37) is granted but nothing depends on it; its flag"
+    echo "  stays false and its false branch reads the board."
     for p in base top_print die_print cap tile gauge; do
       out=$(echo "$p" | sed 's/_print//')
       OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "stl/qreg2000-$out.stl" -D "part=\"$p\"" case.scad
@@ -270,13 +281,21 @@ gates:
     set -uo pipefail
     cd enclosure
     rc=0
-    # The gates run the AS-BUILT BOARD, both flags pinned: sw3_prop=false
-    # puts the collapse key where schematics/qreg.kicad_pcb actually has it
-    # and a3_piezo=false puts BZ1 where it actually is, so the shells are
-    # checked against the same board occupants.scad was generated from.
-    # Board-ask variants (sw3_prop=true, a3_piezo=true) are PROPOSALS and are
-    # deliberately not what the evidence gate asserts.
-    GATECFG=(-D sw3_prop=false -D a3_piezo=false)
+    # THE GATES RUN THE SHIPPING CONFIGURATION, and as of the 2026-08-28
+    # keycap ruling that is no longer the same thing as "the board as built".
+    # cap_style="tight" ships and it REQUIRES board ask A1', so sw3_prop is
+    # pinned TRUE here. This is only honest evidence because case.scad [11]
+    # moves SW3's OCCUPANT by the same rigid translation (sw3_move) -- with
+    # the aperture, the guide skirt and the reaction post moved and the
+    # switch left where the PCB has it, fitcheck would clear the new
+    # furniture against bare laminate and prove nothing. a3_piezo stays
+    # false: A3 is withdrawn and BZ1 has not moved.
+    #
+    # WHAT THIS GATE STILL CANNOT PROVE: SW3's own pads and courtyard
+    # against the board edge, because those live in the PCB and not here.
+    # SPEC 6.5 has that arithmetic (1.66 mm east, 0.25 mm south); it is
+    # checked by hand and it is the board's gate to run, not this one.
+    GATECFG=(-D sw3_prop=true -D a3_piezo=false -D 'cap_style="tight"')
     #
     # AND IT RUNS EVERY SEAT, not one. This gate previously checked a single
     # rocker seat, and on 2026-08-28 that seat was found to have become an
@@ -291,8 +310,20 @@ gates:
     # that ships is the one that gets it. The south seats stay in the list
     # because they are the documented fallback and because keeping them
     # gated is what caught the "se" collision in the first place.
-    # Override with e.g. SEATS="se".
-    SEATS=${SEATS:-"e se c"}
+    #
+    # "se" IS GONE, AND THE GATE IS WHAT FOUND IT. The moment sw3_prop
+    # became the shipping default this list went red on "se": A1' brings the
+    # collapse key's Ø7.0 reaction post south to model y 17.50, its south
+    # face to 14.00, and a south-wall rocker needs 16.70 mm of intrusion --
+    # a 2.70 mm lap into the terminal band, where the as-built SW3 cleared
+    # by 2.30. That is a REAL COST OF A1' and it is recorded as one (SPEC
+    # 6.5); case.scad now asserts on the combination by name rather than
+    # emitting two collision volumes for someone else to diagnose, so
+    # leaving "se" here would error the recipe, not fail it informatively.
+    # The shipping seat "e" is untouched, and "c" still exercises a south
+    # seat so the south-wall geometry does not go ungated.
+    # Override with e.g. SEATS="c".
+    SEATS=${SEATS:-"e c"}
     run(){ p=$1; m=$2; OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "/tmp/kybos-$p-$m.stl" \
              "${GATECFG[@]}" -D "rocker_mode=\"$m\"" -D "part=\"$p\"" case.scad 2>&1 \
              | awk '/Volumes:/{print $2}' | tail -1 > "/tmp/kybos-$p-$m.vol"; }
