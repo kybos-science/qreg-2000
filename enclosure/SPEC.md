@@ -380,7 +380,12 @@ is `fitcheck` that proves it rather than this paragraph.
 The rocker body's top is 0.425 mm under the board's underside, which is the
 same figure at every seat — it is set by the cut-out topping out at the seam.
 
-**Ruling: EAST, at y 34.0.** It is the third answer the question was looking
+**RECOMMENDATION — EAST, at y 34.0. NOT YET DECIDED: the owner asked the
+question on 2026-08-28 and has not answered it.** Everything in this section
+is the designer's analysis offered for that decision, and `case.scad`'s
+default is deliberately still `rocker_mode="sw"` — the baseline — so that
+nothing changes underneath him until he says so. Switching costs one
+variable. On the recommendation itself: it is the third answer he was looking
 for. It protects the button as well as the west seat does — by axis rather
 than by distance — and it is the **only seat that asks the board for
 nothing** and the **only one that does not care whether A3 ever lands**. The
@@ -724,16 +729,18 @@ so the press path is cap → stem → switch → board → post → floor and th
 works in compression rather than bending — the parked "press force never
 enters the PCB" idea, delivered for one printed post.
 
-**A2 — WITHDRAWN if the east seat is taken.** It only ever existed because
+**A2 — WITHDRAWABLE, and only if the owner takes the east seat (§6.3, still
+open).** Until then it stands. It only ever existed because
 the rocker was moving along the south wall and J4 wanted to be near it. On
 the east wall the wire crosses the bay anyway (24.69 mm), so J4 stays
 **FROZEN at (68, 60.5)** where the board has it, and the enclosure asks for
 nothing. Retained only if the owner reverses §6.3 and keeps a south seat.
 
-**A3 — WITHDRAWN if the east seat is taken, and that is the point of taking
-it.** The east wall has no piezo on it, so BZ1 stays **as built at
-(32, 60)**. Everything below is why A3 was a dependency of the *west* seat
-and what it still buys if the owner would rather have it.
+**A3 — WITHDRAWABLE, and only if the owner takes the east seat (§6.3, still
+open); that is the main thing taking it would buy.** The east wall has no
+piezo on it, so BZ1 would stay **as built at (32, 60)**. **Until that
+decision is made A3 STANDS**, because the approved seat is still the west
+one and the west one cannot be built without it. Everything below is why.
 
 **A3 (retained form) — Move BZ1 to board (81.5, 60)**, back side.
 **Reclassified 2026-08-28 from "free improvement" to a DEPENDENCY, because
@@ -774,11 +781,13 @@ nobody approved and which cuts into the analogue block; the board's pair
 leaves the block **4 mm** of margin rather than 2.25. §7.2 has the chain and
 §7 has the re-derived plateau.
 
-**Net effect of the §6.3 ruling on the board: the enclosure's open asks drop
-from four to two.** A2 and A3 are withdrawn, A4 (RT1) is unchanged, and A1′
-(SW3 5 mm south) is the only one that still buys anything the owner named —
-and it is cosmetic, not structural. The east seat is the cheapest thing this
-enclosure has ever asked the board for, which is nothing.
+**What §6.3 would do to this list IF the owner takes the east seat:** the
+enclosure's open asks drop from four to two. A2 and A3 become withdrawable,
+A4 (RT1) is unchanged, and A1′ (SW3 5 mm south) is the only one that still
+buys anything he named — and it is cosmetic, not structural. **This has not
+happened yet.** It is offered as one of the reasons to take the east seat,
+not as a state the board should plan against. Do not act on it until §6.3 is
+answered.
 
 **A8 — an ask ON the enclosure, from the board: `x_off` 5.70 → 3.20.
 GRANTED.** It is what makes board x 50.50 land on model 53.70, and it is the
