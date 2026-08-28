@@ -423,11 +423,14 @@ render-parts:
     # Eight exports, run in PARALLEL. The four black ones are separate files
     # on purpose (render_parts.scad says why): a single union of base + top
     # + die + cap is minutes of CGAL for a mesh Cycles shades identically.
-    # "rocker" and "rockerink" are the BOUGHT part and the two IEC symbols
-    # pad-printed on its paddle. They come from case.scad's rocker_art(),
-    # which is render-only: no gate reads it and none may. The gates measure
-    # occ_rocker(), which is a bigger, blunter box on purpose.
-    for g in base top die cap cyan pips rocker rockerink; do
+    # "rocker", "rockerpad" and "rockerink" are the BOUGHT part: the bezel
+    # moulding, the paddle moulding, and the two IEC symbols pad-printed on
+    # the paddle. Three files because they are three finishes -- textured
+    # tool, polished tool, and ink -- and Blender gives one material per
+    # STL. Their union is case.scad's rocker_art(), which is render-only:
+    # no gate reads it and none may. The gates measure occ_rocker(), which
+    # is a bigger, blunter box on purpose.
+    for g in base top die cap cyan pips rocker rockerpad rockerink; do
       case $g in base|top|die|cap) out="black-$g" ;; *) out="$g" ;; esac
       ( OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "/tmp/kybos-render/$out.stl" \
           -D "group=\"$g\"" render_parts.scad >/dev/null 2>&1 \
@@ -452,12 +455,41 @@ marketing views="": render-parts
     mkdir -p "$OUT"
     V="{{views}}"
     [ -z "$V" ] && V="hero three-quarter face die-key seam east"
+    # THE RECIPE USED TO SWALLOW A FAILED VIEW. The body was one pipeline,
+    # `blender ... | grep -E ... || true`: the `|| true` is needed because
+    # grep exits 1 when a render prints nothing matchable, but under
+    # `set -o pipefail` it also discards BLENDER's status, so a view that
+    # died left the previous PNG in place and the recipe exited 0. It
+    # silently skipped east.png on a full-set run and nobody knew until the
+    # image was reviewed and found to be the old one.
+    #
+    # Now: the log goes to a file so grep cannot eat the exit code, the
+    # target is DELETED FIRST so a stale PNG cannot impersonate a fresh
+    # one, and the file has to exist and be non-empty afterwards. Three
+    # ways to fail loudly instead of one way to pass quietly.
+    fail=0
     for v in $V; do
       echo "  -> $OUT/$v.png"
-      blender -b -P tools/render.py -- --view "$v" --out "$OUT/$v.png" \
-        --samples "${SAMPLES:-192}" --width "${WIDTH:-2200}" 2>&1 \
-        | grep -E "^\[render\]|Error|Traceback" || true
+      rm -f "$OUT/$v.png"
+      log=$(mktemp)
+      if blender -b -P tools/render.py -- --view "$v" --out "$OUT/$v.png" \
+           --samples "${SAMPLES:-192}" --width "${WIDTH:-2200}" >"$log" 2>&1
+      then
+        grep -E "^\[render\]|Error|Traceback" "$log" || true
+      else
+        echo "  !! blender exited $? on view \"$v\" -- last 20 lines:" >&2
+        tail -20 "$log" >&2
+        fail=1
+      fi
+      rm -f "$log"
+      if [ ! -s "$OUT/$v.png" ]; then
+        echo "  !! view \"$v\" wrote no image to $OUT/$v.png" >&2
+        fail=1
+      fi
     done
+    [ "$fail" -eq 0 ] || { echo "marketing: one or more views FAILED" >&2; exit 1; }
+    echo "  all views regenerated:"
+    for v in $V; do printf '    %s  %s\n' "$(date -r "$OUT/$v.png" +%H:%M:%S)" "$OUT/$v.png"; done
 
 # Regenerate every image in docs/img from the current sources. Slow.
 render:

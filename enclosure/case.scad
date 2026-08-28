@@ -1630,9 +1630,12 @@ module under_ink()
 //                  would still report PASS while doing it. That failure
 //                  has a number in this repo (#18, #22): a check that
 //                  went quiet because the thing it measured got smaller.
-//                  So: rocker_art() appears in render_parts.scad,
-//                  assembly() and exploded(). It appears in NO gate, and
-//                  it must stay out of occ_all(), shells() and probes().
+//                  So: rocker_art() appears in assembly() and exploded(),
+//                  and render_parts.scad takes the same solids split into
+//                  rocker_body() / rocker_pad() / rocker_ink() — see the
+//                  banner over rocker_body(). All FOUR appear in NO gate,
+//                  and all four must stay out of occ_all(), shells() and
+//                  probes().
 //
 // It is a render-only module in exactly the sense seam_ink() and
 // face_ink() are: colour and shape that a picture needs and an STL of a
@@ -1689,8 +1692,32 @@ module under_ink()
 //
 // GUESSED, and flagged as such because a render that invents proportions
 // is the cosmetic form of the same failure:
-//    6.20           paddle width (window less 0.10 a side). The drawing
-//                   dimensions the window, never the paddle.
+//    5.90           paddle width, i.e. 0.25 mm of clearance a side in the
+//                   6.40 window. The drawing dimensions the window, never
+//                   the paddle. WAS 6.20 (0.10 a side) and that number was
+//                   not survivable: it is INSIDE the moulding tolerance of
+//                   the two parts it separates. The bezel window and the
+//                   paddle are separate ABS mouldings, and a general
+//                   commercial tolerance on a 6 mm feature in ABS is about
+//                   +-0.08 mm each — so a nominal 0.10 gap closes on a bad
+//                   pair before the paddle has swung at all, and this part
+//                   has to ROCK through that gap for its rated life.
+//                   0.25 a side is the smallest gap that survives both
+//                   tolerances plus the swing. STILL A GUESS — no RS601HL
+//                   has been on a caliper here — but an argued one rather
+//                   than the tightest number that fitted.
+//
+//                   IT IS ALSO WHAT THE RENDER WAS MISSING. The east crop
+//                   resolves 21.4 px/mm, so the old 0.10 gap was 2 px of
+//                   slot — below what Cycles puts a shadow into at 192
+//                   samples with AgX on a black-on-black subject. The
+//                   paddle therefore met the bezel with no dark line
+//                   anywhere along it and read as MOULDED INTO the bezel,
+//                   i.e. painted on. At 0.25 the slot is 5 px and it is
+//                   the single strongest cue in the frame that the paddle
+//                   is a separate part that moves. The number is a
+//                   mechanical correction that happens to fix a picture,
+//                   not a picture tweak.
 //    2.00           how far the paddle's hidden body reaches into the
 //                   case. It is behind an opaque bezel in every view; it
 //                   exists so the window does not read as a hole.
@@ -1720,7 +1747,7 @@ rka_sh_z     =  8.40;            // dimensioned: shoulder span, 9.00 axis
 rka_blade    = [ 0.40, 3.70];    // dimensioned
 rka_blade_l  =  6.50;            // dimensioned, from the body bottom face
 rka_pitch    =  5.00;            // dimensioned
-rka_pad_w    =  6.20;            // GUESS
+rka_pad_w    =  5.90;            // GUESS, argued above (was 6.20)
 rka_pad_in   =  2.00;            // GUESS: hidden body depth
 rka_sym_d    =  2.30;            // scaled
 rka_sym_t    =  0.35;            // scaled: stroke
@@ -1862,12 +1889,40 @@ module rka_switch() {
 // mirror, because the blades go round with it.
 module rka_mount() rotate([0, rka_bar_south ? 0 : 180, 0]) children();
 
+// The one placement chain, written once. Everything cosmetic about the
+// rocker hangs off this, so a seat change cannot move three of four pieces.
+module rka_at() rk_place() translate([0, 0, rk_cz]) rka_mount() children();
+
+// *** STILL RENDER ONLY. NOTHING GATES ON ANY OF THE FOUR. ***
+//
+// rocker_art() is the whole switch and is what assembly() and exploded()
+// draw. The two below are the SAME solids split at the line the real part
+// is split at, and they exist for one reason: the marketing rig gives one
+// material per STL, and the RS601HL's bezel and paddle are two different
+// mouldings off two different tool finishes.
+//
+//   rocker_body()  bezel + body + shoulders + blades + barbs. The bezel's
+//                  outer face is a TEXTURED tool surface — a gloss bezel
+//                  on a panel switch shows every fingerprint, so nobody
+//                  makes one. Matte.
+//   rocker_pad()   the paddle alone. It is the touched face, moulded in a
+//                  POLISHED cavity, and it is the only part of this switch
+//                  that is meant to catch a light.
+//
+// Their union is rocker_art() exactly — same modules, same frame, no
+// duplicated placement — so the two groups cannot drift from the assembly
+// view. Giving them one shader was what made the switch read as an
+// EXTRUSION OF THE CASE rather than a bought part sitting in a hole: the
+// bezel and the paddle differed only in being the same black, and the eye
+// had nothing but a silhouette to separate them with. See tools/render.py.
+module rocker_body() rka_at() rka_switch();
+module rocker_pad()  rka_at() rka_paddle(rka_on);
+
 module rocker_art()
-  rk_place() translate([0, 0, rk_cz]) rka_mount()
-    { rka_switch(); rka_paddle(rka_on); }
+  rka_at() { rka_switch(); rka_paddle(rka_on); }
 
 module rocker_ink()
-  rk_place() translate([0, 0, rk_cz]) rka_mount() rka_marks(rka_on);
+  rka_at() rka_marks(rka_on);
 
 module tile_web_2d()
   union() {

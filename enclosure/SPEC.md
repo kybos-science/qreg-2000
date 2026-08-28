@@ -252,10 +252,40 @@ the 5.00 bare-blade protrusion are **derived** from the chain in §9 #27; the
 bezel bevel (top face 12.10 × 8.00 over 0.80, on a 0.70 skirt), the paddle
 window (10.60 × 6.40), the paddle silhouette and the 2.30 mm IEC symbols are
 **scaled** off a 600 dpi render of the sheet at 63.2 px/mm; and the paddle
-width (6.20), the symbols' positions along the paddle (±1.70) and the shape
+width (5.90), the symbols' positions along the paddle (±1.70) and the shape
 of the snap barbs are **guesses**, flagged as such in the source. The drawing
 gives no travel angle, so none was invented: the two rest positions are the
 traced silhouette and its mirror, which is what they are on the real part.
+
+#### 6.0b The paddle's clearance, and the two mouldings
+
+The paddle width was **6.20** — the scaled 6.40 window less 0.10 mm a side —
+and that number is not survivable. The bezel window and the paddle are
+**separate ABS mouldings**; general commercial tolerance on a 6 mm feature in
+ABS is about ±0.08 mm each, so a nominal 0.10 gap closes on a bad pair before
+the paddle has swung, and this part has to rock through that gap for its
+rated life. It is now **5.90, 0.25 a side**, which is the smallest gap that
+survives both tolerances plus the swing. Still a guess — the drawing
+dimensions the window and never the paddle — but an argued one rather than
+the tightest number that fitted.
+
+It was also the render defect the owner flagged twice. `east.png` resolves
+**21.4 px/mm**, so a 0.10 mm slot is 2 px: below what Cycles puts a shadow
+into at 192 samples on a black-on-black subject. The paddle met the bezel
+with no dark line anywhere along it and read as *moulded into* the bezel. At
+0.25 the slot is 5 px, and a visible shadow slot is the single strongest cue
+that the paddle is a separate part that moves.
+
+The same frame is why the switch is now **three render groups, not two**.
+`rocker_body()` is the bezel moulding and everything behind it;
+`rocker_pad()` is the paddle; `rocker_ink()` is the pad-printed film. Their
+union is `rocker_art()` exactly — same modules, one placement chain
+(`rka_at()`), nothing typed twice — and all four remain render-only. The
+split exists because Blender gives one material per STL and these are
+**three finishes**: a textured bezel tool (nobody ships a gloss bezel on a
+panel switch — it is a fingerprint collector), a polished paddle cavity, and
+ink. Shading the bezel and the paddle identically was most of why the switch
+read as an extrusion of the case rather than a bought part in a hole.
 
 **The render shows the switch ON**, because every marketing frame shows the
 product lit and a lit device with its power switch in the off position is
@@ -1635,6 +1665,9 @@ given for the hardware side to reconcile.
 | **30** | `case.scad` `face_cuts()` interior legend | `"NO METAL - ANTENNA"` on one line, Michroma 2.6, laid at −45° from model (75.20, 67.50), cut 0.40 deep into the face plate's **inner** surface | **the label left the part.** Set on one line that string is **53.8 mm** long; its bounding box runs to model **x 114.36**, which is **6.96 mm past the east wall** at W 107.40. Its last glyphs cut clean through the deck's **brim land** (x 106.20, z 22.80–23.20) and its 45° **face bevel** and came out on the outside of the object — three dark nicks in the deck margin north of the rocker, which is what the owner read as **"scratches" in `img/marketing/east.png"`**. Not the Greek, not z-fighting, not tessellation: an interior annotation with no boundary, breaching a 1.60 mm plate. Found by bisecting the render groups (it survives in `black-top.stl` alone, so it is geometry) and then by the STL's own vertices at z 22.99/23.40 against a brim at 22.80–23.20. **FIXED TWICE**: set on **two lines** (23.9 mm, same 2.60 cap, same −45° — the angle parallels the board's NE chamfer (70,0)→(96,26), which is the edge the antenna overhangs), **and clipped** to the face plate's interior footprint less 1.0 mm, so no future edit to the string, the size or the anchor can reach the outside again. The clip is the fix; the two lines are what stop it ever biting. New margin to the interior limit: **10.98 mm** |
 | **31** | `render_parts.scad` `cyan_all()` | `face_ink()`, handed to `tools/render.py` as group `"cyan"` and shaded Quantum Cyan | **the render has been showing branding the product does not have.** `face_ink()` is *both* ink layers: `type_cyan()` (a `cut_cyan` 0.60 deboss, floor **below** the Z 0.60 filament swap, prints cyan) **and** `type_dark()` — the Greek line — which is a `cut_dark` **0.25** deboss whose floor is **above** the swap and prints in **body colour**, reading by shadow alone. `case.scad` says so explicitly, `color("#0a0a0c")`, but **STL export drops `color()`**, so the near-black slab arrived in `cyan.stl` and took the cyan shader with everything else. Every marketing frame in `enclosure/img/marketing` has carried a **cyan `ΑΝΕΡΡΙΦΘΩ ΚΥΒΟΣ`** the printed part will not have, and the owner has been forming opinions about it. §7 and §7.4 were right all along; the picture was not. **FIXED**: `face_ink()` split into `face_ink_cyan()` and `face_ink_dark()`, and `cyan_all()` takes only the cyan half. **No "dark ink" group was added and none may be** — the physical truth of that line is a 0.25 mm shadow pocket in black PLA, `black-top.stl` already carries the pocket, and putting a near-black slab back would fill 0.17 of the 0.25 and flatter it again, more quietly. The honest render of body-colour type is the hole |
 | **32** | `SPEC.md` §6.1 | the bezel "crosses the seam by ~0.3 mm" | **0.725 mm**, and the figure understates a real interface. The bezel is 10.50 tall centred on `rk_cz` 7.775, so it spans z **2.525–13.025** against a seam at 12.30. More to the point, **the wall behind it is not flat over that span**: the 1.2 mm V-reveal occupies z 11.70–12.90 (standoff up to **0.60 mm** at the seam) and the lower 45° bevel occupies z 2.06–3.16 (standoff **0.635 mm** at the bezel's bottom edge). **1.835 mm of the bezel's 10.50 mm height — 17.5 % — bridges non-planar wall**, which is the geometric content of the owner's "the bezel does not look like it is registering with the wall plane". `rocker_art()` itself is seated correctly: flange back face at model x **107.400**, exactly the wall plane, no tilt, insertion per the drawing. **DOCUMENTED, NOT FIXED** — the reveal dying into the rocker crown is §6.1's deliberate intent and moving either the seam or the seat is a design decision, not a typo. It is also worth a caliper on the first assembly: the RS601HL's panel spec assumes a flat panel |
+| **33** | `case.scad` `rka_pad_w` | paddle width **6.20**, i.e. the 6.40 window less **0.10 mm a side**, flagged as a guess | **the guess is inside the moulding tolerance of the two parts it separates.** The bezel window and the paddle are separate ABS mouldings; general commercial tolerance on a 6 mm feature in ABS is ≈±0.08 mm each, so a nominal 0.10 gap closes on a bad pair before the paddle has swung — and the part has to rock through it for its rated life. It is also the render defect the owner flagged **twice**: `east.png` resolves **21.4 px/mm**, so 0.10 mm is **2 px** of slot, below what Cycles puts a shadow into at 192 samples on a black-on-black subject, and the paddle met the bezel with **no dark line anywhere along it** and read as moulded *into* the bezel — painted on. **FIXED**: **5.90, 0.25 a side**, the smallest gap that survives both tolerances plus the swing, giving a 5 px slot. Still a guess (the drawing dimensions the window, never the paddle) but an argued one. §6.0b. `rocker_art()` is render-only, so nothing gated moved: the printed STLs' facet sets are byte-identical as multisets before and after |
+| **34** | `tools/render.py` rocker shader | one material for the whole switch — "RS601HL", 0.035 base, roughness 0.52 — differing from the printed shell only in a roughness number | **one shader was doing two jobs and the read was the cost.** The RS601HL's bezel and paddle are **two mouldings off two tool finishes**: a textured bezel (nobody ships a gloss bezel on a panel switch — it is a fingerprint collector) and a **polished** paddle cavity, which is the touched face. Shading them identically left the eye nothing but a silhouette to separate the paddle from the bezel with, on top of a slot it could not see (#33), and the switch read as an **extrusion of the case** rather than a bought part in a hole. **FIXED**: three render groups — `rocker_body()`, `rocker_pad()`, `rocker_ink()` — whose union is `rocker_art()` exactly, off one placement chain (`rka_at()`), all four still render-only. Bezel 0.030/0.62, paddle 0.036/0.46 **plus a clearcoat at 0.50 / 0.22**. The coat is the substantive part: a **single** GGX lobe at low roughness answers the rig's big area lights with a specular **sheet shaped like the lamp** (the 0.34 this shader started at), and raising roughness to kill the sheet left the paddle with no highlight at all — black diffuse on black diffuse, which is where *"the lighting of the rocker is still off"* came from. A coat is **Fresnel-weighted**: ~0.04 × weight face-on, the full weight at grazing, so it lights the crest rolling over and the far flank falling away and leaves the centre alone. A highlight shaped by the **paddle** instead of by the lamp, which no single-lobe roughness could give. 0.22 rather than a mirror 0.12 because the paddle profile is **hand-traced at ±0.06 mm** and a tight lobe renders that tracing noise as a visible wobble along the highlight's edge; SPI B-2 polish, not A-1 |
+| **35** | `justfile` `marketing` | `blender … \| grep -E "^\[render\]\|Error\|Traceback" \|\| true` | **the recipe could not fail.** The `|| true` is needed because `grep` exits 1 when a render prints nothing matchable, but under `set -o pipefail` it discards **blender's** status too — so a view that died left the **previous** PNG in place and the recipe exited 0. It silently skipped `east.png` on a full-set run and it was only caught because the image was reviewed and found to be the old one. **FIXED**: the log goes to a file so `grep` cannot eat the exit code, each target is **deleted first** so a stale PNG cannot impersonate a fresh one, the file must exist and be non-empty afterwards, and the recipe prints every output with its mtime. Three ways to fail loudly instead of one way to pass quietly |
 | 10 | `gen_occupants.py` | body extent = pads ∪ F.SilkS, as a bounding box | correct for cardinal parts, **wrong for U1**: the bbox of a 45°-rotated part overstates it by up to 3.6 mm on the diagonal, enough to paint the reserved support post at (70,20) as a collision against a real 3.04 mm clearance. `case.scad` overrides U1 with the true rotated square; worth carrying into the generator |
 
 ## 10. Cost
@@ -1796,3 +1829,43 @@ disconnects that remove a pinch hazard, and feet.
    well. **NOT APPLIED** — it changes the face's type, the owner is mid-
    review of that face, and he has only just started seeing it in the right
    colour. His call, with the picture in front of him.
+9. **Layer lines and micro-roughness: rendered, opt-in, and the owner's
+   call.** Every printed surface in `img/marketing` is rendered perfectly
+   smooth. For a 0.15 mm FDM part that is not a simplification, it is a
+   promise the object cannot keep — on the vertical walls, which is most of
+   what `east.png` and `seam.png` are, a real print shows a ridge every
+   0.15 mm, and matte black PLA has a micro-texture that a single roughness
+   number does not describe. `tools/render.py --print-texture` now renders
+   the honest version: a triangle wave in the part's local z at one layer
+   per cycle driving a 0.012 mm bump, plus ±0.06 of noise on roughness. It
+   needs no per-part setup, because all four printed parts stand with their
+   walls vertical and the field **self-selects** — on a horizontal surface
+   the height gradient is along the normal, its tangential component is ~0,
+   and the bump does nothing, which is the truth: the lid's visible face is
+   printed face-DOWN against the plate and comes off smooth, not layered.
+   The 45° bevels get the partial banding they really have. **NOT the
+   default**, and the pair is the argument: `img/marketing/east.png` against
+   `img/marketing/east-print-texture.png`, same camera, same rig, same
+   samples. It changes every frame in the set and makes the object read
+   lighter, and the owner has just approved the set without it.
+10. **The translucent tile is still not rendered as a translucent part.**
+    `tile()` is one part in a light-diffusing filament — five shaft-and-crown
+    light pipes on a webbed carrier — and the marketing set shows it only as
+    **five emissive caps** (`pip_solids()`), which is a picture of the LEDs
+    and not of the tile. Nothing in the set says the pips sit in a single
+    translucent insert, or shows the halo an unlit pip picks up from its
+    neighbours. Doing it properly means a `tile` render group, a
+    transmissive shader with a real subsurface radius, and the LEDs moved
+    **behind** the tile as actual emitters rather than the tile's top faces
+    being the emitters — at which point the render starts predicting the
+    crosstalk §7.7.1 says is **unverified**, and would have to be labelled as
+    hard as the `tile-bleed` pair is. Worth doing before these images carry
+    a claim about the pips; not worth doing by inventing a scatter length.
+11. **`docs/print-brief.md` says "matte black PLA **or PETG**";
+    `tools/render.py` commits to PLA and shades it as PLA** (0.018 base,
+    0.68 roughness, and the layer/micro-roughness model in item 9 is a PLA
+    model). The two are not the same finish: matte PETG is glossier, less
+    diffusing and a touch warmer, and its layer adhesion leaves a different
+    ridge. **Flagged, not resolved** — which filament ships is the owner's
+    call and it is a cost and toughness decision before it is a look one.
+    Whichever way it goes, the brief and the render should stop disagreeing.

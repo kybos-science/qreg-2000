@@ -96,7 +96,14 @@ module cyan_all() { face_ink_cyan(); seam_ink(); cap_ink(); }
 // 60417-5007 bar -- as a 0.06 mm pad-printed film. Separate because they
 // are printed, not moulded, and want a light shader against the black body.
 // They are also what tells a viewer the switch is ON.
-if      (group == "rocker")    rocker_art();
+//
+// TWO GROUPS FOR ONE SWITCH, "rocker" and "rockerpad", because the bezel
+// and the paddle are two mouldings off two tool finishes and one shader
+// cannot say both. Their union is rocker_art() exactly — see the banner
+// over rocker_body() in case.scad. render.py falls back to shading the
+// bezel material over a lone rocker.stl, so an older parts dir still works.
+if      (group == "rocker")    rocker_body();
+else if (group == "rockerpad") rocker_pad();
 else if (group == "rockerink") rocker_ink();
 else if (group == "base") base();
 else if (group == "top")  top();
@@ -105,4 +112,4 @@ else if (group == "cap")  cap();
 else if (group == "cyan") cyan_all();
 else if (group == "pips") pip_solids();
 else assert(false, str("render_parts.scad: unknown group \"", group,
-                       "\". Use base|top|die|cap|cyan|pips|rocker|rockerink."));
+                       "\". Use base|top|die|cap|cyan|pips|rocker|rockerpad|rockerink."));

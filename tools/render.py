@@ -16,6 +16,14 @@ Colours are the product's, not invented: matte black PLA, and Quantum
 Cyan #4FC3E0 from docs/print-brief.md. The pips are NOT cyan and are not
 all one colour -- each dish is lit by its own LED, and the schematic
 assigns them by meaning. See PIP_LEDS.
+
+AND THE SOURCE DISAGREES WITH ITSELF ABOUT THE FILAMENT. print-brief.md
+says "matte black PLA OR PETG"; everything below commits to PLA -- the
+0.018 base, the 0.68 roughness, and the layer model in print_texture()
+are a PLA model. Matte PETG is glossier, less diffusing, a touch warmer,
+and lays a different ridge. Flagged here rather than resolved: which
+filament ships is a cost and toughness decision and it is the owner's.
+SPEC.md 11.11.
 """
 import argparse, math, os, sys
 
@@ -165,13 +173,22 @@ def import_stl(path):
 
 
 def principled(name, base, roughness, metallic=0.0, emission=None,
-               strength=0.0):
+               strength=0.0, coat=0.0, coat_rough=0.03):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = (*srgb_to_linear(base), 1)
     b.inputs["Roughness"].default_value = roughness
     b.inputs["Metallic"].default_value = metallic
+    # The clearcoat lobe. Named "Coat Weight" since Blender 4.0 and
+    # "Clearcoat" before it; guarded, because a missing coat is a duller
+    # render and not a failed one.
+    if coat:
+        for key, val in (("Coat Weight", coat), ("Clearcoat", coat),
+                         ("Coat Roughness", coat_rough),
+                         ("Clearcoat Roughness", coat_rough)):
+            if key in b.inputs:
+                b.inputs[key].default_value = val
     if emission is not None:
         for key in ("Emission Color", "Emission"):
             if key in b.inputs:
@@ -180,6 +197,83 @@ def principled(name, base, roughness, metallic=0.0, emission=None,
         if "Emission Strength" in b.inputs:
             b.inputs["Emission Strength"].default_value = strength
     return m
+
+
+# THE PRINT TEXTURE, AND WHY IT IS A FLAG AND NOT THE DEFAULT.
+#
+# Every printed surface in this set is currently rendered PERFECTLY SMOOTH.
+# For a 0.15 mm FDM part that is not a simplification, it is a promise the
+# part cannot keep: on the vertical walls -- which is most of what east.png
+# and seam.png are -- a real print shows a ridge every 0.15 mm, and matte
+# black PLA has a micro-texture that roughness alone does not describe.
+# Marketing images that show a finish the object does not have are the one
+# kind of render defect that costs money after the fact.
+#
+# It is OFF by default because the owner has seen and approved the set
+# without it, and turning it on changes every frame. `--print-texture`
+# renders the honest version; the pair is the argument.
+#
+# TWO THINGS, ONE FUNCTION:
+#
+# 1. LAYER LINES. A triangle wave in the object's LOCAL z -- which is model
+#    millimetres, because the STLs are millimetres and the import only
+#    scales the object -- with a period of one layer, driving a Bump.
+#
+#    It costs nothing to get the orientation right and it would have been
+#    wrong to skip: all four printed parts stand or lie with their walls
+#    VERTICAL (the lid, die and cap are flipped for printing, which does not
+#    change that), so one z-banded field is correct for all of them. And it
+#    self-selects: on a horizontal surface the height gradient is along the
+#    normal, its tangential component is ~0, and the Bump does nothing --
+#    which is the truth, because the lid's visible face is printed
+#    face-DOWN against the build plate and comes off glass-smooth, not
+#    layered. The 45 deg bevels get the partial banding they really have.
+#
+# 2. MICRO-ROUGHNESS. A fine noise into Roughness, +-0.06 about the base.
+#    Matte PLA's matte comes from a filler that scatters at a scale far
+#    below a layer; a single roughness number renders it as a uniform
+#    surface, and uniform is the one thing a printed surface is not.
+def print_texture(mat, layer=0.15, amp=1.2e-5, rough=0.68, rough_var=0.06):
+    nt = mat.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sep.inputs["Vector"])
+
+    # z (mm) -> layers -> a 0..1 triangle, one cycle per layer
+    mul = nt.nodes.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    mul.inputs[1].default_value = 1.0 / layer
+    nt.links.new(sep.outputs["Z"], mul.inputs[0])
+    tri = nt.nodes.new("ShaderNodeMath")
+    tri.operation = "PINGPONG"
+    tri.inputs[1].default_value = 1.0
+    nt.links.new(mul.outputs[0], tri.inputs[0])
+
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 1.0
+    # Distance is in WORLD metres, and the height field it scales runs 0..1
+    # over half a layer. 1.2e-5 m of relief on a 0.15 mm pitch is the ~8 %
+    # bulge a well-tuned 0.4 mm nozzle leaves -- visible in raking light,
+    # which is the only place it is visible on the real part either.
+    bump.inputs["Distance"].default_value = amp
+    nt.links.new(tri.outputs[0], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 14.0      # ~0.07 mm features
+    if "Detail" in noise.inputs:
+        noise.inputs["Detail"].default_value = 2.0
+    nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
+    rng = nt.nodes.new("ShaderNodeMapRange")
+    rng.inputs["From Min"].default_value = 0.0
+    rng.inputs["From Max"].default_value = 1.0
+    rng.inputs["To Min"].default_value = max(0.0, rough - rough_var)
+    rng.inputs["To Max"].default_value = min(1.0, rough + rough_var)
+    nt.links.new(noise.outputs["Fac"], rng.inputs["Value"])
+    nt.links.new(rng.outputs["Result"], bsdf.inputs["Roughness"])
+    return mat
 
 
 def assign(objs, mat, shade_smooth_angle=None):
@@ -296,6 +390,10 @@ def main(argv):
                     help="turn the whole three-point rig about z by this "
                          "many degrees. Overrides the view's RIG_AZ.")
     ap.add_argument("--nolights", action="store_true")
+    ap.add_argument("--print-texture", dest="print_texture",
+                    action="store_true",
+                    help="layer lines and micro-roughness on the PRINTED "
+                         "parts. Off by default -- see print_texture().")
     ap.add_argument("--transparent", action="store_true",
                     help="alpha background instead of the backdrop")
     a = ap.parse_args(argv)
@@ -329,6 +427,10 @@ def main(argv):
     # Optional so an older parts dir still renders.
     rocker_path = os.path.join(a.parts, "rocker.stl")
     rocker_objs = import_stl(rocker_path) if os.path.exists(rocker_path) else []
+    # The paddle is a SEPARATE MOULDING off a separate tool finish, so it is
+    # a separate file and a separate shader. See the two blocks below.
+    rpad_path = os.path.join(a.parts, "rockerpad.stl")
+    rpad_objs = import_stl(rpad_path) if os.path.exists(rpad_path) else []
     # The two IEC symbols pad-printed on the paddle, as their own solid.
     # They are the only thing in frame that says which way the switch is
     # thrown, so they get a light shader rather than being lost in the body.
@@ -337,42 +439,89 @@ def main(argv):
 
     # Matte black PLA. Not pure black -- a real matte print reads ~0.02-0.04
     # and picks up a lot of its character from the roughness, not the hue.
-    assign(black_objs, principled("PLA black", (0.018, 0.018, 0.021), 0.68))
-    assign(cyan_objs, principled("Quantum Cyan", CYAN, 0.48))
+    pla = principled("PLA black", (0.018, 0.018, 0.021), 0.68)
+    cyan_mat = principled("Quantum Cyan", CYAN, 0.48)
+    if a.print_texture:
+        # The BOUGHT parts are deliberately excluded: the RS601HL is
+        # injection moulded and has no layer to line.
+        print_texture(pla, rough=0.68)
+        print_texture(cyan_mat, rough=0.48)
+    assign(black_objs, pla)
+    assign(cyan_objs, cyan_mat)
     if rocker_objs:
-        # 25 deg of smoothing: the paddle's dish is a 29-segment traced
-        # profile and reads as a fan of facets flat-shaded, while every
-        # bezel edge on the part is 45 deg or harder and stays crisp.
+        # THE BEZEL MOULDING, and everything behind it. Its outer face is a
+        # TEXTURED tool surface: nobody ships a gloss bezel on a panel
+        # switch, because a gloss bezel is a fingerprint collector on the
+        # one part of a product a finger is guaranteed to find. Matte, but
+        # not as matte as the printed shell -- 0.62 against the PLA's 0.68 --
+        # because a moulded skin still beats an FDM surface for smoothness.
         #
-        # ROUGHNESS 0.52, WAS 0.34, and the number is the owner's "the
-        # rocker reads flatter and more plastic than the shell".
-        #
-        # The rig is three large area lights. A surface at 0.34 answers them
-        # with a broad SPECULAR SHEET -- a reflection of the lamp, whose
-        # shape is the lamp's and not the paddle's -- and the sheet was
-        # covering most of a 15 mm part. The paddle's own form (a 2.36 mm
-        # crest 3.05 mm off centre, falling to 0.11 at the other end) was
-        # underneath it and invisible, so the one thing this frame exists to
-        # show, WHICH WAY THE SWITCH IS THROWN, had no cue in the picture.
-        # At 0.52 the same geometry shades by N.L: the crest catches, the
-        # far flank falls away, and the paddle reads as a rocker.
-        #
-        # It is a MATERIALS correction, not a taste one. The RS601HL's
-        # paddle is moulded matte thermoplastic; 0.34 is a semi-gloss and
-        # was never argued, it was the first number typed. 0.52 is still
-        # well clear of the 0.68 PLA above, so the bought part still reads
-        # as a different material from the printed shell -- which is what
-        # this material was split out to say.
-        #
-        # WHAT WAS RULED OUT, so it is not re-tried: re-aiming the rig
-        # (RIG_AZ 120/150/180) and swinging the camera off the wall (az
-        # 70/60) both fix the read and both cost more than they buy -- the
-        # first re-lights every surface in the frame to fix one part, the
-        # second turns the east ELEVATION into a second three-quarter and
-        # shrinks the switch it is named after. The shot is right; the
-        # shader was wrong.
+        # 0.030 base, against the shell's 0.018. A moulded black ABS part
+        # and a matte black PLA print are NOT the same black: the print's
+        # surface is a diffusing micro-texture that swallows light, the
+        # moulding's is a skin that returns a little of it. That two-stop
+        # difference in value is most of what makes the switch read as a
+        # BOUGHT PART sitting in a hole rather than an extrusion of the case.
         assign(rocker_objs,
-               principled("RS601HL", (0.035, 0.035, 0.038), 0.52), 25)
+               principled("RS601HL bezel", (0.030, 0.030, 0.033), 0.62), 25)
+    if rpad_objs:
+        # THE PADDLE, and this is the part the owner has flagged twice.
+        #
+        # It is moulded in a POLISHED cavity -- it is the touched face, and
+        # a polished paddle is what a rocker feels like under a thumb -- so
+        # it is the one surface on this switch meant to catch a light. That
+        # is a CLEARCOAT, not a low roughness, and the difference is the
+        # whole fix:
+        #
+        #   A single GGX lobe at low roughness (the 0.34 this shader started
+        #   at) answers the rig's big area lights with a broad specular
+        #   SHEET whose shape is the LAMP's. That was diagnosed and the
+        #   answer was to raise roughness to 0.52, which killed the sheet
+        #   and left the paddle with no highlight at all -- black diffuse
+        #   plastic on a black diffuse bezel, which is where "the lighting
+        #   of the rocker is still off" comes from. The paddle had nothing
+        #   to be lit BY.
+        #
+        #   A coat is Fresnel-weighted. At normal incidence it reflects
+        #   ~0.04 x weight and is nearly invisible; at grazing it goes to
+        #   the weight. So it lights the paddle's FLANKS and its rim -- the
+        #   crest rolling over, the far side falling away, the edge against
+        #   the bezel -- and leaves the face-on centre alone. That is a
+        #   highlight shaped by the PADDLE instead of by the lamp, which is
+        #   what a single-lobe shader at any roughness could not give.
+        #
+        # 0.46 diffuse roughness under it (glossier than the 0.62 bezel,
+        # matching the polished-vs-textured tool), coat 0.50 at 0.12.
+        # Coat roughness 0.22 and NOT a mirror 0.12, which was tried: the
+        # paddle profile is 29 points HAND-TRACED off the drawing at
+        # +-0.06 mm, and a tight lobe renders that tracing noise as a
+        # visible wobble crawling along the highlight's edge. 0.22
+        # integrates over it. SPI B-2 tool polish, not A-1.
+        #
+        # 25 deg of smoothing, unchanged: the paddle's dish is that same
+        # 29-segment profile and reads as a fan of facets flat-shaded.
+        #
+        # WHAT WAS RULED OUT, AND STAYS RULED OUT, so it is not re-tried.
+        # From the roughness pass: re-aiming the rig (RIG_AZ 120/150/180)
+        # and swinging the camera off the wall (az 70/60) both fix the read
+        # and both cost more than they buy -- the first re-lights every
+        # surface in the frame to fix one part, the second turns the east
+        # ELEVATION into a second three-quarter and shrinks the switch it is
+        # named after. From THIS pass: the shot is still right, and the
+        # answer was still not in the rig. It was one material doing two
+        # jobs, plus a 0.10 mm gap the camera cannot resolve (case.scad
+        # rka_pad_w, SPEC 9 #33).
+        #
+        # ALSO CHECKED AND NOT A DEFECT: the flange's seating. 17.5 % of the
+        # bezel's 10.50 mm height bridges non-planar wall -- the V-reveal at
+        # z 11.70-12.90 and the lower bevel at z 2.06-3.16 (SPEC 6.1, #32).
+        # That standoff is already in the geometry and Cycles already
+        # renders it; at el 15 it is edge-on and contributes nothing to
+        # this frame. No contact-darkening cheat was added, because there
+        # is nothing to cheat.
+        assign(rpad_objs,
+               principled("RS601HL paddle", (0.036, 0.036, 0.040), 0.46,
+                          coat=0.50, coat_rough=0.22), 25)
     if rink_objs:
         assign(rink_objs, principled("RS601HL ink", (0.62, 0.64, 0.65), 0.55))
     pip_objs = separate_loose(pip_objs)
@@ -395,7 +544,8 @@ def main(argv):
         assign([pip], principled(f"pip{key}", base, PIP_ROUGH,
                                  emission=colour, strength=glow * scale))
 
-    everything = black_objs + cyan_objs + pip_objs + rocker_objs + rink_objs
+    everything = (black_objs + cyan_objs + pip_objs + rocker_objs
+                  + rpad_objs + rink_objs)
     lo, hi = bounds(everything)
     centre = (lo + hi) / 2
     radius = (hi - lo).length / 2
