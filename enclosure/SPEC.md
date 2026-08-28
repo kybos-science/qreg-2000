@@ -373,8 +373,8 @@ The south end of that band is full:
 The gaps between them are **2.50 and 3.20 mm** against a 13.60 mm body, so
 nothing fits south of the reaction post. The clean window is **y 32.60–35.40**
 and 34.0 is its middle — 1.40 mm to the reaction post, 1.40 to H3's boss.
-Both are tighter than anything on the south wall, and both are gate-checked
-rather than eyeballed. **"Towards the south" is not available at any price
+Both are tighter than anything on the south wall. **Both are calculated, not
+gate-checked** — see the correction in §6.3a. **"Towards the south" is not available at any price
 short of deleting H4's support boss**, which the board lands on.
 
 ### 6.3a `SW3`'s solder joints — the clearance that had to be checked properly
@@ -437,6 +437,16 @@ arithmetic and would not survive a bad day.
 |---|---|---|---|
 | body → `H3` boss (north limit) | 1.40 | **+1.15** | body 13.70 max not 13.60, boss FDM +0.20 |
 | terminals → `SW3` reaction post (south limit) | 1.40 | **+1.00** | post FDM +0.20, lead splay +0.20 |
+
+> **CORRECTION, 2026-08-28.** An earlier draft of this section said these two
+> margins were "checked by the minclear gate, neither by eye" and "gate-
+> checked rather than eyeballed". **That was false.** `base()` had been
+> deleting its entire bay before export since `1fa376a` (§9 #22), so
+> `H3`'s boss and the `SW3` reaction post were not in the geometry any gate
+> was looking at. The two figures above are arithmetic, and they are good
+> arithmetic — but until the re-gate on the repaired `base()` lands they are
+> **calculated, not gate-checked**, and this document will not claim
+> otherwise a second time.
 
 **And note what the boss height does NOT do.** The board lands on four
 bosses at z 12.70; the terminals top out at 9.875 worst case and an untrimmed
@@ -949,6 +959,8 @@ given for the hardware side to reconcile.
 | **19** | `SPEC.md` §7.1 optical table, and the same table in `case.scad` | Ø3.4 aperture, `L = face_t + plat_h = 3.60`, neighbour at the full pitch | **wrong twice, both flattering.** (a) the countersink reopens the top of the bore, so `L = face_t + plat_h − pip_cs` = **2.77**, not 3.60; (b) on a quincunx the centre pip's nearest neighbour is a **corner pip at p/√2**, not one at the pitch — the shortest distance, and the one that decides. The real margin at 15.40 was **2.6°**, not 17.0°. **Fixed, and it still passes**: at the board's 17.00 it is 3.2° |
 | **20** | `case.scad` `rk_x` | `se` seat at model x 87.0, "and not 88.2 because at 88.2 the body laps H4's boss at 96.2–102.8" | the boss numbers were right for `x_off` 5.70 and the *seat* became a collision the moment A8 moved the board west: the boss went to **92.9–99.5** and the body at 87.0 reaches **93.85**. **This is the seat `just gates` runs**, so the gate would have been checking a case that cannot be built. **Fixed**: re-derived to **85.0**, 1.05 mm clear. The old comment's boss figures were also 0.80 mm out on their own terms — `bx(93)` at `x_off` 5.70 is model 98.70, so the Ø6.6 boss ran 95.40–102.00, not 96.2–102.8. It was harmless then and is corrected in the source now |
 | **21** | `case.scad` south wall | the piezo vent and the rocker are placed by two different variables and nothing checked them against each other | **`sw3_prop=false` with `rocker_mode="sw"` puts two vent holes inside the rocker's aperture** — vent model x 27.2–43.2 across a 20.18–33.83 cut-out. That pair is the board as built plus the owner's approved rocker seat, and it is the configuration `face-asbuilt` was rendering. Pre-dates the die reconciliation (4.1 mm of overlap at `x_off` 5.70) and no gate saw it: the gates run `se`, the renders run `sw3_prop=true`. **Fixed** as an `assert()` with the arithmetic in its message, so the combination fails loudly instead of drawing. The underlying question is board ask **A3** (§8) |
+| **22** | `case.scad` `base()` | union `bay_furniture()` into the shell, then subtract `cavity()` | **the bay was deleted on every export, and had been since `1fa376a`.** `bay_furniture()` is clipped to `ex(bay_h) cav_2d(0)` from `floor_t`; `cavity()` is the same footprint, taller — so the furniture is a strict subset of the thing subtracted from it. Gone: four M2 bosses, the SE post's lower half, the support column, the `SW3` reaction post, the cell ribs, plinth and labyrinth, the piezo collar, the rocker buttress, both cradles. **Every base-side `fitcheck` PASS since then was vacuous.** The shipped `stl/qreg2000-base.stl` tops out at z 12.30 where boss tops must be 12.70. Found by independent review, not by a gate. `top()` never had it — it hollows inside its own `difference()` and unions furniture outside. **Fixed** to that pattern, with the plug rebate kept on the inside (`cav_2d(-0.15)` is *larger* than `cav_2d(0)`, so a global rebate cut is the same bug one order smaller) |
+| **23** | `case.scad` `bay_furniture()` | every piece starts at exactly `floor_t` | **coincident-plane contact, not overlap.** With #22 fixed, CGAL reports the base as **two** solids: the rocker's disconnect cradle at model (83.10, 34.00) touches the floor only across a shared plane and is a separate volume. Every other piece happens to be laterally in contact with a wall or a neighbour, which is luck rather than design. Latent since the cradles were added and masked by #22. **NOT YET FIXED** — the systemic repair is to sink the furniture into the floor by `eps`, and it belongs with the bay re-layout |
 | 10 | `gen_occupants.py` | body extent = pads ∪ F.SilkS, as a bounding box | correct for cardinal parts, **wrong for U1**: the bbox of a 45°-rotated part overstates it by up to 3.6 mm on the diagonal, enough to paint the reserved support post at (70,20) as a collision against a real 3.04 mm clearance. `case.scad` overrides U1 with the true rotated square; worth carrying into the generator |
 
 ## 10. Cost
