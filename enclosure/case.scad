@@ -46,13 +46,23 @@ rocker_mode  = "sw";     // "sw" | "c" | "se"   — south-wall position
 under_scheme = "cyan";   // "cyan" (cyan floors on black) | "white"
                          //   (white face, black floors) — a filament
                          //   swap either way; affects render colour only
-// THE DIE IS ON THE FACE'S TRUE CENTRE, and the board comes to it.
+// THE DIE IS ON THE FACE'S TRUE CENTRE, and the board came to it.
 // The owner's ruling, 2026-08-27: "if the pcb is preventing the pips from
-// being in the center, the pcb needs rearranging". So the quincunx centre
-// is board (48.00, 37.80) — which is model (53.70, 39.70), the exact
-// centre of the face in both axes — and the analogue sanctuary, the shield
-// foil's east limit and the pip LEDs' routing are re-floorplanned to meet
-// it. See SPEC.md 7.2 for what that replaced and why it was worth asking.
+// being in the center, the pcb needs rearranging". The board did that — and
+// it did NOT land on the numbers this file had asked for. RECONCILED
+// 2026-08-28: THE ENCLOSURE TAKES THE BOARD'S NUMBERS, and they are read
+// out of schematics/qreg.kicad_pcb rather than relayed:
+//
+//     LED5 (42.0, 29.3)      LED3 (59.0, 29.3)      1206, F.Cu
+//              LED4 (50.5, 37.8)                    (also STATUS)
+//     LED2 (42.0, 46.3)      LED6 (59.0, 46.3)
+//
+//   -> pitch 17.00 in BOTH axes, centre (50.50, 37.80).  This file used to
+//      carry pitch 15.40 about (48.00, 37.80), which is a different board.
+//
+// board (50.50, 37.80) is still model (53.70, 39.70), the exact centre of
+// the face in both axes — but only at x_off 3.20, which is the board side's
+// ask A8 and is granted in [2]. SPEC.md 7.2 has the chain.
 sw3_prop     = true;     // true  = SW3 moved to board (59,61), the key on
                          //         the die's axis  <- THE BOARD ASK
                          // false = SW3 as built at (82.5,55). The GATES
@@ -130,9 +140,26 @@ cav_neck    = ins_neck + wall;             // 4.20   cavity inset under the
 // ---------------------------------------------------------------------
 board_w = 96; board_d = 68; ch = 26;       // NE chamfer legs
 gap_n = 0.30;                              // FROZEN, set by the receptacle
-// The board is centred in x. It no longer needs to be shifted to drag the
-// die west: the die is centred on the board instead.
-x_off   = wall + (W - 2*wall - board_w)/2;   // 5.70, board centred in x
+// THE TWO NUMBERS THE WHOLE FACE HANGS ON, READ FROM THE BOARD FILE.
+// Verified 2026-08-28 against the LED5/3/4/2/6 footprint origins in
+// schematics/qreg.kicad_pcb (see [0]) and against REVB-INTERFACE.md 3 —
+// which agree. The plateau that covers them is RE-DERIVED from the brand
+// mark at this pitch in [4]; it is not the old 30 mm plateau rescaled.
+pip_p = 17.00;                             // quincunx pitch, from the board
+pip_c = [50.50, 37.80];                    // board frame -> model (53.7, 39.7)
+// x_off IS NOT A FREE NUMBER and it is not "the board, centred". It is
+// whatever puts the board's quincunx centre on the face's centre:
+//
+//     x_off = W/2 - pip_c[0] = 53.70 - 50.50 = 3.20
+//
+// This is board-side ask A8, granted. It spends the west gap (4.10 -> 1.60)
+// and buys the east one (4.10 -> 6.60). That is the right way round twice
+// over: the west wall has no aperture, no port and no antenna behind it,
+// while the east gap is the radiator's side — U1's air to the east wall
+// goes 8.66 -> 11.16 mm against a 3.0 mm dielectric target. A centred BOARD
+// was never a requirement of anything; a centred DIE is the product.
+// The 1.60 mm west gap is still 5x the north gap the USB port pins at 0.30.
+x_off   = W/2 - pip_c[0];                  // 3.20  (was 5.70, board-centred)
 y_datum = D - wall - gap_n;                // 77.50 = board y 0, NORTH edge
 function bx(x) = x + x_off;
 function by(y) = y_datum - y;
@@ -146,8 +173,10 @@ H1 = [3,3]; H2 = [3,65]; H3 = [93,32]; H4 = [93,65]; H5 = [63,4.5];
 // is that same collision, seen from the board side.
 //
 // So the south-east closure screw comes OFF the board. The case corner
-// has a 3.3 x 7.9 mm triangle outside the board outline (board SE corner
-// is model (102.5, 9.5); the cavity corner is (105.8, 1.6)) and a post
+// has a 6.6 x 7.9 mm triangle outside the board outline (board SE corner
+// is model (99.2, 9.5) at x_off 3.20 — it was 3.3 x 7.9 at x_off 5.70, so
+// A8 made this post roomier, not tighter; the cavity corner is (105.8,
+// 1.6)) and a post
 // there merges into the corner walls, which makes it stronger, not weaker.
 // H4 keeps a plain support boss in the BASE — the board still lands on it,
 // it just does not carry a screw or a pillar through the face.
@@ -156,26 +185,16 @@ holes3  = [H1,H2,H3];                      // closure, through the board
 holes4  = [H1,H2,H3,H4];                   // base support bosses
 post_nm = [70,20];                         // NON-METALLIC support post
 tp8 = [30,3]; tp9 = [4,32];                // shield GND anchors
-// THE DIE, AND EVERY NUMBER IN IT, FROM THE BRAND MARK ITSELF.
-// `brand/kybos-mark-mono.svg` is a 144-unit die face, rx 26, with Ø22 pips
-// on a 74 pitch. The face is now that mark at 30 mm, in relief, to three
-// significant figures:
-//
-//     ratio            mark (144 units)   x 30 mm plateau   used
-//     pitch / face        74/144 = 0.514      15.42          15.40
-//     pip Ø / face        22/144 = 0.153       4.58           4.60
-//     corner r / face     26/144 = 0.181       5.42           5.40
-//     pip edge -> face edge margin  = 0.167     5.01           5.00
-//
-// The quincunx IS the mark, so the face should not be a free arrangement
-// of five circles that happens to resemble it. The 20 mm pitch it replaces
-// was an aesthetic placeholder that had hardened into a constraint.
-pip_p = 15.40;                             // quincunx pitch, = 0.514 x 30
-pip_c = [48.00, 37.80];                    // board frame -> model (53.7, 39.7)
-// The foil must clear the west apertures (40.30 - 1.70 = 38.60) and the
-// shield may not have a hole. 37.50 with the sanctuary re-floorplanned to
-// suit — SPEC.md 8 A5. It was 47.0 when the die sat at board x 59.
-foil_e = 37.50;
+// Shield foil east edge. 39.50, RE-FROZEN ON THE BOARD SIDE 2026-08-28
+// (REVB-INTERFACE.md 3): sanctuary east 38.00 + 1.50 of foil overlap.
+// The chain the enclosure cares about still closes, and closes on the
+// board's number rather than on this file's: the west pip apertures reach
+// board x 42.00 - pip_d/2 = 40.30, and an aperture may not open onto the
+// foil because THE SHIELD MAY NOT HAVE A HOLE, so there is 0.80 mm of clear
+// board between the foil edge and the aperture edge. This file carried
+// 37.50, which was computed against a sanctuary east of 36.30 that nobody
+// approved; it was 47.0 when the die sat at board x 59.
+foil_e = 39.50;
 foil = [1.5,1.5,foil_e,41.5];              // foil patch, board frame
 pips  = [[pip_c[0]-pip_p/2, pip_c[1]-pip_p/2],
          [pip_c[0]+pip_p/2, pip_c[1]-pip_p/2],
@@ -251,11 +270,21 @@ rk_cut_model_x = 13.65;      // the FINISHED dimension. The undersize is a
                              // hole in a vertical wall, printed floor-down)
                              // and is trusted; 13.65 is an XY hole at +-0.2
                              // and is not.
-// Rocker CENTRE, model x. "se" is 87.0 and not 88.2 because at 88.2 the
-// body (13.70 wide) laps H4's boss at model x 96.2-102.8 — which is rev A's
-// F6 defect (rocker against a boss) reappearing in a new case. Caught by
-// arithmetic here rather than by a printed part.
-rk_x = rocker_mode == "sw" ? 27.0 : rocker_mode == "c" ? 53.7 : 87.0;
+// Rocker CENTRE, model x. The "se" seat is the one that has to be watched,
+// because it is the seat the GATES run, and it is measured against H4's
+// boss — rev A's F6 defect (rocker against a boss) reappearing in a new
+// case. THE OLD 87.0 IS NOW A COLLISION: x_off moved the board 2.50 mm
+// west, so H4's boss moved with it, from model x 92.9-99.5 (it was
+// 95.4-102.0) while the rocker body at 87.0 reaches 93.85. Re-derived:
+//
+//   rk_x(se) <= bx(93) - boss_od/2 - rk_body[0]/2 - 1.0
+//             = 96.20 - 3.30 - 6.80 - 1.00 = 85.10        -> 85.0
+//
+// which leaves 1.05 mm of air between the switch body and the boss. This
+// is exactly the failure the previous number was written to prevent, and
+// it came back the moment x_off changed. Caught by arithmetic, again,
+// rather than by a printed part.
+rk_x = rocker_mode == "sw" ? 27.0 : rocker_mode == "c" ? 53.7 : 85.0;
 rk_z1 = z_seam;                            // cut-out TOP == the seam, so
 rk_z0 = rk_z1 - rk_cut[1];                 // it is a notch roofed by the
                                            // top shell: no bridge to print,
@@ -274,6 +303,12 @@ vent_d  = 2.5; vent_n = 4; vent_pitch = 4.5;
 // that grid is a real object: the die's north row, its centre, its south
 // row, and the collapse key's centre. Nothing is placed by eye.
 // ---------------------------------------------------------------------
+// PIP APERTURE. DELIBERATELY NOT RESCALED WITH THE PITCH, and this is the
+// one number in the die that the mark does not set. The mark sets what you
+// SEE (the crown, below); 3.40 is a bore, and growing it with the pitch
+// would have spent two margins for nothing: the aperture's clearance to the
+// shield foil (0.80 mm, and the board side declared that number) and the
+// optical margin, which gets worse as the hole gets wider. Held at 3.40.
 pip_d    = 3.4;        // pip aperture through face AND plateau
 
 // ---- THE DIE PLATEAU. It comes back, and it is a separate part. -------
@@ -305,32 +340,93 @@ pip_d    = 3.4;        // pip aperture through face AND plateau
 plat_riser = 0.40;     // vertical, at the face
 plat_bev   = 1.60;     // 45 deg, above it
 plat_h   = plat_riser + plat_bev;    // 2.00 proud of the face
-// 30 x 30 top face. Bounded east by the keycap (base reaches model 71.30
-// against a west flank at 77.20 -> 5.90 clear) and south by the nameplate
-// rule (base reaches 23.10 against a rule at 20.50 -> 2.60 clear). Rev A's
-// 19 x 19 on a 76 x 57 face was 27 % of the canvas width; 30 on 102.2 is
-// 29 %, so this is re-proportioned rather than rescaled.
-plat_top = 30.0;
-plat_r   = 5.40;       // = 0.181 x plat_top, the mark's own corner
-plat_base = plat_top + 2*plat_bev;                 // 33.20 at the riser top
+
+// ---- THE PLATEAU IS THE BRAND MARK, RE-DERIVED AT THE BOARD'S PITCH ----
+// brand/kybos-mark-mono.svg is a 144-unit die face: rect 144 x 144 rx 26,
+// four Ø22 pips on a 74 pitch. Read out of the file, not remembered.
+// The plateau is that mark, at whatever size makes the mark's pitch equal
+// the BOARD's pitch. Everything else follows from the same four ratios, so
+// when the board moved the pitch 15.40 -> 17.00 the plateau grew with the
+// pips and the margins stayed proportionally right. NOTHING HERE IS A
+// SCALED COPY OF THE 30 mm GEOMETRY -- it is the mark, re-solved:
+//
+//     ratio                mark/144    x plat_top   was (at 15.40)
+//     pitch / face          0.51389      17.00        15.40
+//     face  = pitch/0.51389              33.08        30.00
+//     pip Ø / face          0.15278       5.05         4.60
+//     corner r / face       0.18056       5.97         5.40
+//     pip edge -> face edge 0.16667       5.51         5.00
+//
+// One deliberate departure from the mark, recorded so it is a decision and
+// not an oversight: the mark's CENTRE element is a Ø15 dot inside two
+// orbiting ellipses, not a fifth Ø22 pip. The plateau gives all five pips
+// the same crown. Making the centre smaller is arguable — board-side it is
+// LED4, the STATUS LED, doing double duty — and it is left open in SPEC 11.
+mark_face = 144; mark_pitch = 74; mark_pip = 22; mark_r = 26;
+plat_top = pip_p * mark_face / mark_pitch;        // 33.08 top face, square
+plat_r   = plat_top * mark_r   / mark_face;       //  5.97 corner radius
+mark_pip_d = plat_top * mark_pip / mark_face;     //  5.05 the mark's pip
+// 33.08 x 33.08 top face, 36.28 at the riser. What it has to live between,
+// all recomputed at the new size and at x_off 3.20:
+//   EAST   the keycap. Its face is 22.0 wide about model 85.70, so its west
+//          flank is 74.70; the plateau base reaches 71.84 -> 2.86 clear.
+//          Tighter than the 5.90 it had, because the keycap came west with
+//          the board while the die stayed on the face centre. Still wider
+//          than the 2.60 the nameplate rule was already accepted at.
+//   SOUTH  the face's horizon rule, which MOVES for this — see hz_y.
+//   NORTH  the Greek inscription's baseline at 70.0; base reaches 57.84.
+//   CANVAS 36.28 on a 102.2 x 74.2 face = 35 % of the canvas width (was
+//          32 %, rev A 27 %). The die is the product and it is allowed to
+//          get bigger when the board says the pips are further apart.
+plat_base = plat_top + 2*plat_bev;                 // 36.28 at the riser top
 // pip crown: the pip does not stop at the plateau, it stands 0.4 proud of
 // it with a 45 deg skirt, so each pip is a small chamfered object rather
 // than a hole with light behind it. Printed boss-down on the tile, every
 // facet is either a bed surface or a 45 deg widening.
-pip_crown_d = 4.60;    // = 0.153 x plat_top, the mark's own pip
-pip_crown_h = 0.40;    // how far the crown stands proud of the plateau
-pip_cs      = (pip_crown_d - pip_d)/2;             // 0.40, the countersink
-// OPTICAL ISOLATION IS WHAT MAKES THE MARK-CORRECT PITCH POSSIBLE AT ALL.
-// A Ø3.4 aperture of length L accepts rays to +-atan(3.4/L); a neighbour
-// pip at pitch p arrives at atan(p/head_h) from vertical.
-//   flat face, pitch 20      L 1.60  accepts 64.8  arrives 66.4  by 1.6 deg
-//   flat face, pitch 15.40   L 1.60  accepts 64.8  arrives 60.4  LEAKS
-//   plateau,   pitch 15.40   L 3.60  accepts 43.4  arrives 60.4  by 17.0
-// The flat face was a degree and a half from crosstalk at the pitch it had
-// and could not have taken this one. Still no wells, no sleeves, no guides.
-// the plateau's four snap legs, plateau-local, deliberately clear of BOTH
-// the tile's diagonal web arms and the shield foil's east edge
-plat_legs = [[-5,-12.5],[5,-12.5],[-5,12.5],[5,12.5]];
+pip_crown_d = mark_pip_d;   // 5.05 — the mark's own pip, at the new size
+pip_crown_h = 0.40;         // how far the crown stands proud of the plateau
+pip_cs      = (pip_crown_d - pip_d)/2;             // 0.83, the countersink
+// THE CROWN'S TOP FACE IS DERIVED, AND IT USED TO BE A NEGATIVE NUMBER.
+// The old profile was "flare to pip_crown_d, then a land of
+// pip_crown_h - pip_cs, then a 45 deg return to pip_d". With crown 4.60 and
+// bore 3.40 the countersink is 0.60, not the 0.40 the comment claimed, so
+// that land was -0.20 mm: OpenSCAD silently drops a negative-height
+// cylinder and the tile's crown shipped with a gap in it. Repo error #18.
+// Replaced by a profile that cannot go negative: the crown is a truncated
+// cone, 45 deg over its whole proud height, so its top face follows from
+// how far it stands out and nothing has to be typed twice.
+pip_top_d   = pip_crown_d - 2*pip_crown_h;         // 4.25, the lit face
+// OPTICAL ISOLATION. The plateau's extra depth is still what buys it, and
+// the model this file used to quote was wrong in two ways that both
+// flattered it. Repo error #19, corrected here:
+//   (a) L is NOT face_t + plat_h. The countersink opens the top of the bore
+//       out again, so the parallel-walled length is face_t + plat_h - pip_cs
+//       = 1.60 + 2.00 - 0.83 = 2.77, not 3.60.
+//   (b) the nearest neighbour of the CENTRE pip is a corner pip at p/sqrt2
+//       = 12.02 mm, not a pip at the full pitch. The old table compared
+//       against 17.00 (or 15.40) and never looked at the diagonal.
+// Honestly, then, with accepts = atan(pip_d/L) and arrives = atan(s/head_h):
+//
+//   pitch 15.40  plateau  L 3.00  accepts 48.6   diagonal 10.89 -> 51.2  by 2.6
+//   pitch 17.00  plateau  L 2.77  accepts 50.8   diagonal 12.02 -> 54.0  by 3.2
+//   pitch 17.00  FLAT     L 1.60  accepts 64.8   diagonal 12.02 -> 54.0  LEAKS
+//
+// So the board's wider pitch made this BETTER, not worse — 3.2 deg of
+// margin where 15.40 had 2.6 — and the plateau is still the whole reason
+// there is any margin at all. Still no wells, no sleeves, no light guides.
+// What this model does NOT cover is the tile: it is ONE translucent part
+// whose diagonal web arms physically join all five pips, and that is a
+// conduction path no aperture geometry can close. Open in SPEC 11.
+// The plateau's four snap legs, plateau-local. Proportional to the plateau
+// like everything else on it, so they cannot drift out of their clearances
+// when the pitch moves: at plat_top 33.08 they land at (+-5.51, +-13.78).
+// Clear of the tile's diagonal web arms by 2.85 mm, of the nearest pip
+// crown by 1.64, and of the shield foil's east edge (model 42.70) by 4.69
+// — and 15.28 < 16.54, so each leg is still under the flat top face and
+// not under the bevel. All four checked by the minclear gate, none by eye.
+leg_u = plat_top/30;
+plat_legs = [[-5*leg_u,-12.5*leg_u],[5*leg_u,-12.5*leg_u],
+             [-5*leg_u, 12.5*leg_u],[5*leg_u, 12.5*leg_u]];
 plat_leg  = [1.60, 3.00];      // leg section
 plat_leg_l = 3.20;             // through the 1.6 face + 1.6 of engagement
 plat_barb = 0.55;
@@ -351,8 +447,16 @@ bl_grk = 70.0;
 cap_kyb = 5.96; cap_qrg = cap_kyb/2; cap_grk = 3.06;   // true mm
 qrg_x  = 42.8;                   // KYBOS ends 39.7; rev A's 2.25 mm gap
                                  // scaled to this canvas is 3.1
-hz_y   = 20.5;                   // the face's horizon groove. 20.5, not
-                                 // 21.5: the plateau's base reaches 23.10
+// The face's horizon groove. It has always been a DERIVED number — it was
+// 20.5 "not 21.5, because the plateau's base reaches 23.10" — and the
+// plateau's base now reaches 21.56, so it moves again. The band it has to
+// live in is 3.60 mm tall, between the wordmark's cap top (17.96) and the
+// plateau's riser (21.56); the rule is 0.70 of that, and the remaining
+// 2.90 is split evenly, 1.45 above and 1.45 below. Tighter than the 2.89 /
+// 2.25 it had. The alternative was to drop the whole bottom-left lockup by
+// 0.60 mm to buy 1.75 / 1.75, which is not mine to do: the wordmark's
+// placement is settled. Left as an open question in SPEC 11.
+hz_y   = 19.75;                  // = (17.96 + 21.56)/2, the band's centre
 hz_w   = 0.7; hz_d = 0.60;       // 0.60 deep so its floor takes the cyan
 type_fat = 0.10;   // 2D offset that fattens every cut so a 0.4 mm nozzle
                    // can actually form the deboss floor
@@ -979,9 +1083,9 @@ module cap() {
 // =====================================================================
 // THE DIE PLATEAU — the one thing on this object that is the product
 // =====================================================================
-// Printed TOP FACE DOWN. Reading up from the bed: the 30 x 30 top face,
-// then a 45 deg flare out to the 32.80 base at the face plane, then the
-// four snap legs. Nothing on it exceeds 45 deg and nothing needs support.
+// Printed TOP FACE DOWN. Reading up from the bed: the 33.08 x 33.08 top
+// face, then a 45 deg flare out to the 36.28 base at the face plane, then
+// the four snap legs. Nothing on it exceeds 45 deg and nothing needs support.
 // It is the same 1.40 mm bevel as the face's own deck_bev, so the object
 // has one chamfer used at two scales — the plateau rhymes with the deck
 // it sits inside instead of arguing with it.
@@ -1039,16 +1143,17 @@ module tile() {   // translucent quincunx — the only translucent part
   for (p = pips) {
     // shaft: through the face and the plateau
     bcyl(p, pip_d-0.15, face_t + ph, z_face_in-eps);
-    // crown: 45 deg skirt out to pip_crown_d at the plateau's top face,
-    // then pip_crown_h proud, then a 45 deg return to a pip_d top face.
-    // The top face is the bed surface when this part prints boss-down.
+    // crown, in TWO cones and no cylinder — see pip_top_d in [4] for why
+    // the cylinder had to go (it was -0.20 mm tall and vanished). Up from
+    // the shaft: a 45 deg skirt out to pip_crown_d, arriving exactly at the
+    // plateau's top face and filling the plateau's countersink; then a
+    // 45 deg return over the whole proud height to a pip_top_d top face.
+    // That top face is the bed surface when this part prints boss-down.
     translate([bx(p[0]), by(p[1]), 0]) {
       translate([0,0,H+ph-pip_cs])
         cylinder(d1=pip_d-0.15, d2=pip_crown_d-0.15, h=pip_cs);
       translate([0,0,H+ph])
-        cylinder(d=pip_crown_d-0.15, h=pip_crown_h-pip_cs);
-      translate([0,0,H+ph+pip_crown_h-pip_cs])
-        cylinder(d1=pip_crown_d-0.15, d2=pip_d-0.15, h=pip_cs);
+        cylinder(d1=pip_crown_d-0.15, d2=pip_top_d-0.15, h=pip_crown_h);
     }
   }
 }
