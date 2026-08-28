@@ -283,9 +283,20 @@ the terminals. It cannot descend from the top shell: at the rocker's x there
 is board between the face and the switch. And it cannot sit beside the
 terminals: they span 13.20 of a 13.70 body and leave 0.25 mm per side.
 
-The bezel (10.50 tall, centred on a 9.05 cut-out) crosses the seam by
-~0.3 mm, so **the horizon reveal dies into the rocker crown** — which is
-what `DESIGN.md` §2.2 wrote down for rev A and had to fake with a groove.
+The bezel (10.50 tall, centred on a 9.05 cut-out) spans z **2.525–13.025**
+and so crosses the seam by **0.725 mm** — the figure here said ~0.3 and was
+wrong (§9 #32) — so **the horizon reveal dies into the rocker crown**, which
+is what `DESIGN.md` §2.2 wrote down for rev A and had to fake with a groove.
+
+The cost of that, stated because it is real and was not: **the wall behind
+the bezel is not flat over the bezel's full height.** The V-reveal occupies
+z 11.70–12.90 and the lower 45° bevel z 2.06–3.16, so the flange bridges a
+groove up to **0.60 mm** deep at the seam and stands **0.635 mm** off the
+wall at its bottom edge — **1.835 mm of 10.50, 17.5 %, out of contact**.
+`rocker_art()` is nonetheless seated correctly: its flange back face is at
+model x **107.400**, the wall plane exactly, square and at the drawing's
+insertion depth. The switch's own panel spec assumes a flat panel, so this
+wants a caliper on the first assembly rather than another opinion.
 
 ### 6.2 Where on the SOUTH wall — SUPERSEDED BY §6.3
 
@@ -1621,6 +1632,9 @@ given for the hardware side to reconcile.
 | **27** | `SPEC.md` §6, `case.scad` `[3]` header, `rk_s_reach` | "TOTAL behind the bezel face = 10.20 + 6.50 = 16.70" | **two figures added from different data.** On drawing RS601HL-1010011BB the 10.20 starts at the PANEL face, the 6.50 starts at the BODY's bottom face 1.50 higher than the shoulders end, and the 16.70 starts at the bezel's TOP face 1.50 proud of the panel. The chain that closes is 1.50 bezel + 8.70 body + 1.50 shoulders + 5.00 bare blade = 16.70 **from the bezel top**, so the real intrusion behind the panel is **15.20**. `occ_rocker()` models 16.70 behind the panel and is therefore **1.50 mm conservative**. **DOCUMENTED, NOT FIXED, AND THAT IS THE DECISION**: the error is in the safe direction, every gate is green against the pessimistic figure, and shrinking an occupant to match a drawing is the exact shape of a gate going quiet (#18, #22). The correct decomposition is written out over `rocker_art()`; the occupant keeps its number |
 | **28** | `case.scad` `cap()` | brim + riser extruded from `H - face_t` (23.00) | **the keycap is 1.60 mm inside the face plate at rest, on every style.** The brim is `cap_plan(0)` — 24.60 mm square at `cap_style="tight"` — and the aperture is 20.70 × 18.70, so a ring of brim occupies the plate's own material for the plate's full 1.60 mm thickness. Measured: `intersection(){ cap(); top(); }` = **320.68 mm³**, z 23.00–24.60. **NO GATE CAN SEE THIS**: `fitcheck` intersects the *union* of `shells()` with the occupants, and `cap()` and `top()` are both in `shells()`, so shell-versus-shell interference is outside every gate this file has. Lifting the brim to `H` removes the interference and leaves the cap's underside **exactly on** the face plane — 0.00 mm of rest gap against 3.00 mm of Choc travel, i.e. the face plate is the travel stop and the switch never reaches its 1.50 mm actuation point. A top-hat cap needs brim standoff ≥ travel + margin ≈ 3.30 mm, so it would have to stand 4.50 mm proud instead of `cap_prd` 1.20, or stop being a top-hat. **NOT FIXED — reported.** This is the product's only control and the shape of the fix is a design decision, not a typo |
 | **29** | `gen_occupants.py` `HEIGHTS["SW3"] = 3.5` | `SW3` body 3.50 mm above the board, top at model z 17.75 | **that is rev A's `PTS645SM43` tact switch** (`SPEC-revA.md` §"3.5 case, 4.3 plunger, 0.25 travel"), carried forward when the Choc replaced it. The Kailh Choc v1 housing stands **5.00 mm** above the PCB — top at **19.25** — with the stem 3.00 proud of that and 3.00 mm of travel, so the stem is flush with the housing at bottom-out (official drawing CPG135001D01 rev A0; there is no Choc datasheet in `docs/datasheets/` and no file in this repo cites one). The occupant is **1.50 mm short**, which is the false-PASS direction `gen_occupants.py`'s own header warns about, and every `fitcheck`/`internal` clearance over `SW3` is optimistic by that much. It also invalidates §7.6.2(c)/§11.1: "22.00 keeps 1.25 mm of clearance at full travel" is derived from the 17.75 top; against 19.25 a skirt at 22.00 reaches 19.00 at full travel, which is **0.25 mm of interference**. **NOT FIXED** — the occupant is generated, the fix belongs in the generator, and it re-opens every SW3 number in this file |
+| **30** | `case.scad` `face_cuts()` interior legend | `"NO METAL - ANTENNA"` on one line, Michroma 2.6, laid at −45° from model (75.20, 67.50), cut 0.40 deep into the face plate's **inner** surface | **the label left the part.** Set on one line that string is **53.8 mm** long; its bounding box runs to model **x 114.36**, which is **6.96 mm past the east wall** at W 107.40. Its last glyphs cut clean through the deck's **brim land** (x 106.20, z 22.80–23.20) and its 45° **face bevel** and came out on the outside of the object — three dark nicks in the deck margin north of the rocker, which is what the owner read as **"scratches" in `img/marketing/east.png"`**. Not the Greek, not z-fighting, not tessellation: an interior annotation with no boundary, breaching a 1.60 mm plate. Found by bisecting the render groups (it survives in `black-top.stl` alone, so it is geometry) and then by the STL's own vertices at z 22.99/23.40 against a brim at 22.80–23.20. **FIXED TWICE**: set on **two lines** (23.9 mm, same 2.60 cap, same −45° — the angle parallels the board's NE chamfer (70,0)→(96,26), which is the edge the antenna overhangs), **and clipped** to the face plate's interior footprint less 1.0 mm, so no future edit to the string, the size or the anchor can reach the outside again. The clip is the fix; the two lines are what stop it ever biting. New margin to the interior limit: **10.98 mm** |
+| **31** | `render_parts.scad` `cyan_all()` | `face_ink()`, handed to `tools/render.py` as group `"cyan"` and shaded Quantum Cyan | **the render has been showing branding the product does not have.** `face_ink()` is *both* ink layers: `type_cyan()` (a `cut_cyan` 0.60 deboss, floor **below** the Z 0.60 filament swap, prints cyan) **and** `type_dark()` — the Greek line — which is a `cut_dark` **0.25** deboss whose floor is **above** the swap and prints in **body colour**, reading by shadow alone. `case.scad` says so explicitly, `color("#0a0a0c")`, but **STL export drops `color()`**, so the near-black slab arrived in `cyan.stl` and took the cyan shader with everything else. Every marketing frame in `enclosure/img/marketing` has carried a **cyan `ΑΝΕΡΡΙΦΘΩ ΚΥΒΟΣ`** the printed part will not have, and the owner has been forming opinions about it. §7 and §7.4 were right all along; the picture was not. **FIXED**: `face_ink()` split into `face_ink_cyan()` and `face_ink_dark()`, and `cyan_all()` takes only the cyan half. **No "dark ink" group was added and none may be** — the physical truth of that line is a 0.25 mm shadow pocket in black PLA, `black-top.stl` already carries the pocket, and putting a near-black slab back would fill 0.17 of the 0.25 and flatter it again, more quietly. The honest render of body-colour type is the hole |
+| **32** | `SPEC.md` §6.1 | the bezel "crosses the seam by ~0.3 mm" | **0.725 mm**, and the figure understates a real interface. The bezel is 10.50 tall centred on `rk_cz` 7.775, so it spans z **2.525–13.025** against a seam at 12.30. More to the point, **the wall behind it is not flat over that span**: the 1.2 mm V-reveal occupies z 11.70–12.90 (standoff up to **0.60 mm** at the seam) and the lower 45° bevel occupies z 2.06–3.16 (standoff **0.635 mm** at the bezel's bottom edge). **1.835 mm of the bezel's 10.50 mm height — 17.5 % — bridges non-planar wall**, which is the geometric content of the owner's "the bezel does not look like it is registering with the wall plane". `rocker_art()` itself is seated correctly: flange back face at model x **107.400**, exactly the wall plane, no tilt, insertion per the drawing. **DOCUMENTED, NOT FIXED** — the reveal dying into the rocker crown is §6.1's deliberate intent and moving either the seam or the seat is a design decision, not a typo. It is also worth a caliper on the first assembly: the RS601HL's panel spec assumes a flat panel |
 | 10 | `gen_occupants.py` | body extent = pads ∪ F.SilkS, as a bounding box | correct for cardinal parts, **wrong for U1**: the bbox of a 45°-rotated part overstates it by up to 3.6 mm on the diagonal, enough to paint the reserved support post at (70,20) as a collision against a real 3.04 mm clearance. `case.scad` overrides U1 with the true rotated square; worth carrying into the generator |
 
 ## 10. Cost
@@ -1765,3 +1779,20 @@ disconnects that remove a pinch hazard, and feet.
    filament swap either way.
 7. Manufacturer legal name and full postal address for the regulatory block
    — currently placeholders, at real size, so the drawing proves they fit.
+8. **`cut_dark` = 0.25 mm on the Greek line — deepen it to 0.45?** The
+   Greek is the only thing in the whole file on `cut_dark`, and it is the
+   only element on the face that reads by shadow alone: its floor is above
+   the Z 0.60 filament swap, so it prints in body colour and no swap
+   touches it (§7, §9 #31). At 0.25 mm the shadow core is thin, and it went
+   unexamined for as long as the render was wrongly shading it cyan.
+   **Rendered both ways at the same camera and the same light**, the
+   two-panel study `img/greek-depth-study.png` — 0.25 as built on top, 0.45
+   below. The verdict: deepening is a **real but modest** gain and it is
+   **free** — body colour either way, no filament change, no new pause, and
+   FDM prints a 0.45 deboss floor as readily as a 0.25 one. What it does
+   *not* do is make the line bold: at Jura 3.06 the limit is the **stroke**,
+   not the depth, so if the owner wants this legible at arm's length rather
+   than at reading distance it needs `type_fat` or the cap height moved as
+   well. **NOT APPLIED** — it changes the face's type, the owner is mid-
+   review of that face, and he has only just started seeing it in the right
+   colour. His call, with the picture in front of him.

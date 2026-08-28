@@ -343,8 +343,36 @@ def main(argv):
         # 25 deg of smoothing: the paddle's dish is a 29-segment traced
         # profile and reads as a fan of facets flat-shaded, while every
         # bezel edge on the part is 45 deg or harder and stays crisp.
+        #
+        # ROUGHNESS 0.52, WAS 0.34, and the number is the owner's "the
+        # rocker reads flatter and more plastic than the shell".
+        #
+        # The rig is three large area lights. A surface at 0.34 answers them
+        # with a broad SPECULAR SHEET -- a reflection of the lamp, whose
+        # shape is the lamp's and not the paddle's -- and the sheet was
+        # covering most of a 15 mm part. The paddle's own form (a 2.36 mm
+        # crest 3.05 mm off centre, falling to 0.11 at the other end) was
+        # underneath it and invisible, so the one thing this frame exists to
+        # show, WHICH WAY THE SWITCH IS THROWN, had no cue in the picture.
+        # At 0.52 the same geometry shades by N.L: the crest catches, the
+        # far flank falls away, and the paddle reads as a rocker.
+        #
+        # It is a MATERIALS correction, not a taste one. The RS601HL's
+        # paddle is moulded matte thermoplastic; 0.34 is a semi-gloss and
+        # was never argued, it was the first number typed. 0.52 is still
+        # well clear of the 0.68 PLA above, so the bought part still reads
+        # as a different material from the printed shell -- which is what
+        # this material was split out to say.
+        #
+        # WHAT WAS RULED OUT, so it is not re-tried: re-aiming the rig
+        # (RIG_AZ 120/150/180) and swinging the camera off the wall (az
+        # 70/60) both fix the read and both cost more than they buy -- the
+        # first re-lights every surface in the frame to fix one part, the
+        # second turns the east ELEVATION into a second three-quarter and
+        # shrinks the switch it is named after. The shot is right; the
+        # shader was wrong.
         assign(rocker_objs,
-               principled("RS601HL", (0.035, 0.035, 0.038), 0.34), 25)
+               principled("RS601HL", (0.035, 0.035, 0.038), 0.52), 25)
     if rink_objs:
         assign(rink_objs, principled("RS601HL ink", (0.62, 0.64, 0.65), 0.55))
     pip_objs = separate_loose(pip_objs)

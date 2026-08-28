@@ -1453,11 +1453,7 @@ module face_cuts() {
       translate([bx(foil[0]), by(foil[1])])
         square([foil[2]-foil[0], foil[3]-foil[1]]);
     }
-  // interior legend: the antenna keep-out, annotated so nobody
-  // optimises it away (REVB-INTERFACE 6.4 asks for exactly this)
-  translate([bx(72), by(10), z_face_in-eps]) rotate([0,0,-45])
-    linear_extrude(0.4+eps)
-      text("NO METAL - ANTENNA", size=2.6, font="Michroma", valign="center");
+  antenna_legend();
   // insert bores, from the pillars' free ends
   for (p = concat(holes3,[H5]))
     bcyl(p, insert_hole, insert_depth, z_board_top+pillar_short-eps);
@@ -1465,6 +1461,50 @@ module face_cuts() {
     cylinder(d=insert_hole, h=insert_depth);
   face_type();
 }
+
+// THE INTERIOR ANTENNA LEGEND — and the "scratches" on the east elevation.
+//
+// The keep-out is annotated on the face plate's INNER surface so nobody
+// optimises it away (REVB-INTERFACE 6.4 asks for exactly this). An interior
+// label has one hard requirement beyond being readable: IT MAY NEVER REACH
+// THE OUTSIDE OF THE OBJECT. This one did, for as long as it has existed.
+//
+// "NO METAL - ANTENNA" set on ONE line in Michroma at cap 2.6 is 53.8 mm
+// long. Laid at -45 deg from model (75.20, 67.50) its bounding box ran to
+// x 114.36 — 6.96 mm PAST the east wall at W 107.40 — so its last glyphs
+// left the face plate entirely and cut through the deck's brim land
+// (x 106.20, z 22.80..23.20) and its 45 deg face bevel. Seen from the east
+// at a grazing angle that is three dark nicks in the deck margin north of
+// the rocker: the marks the owner read as scratches in
+// img/marketing/east.png. Not the Greek, not z-fighting, not tessellation
+// — a 0.40 mm deboss cutting the outer skin, and a real hole in a 1.60 mm
+// plate as well as a cosmetic defect. Repo error #30.
+//
+// Fixed twice, because one number is not a fix for a whole defect class:
+//
+//   1. TWO LINES. 23.9 mm long instead of 53.8, at the SAME 2.60 mm cap
+//      (which is what keeps Michroma's 0.129 x cap stem printable) and the
+//      same -45 deg. The angle is not decoration: it parallels the board's
+//      NE chamfer, board (70,0)->(96,26), which is the edge the ESP32
+//      module's antenna overhangs. Rotating or straightening the label
+//      would lose that.
+//   2. A CLIP. The prism is intersected with the face plate's own interior
+//      footprint less 1.0 mm, so no future edit to the string, the cap
+//      height or the anchor can breach the skin again. The clip is the
+//      permanent fix; the two lines are only what makes it never bite.
+ant_txt  = ["NO METAL", "ANTENNA"];
+ant_cap  = 2.6;                       // true mm, Michroma
+ant_lead = 3.6;                       // line pitch, perpendicular to the run
+module antenna_legend()
+  intersection() {
+    translate([bx(72), by(10), z_face_in-eps]) rotate([0,0,-45])
+      linear_extrude(0.4+eps)
+        for (i = [0:len(ant_txt)-1])
+          translate([0, -i*ant_lead])
+            text(ant_txt[i], size=ant_cap*fs_michr, font="Michroma",
+                 valign="center");
+    translate([0,0,z_face_in-1]) ex(3) offset(r=-1.0) cav_2d(cav_neck-wall);
+  }
 
 module fcut(depth) translate([0,0,H-depth]) ex(depth+eps) children();
 module ft(txt, x, y, cap, fnt, ratio)
@@ -1529,10 +1569,28 @@ module seam_ink() color("#4FC3E0") {
 
 // render-only: the swapped filament sitting in the deboss floors, so a
 // picture can show a colour that in reality comes from a pause at Z 0.60
-module face_ink() {
+// SPLIT IN TWO, AND THE SPLIT IS THE POINT. The two ink layers on this face
+// are not the same material and must not travel together: type_cyan() sits
+// in a cut_cyan 0.60 mm deboss, which is BELOW the Z 0.60 filament swap and
+// therefore prints Quantum Cyan; type_dark() sits in a cut_dark 0.25 mm
+// deboss, which is ABOVE it and prints in BODY COLOUR, reading by shadow
+// alone. The Greek line is the only thing on cut_dark.
+//
+// They were one module, and render_parts.scad handed the whole of it to the
+// render as group "cyan" — one STL, one Quantum Cyan shader. STL export
+// drops color(), so the near-black slab below arrived cyan and every
+// marketing frame has shown the owner a CYAN GREEK INSCRIPTION the printed
+// part will not have. Repo error #31: a render flattering the design with
+// branding that does not exist. Splitting them is what makes the honest
+// grouping expressible at all.
+module face_ink() { face_ink_cyan(); face_ink_dark(); }
+// what the swap at Z 0.60 actually lays into the deboss floors
+module face_ink_cyan()
   color("#4FC3E0") translate([0,0,H-cut_cyan]) ex(cut_cyan-0.12) type_cyan();
+// the Greek's BODY-COLOUR floor. For case.scad's own preview only — it must
+// never be exported into the cyan group. See render_parts.scad.
+module face_ink_dark()
   color("#0a0a0c") translate([0,0,H-cut_dark]) ex(cut_dark-0.08) type_dark();
-}
 // render-only: the cyan sitting in the keycap's mark, same swap, same Z
 module cap_ink() if (cap_mark != "none")
   color("#4FC3E0") translate([bx(sw3[0]), by(sw3[1]),

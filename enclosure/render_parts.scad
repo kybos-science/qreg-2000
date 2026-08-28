@@ -63,7 +63,21 @@ module pip_solids() {
 // Every cyan surface on the object, from the modules that already know
 // where they are. under_ink() is deliberately absent: it is on the
 // underside, no marketing view shows it, and it is 172 loose glyph solids.
-module cyan_all() { face_ink(); seam_ink(); cap_ink(); }
+//
+// face_ink_CYAN(), NOT face_ink(). This line was face_ink(), which is
+// type_cyan()'s ink AND type_dark()'s, and the render shades this whole
+// file Quantum Cyan — so the GREEK INSCRIPTION, which is a cut_dark 0.25 mm
+// deboss ABOVE the Z 0.60 filament swap and prints in BODY COLOUR, has been
+// rendering as cyan branding the product does not have. Every marketing
+// frame in enclosure/img/marketing carried it and the owner has been
+// forming opinions about it. Repo error #31.
+//
+// There is no "dark ink" group and there must not be one. The physical
+// truth of that line is a 0.25 mm shadow pocket in black PLA, and
+// black-top.stl already carries the pocket. Adding a near-black slab back
+// into the render would fill 0.17 of the 0.25 and flatter it a second time,
+// more quietly. The honest render of body-colour type is the hole.
+module cyan_all() { face_ink_cyan(); seam_ink(); cap_ink(); }
 
 // THE ROCKER, because an empty switch hole is the most obviously wrong
 // thing a product render can contain. It is not a printed part -- it is the
