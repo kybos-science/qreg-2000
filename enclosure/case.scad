@@ -234,7 +234,23 @@ pips  = [[pip_c[0]-pip_p/2, pip_c[1]-pip_p/2],
 // face's south edge and reads as "south-east region"; at (82.5, 60) it is
 // 4.9 mm off, which is rev A's corner at the new size. 60.25 is the hard
 // limit — the Choc's F.Fab is +7.75 mm and the board edge is at y 68.
-sw3   = sw3_prop ? [82.5,60] : [82.5,55];  // collapse keyswitch, Kailh Choc
+// A1' — APPROVED BY THE OWNER 2026-08-28, in the combined form and only in
+// that form: "the button moved is fine if its also moved east, the
+// proportion from the edge is what matters". A pure 5 mm south move is
+// DECLINED, because it changes the proportion.
+//
+// The invariant is the keycap's relationship to the FACE's south-east
+// corner, which is what he is looking at — not the board datum. On the face
+// canvas (x 2.6..104.8, y 2.6..76.8) the 22.0 x 20.0 keycap as built leaves
+// 8.10 mm to the east edge and 9.90 to the south:  ratio 0.8182.
+//
+// Hold that ratio while the south gap goes 9.90 -> 4.90 (the 5 mm move):
+//     k = 4.90 / 9.90 = 0.4949      east gap = 8.10 x k = 4.009
+//     east component = 8.10 - 4.009 = 4.091
+// so the key slides along the diagonal out of the face's SE corner at an
+// unchanged 50.71 deg, which is the geometric statement of what he asked
+// for. New gaps 4.009 / 4.900, ratio 0.8182 — identical to four places.
+sw3   = sw3_prop ? [86.59,60] : [82.5,55]; // collapse keyswitch, Kailh Choc
 usb_x = 53;                                // J2 centreline, board frame
 j3    = [34,60.5]; j4_built = [68,60.5];
 rt1   = [50,45];                           // thermistor, BACK side
@@ -258,7 +274,24 @@ bz_sz  = [12.0, 12.0, 3.0];
 // Cell pocket, board frame. Chosen against four constraints at once:
 // covers RT1, clears the rocker's 15.1 mm intrusion, clears the key's
 // reaction post, and its worst corner is 15.9 mm... see SPEC.md 8.
-cell_x0 = 18; cell_y0 = 20; cell_w = 50; cell_d = 34; cell_t = 8.0;
+// CELL POCKET, RE-LAID-OUT 2026-08-28. Was (18, 20); the pocket moved
+// 8.00 mm WEST and 3.00 mm NORTH, same 50 x 34 x 8.0 — no capacity spent.
+// It is one move solving four things at once, which is why it was not done
+// as four patches:
+//   WEST 8.00  takes the pocket off the Ø4 support column (was tangent even
+//              at Ø4, 4.02 mm³ of interference at the Ø5 actually drawn) and
+//              buys cell-to-radiator 15.90 -> 20.61 mm, which is the free
+//              distance the owner asked to be taken and not paid for.
+//   NORTH 3.00 opens 1.10 mm between the piezo collar's north wall (25.40)
+//              and the pocket's south edge (26.50), deleting the 209.92 mm³
+//              collar-in-cell interference; and takes the cell rib's south
+//              face to 24.30, which is 0.80 clear of the piezo body (the
+//              15.00 mm³ interference) and 0.50 clear of the acoustic void.
+// WHAT IT COSTS, stated because it is a real regression: the RT1 thermal
+// pad's south margin inside the pocket goes 4.00 -> 1.00 mm. The pad is
+// still wholly over the cell, but it presses nearer its edge. Ask A4 (RT1 ->
+// board (45,37)) restores it to 9.00 and is now worth more than it was.
+cell_x0 = 10; cell_y0 = 17; cell_w = 50; cell_d = 34; cell_t = 8.0;
 pad_t   = 2.5;                             // thermal gap pad over RT1
 // The bay grew to 11.10 for the rocker, so an 8.0 mm cell now sits 3.10 mm
 // below the board and the pad would never touch it. A printed plinth under
@@ -751,21 +784,36 @@ module base() {
   }
 }
 
+// EVERY PIECE OF BAY FURNITURE SINKS eps INTO THE FLOOR. Pieces used to
+// start at exactly floor_t, which is the floor's top plane, so they met the
+// shell across a coincident face and nothing else. CGAL treats that as two
+// volumes touching, not one solid: with the bay restored (#22) the base
+// exported as TWO shells, the loose one being the rocker's disconnect cradle
+// — the only piece whose sole contact was that plane. Every other piece was
+// laterally in contact with a wall or a neighbour, which is luck, not
+// design. bay_z0 is that luck removed. Repo error #23.
+bay_z0 = floor_t - eps;
 module bay_furniture() {
   intersection() {
-    translate([0,0,floor_t]) ex(bay_h) cav_2d(0);
+    translate([0,0,bay_z0]) ex(bay_h+eps) cav_2d(0);
     union() {
       // M2 bosses, floor -> board underside
-      for (p = holes4) bcyl(p, boss_od, bay_h, floor_t);
+      for (p = holes4) bcyl(p, boss_od, bay_h+eps, bay_z0);
       // non-metallic support column under the reserved post
-      bcyl(post_nm, 5.0, bay_h, floor_t);
+      // Ø4.0, not Ø5.0. REVB-INTERFACE 3 reserves a Ø4 keep-clear here
+      // and the top shell's half of this post is already 4.0, so the base
+      // half was both oversized and inconsistent with itself. At Ø5.0 it
+      // overlapped the cell pocket by 4.02 mm³; at Ø4.0 it was EXACTLY
+      // tangent, which is not a margin either. The cell moves west and
+      // this drops to 4.0, giving 8.00 mm of real clearance.
+      bcyl(post_nm, 4.0, bay_h+eps, bay_z0);
       // south-east closure post, outside the board outline
-      translate([se_post[0],se_post[1],floor_t]) cylinder(d=boss_od, h=bay_h);
+      translate([se_post[0],se_post[1],bay_z0]) cylinder(d=boss_od, h=bay_h+eps);
       // reaction post under the collapse key: press force goes
       // cap -> stem -> switch -> board -> post -> floor -> desk, so the
       // board works in compression, never in bending. The parked idea
       // "press force never enters the PCB" delivered for one printed post.
-      bcyl(sw3, 7.0, bay_h, floor_t);
+      bcyl(sw3, 7.0, bay_h+eps, bay_z0);
       // cell pocket ribs, 0.4 oversize per axis, cell located never squeezed
       cell_ribs();
       // piezo duct: collar under BZ1 + channel to the vent
@@ -777,22 +825,30 @@ module bay_furniture() {
   }
 }
 
+// RIB HEIGHT FOLLOWS cell_lift, and it did not before. The ribs were sized
+// cell_t + 0.6 measured from the FLOOR, which was right when the cell sat on
+// the floor. The cell is lifted cell_lift (1.50) by the plinth, so its top
+// is at floor_t + cell_lift + cell_t = 11.10 while the ribs stopped at
+// 10.20 — they engaged the lower 7.1 mm of an 8 mm cell and stood 0.90 mm
+// SHORT of it. A function failure, not a collision, so no gate could have
+// caught it. Now cell_lift + cell_t + 0.6, standing 0.60 proud as intended.
+rib_h = cell_lift + cell_t + 0.6;
 module cell_ribs() {
   rw = 2.0;
   difference() {
     brect(cell_x0-0.2-rw, cell_y0-0.2-rw,
-          cell_x0+cell_w+0.2+rw, cell_y0+cell_d+0.2+rw, floor_t, cell_t+0.6);
+          cell_x0+cell_w+0.2+rw, cell_y0+cell_d+0.2+rw, bay_z0, rib_h+eps);
     // the pocket itself, floor raised by the plinth
     translate([0,0,-eps])
       brect(cell_x0-0.2, cell_y0-0.2, cell_x0+cell_w+0.2, cell_y0+cell_d+0.2,
             floor_t+cell_lift, cell_t+1.0);
     // lead exit + S-bend labyrinth: a yank loads printed ribs, never the tabs
     brect(cell_x0+4, cell_y0+cell_d-0.4, cell_x0+10, cell_y0+cell_d+4,
-          floor_t, cell_t+1.0);
+          bay_z0-eps, rib_h+1.0);
   }
   // the labyrinth's offset stub
   brect(cell_x0+7, cell_y0+cell_d+2.2, cell_x0+13, cell_y0+cell_d+4.2,
-        floor_t, cell_t+0.6);
+        bay_z0, rib_h+eps);
 }
 
 module duct() {
@@ -800,11 +856,11 @@ module duct() {
   // foam ring — made by closing the case, same as the shield contact.
   difference() {
     union() {
-      translate([bx(bz1[0])-bz_sz[0]/2-1.9, by(bz1[1])-bz_sz[1]/2-1.9, floor_t])
-        cube([bz_sz[0]+3.8, bz_sz[1]+3.8, bay_h]);
+      translate([bx(bz1[0])-bz_sz[0]/2-1.9, by(bz1[1])-bz_sz[1]/2-1.9, bay_z0])
+        cube([bz_sz[0]+3.8, bz_sz[1]+3.8, bay_h+eps]);
       hull() {
-        bcyl(bz1, 6.0, 4.0, floor_t);
-        translate([vent_x-3, wall, floor_t]) cube([6, 3, 4.0]);
+        bcyl(bz1, 6.0, 4.0+eps, bay_z0);
+        translate([vent_x-3, wall, bay_z0]) cube([6, 3, 4.0+eps]);
       }
     }
     // ID clears the 12 x 12 square body with 0.3 per side; the collar tops
@@ -825,12 +881,16 @@ module duct_bore()
 // no longer guaranteed to be on the south wall. The cell's cradle sits in
 // the south raceway as before; the rocker's sits just inboard of its own
 // terminals, wherever those are.
+// Derived from rk_place()'s own origin, which is the wall's OUTER face at
+// x = W — not the cavity's inner face at W - wall. Mixing those two is a
+// 1.60 mm error and I made it: it is what put the rocker-buttress probe
+// outside the buttress and is corrected here and in SPEC 6.3a.
 cradle_rk = rk_wall == "e"
-  ? [W - wall - rk_body_d - rk_term_l - 6, rk_u]     // (83.10, 34.00)
+  ? [W - rk_body_d - rk_term_l - 6, rk_u]           // (84.70, 34.00)
   : [rk_x + 6, by(61)];
 module disconnect_cradles()
   for (p = [[bx(cell_x0+16), by(cell_y0+cell_d+7)], cradle_rk])
-    translate([p[0], p[1], floor_t]) difference() {
+    translate([p[0], p[1], bay_z0]) difference() {
       translate([-5,-3.5,0]) cube([10,7,4.5]);
       translate([-4,-2.5,1.2]) cube([8,5,5]);
     }
@@ -1059,8 +1119,8 @@ module rocker_stop() {
   // 1.13 mm of overlap and would have given 0.08 the moment bay_h moved by
   // a millimetre — a retention feature that quietly stops retaining.
   z_top = rk_cz - rk_term[1]/2 - 0.30;      // clear under the terminals
-  rk_place() translate([-5, y_rear + 0.2, floor_t])
-    cube([10, 1.6, z_top - floor_t]);
+  rk_place() translate([-5, y_rear + 0.2, bay_z0])
+    cube([10, 1.6, z_top - bay_z0]);
 }
 
 module face_cuts() {
@@ -1406,9 +1466,24 @@ j4     = (sw3_prop && rk_wall == "s") ? [rk_x - x_off - 4, 60.5] : j4_built;
 // board's south edge and the inner wall, where no board exists — and
 // straddles the board plane, because that is where the pair has to climb.
 corr_x0 = bx(j4[0]) - 4;
-module occ_wire_corridor()
+// The south raceway leg is the whole wire ONLY in the south-wall era. With
+// the rocker on the east wall the pair also crosses the bay diagonally, from
+// the rocker's own disconnect cradle down to the raceway, and that diagonal
+// runs through the most congested part of the case — between the cell
+// pocket's east ribs, SW3's reaction post and H4's boss. It was unmodelled,
+// so `fitcheck` policed nothing along it. Modelled as a hull between the two
+// ends rather than a bounding box: the box would swallow the reaction post
+// and report a collision that the real wire does not have, and a convex hull
+// between two boxes that both clear the post cannot reach past either.
+module occ_wire_corridor() {
   translate([corr_x0, wall+0.05, z_board_bot - 2.0])
     cube([20, by(board_d) - wall - 0.05, 6]);
+  if (rk_wall == "e")
+    hull() {
+      translate([cradle_rk[0]-2, cradle_rk[1]-2, floor_t+2.4]) cube([4,4,6]);
+      translate([bx(j4[0])+2, wall+0.05,        floor_t+2.4]) cube([4,4,6]);
+    }
+}
 
 module occ_all() { occ_board(); occ_components(); occ_cell(); occ_rocker();
                    occ_piezo(); occ_wire_corridor(); }
@@ -1429,6 +1504,75 @@ module internal() intersection() {
 }
 module minclear() intersection() { shells(); minkowski() {
     occ_all(); sphere(r=clear_margin, $fn=8); } }
+
+// =====================================================================
+// [12b] LIVENESS — the converse of fitcheck, and the reason it exists
+//
+// Every gate in this file is a PRESENCE test: does A collide with B. But
+// OpenSCAD's failure mode is ABSENCE, so an emptier model scores BETTER —
+// fitcheck gets cleaner as geometry disappears, and it reported PASS most
+// confidently at the moment base() was most wrong. Three silent deletions
+// have now shipped on that blind spot: the -0.20 mm crown cylinder (#18),
+// the underside marking cut below z=0, and the entire bay (#22). None was
+// found by a gate; all three were found by a person looking at a picture.
+//
+// probes() is the direct converse. Each entry is a point that MUST be
+// inside base() — DERIVED from the same variable as the feature it
+// witnesses, never typed as a coordinate, so a feature that moves takes its
+// probe with it and a feature that vanishes takes its probe's volume with
+// it. Intersect with base(), count the volumes: N probes must give N
+// enclosed volumes. Any fewer and something is gone, and the gate says
+// which, because the probes are listed in a fixed order.
+// =====================================================================
+probe_s = 1.0;
+probe_z = floor_t + bay_h - 1.0;        // near the top of a full-height post
+function probe_pts() = [
+  [bx(H1[0])+2.2, by(H1[1]),      probe_z],                 //  1 H1 boss
+  [bx(H2[0])+2.2, by(H2[1]),      probe_z],                 //  2 H2 boss
+  [bx(H3[0])-2.2, by(H3[1]),      probe_z],                 //  3 H3 boss
+  [bx(H4[0]),     by(H4[1]),      probe_z],                 //  4 H4 boss (no screw)
+  [bx(post_nm[0]),by(post_nm[1]), probe_z],                 //  5 support column
+  [se_post[0]-2.2,se_post[1],     probe_z],                 //  6 SE closure post
+  [bx(sw3[0]),    by(sw3[1]),     probe_z],                 //  7 SW3 reaction post
+  [bx(cell_x0-1.2), by(cell_y0+cell_d/2), floor_t+2.0],     //  8 cell rib, west
+  [bx(cell_x0+cell_w/2), by(cell_y0-1.2), floor_t+2.0],     //  9 cell rib, north
+  [bx(bz1[0])+bz_sz[0]/2+1.1, by(bz1[1]), floor_t+2.0],     // 10 piezo collar, east wall
+  cradle_probe,                                             // 11 cell disconnect cradle
+  cradle_rk_probe,                                          // 12 rocker disconnect cradle
+];
+cradle_probe    = [bx(cell_x0+16), by(cell_y0+cell_d+7), bay_z0+0.6];
+cradle_rk_probe = [cradle_rk[0],   cradle_rk[1],         bay_z0+0.6];
+// PROBE 13, the rocker buttress, is placed THROUGH rk_place() rather than
+// as a computed point, and that is the discipline the whole idea depends on.
+// Written as a point it needs the rocker's local frame re-derived by hand,
+// and the first attempt got it wrong by exactly the wall thickness — the
+// probe went to the cavity's inner face (W - wall) where the buttress hangs
+// off the wall's OUTER face (W). The probe reported the buttress missing
+// when the buttress was fine. A witness you have to re-derive is a witness
+// that can lie in either direction; one that rides the same transform
+// cannot.
+module probes() intersection() {
+  base();
+  union() {
+    for (q = probe_pts()) translate(q) cube(probe_s, center=true);
+    rk_place() translate([0, rk_body_d + 0.8, floor_t+2.0])
+      cube(probe_s, center=true);
+  }
+}
+
+// The manifest case.scad EMITS about itself, so the check compares the
+// exported STL against what the model claims rather than against a
+// hand-typed table that can rot. base's max z IS z_board_bot: if the bay
+// ever disappears again the number moves to the seam and the check fails.
+module manifest() {
+  echo(str("MANIFEST base ",  z_board_bot,              " ", 1));
+  echo(str("MANIFEST top ",   H - (z_seam - 2.0),       " ", 1));
+  echo(str("MANIFEST die ",   plat_h + plat_leg_l,      " ", 1));
+  echo(str("MANIFEST cap ",   H + cap_prd,              " ", 1));
+  echo(str("MANIFEST tile ",  H + plat_h + pip_crown_h, " ", 1));
+  echo(str("MANIFEST gauge ", 9.0,                      " ", 2));
+  echo(str("PROBES ", len(probe_pts()) + 1));   // +1 = the rk_place()'d one
+}
 
 // =====================================================================
 // [13] Output
@@ -1495,4 +1639,6 @@ else if (part == "section")   section();
 else if (part == "fitcheck")  fitcheck();
 else if (part == "internal")  internal();
 else if (part == "minclear")  minclear();
+else if (part == "probes")    probes();
+else if (part == "manifest")  manifest();
 else                          assembly();

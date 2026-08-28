@@ -224,6 +224,15 @@ stl:
       OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "stl/qreg2000-$out.stl" -D "part=\"$p\"" case.scad
       echo "stl/qreg2000-$out.stl"
     done
+    # LIVENESS ON THE EXPORT. case.scad emits what each part's max z and
+    # shell count must be; this compares the STL that just landed on disk
+    # against the model's own claim. The empty-tray bug was one number --
+    # base topping out at 12.30 where it had to be 12.70 -- sitting in a
+    # shipped file for weeks with nothing reading it.
+    OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o /tmp/kybos-manifest.stl \
+      -D 'part="manifest"' case.scad 2>&1 | grep -E 'MANIFEST' \
+      | sed 's/^ECHO: //;s/"//g' > /tmp/kybos-manifest.txt
+    cd .. && uv run python3 host/stlcheck.py --manifest /tmp/kybos-manifest.txt "enclosure/stl/*.stl"
 
 # Regenerate occupants.scad from the PCB. It is generated, never hand-edited.
 occupants:
@@ -291,8 +300,27 @@ gates:
         else printf '  \033[31m✗\033[0m %-9s rocker=%-3s Volumes: %s — %s enclosed collision volume(s), see /tmp/kybos-%s-%s.stl\n' "$g" "$m" "${v:-?}" "$(( ${v:-1} - 1 ))" "$g" "$m"; rc=1; fi
       done
     done
-    # minclear is a diagnostic, not a verdict, so it runs on the first seat only
+    # LIVENESS. Everything above this point is a PRESENCE test -- does A
+    # collide with B -- and OpenSCAD's failure mode is ABSENCE, so an emptier
+    # model scores better. base() exported an empty tray for the life of the
+    # file and every fitcheck above passed it. probes() is the converse: one
+    # witness cube inside each piece of bay furniture, each derived from the
+    # same variable (or the same transform) as the feature it witnesses.
+    # N probes present => N+1 Nef volumes. Fewer means something is gone.
     m0=$(echo $SEATS | awk '{print $1}')
+    OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o /tmp/kybos-manifest.stl \
+      "${GATECFG[@]}" -D "rocker_mode=\"$m0\"" -D 'part="manifest"' case.scad 2>&1 \
+      | grep -E 'MANIFEST|PROBES' | sed 's/^ECHO: //;s/"//g' > /tmp/kybos-manifest.txt
+    np=$(awk '/^PROBES/{print $2}' /tmp/kybos-manifest.txt)
+    run probes $m0
+    pv=$(cat /tmp/kybos-probes-$m0.vol 2>/dev/null)
+    if [ "$pv" = "$(( np + 1 ))" ]; then
+      printf '  \033[32m✓\033[0m %-9s rocker=%-3s %s/%s features present\n' probes "$m0" "$np" "$np"
+    else
+      printf '  \033[31m✗\033[0m %-9s rocker=%-3s Volumes: %s, want %s — %s bay feature(s) MISSING, see /tmp/kybos-probes-%s.stl\n' \
+        probes "$m0" "${pv:-?}" "$(( np + 1 ))" "$(( np + 1 - ${pv:-1} ))" "$m0"; rc=1
+    fi
+    # minclear is a diagnostic, not a verdict, so it runs on the first seat only
     run minclear $m0
     printf '  \033[33m·\033[0m %-9s rocker=%-3s Volumes: %s (diagnostic — intended contacts appear here too)\n' minclear "$m0" "$(cat /tmp/kybos-minclear-$m0.vol 2>/dev/null)"
     [ $rc -eq 0 ] && echo "gates: PASS" || echo "gates: FAIL"
