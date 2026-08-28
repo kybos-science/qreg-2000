@@ -201,11 +201,17 @@ prexor file:
 # ------------------------------------------------------------- enclosure --
 
 # Export all enclosure STLs from case.scad.
+# The part list was STALE: it asked for "lid_print", which case.scad has not
+# had since the rev B split renamed it "top_print", and for "die", which is
+# the die in ASSEMBLY position rather than the printable one. An unknown
+# part name falls through case.scad's if-chain to assembly(), so `just stl`
+# was quietly writing the whole assembly into stl/qreg2000-lid.stl -- and
+# never exporting the die plateau at all, which is why stl/ has no die.
 stl:
     #!/usr/bin/env bash
     set -euo pipefail
     cd enclosure
-    for p in base lid_print die cap plate; do
+    for p in base top_print die_print cap tile gauge; do
       out=$(echo "$p" | sed 's/_print//')
       OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "stl/qreg2000-$out.stl" -D "part=\"$p\"" case.scad
       echo "stl/qreg2000-$out.stl"
