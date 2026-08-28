@@ -49,8 +49,23 @@ HEIGHTS = {
     "SW1": 4.3, "SW2": 4.3, "SW3": 3.5,
 }
 DEFAULT_H  = 2.0    # the old "everything-else blanket"
-THT_DROP   = 2.0    # solder joint protrusion below the board, owner
-                    # estimate 2026-08-25 (was a 1.0 guess).
+THT_DROP   = 2.8    # RAISED 2026-08-28 from 2.0 (an owner estimate) to the
+                    # WORST CASE A SPECIFICATION ALLOWS, because the east
+                    # rocker seat's tightest clearance is against exactly
+                    # this dimension and an estimate is not something to
+                    # design a shipping product against.
+                    #   IPC-A-610 class 2/3, supported holes: maximum lead
+                    #   protrusion 2.5 mm  +  0.3 mm for a solder bead at
+                    #   the lead tip                        = 2.8
+                    # UNVERIFIED against a copy of the standard -- docs/
+                    # datasheets/ holds exactly one file, the rocker
+                    # drawing -- so this is cited, not confirmed, and is
+                    # flagged like every other height here. It is the
+                    # conservative direction: if the real limit is tighter,
+                    # the gate is merely stricter than it needs to be.
+                    # ACTION: confirm against IPC-A-610, and note that
+                    # SPEC.md 6.3 specifies SW3 trimmed to <= 1.5 mm, which
+                    # would make the real figure 1.8.
 
 X0, Y0 = 40.0, 40.0          # Edge.Cuts origin -> board (0,0). Was 50,50, which
                              # predates the 96x68 outline: every occupant was
@@ -99,7 +114,7 @@ def main():
             continue
         fx, fy, rot = float(at.group(1)), float(at.group(2)), float(at.group(3) or 0)
 
-        pads, tht = [], []
+        pads, tht_pads = [], []
         for p in re.finditer(
                 r'\(pad "[^"]*" (\S+) \S+[\s\S]{0,240}?'
                 r"\(at ([-\d.]+) ([-\d.]+)[^)]*\)\s*\(size ([-\d.]+) ([-\d.]+)\)", f):
@@ -110,7 +125,7 @@ def main():
                        (px - w / 2, py + h / 2), (px + w / 2, py - h / 2)]
             pads += corners
             if kind == "thru_hole":
-                tht += corners
+                tht_pads.append(corners)
 
         silk = []
         for g in re.finditer(r'\(fp_(?:line|rect|poly)([\s\S]{0,600}?)\(layer "F\.SilkS"', f):
@@ -133,8 +148,18 @@ def main():
         else:
             tops.append((ref, bx0, by0, bx1, by1, h))
 
-        if tht:
-            t = rot_pts(tht, fx, fy, rot)
+        # ONE BOX PER THROUGH-HOLE PAD, not one box round all of them.
+        # The bounding box of a footprint's through-hole pads is not the
+        # solder joints -- it is the joints plus the empty space between
+        # them, and for SW3 that empty space is where the east rocker's
+        # terminals run. The bbox said the terminals passed under a joint
+        # with 1.075 mm to spare; the truth is that SW3's two joints sit at
+        # model (85.70, 28.40) and (90.70, 26.30), the first is 1.90 mm west
+        # of the terminal path entirely and the second clears the nearest
+        # blade by 1.00 mm IN PLAN. A model that cannot tell those apart
+        # cannot be used to judge the seat. See enclosure/SPEC.md 6.3.
+        for pad in tht_pads:
+            t = rot_pts(pad, fx, fy, rot)
             bots.append((ref,
                          min(p[0] for p in t), min(p[1] for p in t),
                          max(p[0] for p in t), max(p[1] for p in t), THT_DROP))

@@ -366,19 +366,115 @@ Both are tighter than anything on the south wall, and both are gate-checked
 rather than eyeballed. **"Towards the south" is not available at any price
 short of deleting H4's support boss**, which the board lands on.
 
-**One clearance on the east seat that is not obvious, and is exactly the
-class of thing that bit rev A.** The rocker's terminals pass *underneath*
-`SW3`'s through-hole solder joints. In plan they overlap in both axes —
-terminals model x 89.10–95.60 / y 27.40–40.60 against joints at x
-84.60–91.80 / y 25.20–29.50 — and they miss only in z: the terminals top out
-at **9.625** and the joints hang down to **10.700**, so **1.075 mm**. Rev A's
-defect was J4's through-hole joints landing on the rocker and jacking the
-board up, and it is the reason `gen_occupants.py` models below-board solder
-joints at all. This is the same geometry with the sign the other way, and it
-is `fitcheck` that proves it rather than this paragraph.
+### 6.3a `SW3`'s solder joints — the clearance that had to be checked properly
+
+Rev A's defect was J4's through-hole joints landing on the rocker and
+jacking the board up. The east seat is the same geometry with the sign
+reversed, so it was re-checked against real limits rather than CAD nominal.
+**The conclusion is that the seat holds, but only with a specification on
+`SW3` that did not previously exist.** It is written below in the form the
+assembly instructions need.
+
+**First, the earlier figure of 1.075 mm was measuring the wrong pair.** It
+came from `gen_occupants.py`'s **bounding box** around `SW3`'s two
+through-hole pads — a box that is mostly the empty space *between* them, and
+that empty space is exactly where the terminals run. Corrected to one box
+per pad (2026-08-28, the generator now emits per-pad joints), the truth is:
+
+| | model position | relation to the terminal path |
+|---|---|---|
+| `SW3` pad 1 | (85.70, 28.40) | **1.90 mm west of it.** Never interacts, at any tolerance |
+| `SW3` pad 2 | (90.70, 26.30) | over it — but clears the nearest terminal **blade** by **1.00 mm in plan** |
+
+So **no blade ever passes under a joint.** The only pair that overlaps in
+plan is pad 2's solder fillet against the southern terminal's **wire**, by
+0.40 mm of y, and that pair clears only in z. The controlling dimension is
+therefore joint-bottom to wire-top, and the wire is hand-dressed.
+
+**The stack, at the worst case a specification allows.** `THT_DROP` was an
+owner estimate of 2.0 mm; it is now **2.8 mm** — IPC-A-610 class 2/3
+maximum lead protrusion for supported holes (2.5 mm) plus 0.3 mm for a bead
+at the lead tip. *Cited, not verified:* `docs/datasheets/` holds one file,
+the rocker drawing, so this is flagged UNVERIFIED in the generator like every
+other height there.
+
+| | | running |
+|---|---|---|
+| nominal at `THT_DROP` 2.8 | | **+0.525** |
+| rocker rises in its slot — body 9.00 −0.2 in a 9.05 cut-out | −0.250 | +0.275 |
+| heatshrink Ø3.2 → Ø3.5 | −0.150 | +0.125 |
+| base print z, cut-out top against boss top | −0.100 | **+0.025** |
+
+**+0.025 mm is not a margin, it is a coincidence.** The seat survives
+arithmetic and would not survive a bad day.
+
+> **REQUIRED, and it is the cheapest of the options considered:
+> `SW3`'s leads are trimmed to ≤ 1.5 mm protrusion before soldering.**
+> That single line takes the same stack to **+1.025 mm**. It is a standard
+> PCBA instruction, it costs nothing, it changes no geometry, and it is now
+> recorded on `SW3`'s own row in `REVB-INTERFACE.md` so the board side reads
+> it where they will be looking. The alternatives were all worse: there is
+> no seat that clears pad 2 *and* `H3`'s boss (the windows are 1.5 mm apart
+> and do not overlap), a hold-down comb over the terminals has nowhere to
+> stand — the only gap is 2.3 mm wide between pad 1 and the blade tips — and
+> relieving `H3`'s boss buys 0.25 mm of seat travel against the 1.5 mm
+> needed.
+
+**The other two tight clearances survive without help:**
+
+| | nominal | worst case | |
+|---|---|---|---|
+| body → `H3` boss (north limit) | 1.40 | **+1.15** | body 13.70 max not 13.60, boss FDM +0.20 |
+| terminals → `SW3` reaction post (south limit) | 1.40 | **+1.00** | post FDM +0.20, lead splay +0.20 |
+
+**And note what the boss height does NOT do.** The board lands on four
+bosses at z 12.70; the terminals top out at 9.875 worst case and an untrimmed
+joint reaches 9.90. **The joint contacts the terminal *before* the board
+reaches its bosses**, so the bosses are not a guard against this — they are
+the *detector*. See §6.3b.
 
 The rocker body's top is 0.425 mm under the board's underside, which is the
 same figure at every seat — it is set by the cut-out topping out at the seam.
+
+### 6.3b Seating order, and what can be verified once the board is down
+
+**The honest answer to "can you inspect it afterwards" is no.** Once the
+board is lowered, the terminal region is enclosed by the board above, the
+east wall outboard and the bay furniture around it, and there is no sightline
+to it. Adding one would mean an aperture in the east wall — the antenna's
+wall — which is not worth it. **So the process has to catch a bad seat, not
+the inspection.**
+
+**Seating order, base first:**
+
+1. **Rocker into the east wall from outside**, bezel flat to the wall, until
+   it snaps. The cut-out is a notch open at the top; the buttress is behind
+   the body and takes the push-in load.
+2. **Solder the JST pigtail** to the two used terminals and heatshrink.
+   *Do this with the switch already in the wall* — the terminals are easier
+   to reach and the wire ends up the right length.
+3. **Dress the pair DOWN and WEST** into the printed cradle at model
+   (83.10, 34.00). The cradle sits at z 1.60–6.10, below the terminals at
+   5.925–9.625, so the natural run is downward. **Nothing above the terminal
+   centreline** — that is the one instruction this region depends on, and
+   §6.3a's stack is why.
+4. Cell into its pocket, its pigtail into the other cradle, both disconnects
+   mated.
+5. **Lower the board** (married to the top shell) onto the base.
+
+**Two checks, both from outside, before and after closing:**
+
+| when | check | what it catches |
+|---|---|---|
+| before fastening | **press each corner of the board — it must not rock.** All four bosses must be touched | a terminal or a joint fouling: the board sits proud on the obstruction instead of on its bosses |
+| after closing | **the cyan seam must be continuous, with no gap, the whole 373 mm** | the same fault, seen from the finished outside |
+
+The second one is free and it is the better of the two: **the brand feature
+is the inspection feature.** The seam is a 1.2 mm cyan band round a
+373 mm perimeter made by a filament swap on both shells (§7.4), so any
+obstruction that holds the shells apart shows as a bright interruption in a
+line the eye already tracks. A unit that fails this cannot be mistaken for
+one that passes, and it needs no gauge, no fixture and no training.
 
 **DECIDED — EAST, at model y 34.0. OWNER RULING, 2026-08-28: *"lets do
 east"*.**
