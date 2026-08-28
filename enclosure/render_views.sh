@@ -88,7 +88,8 @@ done
 
 # 3b. THE WALL COMPARISON, for the owner's 2026-08-28 question. Two candidate
 #     seats, same two cameras each, so they can be compared in place rather
-#     than in a table. SPEC.md 6.3 has the ruling.
+#     than in a table. SPEC.md 6.3 has the analysis and the recommendation;
+#     the choice of wall is the owner's and is still open.
 #       east  — y 34.0, the board as built, needs nothing from anyone
 #       west  — x 27.0, the baseline, needs board ask A3
 for cfg in "east e false" "west sw true"; do
