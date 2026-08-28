@@ -211,6 +211,14 @@ stl:
     #!/usr/bin/env bash
     set -euo pipefail
     cd enclosure
+    # These export case.scad's OWN defaults -- sw3_prop=true, rocker "sw" --
+    # which is the PROPOSED configuration, not the board as built. It asks
+    # the board for SW3 at (82.5, 60) and BZ1 at (81.5, 60), neither of which
+    # the board has yet. Printed against today's board the keycap aperture is
+    # 5 mm off the switch. Named here rather than discovered on a bed.
+    echo "configuration: sw3_prop=true, rocker_mode=sw  (the PROPOSAL --"
+    echo "  needs board asks A1' and A3; add -D sw3_prop=false -D"
+    echo "  rocker_mode='\"se\"' for the board as it stands today)"
     for p in base top_print die_print cap tile gauge; do
       out=$(echo "$p" | sed 's/_print//')
       OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "stl/qreg2000-$out.stl" -D "part=\"$p\"" case.scad

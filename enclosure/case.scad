@@ -296,6 +296,34 @@ rk_lip_h = 2.15;                           // stop block behind the body
 // piezo vent sits at the far end of the same wall from the rocker
 vent_x  = bx(bz1[0]);          // the vent is where the sounder is, always
 vent_d  = 2.5; vent_n = 4; vent_pitch = 4.5;
+vent_lo = vent_x - ((vent_n-1)/2)*vent_pitch - vent_d/2;
+vent_hi = vent_x + ((vent_n-1)/2)*vent_pitch + vent_d/2;
+
+// TWO EVENTS, ONE WALL, AND THE MODEL NOW REFUSES TO DRAW THEM ON TOP OF
+// EACH OTHER. The rocker seat and the sounder position are chosen in two
+// different places by two different variables, and one combination of them
+// puts vent holes straight through the rocker's aperture:
+//
+//   sw3_prop=false (the board as built, BZ1 at board 32) with the owner's
+//   approved rocker_mode="sw"  ->  vent 27.2..43.2 across a cut-out at
+//   20.175..33.825. Two of the four holes are inside the switch opening.
+//
+// It renders without complaint and it prints as a hole in a hole. It is
+// also older than the die reconciliation — at x_off 5.70 the same pair
+// overlapped by 4.1 mm — and no gate saw it, because `just gates` runs the
+// "se" seat and every render but face-asbuilt runs sw3_prop=true.
+//
+// So the enclosure's approved configuration DEPENDS ON BOARD ASK A3 (move
+// BZ1 to board 81.5, SPEC.md 8). Until A3 lands, the rocker cannot sit at
+// the west. Stated as an assert rather than as a comment, because a comment
+// is what this was for the last three weeks.
+assert(vent_hi < rk_x - rk_bez[0]/2 - 1.5 || vent_lo > rk_x + rk_bez[0]/2 + 1.5,
+  str("SOUTH WALL CONFLICT — the piezo vent laps the rocker. Vent x ",
+      vent_lo, "..", vent_hi, " against a bezel at ", rk_x - rk_bez[0]/2,
+      "..", rk_x + rk_bez[0]/2, ", from BZ1 at board ", bz1,
+      " and rocker_mode=\"", rocker_mode, "\". The two events belong at the",
+      " two ends of a 107 mm wall. Either the board takes ask A3 (BZ1 ->",
+      " board 81.5) or the rocker leaves this seat. SPEC.md 8 A3."));
 
 // ---------------------------------------------------------------------
 // [4] Face composition

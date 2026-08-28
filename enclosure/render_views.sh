@@ -34,9 +34,13 @@ sel hero && r hero "$CX,$CY,$CZ,62,0,25,330" "Tomorrow Night" \
 # 2. the face, straight on, true proportion
 sel face && r face "$CX,$CY,$CZ,0,0,0,250" "Tomorrow Night" \
     -D 'part="assembly"'
-# 2b. the same face with the collapse key where the board has it TODAY
+# 2b. the same face with the collapse key where the board has it TODAY.
+#     rocker_mode="se" is NOT optional here and is not a taste: sw3_prop=false
+#     also puts BZ1 back where the board has it (board 32), and the vent that
+#     follows it laps a west-seated rocker's aperture. case.scad asserts on
+#     that pair now. So the as-built render is as-built on BOTH counts.
 sel face && r face-asbuilt "$CX,$CY,$CZ,0,0,0,250" "Tomorrow Night" \
-    -D 'part="assembly"' -D 'sw3_prop=false'
+    -D 'part="assembly"' -D 'sw3_prop=false' -D 'rocker_mode="se"'
 
 # 2c. THE FOUR CORNERS, close. This is a STANDING view, not a one-off.
 #     The bevel stack is five offset profiles against a radiused wall and
