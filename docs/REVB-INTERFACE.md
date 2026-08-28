@@ -86,7 +86,7 @@ rectangle now contains the antenna, and the case is board plus ordinary gaps.
 | shield foil east limit (board x 39.5) | **≈39.6 mm** | rev A was 22.5; was 32.4 at the old x 48.5 limit |
 | avalanche zeners D1 / D2 | 72.6 / 73.9 mm | |
 | north inner wall (plastic) | **4.16 + north gap** → 4.46 mm at the port-pinned 0.30 gap | target ≥ 3.0 ✓ |
-| east inner wall (plastic) | **4.16 + east gap** → 8.66 mm if the board is centred | target ≥ 3.0 ✓ |
+| east inner wall (plastic) | **4.16 + east gap** → **11.16 mm** at `x_off` 3.20 (was 8.66 with the board centred) | target ≥ 3.0 ✓ — A8 improved this |
 
 The 6.46 mm figure is reported, not hidden. Espressif's keep-out is a copper
 keep-out **forward and lateral of the radiator root** (footprint polygon
@@ -114,7 +114,7 @@ violation. Same disposition as the collapse key in `REV-B-BRIEF.md` §4.3.
 | fiducials | FID1–3 | (3,45) (46,3) (93,55) | — | FROZEN |
 | shield foil seating outline | — | silk rect (1.5, 1.5) – **(39.5, 41.5)** | LID inner face | RE-FROZEN 2026-08-28 — foil east = sanctuary east 38 + 1.5; it may reach no further, because the west pip apertures now sit at x 42 and an aperture may not open onto the foil |
 | shield foam GND contacts | TP8, TP9 | (30, 3) and (4, 32) | LID | FROZEN |
-| die pips (LED centres) | LED5/3/4/2/6 | quincunx centre **(50.5, 37.8)**, pitch **17** → (42,29.3) (59,29.3) (50.5,37.8) (42,46.3) (59,46.3) | LID | **RE-FROZEN 2026-08-28** — centred-die re-floorplan; requires enclosure change **A8**: `x_off` 5.70 → **3.20** so board 50.5 = model 53.70. ⚠ the uncommitted case.scad WIP carries `pip_p 15.40, pip_c (48,37.8), x_off 5.70`, which does **not** match this board and must be reconciled |
+| die pips (LED centres) | LED5/3/4/2/6 | quincunx centre **(50.5, 37.8)**, pitch **17** → (42,29.3) (59,29.3) (50.5,37.8) (42,46.3) (59,46.3) | LID | **RE-FROZEN 2026-08-28** — centred-die re-floorplan; required enclosure change **A8**: `x_off` 5.70 → **3.20** so board 50.5 = model 53.70. **A8 GRANTED and `case.scad` reconciled 2026-08-28** — it now carries `pip_p 17.00`, `pip_c (50.50, 37.80)`, `x_off = W/2 − pip_c[0] = 3.20`, and the plateau re-derived from the brand mark at the new pitch (`enclosure/SPEC.md` §7, §7.2) |
 | non-metallic support post | — | **(70.00, 20.00)**, Ø4 keep-clear both sides | reserved | PROVISIONAL |
 
 **The port and the antenna are one decision, and it is settled.** USB-C pins
@@ -441,7 +441,7 @@ reconciles them.
 | `enclosure/README.md` | `rocker_fit = 0.2` → 9.2 mm cut-out | over the 9.10 maximum; see §6.5 |
 | `enclosure/SPEC.md` §13.1 mechanism | cap bore, retention flange, plunger, reaction post | deleted — Kailh Choc v1 replaces the whole mechanism |
 | `enclosure/SPEC.md` §5 | light-guide grooves, drop bores, sleeves, arches | deleted — LEDs are under the pips |
-| **uncommitted `case.scad` WIP (2026-08-28)** | `pip_p = 15.40`, `pip_c = (48.00, 37.80)`, `x_off = 5.70` | **CONFLICTS with the board as re-floorplanned**: board pips are pitch **17** centred **(50.5, 37.8)**, and A8 shifts `x_off` to **3.20**. At 15.40 with no shift the foil chain needs sanctuary east ≤ 36.3, which nobody approved. The enclosure owner must take A8 or the pips and LEDs will not line up |
+| `case.scad` before 2026-08-28 | `pip_p = 15.40`, `pip_c = (48.00, 37.80)`, `x_off = 5.70` | **RESOLVED 2026-08-28** — the enclosure took the board's numbers (pitch **17**, centre **(50.5, 37.8)**, foil east **39.5**) and granted A8, so `x_off` is now *derived* as `W/2 − pip_c[0]` = 3.20 and the die cannot come off the face centre by editing one number. `enclosure/SPEC.md` §7.2 records the reconciliation; §9 #18–#20 record what re-deriving the plateau caught |
 
 ---
 

@@ -872,8 +872,13 @@ module face_furniture() {
       // shield ground pillars -> 3.0 mm FoF pads -> TP8 / TP9
       for (p = [tp8,tp9]) bcyl(p, 5.0, z_face_in-(z_board_top+1.5)+0.4, z_board_top+1.5);
       // keycap guide skirt
-      // 1.6 mm of guide, not 2.4: at 2.4 the skirt reached z 17.75 and
-      // fouled the mated JST plug at J4, whose top is 17.90.
+      // 1.6 mm of guide, not 2.4: at 2.4 the skirt reached z 21.00 and
+      // closed on the mated JST plug at J4. RE-STATED at the re-derived
+      // connector height: J4's mated top is z_board_top + 5.75 = 20.00 (the
+      // old comment said 17.90, which was neither the 5.00 nor the 5.75
+      // figure and is repo error #11's fingerprint). At 1.6 the skirt starts
+      // at 21.40 and clears it by 1.40 — checked by fitcheck, not by this
+      // comment.
       translate([bx(sw3[0]), by(sw3[1]), z_face_in-1.6]) linear_extrude(2.0)
         difference() {
           square([cap_sz[0]+2*cap_gap+2.4, cap_sz[1]+2*cap_gap+2.4], center=true);

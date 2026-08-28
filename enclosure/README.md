@@ -2,7 +2,7 @@
 
 > ## Rev B is the current design. Everything below the divider is REV A.
 >
-> **Rev B**: `107.4 × 79.4 × 24.60 mm` shell (26.40 over the die plateau and
+> **Rev B**: `107.4 × 79.4 × 24.60 mm` shell (27.00 over the die plateau and
 > its pip crowns), two shells split **on the plane the board lies in**, seam
 > at **exactly 50.00 %** of the height where the brand's horizon breaks —
 > and the seam is **cyan**. Design record: **[`SPEC.md`](SPEC.md)**. Geometry:
@@ -16,7 +16,7 @@
 > |---|---|---|
 > | `base` | floor down | power base: cell pocket, rocker notch, piezo duct, underside marking |
 > | `top_print` | **face down** | the instrument: face, shield plane, pips, key, and the board |
-| `die_print` | **top face down** | the raised die plateau, 30 × 30, 1.40 proud. Snaps into the face on four barbed legs; nothing is glued. It is a part because the shell prints face down and a proud plateau would leave the face field on a 35 mm unsupported ledge (SPEC §7.1) |
+> | `die_print` | **top face down** | the raised die plateau, **33.08 × 33.08, 2.00 proud** — the brand mark re-derived at the board's 17.00 mm LED pitch (SPEC §7). Snaps into the face on four barbed legs; nothing is glued. It is a part because the shell prints face down and a proud plateau would leave the face field on a 35 mm unsupported ledge (SPEC §7.1) |
 > | `cap` | face down | collapse keycap, 20 × 18, top-hat |
 > | `tile` | pip faces down | the quincunx — **natural translucent PETG**, the only translucent part |
 > | `gauge` | flat | rocker go/no-go plug gauge. A tool, not a part |

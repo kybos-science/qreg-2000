@@ -9,8 +9,17 @@ follow**.
 
 **The board→enclosure contract is [`../docs/REVB-INTERFACE.md`](../docs/REVB-INTERFACE.md).**
 Where this file and that one disagree on a board number, that one wins —
-except for the eleven corrections in §9 below, which run the other way and
-are flagged rather than silently applied.
+except for the corrections in §9 below, which run the other way and are
+flagged rather than silently applied.
+
+> **Reconciled to the board, 2026-08-28.** The board and this document were
+> designed in parallel and diverged on the die. The owner's ruling is that
+> **the enclosure takes the board's numbers**: pitch **17.00**, quincunx
+> centre **(50.50, 37.80)**, shield foil east **39.50**, `x_off` **3.20**.
+> All four are verified against `schematics/qreg.kicad_pcb` itself and not
+> against a relayed table. §7.2 has the reconciliation, §7 has the plateau
+> re-derived from the brand mark at the new pitch, §8 closes A5–A7 and
+> grants A8, and §9 #18–#20 are what the re-derivation caught.
 
 Design mandate, unchanged: **balance aesthetics, cost and function.**
 
@@ -25,8 +34,8 @@ Design mandate, unchanged: **balance aesthetics, cost and function.**
 
 ## 1. What rev B is, in one paragraph
 
-A **107.4 × 79.4 × 24.60 mm** two-shell printed case (26.00 over the die
-plateau), split **on the plane the board lies in**. The top shell is the
+A **107.4 × 79.4 × 24.60 mm** two-shell printed case (27.00 over the die
+plateau's pip crowns), split **on the plane the board lies in**. The top shell is the
 instrument: face, shield, pips, key, and the board itself, married to it and
 never disturbed by the owner. The bottom shell is the **power base**: cell,
 rocker, piezo vent, and two inline disconnects. The seam between them falls
@@ -68,8 +77,8 @@ flipped y for the same reason. One function, and the model is right-handed.
 | Headroom | 14.25 – 23.00 | 8.75 | mated JST 5.75 + 3.00 dressing |
 | Face plate | 23.00 – 24.60 | **1.60** | not 1.2: a 1.2 mm plate over a 102 mm span is a drum |
 | **Shell** | | **24.60** | |
-| Die plateau | 24.60 – 26.00 | 1.40 | a separate part; adds nothing to the shell |
-| Pip crowns | 26.00 – 26.40 | 0.40 | ditto |
+| Die plateau | 24.60 – 26.60 | **2.00** | a separate part; adds nothing to the shell. 0.40 riser + 1.60 bevel (§7) |
+| Pip crowns | 26.60 – 27.00 | 0.40 | ditto |
 
 `REVB-INTERFACE.md` §4 predicts ~25.3 because its bay term is
 `max(cell + 0.5, rocker body reach)` — which **conflates the rocker's
@@ -363,33 +372,52 @@ bed surface — and going up from the bed it only ever widens at 45°.
 
 **Nothing is glued.** Four snap legs (1.60 × 3.00, barbed) drop through four
 slots in the face and engage its inner side. They are placed at plateau-local
-(±5, ±12.5): clear of the shield foil (whose east edge is now board 37.5 =
-model 43.2, and the westmost slot is at 48.7) and off the tile's diagonal
-web arms by 5.30 mm. The plateau lifts
+**(±5.51, ±13.78)** — proportional to the plateau, like everything else on
+it, so they cannot fall out of their clearances the next time the pitch
+moves. Clear of the shield foil (east edge board 39.5 = model 42.70, and the
+westmost slot is at 47.39) by **4.69 mm**, off the tile's diagonal web arms
+by **2.85**, off the nearest pip crown by **1.64**, and at 15.28 < 16.54
+still under the flat top face rather than under the bevel. The plateau lifts
 off with a spudger for service.
 
 | | aesthetics | cost | function |
 |---|---|---|---|
 | plateau as a part | the object's entire identity, and a bed-quality A-surface | +1 part, ~€0.15 filament, one press-together | **fixes the optics** (below) |
 
-**Optical isolation is what makes the mark-correct pitch possible at all.**
-Same first-order model the flat version used — a Ø3.4 aperture of length L
-accepts rays to ±atan(3.4/L), and a neighbour pip at pitch p arrives at
-atan(p/8.75) from vertical:
+**Optical isolation is what makes the plateau earn its keep — and the table
+this document used to print was wrong twice, in the flattering direction.**
+Repo error #19. Both corrections are geometry, not opinion:
 
-| | aperture length | accepts | neighbour arrives at | |
-|---|---|---|---|---|
-| flat face, pitch 20 | 1.60 | ±64.8° | 66.4° | blocked, **by 1.6°** |
-| flat face, pitch 15.40 | 1.60 | ±64.8° | 60.4° | **leaks** |
-| **plateau, pitch 15.40** | 1.60 + 2.00 = **3.60** | **±43.4°** | 60.4° | blocked, by 17.0° |
+1. **L is not `face_t + plat_h`.** The countersink that receives the crown
+   reopens the top of the bore, so the parallel-walled length is
+   `face_t + plat_h − pip_cs` = 1.60 + 2.00 − 0.83 = **2.77**, not 3.60.
+2. **The nearest neighbour of the centre pip is a corner pip at p/√2**, not
+   a pip at the full pitch. At 17.00 that is **12.02 mm**. Every previous
+   table compared against the edge pitch and never looked at the diagonal —
+   which is the shortest distance on a quincunx, and the one that decides.
 
-So the flat face was one and a half degrees from crosstalk at the pitch it
-had, and could not have taken the tighter pitch at all. The plateau's own
-2.00 mm of aperture depth is what buys it — the die gets to be the mark
-*because* it comes out of the face. Still no wells, no sleeves, no light
-guides.
+With `accepts = atan(pip_d/L)` and `arrives = atan(s/head_h)`, `head_h`
+8.75:
 
-### 7.2 The die is on the centre, and the board is coming to it
+| | L | accepts | nearest neighbour | arrives | |
+|---|---|---|---|---|---|
+| plateau, pitch 15.40 | 3.00 | ±48.6° | 10.89 (diag) | 51.2° | blocked, by 2.6° |
+| **plateau, pitch 17.00** | **2.77** | **±50.8°** | **12.02 (diag)** | **54.0°** | blocked, **by 3.2°** |
+| flat face, pitch 17.00 | 1.60 | ±64.8° | 12.02 (diag) | 54.0° | **leaks** |
+
+So **the board's wider pitch made this better, not worse** — 3.2° of margin
+where 15.40 actually had 2.6° — and the plateau is still the entire reason
+there is any margin at all. A flat face leaks at either pitch. Still no
+wells, no sleeves, no light guides.
+
+**What this model does not cover, and should be said plainly:** the tile is
+**one** translucent part whose diagonal web arms physically join all five
+pips, so there is a conduction path between them that no aperture geometry
+closes. The web is 0.80 × 5.00 mm PETG recessed into the face's inner skin.
+This is a pre-existing property of the one-piece tile, not something the
+pitch change introduced, and it is not measured. Open in §11.
+
+### 7.2 The die is on the centre, and the board came to it
 
 The die's x used to be the end of a four-term chain that started at the
 analogue sanctuary's east edge:
@@ -409,9 +437,37 @@ arithmetic one, and no arrangement of the face fixed it.
 
 **The owner's ruling, 2026-08-27, ends the question:** *"if the pcb is
 preventing the pips from being in the center, the pcb needs rearranging."*
-The quincunx centre is **board (48.00, 37.80) = model (53.70, 39.70)**, the
-exact centre of the face in both axes, and the sanctuary, the foil's east
-limit and the pip routing move to meet it.
+The board was re-floorplanned and re-routed on that ruling, and the
+verification bar is green — **and it did not land on the numbers this
+document asked for.** Reconciled 2026-08-28, with the owner's decision that
+**the enclosure takes the board's numbers**. Read out of
+`schematics/qreg.kicad_pcb`, not relayed:
+
+| | this document asked | **the board has** |
+|---|---|---|
+| quincunx centre | (48.00, 37.80) | **(50.50, 37.80)** |
+| pitch | 15.40 | **17.00** (both axes) |
+| shield foil east | 37.50 | **39.50** |
+| `x_off` | 5.70 | **3.20** — ask **A8**, granted |
+
+Verified against the LED footprint origins themselves rather than against a
+table: `LED5` (42.0, 29.3), `LED3` (59.0, 29.3), `LED4` (50.5, 37.8),
+`LED2` (42.0, 46.3), `LED6` (59.0, 46.3), all 1206. Both axes give 17.00.
+
+**Why the board's variant is the better one anyway**, so this is a
+reconciliation and not a concession: at 15.40 with no shift, the foil chain
+above needs the sanctuary's east boundary at **≤ 36.3 mm** — never approved,
+and it cuts into the analogue block. At 17.00 with the shift the sanctuary
+sits at **38.0** and the analogue block keeps **4 mm** of margin instead of
+2.25. **A8 is granted on those grounds**, and it pays a second time on the
+antenna: it moves the board 2.50 mm west, so U1's air to the east wall goes
+8.66 → **11.16 mm** against a 3.0 mm dielectric target, while the wall that
+loses the 2.50 (west, gap 4.10 → 1.60) has no aperture, no port and nothing
+behind it. `x_off` is now **derived** in `case.scad` — `W/2 − pip_c[0]` —
+so the die cannot come off the face's centre by editing one number.
+
+The quincunx centre is **board (50.50, 37.80) = model (53.70, 39.70)**, the
+exact centre of the face in both axes.
 
 The three workarounds that were priced before that ruling are recorded here
 because they were the argument for making the ask, not for taking one of
@@ -430,8 +486,12 @@ rev B changes also retired the aggressors it was sized against: the pips are
 DC-driven with no PWM carrier, the inductive boost is gone, and the inner
 ground plane is solid with zero foreign copper.
 
-**And the pitch came back with it.** 20 mm was an aesthetic placeholder that
-had hardened into a constraint; §7 takes 15.40 from the mark instead.
+**And the pitch came back with it** — but not to this document's number.
+20 mm was an aesthetic placeholder that had hardened into a constraint; this
+document asked for 15.40 from the mark; **the board froze 17.00**, and §7 now
+re-derives the plateau from the mark *at* 17.00. The method survived the
+number, which is the point: the plateau is still the mark, it is just the
+mark at the size the LEDs actually are.
 
 ### 7.3 The descriptor is on the face, and one number moved it there
 
@@ -528,19 +588,30 @@ chains. Free improvement.
 **A4 — Move RT1 to board (45, 37)**, back side, so the thermistor presses
 the middle of the cell rather than 3 mm from its corner.
 
-**A5 — Trim the shield-foil silk rect's east edge to 37.5.** The west pip
-apertures reach board x 38.6 and **the shield may not have a hole**. This
-number follows A6/A7 and is not independent of them.
+**A5, A6, A7 — DELIVERED, and not on these numbers. Closed 2026-08-28.**
+The board granted all three and re-floorplanned `AnalogCore` around them,
+but it landed on its own arithmetic, and the owner ruled the enclosure takes
+the board's. Recorded rather than silently overwritten, because the *deltas*
+are what a reader needs:
 
-**A6 — Move the five pip LEDs to board (48.00, 37.80) ± 7.70** →
-(40.3, 30.1) (55.7, 30.1) (48.0, 37.8) (40.3, 45.5) (55.7, 45.5), and the
-PCA9955B's routing with them. Pitch is **15.40**, from the brand mark's own
-ratio (§7), not from the old 20 mm placeholder.
+| ask | asked for | **board delivered** | who won |
+|---|---|---|---|
+| A5 shield foil east | 37.50 | **39.50** | board — 38.0 sanctuary + 1.50 |
+| A6 pip centre | (48.00, 37.80) | **(50.50, 37.80)** | board |
+| A6 pitch | 15.40 | **17.00** | board |
+| A7 sanctuary east | (unspecified) | **38.00** | board |
 
-**A7 — Re-floorplan `AnalogCore` so A5 and A6 are possible.** Granted by the
-owner on 2026-08-27; §7.2 records the evidence and what it replaced. The
-enclosure does not specify the new boundary — it specifies the two numbers
-above and leaves the layout to the hardware side.
+The enclosure's 15.40/37.50 pair needed the sanctuary at **≤ 36.3**, which
+nobody approved and which cuts into the analogue block; the board's pair
+leaves the block **4 mm** of margin rather than 2.25. §7.2 has the chain and
+§7 has the re-derived plateau.
+
+**A8 — an ask ON the enclosure, from the board: `x_off` 5.70 → 3.20.
+GRANTED.** It is what makes board x 50.50 land on model 53.70, and it is the
+only way the LEDs and the pips line up at all. It is not a compromise: it
+also takes U1's east air from 8.66 to 11.16 mm and spends only the west gap,
+which has nothing behind it. Everything it moved is listed in §9 (#20 — the
+`se` rocker seat became a collision and was re-derived).
 
 Nothing here touches U1, the keep-out, the front-end topology or the ground
 reference.
@@ -557,7 +628,7 @@ given for the hardware side to reconcile.
 | 2 | `REVB-INTERFACE.md` §4 | `bay = max(cell+0.5, rocker body reach)`, H ≈ 25.3 | conflates horizontal intrusion with vertical body height. **bay 9.75, H 21.75** |
 | 3 | `REVB-INTERFACE.md` §6.4 | "no cell material north of board y = 34" | **not conservative.** Only the corner (96,34) was checked. At x ≈ 88 that latitude is **16.58 mm** from radiator vertex (87.91, 17.42), under the 17.6 requirement. **Correct formulation: no cell material within a 17.6 mm radius of the radiator quad** — a radius, not a latitude. Hardware side to reconcile |
 | 4 | `REVB-INTERFACE.md` §2 | quotes north (4.46) and east (8.66) wall clearances only | the **chamfer wall is unquoted and would bind**: the radiator is 5.90 mm outside the board's chamfer edge, so no case chamfer at the NE is possible (§4.1) |
-| 5 | `REVB-INTERFACE.md` §3 | shield foil outline to board x 48.5 | collides with the west pip apertures at 47.3 → **47.0** (§8 A5) |
+| 5 | `REVB-INTERFACE.md` §3 | shield foil outline to board x 48.5 | collided with the west pip apertures at 47.3. **SUPERSEDED twice over** — this document then asked for 37.5, and the board re-froze the outline at **39.50** on 2026-08-28. 39.50 is the number; the enclosure took it (§7.2) |
 | 6 | `docs/EU-COMPLIANCE.md` §4.5 | F5 "deleted by removing the J4 pigtail in favour of a board-mounted switch" | stale — the owner ruled the rocker stays. **Already corrected by the coordinator** |
 | 7 | `SPEC-revA.md` §13.1 | "overall 19 ±0.2" (Jameco KCD11) | not this part; RS601HL is 11.70 to body bottom + 6.50 terminals |
 | 8 | `README.md` | `rocker_fit = 0.2` → 9.2 mm | over maximum, and the cut-out is **panel-thickness dependent** (§6) — thinning the panel does not widen the window |
@@ -569,6 +640,9 @@ given for the hardware side to reconcile.
 | **15** | `case.scad` `face_furniture()` | clipped to `cav_2d(-0.3)`, a constant-inset prism | the shell necks in above `band_hi`, so three pillars stood **outside the object** — `se_post` by 2.00 mm, H1 by 0.50, TP8 by 0.20. This is the corner defect the owner found. **Fixed**: clipped to `body()` (§4.0) |
 | **16** | `case.scad` `ext_2d()` | corner arc floored at `max(r_pl - i, 0.6)` | not a true offset: at inset 2.6–2.9 the arc stayed 0.6 where the offset wants 0.4 and 0.1, bulging every deck facet by 0.2–0.5 mm at all four corners. **Fixed**, floor 0.1 |
 | **17** | `case.scad` `rocker_stop()` | height typed as 2.80 | gave **1.13 mm** of overlap with the rocker body and would have given 0.08 the moment `bay_h` moved 1 mm — a retention feature that stops retaining silently. **Fixed**: height derived from `rk_cz` and the terminal band |
+| **18** | `case.scad` `tile()` | pip crown = 45° skirt, then a land of `pip_crown_h − pip_cs`, then a 45° return | **the land was −0.20 mm.** With crown 4.60 and bore 3.40 the countersink is **0.60**, not the 0.40 the comment claimed, so the middle cylinder had a negative height — which OpenSCAD drops silently. The crown shipped with a gap in it while the source read as if it did not, and the following cone then started *below* the plateau's top face. **Fixed**: two cones and no cylinder, with the lit top face derived (`pip_top_d = pip_crown_d − 2·pip_crown_h`), a form that cannot express the fault |
+| **19** | `SPEC.md` §7.1 optical table, and the same table in `case.scad` | Ø3.4 aperture, `L = face_t + plat_h = 3.60`, neighbour at the full pitch | **wrong twice, both flattering.** (a) the countersink reopens the top of the bore, so `L = face_t + plat_h − pip_cs` = **2.77**, not 3.60; (b) on a quincunx the centre pip's nearest neighbour is a **corner pip at p/√2**, not one at the pitch — the shortest distance, and the one that decides. The real margin at 15.40 was **2.6°**, not 17.0°. **Fixed, and it still passes**: at the board's 17.00 it is 3.2° |
+| **20** | `case.scad` `rk_x` | `se` seat at model x 87.0, "and not 88.2 because at 88.2 the body laps H4's boss at 96.2–102.8" | the boss numbers were right for `x_off` 5.70 and the *seat* became a collision the moment A8 moved the board west: the boss went to **92.9–99.5** and the body at 87.0 reaches **93.85**. **This is the seat `just gates` runs**, so the gate would have been checking a case that cannot be built. **Fixed**: re-derived to **85.0**, 1.05 mm clear. The old comment's boss figures were also 0.80 mm out on their own terms — `bx(93)` at `x_off` 5.70 is model 98.70, so the Ø6.6 boss ran 95.40–102.00, not 96.2–102.8. It was harmless then and is corrected in the source now |
 | 10 | `gen_occupants.py` | body extent = pads ∪ F.SilkS, as a bounding box | correct for cardinal parts, **wrong for U1**: the bbox of a 45°-rotated part overstates it by up to 3.6 mm on the diagonal, enough to paint the reserved support post at (70,20) as a collision against a real 3.04 mm clearance. `case.scad` overrides U1 with the true rotated square; worth carrying into the generator |
 
 ## 10. Cost
@@ -607,8 +681,29 @@ disconnects that remove a pinch hazard, and feet.
    measured at rated drive. The duct design does **not** depend on the level
    — it is a sealed front volume to a 4-hole vent either way — so this is a
    drive-circuit conversation, not an enclosure one.
-3. **Underside colour**: cyan-on-black or white-face-black-text. Both
+3. **The tile is one part, and it light-pipes.** §7.1's aperture model
+   governs light in *air*; the tile's diagonal web arms are 0.80 × 5.00 mm
+   of translucent PETG physically joining all five pips, which is a
+   conduction path the apertures cannot close. Pre-existing, not introduced
+   by the pitch change, and **not measured**. The cheap test is the first
+   printed tile with one pip lit in a dark room; the cheap fixes if it fails
+   are thinning the web, or cutting it into a cross that meets only at the
+   centre pip. Nobody should design against this until it is seen.
+4. **The mark's centre pip is smaller than its corner pips** — Ø15 against
+   Ø22 on the 144-unit face, inside two orbiting ellipses — and the plateau
+   gives all five the same Ø5.05 crown. Board-side the centre is `LED4`, the
+   **STATUS** LED doing double duty, so a smaller centre would be *more*
+   mark-correct and *more* honest about the circuit. It is not free: it
+   forks the tile's crown geometry and the plateau's countersink into two
+   sizes. An owner call, not a designer one.
+5. **The face's south band is now 1.45 mm above and below the horizon
+   rule**, where it was 2.89 / 2.25. The plateau grew with the pitch and the
+   rule moved to 19.75 to keep an even split. The alternative — dropping the
+   whole bottom-left lockup 0.60 mm to buy 1.75 / 1.75 — was not taken
+   because the wordmark's placement is settled. It costs 0.60 mm of the
+   descriptor's bottom margin if the owner wants it.
+6. **Underside colour**: cyan-on-black or white-face-black-text. Both
    rendered (`img/under-cyan.png`, `img/under-white.png`); it is one
    filament swap either way.
-4. Manufacturer legal name and full postal address for the regulatory block
+7. Manufacturer legal name and full postal address for the regulatory block
    — currently placeholders, at real size, so the drawing proves they fit.
