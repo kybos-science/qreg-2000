@@ -1378,6 +1378,21 @@ module gauge() {  // go / no-go plug gauge for the rocker cut-out (a tool)
 // =====================================================================
 include <occupants.scad>
 
+// LIVENESS ON THE OCCUPANT MODEL, same reasoning as probes() in [12b].
+// `internal` is occupant-vs-occupant, so an EMPTY occupants.scad passes it
+// perfectly — nothing can collide with nothing. The generator already knows
+// what it wrote; this is the model refusing to run against a file that has
+// silently lost the parts the design turns on. Named parts, not just a
+// count, because a truncated file can have the right length.
+function occ_has(list, ref) = len([for (o = list) if (o[0] == ref) 1]) > 0;
+assert(len(OCC_TOP) >= 7 && len(OCC_BOT) >= 6,
+  str("occupants.scad is short: ", len(OCC_TOP), " top-side bodies and ",
+      len(OCC_BOT), " solder joints, expected at least 7 and 6. ",
+      "Regenerate with `just occupants`."));
+assert(occ_has(OCC_TOP,"U1") && occ_has(OCC_TOP,"J3") && occ_has(OCC_TOP,"J4")
+    && occ_has(OCC_TOP,"SW3") && occ_has(OCC_BOT,"SW3") && occ_has(OCC_BOT,"J2"),
+  "occupants.scad is missing a part the enclosure is designed around (U1, J3, J4, SW3 top, SW3 joints, or J2 joints). Regenerate with `just occupants`.");
+
 module occ_board()
   translate([0,0,z_board_bot]) linear_extrude(board_t) board_2d();
 
