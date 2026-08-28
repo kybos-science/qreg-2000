@@ -312,10 +312,23 @@ as built, and every seat except `sw` was run through `just gates`.
 | piezo, board as built | **no interaction** | clear by 34.30 | **CLASHES by 23.70** |
 | piezo, if A3 lands | **no interaction** | **CLASHES by 15.80** | clear by 42.20 |
 | board changes needed | **none** | none | **A3** |
-| `just gates` | **PASS** | **PASS** | not gateable as built |
+| `just gates` | **PASS** | **PASS** | **not gateable as built** — see below |
 
 Rules cleared everywhere: metal ≥ 15 mm from the radiator, plastic ≥ 3 mm,
-panel 0.70–2.00 mm for the RS601HL cut-out.
+panel 0.70–2.00 mm for the RS601HL cut-out — the four walls are one `wall`
+variable, so the east wall is 1.60 like the others, in the datasheet's
+1.25–2.00 band where the cut-out is 13.60–13.70 and the model carries 13.65.
+
+**"Not gateable as built" is not a technicality and it belongs in the
+comparison.** `just gates` pins both flags to the board that exists, and the
+west seat asserts there, so the west plan can only be checked against a
+*hypothetical* board — one where BZ1 has already moved. It does pass that
+check (`sw3_prop=false, a3_piezo=true`: fitcheck 1, internal 1), but the
+check is of a board nobody has fabricated. **The east and south-east seats
+are verifiable today; the west seat becomes verifiable only after A3 ships.**
+Given that this project has twice found a gate quietly checking geometry
+that did not exist, a seat that can be gated against reality is worth
+something on its own.
 
 **Read the "shared footprint" row, not the "centres" row.** The two south
 seats are 28.47 and 65.23 mm from the key and that difference is real, but
