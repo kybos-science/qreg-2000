@@ -73,12 +73,37 @@ sel seam && r seam-corner "2.6,2.6,12.3,86,0,315,42" "Tomorrow Night" \
     -D 'part="assembly"'
 
 # 3. south elevation — rocker wall, piezo vent, seam reveal.
-#    Rendered in all three rocker seats: the question was "does it have to
-#    be at one end", and the answer is no.
-for m in sw c se; do
-  sel south && r "south-$m" "$CX,$CY,$CZ,90,0,0,215" "Cornfield" \
-      -D 'part="assembly"' -D "rocker_mode=\"$m\""
+#    Every seat is rendered with the piezo state that makes it LEGAL, which
+#    is not a detail: "sw" needs board ask A3 and "se" is unbuildable if A3
+#    lands, so a single a3_piezo for the whole loop would assert on one of
+#    them. The pairing is the finding, so the render set carries it.
+#      sw  needs a3_piezo=true   (A3 granted — the vent goes east)
+#      c   works either way      (rendered as built)
+#      se  needs a3_piezo=false  (the board as it is)
+for cfg in "sw true" "c false" "se false"; do
+  set -- $cfg
+  sel south && r "south-$1" "$CX,$CY,$CZ,90,0,0,215" "Cornfield" \
+      -D 'part="assembly"' -D "rocker_mode=\"$1\"" -D "a3_piezo=$2"
 done
+
+# 3b. THE WALL COMPARISON, for the owner's 2026-08-28 question. Two candidate
+#     seats, same two cameras each, so they can be compared in place rather
+#     than in a table. SPEC.md 6.3 has the ruling.
+#       east  — y 34.0, the board as built, needs nothing from anyone
+#       west  — x 27.0, the baseline, needs board ask A3
+for cfg in "east e false" "west sw true"; do
+  set -- $cfg
+  sel walls && r "rocker-$1-hero" "$CX,$CY,$CZ,62,0,25,330" "Tomorrow Night" \
+      -D 'part="assembly"' -D "rocker_mode=\"$2\"" -D "a3_piezo=$3" \
+      -D 'sw3_prop=false'
+done
+# and each aperture straight on, in its own wall
+sel walls && r "rocker-east-elev" "$CX,$CY,$CZ,90,0,90,150" "Cornfield" \
+    -D 'part="assembly"' -D 'rocker_mode="e"' -D 'a3_piezo=false' \
+    -D 'sw3_prop=false'
+sel walls && r "rocker-west-elev" "$CX,$CY,$CZ,90,0,0,150" "Cornfield" \
+    -D 'part="assembly"' -D 'rocker_mode="sw"' -D 'a3_piezo=true' \
+    -D 'sw3_prop=false' 
 
 # 4. underside — regulatory block, Birth Byte seat, feet. Both swaps.
 sel under && r under-cyan  "$CX,$CY,$CZ,0,180,0,250" "Tomorrow Night" \
@@ -93,6 +118,10 @@ sel exploded && r exploded "$CX,$CY,28,68,0,28,430" "Tomorrow Night" \
 # 6. section through the rocker: cut-out in the wall, retention buttress,
 #    terminals clear of the board, seam roofing the notch
 sel section && r section-sw "27,12,7,90,0,90,95" "Cornfield" \
-    -D 'part="section"' -D 'rocker_mode="sw"'
+    -D 'part="section"' -D 'rocker_mode="sw"' -D 'a3_piezo=true'
+# the same cut through the east seat, where 16.70 mm of body and terminals
+# has to pass under the board between H4's boss and H3's
+sel section && r section-e "90,34,7,90,0,0,95" "Cornfield" \
+    -D 'part="section"' -D 'rocker_mode="e"' -D 'a3_piezo=false'
 
 echo "done."

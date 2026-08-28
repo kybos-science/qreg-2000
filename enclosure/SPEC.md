@@ -285,6 +285,90 @@ rk_x(se) <= bx(93) - boss_od/2 - rk_body_w/2 - 1.0
 seat the gates run**, so a stale number here is a gate checking a case that
 cannot be built. Caught by arithmetic rather than by a printed part, again.
 
+### 6.3 Which wall — the owner's second question, and the one that decides
+
+*"the rocker could be on the east wall? towards the south? or on the south
+wall towards the east?"* — 2026-08-28, asked because A3 had turned into a
+choice between moving the piezo and moving the rocker off the west.
+
+**What is actually being optimised.** The west seat was not chosen for
+packaging reasons. It was chosen so the power switch is far from the
+collapse button and cannot be hit while reaching for it. That criterion
+ranks these seats, and buildability only breaks ties.
+
+Every number below is computed in `case.scad`'s own frame, against the board
+as built, and every seat except `sw` was run through `just gates`.
+
+| | **east wall** | **south, east** | **south, west** |
+|---|---|---|---|
+| seat | y **34.0** (board y 43.5) | x **85.0** | x **27.0** |
+| metal → radiator | 20.44 | 43.87 | 71.49 |
+| plastic → radiator | 24.24 | 58.48 | 81.88 |
+| wall at the aperture | 1.60 | 1.60 | 1.60 |
+| rocker ↔ key, centres | 30.11 | 28.47 | 65.23 |
+| **actuation axis vs the key** | **−x, side wall** | −y, front wall | −y, front wall |
+| **shared footprint with the keycap** | **6.00 mm** | **15.00 mm** | **0.00 mm** |
+| wire run to J4 | 24.69 | 13.80 | 44.20 |
+| piezo, board as built | **no interaction** | clear by 34.30 | **CLASHES by 23.70** |
+| piezo, if A3 lands | **no interaction** | **CLASHES by 15.80** | clear by 42.20 |
+| board changes needed | **none** | none | **A3** |
+| `just gates` | **PASS** | **PASS** | not gateable as built |
+
+Rules cleared everywhere: metal ≥ 15 mm from the radiator, plastic ≥ 3 mm,
+panel 0.70–2.00 mm for the RS601HL cut-out.
+
+**Read the "shared footprint" row, not the "centres" row.** The two south
+seats are 28.47 and 65.23 mm from the key and that difference is real, but
+it is not the mechanism. The mechanism is where a hand goes. At **south,
+east** the rocker sits on the front wall *directly beneath the button* —
+their centres are 0.70 mm apart in x and the bezel is inside the keycap's
+footprint for its whole 15.00 mm width. A thumb coming over the front edge
+to the button passes across the switch. That seat is 1.6 mm *closer* to the
+key than the east wall while being immeasurably worse, which is why the
+centre-to-centre figure must not be allowed to decide this.
+
+At **east** the rocker is on a side wall, 9.10 mm out from the keycap's east
+edge and 12 mm below the top face, and **it actuates along −x while the
+button actuates along −z**. A downward press cannot reach it. That is the
+same protection the west seat provides, delivered by orthogonality rather
+than by distance.
+
+**Why the east seat is at y 34.0 and not "towards the south".** The rocker
+needs 16.70 mm behind the panel face and the east gap is 6.60 mm wide, so
+the intrusion goes **under the board** — the same trick the west seat uses —
+and it then has to miss the bay furniture in the band model x 89.10–105.80.
+The south end of that band is full:
+
+| blocker | | blocks model y |
+|---|---|---|
+| `se_post` | Ø6.6 at (104.00, 3.40) | 1.60 – 6.70 |
+| H4 boss | Ø6.6 at (96.20, 12.50) | 9.20 – 15.80 |
+| SW3 reaction post | Ø7.0 at (85.70, 22.50) | 19.00 – 26.00 (terminals only, by 0.10 mm of x) |
+| H3 boss | Ø6.6 at (96.20, 45.50) | 42.20 – 48.80 |
+
+The gaps between them are **2.50 and 3.20 mm** against a 13.60 mm body, so
+nothing fits south of the reaction post. The clean window is **y 32.60–35.40**
+and 34.0 is its middle — 1.40 mm to the reaction post, 1.40 to H3's boss.
+Both are tighter than anything on the south wall, and both are gate-checked
+rather than eyeballed. **"Towards the south" is not available at any price
+short of deleting H4's support boss**, which the board lands on.
+
+**Ruling: EAST, at y 34.0.** It is the third answer the question was looking
+for. It protects the button as well as the west seat does — by axis rather
+than by distance — and it is the **only seat that asks the board for
+nothing** and the **only one that does not care whether A3 ever lands**. The
+two south seats each foreclose one piezo position: `sw` is unbuildable
+without A3, `se` becomes unbuildable if A3 arrives.
+
+**What it costs, stated plainly.** Metal-to-radiator falls from 71 mm to
+20.44 — still 36 % over the 15 mm rule, but the smallest antenna margin of
+the three, and the wire run to J4 grows from 13.80 to 24.69 mm. If anyone
+wants the antenna margin back, the fallback is **south, west + A3**, which
+is better on every axis except that it costs a board move.
+
+**Not recommended: south, east.** It is free, it is gate-green today, and it
+fails the only criterion the owner named.
+
 ## 7. The face — the only UI this product has
 
 There is no screen and no indicator but the five pips. Everything a person
