@@ -212,10 +212,13 @@ SPEC §6.3:
   simply **nowhere near enough**: 0.8 mm against a 3 mm target. Rev B's
   east_air 4.0 supersedes it, and the pocket disappears with it.
 
-Two consequences elsewhere: the **cell pocket's 40 mm rib limit is now an
-RF requirement**, not a mechanical convenience (it holds the cell 17.6 mm
-off the antenna feed) and must be annotated as such so nobody optimises it
-away; and the finished case must be **range-tested after housing
+Two consequences elsewhere: the **cell pocket's rib limit is an RF
+requirement**, not a mechanical convenience, and must be annotated as such so
+nobody optimises it away — **but not at 17.6 mm. STALE, 2026-08-28.** 17.6
+is what rev A happened to achieve, recorded here once and thereafter quoted
+as though it were derived. Nothing derives it. The rule is **15 mm from the
+radiator quad, as a radius** (`REVB-INTERFACE.md` §6.4); the achieved figure
+is 20.61 mm; and the finished case must be **range-tested after housing
 integration** — the enclosure is inside the RED campaign, not downstream
 of it.
 

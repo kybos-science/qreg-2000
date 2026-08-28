@@ -392,10 +392,21 @@ through-hole pads — a box that is mostly the empty space *between* them, and
 that empty space is exactly where the terminals run. Corrected to one box
 per pad (2026-08-28, the generator now emits per-pad joints), the truth is:
 
-| | model position | relation to the terminal path |
+> **x-FRAME CORRECTION, 2026-08-28.** Every east-seat *x* figure first
+> published in this section was **1.60 mm too far west**. `rk_place()`'s
+> origin is the wall's **outer** face (x = W = 107.4) and I had been
+> computing from the cavity's **inner** face (W − wall = 105.8). The
+> terminal path is **x 90.70–97.20**, not 89.10–95.60, and the body is
+> 97.20–107.40. Caught by the new `probes()` liveness check on its first
+> run, which reported the rocker buttress missing when the buttress was
+> fine and the probe was in the wrong place. Every *y* figure below, and
+> therefore every conclusion, is unaffected — the pads and the terminals
+> are separated in y, and that is what decides.
+
+| | model position | relation to the terminal path (x 90.70–97.20) |
 |---|---|---|
-| `SW3` pad 1 | (85.70, 28.40) | **1.90 mm west of it.** Never interacts, at any tolerance |
-| `SW3` pad 2 | (90.70, 26.30) | over it — but clears the nearest terminal **blade** by **1.00 mm in plan** |
+| `SW3` pad 1 | (85.70, 28.40) | fillet ends at x 87.20 — **3.50 mm west of the path.** Never interacts, at any tolerance |
+| `SW3` pad 2 | (90.70, 26.30) | over it by 1.50 mm of x — but clears the nearest terminal **blade** by **1.00 mm in plan** |
 
 So **no blade ever passes under a joint.** The only pair that overlaps in
 plan is pad 2's solder fillet against the southern terminal's **wire**, by
@@ -419,7 +430,28 @@ other height there.
 **+0.025 mm is not a margin, it is a coincidence.** The seat survives
 arithmetic and would not survive a bad day.
 
-> **REQUIRED, and it is the cheapest of the options considered:
+> **STATUS AFTER THE A1′ RULING — READ THIS BEFORE ACTING ON THE
+> REQUIREMENT BELOW.** The owner approved A1′ in its combined form on
+> 2026-08-28, moving `SW3` to board **(86.59, 60.00)** (§6.5). That move
+> takes both pads' fillets to a maximum model y of **24.90**, while the
+> terminal-and-lead band at the seat starts at **27.40** — **+2.50 mm of
+> plan clearance**, where the as-built position overlaps it and clears only
+> in z. **In the new position the joints are nowhere near the terminals in
+> plan, so protrusion depth stops mattering and this requirement retires.**
+>
+> **It has not retired yet, and it stays on the relay list until it does.**
+> The board still has `SW3` at (82.5, 55); the requirement is load-bearing
+> for every unit built against the board as it stands. **Retire it only when
+> `schematics/qreg.kicad_pcb` actually shows (86.59, 60.00)** — not when the
+> ask is granted, and not on the strength of this paragraph. Note also that
+> it is the **south** component that buys the clearance; the east component
+> pushes both pads *into* the terminal path in x (pad 1 goes from 3.50 mm
+> clear to 2.19 mm of overlap) and makes the y separation the only thing
+> holding it. That is fine at 2.50 mm, and it is why the seat may not drift
+> south — see §6.3's window.
+
+> **REQUIRED WHILE THE BOARD HAS `SW3` AT (82.5, 55), and it is the cheapest
+> of the options considered:
 > `SW3`'s leads are trimmed to ≤ 1.5 mm protrusion before soldering.**
 > That single line takes the same stack to **+1.025 mm**. It is a standard
 > PCBA instruction, it costs nothing, it changes no geometry, and it is now
@@ -542,6 +574,96 @@ The honest summary is that the east wall costs antenna margin and buys
 everything else. If a measurement ever shows 20 mm is not enough — and no
 such measurement exists — the fallback is south-west + A3, and the only
 thing that changes is `rocker_mode`.
+
+### 6.4a The cell and the antenna — 15 mm, and 17.6 retired by name
+
+**Owner ruling, 2026-08-28: the rule is 15 mm, with a rider.**
+
+**15 is the real rule** — Espressif's module integration keep-out for the
+ESP32-C6-WROOM, sourced and citable. **17.6 was never a rule at all.** It is
+the distance rev A happened to achieve, written down once in
+`REV-B-BRIEF.md` §5 and quoted as a requirement ever after by three separate
+documents. Nothing derives it. It is the same failure §7.2 already diagnosed
+for the 20 mm pip pitch — an accident that hardened into a constraint — and
+it is **retired by name** here so nobody reinstates it.
+
+**The form was also wrong.** `REVB-INTERFACE.md` §6.4 stated it as a board
+latitude, "no cell material north of y = 34", which §9 #3 showed reads
+**16.58 mm** at x ≈ 88 while claiming 18.45 at the corner. A latitude is not
+a distance. **The correct form is a radius from the radiator quad**, and all
+three documents now say so.
+
+**The rider, and it is not optional:** the layout takes whatever additional
+distance is **free** and spends no pocket depth, rib engagement or cell
+capacity to buy more.
+
+| | |
+|---|---|
+| rule | **15.00 mm**, radius from the radiator quad |
+| before the re-layout | 15.90 mm — 0.90 mm of margin |
+| **achieved** | **20.61 mm** |
+| bought with | the 8.00 mm west shift the collar problem needed anyway |
+| paid for with | **nothing** — 50 × 34 × 8.0 pocket unchanged, ribs deepened not shortened |
+
+**And 15 mm is declared, not proven.** The thing being held back is a
+lithium cell — a substantial conductive mass — not a trace, and a module
+integration keep-out is not evidence about a cell. Recorded in
+`EU-COMPLIANCE.md` §3.1 as **declared at 15 mm, achieved 20.61, pending
+confirmation by radiated measurement**. That measurement is required for RED
+regardless, because the finished product must be re-assessed in its
+enclosure. If it shows detuning the cell moves on evidence rather than on a
+folk number — which is the whole reason 17.6 had to go.
+
+### 6.5 A1′ — approved in the combined form, and only in that form
+
+**Owner ruling, 2026-08-28:** *"the button moved is fine if its also moved
+east, the proportion from the edge is what matters"*. A pure 5 mm south move
+is **declined**; south plus the east component that preserves the proportion
+is **approved**.
+
+**The invariant is the keycap against the FACE's south-east corner** — the
+visible relationship on the top face, which is what he is looking at — not
+the board datum. On the face canvas (x 2.6–104.8, y 2.6–76.8) the 22.0 × 20.0
+keycap as built leaves **8.10 mm** to the east edge and **9.90 mm** to the
+south. **Ratio 0.8182.**
+
+```
+hold the ratio while the south gap goes 9.90 -> 4.90 :
+    k         = 4.90 / 9.90 = 0.4949
+    east gap  = 8.10 x 0.4949 = 4.009
+    east move = 8.10 - 4.009  = 4.091
+```
+
+so the key **slides along the diagonal out of the face's SE corner at an
+unchanged 50.71°**, which is the geometric statement of what he asked for.
+
+| | as built | **approved** |
+|---|---|---|
+| `SW3`, board | (82.50, 55.00) | **(86.59, 60.00)** |
+| keycap gap, east / south | 8.10 / 9.90 | **4.009 / 4.900** |
+| ratio | 0.8182 | **0.8182** — identical to four places |
+
+**Held exactly; nothing had to be given up to hold it.** The checks it has to
+survive, east being the congested direction: `SW3`'s courtyard reaches board
+x 94.34 against a 96.00 edge (**1.66 mm**) and y 67.75 against 68.00
+(**0.25 mm**, at the pre-existing 60.25 hard limit); the keycap aperture
+reaches model x 100.14 against the SE closure post's lid pillar at 101.20
+(**1.06 mm**); the pads clear the rocker **body** by 4.40 mm in y and sit
+9.51 mm inside the east wall. Two contacts are accepted rather than avoided,
+both between features that simply merge: the keycap's guide skirt laps the
+SE post's pillar by 0.14 mm, and `SW3`'s reaction post laps `H4`'s boss by
+0.39 × 1.80 mm. Both pairs are unioned furniture in the same shell.
+
+**What it does to the east rocker seat**, because §3's warning on the `SW3`
+row exists for exactly this move. The reaction post moves 5 mm **south**,
+which *frees* the seat's south limit (post north face 26.00 → 21.00); the
+pads move south with it, and they become the new south limit at a longer
+reach. Re-derived window: **32.50 – 34.40**, against 32.60 – 35.40 before.
+**The seat stays at 34.0**, inside the new window, with **1.40 mm** to
+`H3`'s boss and **2.50 mm** to the nearest pad fillet. It is not moved south
+to exploit the wider window, because that clearance to the pads is what
+retires the lead-trim requirement (§6.3a) and it is worth more than a few
+millimetres of placement on a wall nobody photographs.
 
 ## 7. The face — the only UI this product has
 

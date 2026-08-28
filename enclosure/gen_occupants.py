@@ -49,7 +49,23 @@ HEIGHTS = {
     "SW1": 4.3, "SW2": 4.3, "SW3": 3.5,
 }
 DEFAULT_H  = 2.0    # the old "everything-else blanket"
-THT_DROP   = 2.8    # RAISED 2026-08-28 from 2.0 (an owner estimate) to the
+THT_DROP   = 1.8    # THE SPECIFIED MAXIMUM, not the unspecified one.
+                    # SW3's lead protrusion is a CONTROLLED DIMENSION as of
+                    # 2026-08-28 -- trimmed to <= 1.5 mm before soldering
+                    # (enclosure/SPEC.md 6.3a, and REVB-INTERFACE.md's SW3
+                    # row) -- so the modelled drop is 1.5 + 0.3 for a bead
+                    # at the tip. The gate checks the product as specified.
+                    #
+                    # WITHOUT that spec the figure is 2.8 (below), and 2.8
+                    # DOES NOT CLEAR: at 2.8 the joints reach z 9.90 and the
+                    # east rocker's wire corridor tops out at 10.00, which
+                    # `internal` reports as a 0.21 mm3 collision. That is not
+                    # a modelling artefact, it is the spec earning its keep --
+                    # the one number the requirement exists to bound. If the
+                    # spec is ever withdrawn, put 2.8 back and the gate will
+                    # say so out loud instead of leaving it to a paragraph.
+                    #
+                    # RAISED 2026-08-28 from 2.0 (an owner estimate) to the
                     # WORST CASE A SPECIFICATION ALLOWS, because the east
                     # rocker seat's tightest clearance is against exactly
                     # this dimension and an estimate is not something to
@@ -63,9 +79,7 @@ THT_DROP   = 2.8    # RAISED 2026-08-28 from 2.0 (an owner estimate) to the
                     # flagged like every other height here. It is the
                     # conservative direction: if the real limit is tighter,
                     # the gate is merely stricter than it needs to be.
-                    # ACTION: confirm against IPC-A-610, and note that
-                    # SPEC.md 6.3 specifies SW3 trimmed to <= 1.5 mm, which
-                    # would make the real figure 1.8.
+                    # ACTION: confirm against IPC-A-610.
 
 X0, Y0 = 40.0, 40.0          # Edge.Cuts origin -> board (0,0). Was 50,50, which
                              # predates the 96x68 outline: every occupant was

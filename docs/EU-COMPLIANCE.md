@@ -144,6 +144,35 @@ This is the right technical call anyway: a 100 kHz avalanche front end sharing r
 
 **The 20 cm trap.** Espressif's module certificate (Sporton **SN23C0148 Rev. A**, NB 2907, 28 Sep 2023) carries Note 1: *"The transmitter antennas must be installed to provide a **separation distance of at least 20cm from all persons**."* A USB-tethered desk instrument with a button you press is used well inside 20 cm. **Do the EN 62311 / EN 50665 low-power exclusion calculation** — at the declared **18.46 dBm EIRP** it normally passes on paper, at €0 — rather than inheriting a manual statement our intended use contradicts. **[VERIFIED — certificate text]**
 
+**Cell-to-antenna clearance is DECLARED, NOT MEASURED, and it belongs in the
+RED file as such.** The enclosure holds the user's lithium cell **20.61 mm**
+from the radiator quad (`enclosure/SPEC.md` §6.4a). The declared rule is
+**15 mm**, which is Espressif's module integration keep-out — the achieved
+figure is above it because the 2026-08-28 bay re-layout took the extra
+distance for free rather than paying for it.
+
+**None of that is evidence.** A keep-out written for a module integration is
+about the board and its immediate surroundings; the thing being held back
+here is a **substantial conductive mass a few millimetres from a 2.4 GHz
+radiator**, and whether 15 mm is adequate against a cell is a detuning
+question only a **radiated measurement** answers. That measurement is
+required anyway — §3.1 above establishes that EMC and spectrum must be
+re-assessed **on the finished product, in its enclosure**, because the
+avalanche front end and the radio operate simultaneously.
+
+So the file records: **cell-to-antenna clearance declared at 15 mm minimum,
+achieved 20.61 mm, PENDING CONFIRMATION BY RADIATED MEASUREMENT.** If the
+measurement shows detuning, the cell moves on evidence. **[DECLARED —
+pending test]**
+
+> Retired at the same time: the **17.6 mm** figure that circulated in
+> `REV-B-BRIEF.md` and `REVB-INTERFACE.md` as though it were a requirement.
+> It is what rev A happened to achieve, quoted once and inherited ever after.
+> Nothing derives it, and a conformity file must not carry a number whose
+> provenance is an accident. The rule is 15 mm and the form is a **radius
+> from the radiator quad**, not a board latitude — the latitude form was
+> additionally unsound, reading 16.58 mm at x ≈ 88.
+
 **Declared radio parameters for the Art. 10(8) documentation — enabled modes only:** BLE 2400–2483.5 MHz @ **18.46 dBm EIRP**. (The module also supports Wi-Fi 2.4 GHz @ 19.81 dBm, Zigbee @ 10.40 dBm, Thread @ 10.29 dBm — declare only what we enable, and make sure firmware genuinely disables the rest.)
 
 **CE mark size:** RED Guide §2.6(f) — *"If the radio equipment is subject to other pieces of EU legislation which do not allow the CE marking to be smaller than 5 mm, then the possibility of using a smaller CE mark cannot be used by the manufacturer (**e.g. RoHS**)."* **Use a ≥5 mm CE mark.** Check the Birth Byte serial plate has room. **[VERIFIED]**

@@ -320,10 +320,33 @@ the one area with all flags **on**.
    thickening there. Currently 4.46 mm (north) and 8.66 mm (east). Do not spend
    it. Rev A left 0.4 mm of air then 1.2 mm of PLA and that is a documented
    deviation from the module's integration conditions.
-4. **No cell material north of board y = 34.** At the worst corner (96, 34)
-   that is 18.45 mm to the radiator against a 17.6 mm requirement. The cell
-   pocket's rib limit is an **RF requirement**, not a mechanical convenience —
-   annotate it so nobody optimises it away.
+4. **Keep the cell outside a 15 mm RADIUS of the radiator quad.** Owner
+   ruling, 2026-08-28. Three things about this rule were wrong before and are
+   corrected together, because the wrong forms were still circulating:
+
+   * **17.6 mm was never a requirement.** It is the distance rev A happened
+     to achieve, written down once in `REV-B-BRIEF.md` §5 and quoted as a
+     rule ever after. Nothing derives it. **Retired by name** — it is the
+     same "placeholder that hardened into a constraint" failure
+     `enclosure/SPEC.md` §7.2 diagnosed for the 20 mm pip pitch, and it
+     should not be reinstated.
+   * **15 mm is the real rule** — Espressif's module integration keep-out
+     for the ESP32-C6-WROOM, which is sourced and citable.
+   * **The latitude form was unsound.** "No cell material north of board
+     y = 34" was only ever checked at the corner (96, 34); at x ≈ 88 that
+     same latitude is **16.58 mm** from radiator vertex (87.91, 17.42)
+     (`enclosure/SPEC.md` §9 #3, raised and never actioned). A latitude is
+     not a distance. **The correct form is a radius from the radiator quad**,
+     and that is what is written above.
+
+   **Achieved: 20.61 mm** after the 2026-08-28 bay re-layout moved the cell
+   pocket 8 mm west (was 15.90). The rider on the ruling is that the layout
+   takes whatever additional distance is free and spends no pocket depth,
+   rib engagement or cell capacity to buy more — it spent none. The cell is a
+   substantial metal mass rather than a trace, so **15 mm is DECLARED and
+   PENDING CONFIRMATION BY RADIATED MEASUREMENT** (`EU-COMPLIANCE.md`); that
+   measurement is required for RED regardless. If it shows detuning the cell
+   moves on evidence, not on a folk number.
 5. **The rocker cut-out cannot be printed to nominal, and the part is now
    fixed.** RS601HL datasheet cut-out is 13.60–13.70 × **9.00–9.10** — a
    **0.10 mm window** on the short axis against a ±0.2 mm process. The
