@@ -469,6 +469,27 @@ so the die cannot come off the face's centre by editing one number.
 The quincunx centre is **board (50.50, 37.80) = model (53.70, 39.70)**, the
 exact centre of the face in both axes.
 
+**`U10` moved with the re-floorplan and was checked against the die.** The
+PCA9955B landed at **(42.70, 37.80)** rather than the planned (40.50, 37.80)
+— at 40.50 its west pads violated the guard band — which puts it nearer the
+die than intended, on the die's own centre latitude. It clears, twice:
+
+* **out of plane**, by a wide margin. The plateau is entirely above the face
+  (z ≥ 24.60) and its snap legs bottom out at **z 21.40**; the tallest thing
+  over `U10` is the generator's 2.00 mm blanket, topping out at **16.25**.
+  5.15 mm of air, and nothing the die owns descends into the case at all.
+* **in plan**, by less, and this is the number to watch if `U10` moves
+  again. `U10`'s body (pads ∪ F.SilkS, HTSSOP-28 with its exposed pad) is
+  board x 38.98–46.43, y 32.58–42.76. The Ø3.40 apertures nearest it are the
+  west column at (42, 29.3) and (42, 46.3), spanning y 27.60–31.00 and
+  44.60–48.00, so the gaps are **1.58 mm** north and **1.84 mm** south; the
+  centre aperture reaches x 48.80 against `U10`'s east edge at 46.43, for
+  **2.38 mm**. No aperture opens onto the driver.
+
+Note the second check is *why* the pip bore was not scaled up with the
+pitch: at a proportional Ø3.75 those gaps go to 1.41 / 1.67, and the foil
+clearance to 0.63.
+
 The three workarounds that were priced before that ruling are recorded here
 because they were the argument for making the ask, not for taking one of
 them: shrinking the pitch could not reach a centred die at any positive
