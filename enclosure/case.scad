@@ -92,13 +92,17 @@ sw3_prop     = true;     // true  = SW3 at board (86.59,60), ask A1' <- SHIPPING
 //     EVERY *OPEN* BOARD ASK IS OFF. A1' IS NOT OPEN — IT IS APPROVED AND
 //     THE SHIPPING FACE NOW REQUIRES IT, SO IT IS ON.
 //
-// The cost of the amendment is real and is stated where it bites: until
-// qreg.kicad_pcb moves SW3, THESE STLs DO NOT MATCH THE BOARD YOU CAN ORDER
-// TODAY — the keycap aperture is 4.09 east and 5.00 south of the switch.
-// That is the precise failure the `just stl` banner was written to prevent,
-// so that banner is corrected too, and [12c] echoes a warning on every run
-// that reads the board's own anchor and compares it. The enclosure is
-// allowed to be ahead of the board; it is not allowed to be quiet about it.
+// The cost of the amendment was real and it was carried for about four
+// hours. Between this flag flipping and A1' landing in qreg.kicad_pcb the
+// exported STLs did NOT match a board anyone could order — the keycap
+// aperture was 4.09 east and 5.00 south of the switch. The enclosure is
+// allowed to be ahead of the board; it is not allowed to be quiet about it,
+// so [2] echoes a warning on every run that READS THE BOARD'S OWN ANCHOR
+// and compares it, rather than asserting a sentence. A1' landed the same
+// day and that warning went quiet by itself. The `just stl` banner made the
+// same promise in a hard-coded echo, could not keep it, and has since been
+// rewritten to derive the same way — worth knowing, because the difference
+// between those two is the whole point: a check goes quiet, a claim does not.
 //
 // So the renders, the STLs and the gates all show the same object, and none
 // of them can flatter the design with a board change nobody has agreed to.
@@ -690,6 +694,67 @@ cap_gap  = 0.35;       // 17.5 x 16.5 — a stock cap is a pea on this face
 cap_prd  = 1.2;        // proud of the face
 tile_web = 0.8;        // translucent quincunx tile: web thickness
 tile_arm = 5.0;        // web arm width
+// ---- THE CROSSTALK BARRIER. Owner ruling 2026-08-28: "yes, do the
+// grooved tile". The web joins all five pips in one 0.8 mm PETG slab, and
+// a slab is a planar waveguide: light that enters it through an EDGE (the
+// pip shaft) and travels within +-50.44 deg of the slab plane is trapped by
+// TIR and delivered to its neighbours. That is the crosstalk path, and
+// until now nothing stood in it.
+//
+// THE OPTICS, DERIVED RATHER THAN DRAWN. PETG n = 1.57, so
+//     critical angle  th_c = asin(1/1.57) = 39.56 deg from the normal
+//     guided cone     rays within +-(90 - th_c) = +-50.44 deg of the PLANE
+// A groove face inclined at beta to the slab plane meets a ray travelling
+// at phi to that plane at incidence i = 90 - (beta + phi), so:
+//     TIR at the face          beta + phi < 50.44
+//     and the reflected ray leaves the guided cone when  2*beta + phi > 50.44
+// beta = 45 satisfies both over phi in (-39.6, +5.4) -- and a 45 deg face
+// turns an axial ray by exactly 90 deg, straight out through the slab's
+// far surface. Rays too steep to TIR (phi > 5.4) instead REFRACT INTO the
+// groove, and a groove is an air gap: crossing it they diverge (sin i' =
+// 1.57 sin i) far faster than the 0.8 mm slab can re-collect. So the two
+// escape mechanisms are complementary and between them they cover the cone.
+//
+// WHY A SAWTOOTH AND NOT ONE WIDE TRENCH, which is the non-obvious part.
+// A partial groove leaves a land of (tile_web - depth), and THE LAND IS
+// ITSELF A WAVEGUIDE. Under one wide flat-bottomed trench the land is a
+// clean duct and passes everything in it -- a floor of land/web = 31 %, no
+// matter how clever the walls are. A sawtooth has no continuous duct: the
+// roots are isolated points, so a ray in the land rises into a SLOPED face
+// within a fraction of a pitch unless it is very nearly axial.
+//
+// WHAT I EXPECT IT TO KILL, as an ESTIMATE and labelled as one. Two
+// independent geometric bounds, both computed from the numbers below:
+//   (a) purely axial leakage: a ray must cross the whole 5.00 mm field
+//       without rising the 0.25 mm land -> |phi| < 2.86 deg, which is
+//       5.7 % of the +-50.44 deg guided cone.
+//   (b) phase leakage: the sloped faces occupy 1.10 of each 1.80 mm pitch,
+//       so a non-axial ray meets a face with probability ~0.61 per tooth;
+//       surviving three teeth is ~0.39^3 = 5.9 %.
+// The two overlap, so the honest statement is ROUGHLY 90 % OF THE GUIDED
+// CROSS-WEB PATH REMOVED, order-of-magnitude, not a simulated number. What
+// it is NOT is a measurement: see SPEC 7.7 for the print test that would
+// turn this into one.
+//
+// PRINTABILITY, CHECKED AGAINST THE ORIENTATION AND NOT ASSUMED. The tile
+// prints CROWN-DOWN (the crown top faces are the bed surface), so print
+// z = 27.00 - model z and the web's model-BOTTOM face (z 23.00) is the LAST
+// surface printed. A groove cut into it is a notch in the part's print-TOP
+// face: every layer is smaller than the one under it, so it is
+// self-supporting at ANY face angle and needs no support. The groove also
+// cannot disturb the web's 12 mm bridge, which is laid down at print z 3.20
+// -- the model-top face, 0.55 mm away on the other side.
+// The root is given a DESIGNED 0.30 mm flat rather than a knife edge,
+// because a 0.4 mm nozzle will put one there whether it is drawn or not,
+// and a designed flat is one the analysis above accounts for.
+tile_gv_n     = 3;     // teeth per barrier
+tile_gv_d     = 0.55;  // depth from the web's inner face; land = 0.25
+tile_gv_face  = 45;    // face angle to the web plane, degrees (= beta)
+tile_gv_root  = 0.30;  // designed flat root, ~one extrusion width
+tile_gv_pitch = 1.80;  // 1.40 tooth + 0.40 of full-thickness web between
+tile_gv_len   = 7.0;   // spans the 5.0 arm and overruns it both sides
+// field = (n-1)*pitch + root + 2*d/tan(face) = 5.00 mm, centred midway
+// between two pips 12.02 mm apart, so it clears each Ø3.25 shaft by 1.88.
 
 // REV A's PLACEMENT, restored: wordmark bottom-left on ONE shared
 // baseline with QREG-2000 at exactly half the cap height, Greek inscription
@@ -1628,7 +1693,37 @@ module die() translate([bx(pip_c[0]), by(pip_c[1]), 0]) {
 function pip_local() = [for (p = pips) [bx(p[0])-bx(pip_c[0]),
                                         by(p[1])-by(pip_c[1])]];
 
-module tile() {   // translucent quincunx — the only translucent part
+// One tooth: a trapezoidal prism, open at the web's inner face and
+// narrowing to the flat root. Extruded ACROSS the arm, so it presents a
+// continuous 45 deg face to anything travelling along it.
+module tile_gv_tooth() {
+  w = tile_gv_root + 2*tile_gv_d/tan(tile_gv_face);
+  hull() {
+    translate([0,0,z_face_in-eps]) linear_extrude(eps)
+      square([w, tile_gv_len], center=true);
+    translate([0,0,z_face_in+tile_gv_d]) linear_extrude(eps)
+      square([tile_gv_root, tile_gv_len], center=true);
+  }
+}
+
+// FOUR BARRIERS, one per arm segment. The web is two diagonals — NW-SE and
+// NE-SW — so every corner pip reaches the centre pip along its own segment
+// and there are four places a photon can cross. Each barrier sits at the
+// midpoint of its segment and is turned to face along it, so the teeth are
+// perpendicular to the direction light actually travels.
+module tile_grooves()
+  for (p = [pips[0], pips[1], pips[3], pips[4]]) {
+    a = [bx(p[0]),         by(p[1])];
+    b = [bx(pips[2][0]),   by(pips[2][1])];
+    translate([(a[0]+b[0])/2, (a[1]+b[1])/2, 0])
+      rotate([0, 0, atan2(b[1]-a[1], b[0]-a[0])])
+        for (i = [0 : tile_gv_n-1])
+          translate([(i - (tile_gv_n-1)/2) * tile_gv_pitch, 0, 0])
+            tile_gv_tooth();
+  }
+
+module tile() difference() {   // translucent quincunx — the only translucent part
+  union() {
   translate([0,0,z_face_in]) linear_extrude(tile_web) tile_web_2d();
   ph = plat_h;
   for (p = pips) {
@@ -1647,6 +1742,8 @@ module tile() {   // translucent quincunx — the only translucent part
         cylinder(d1=pip_crown_d-0.15, d2=pip_top_d-0.15, h=pip_crown_h);
     }
   }
+  }
+  tile_grooves();
 }
 
 module gauge() {  // go / no-go plug gauge for the rocker cut-out (a tool)
@@ -1923,7 +2020,9 @@ module manifest() {
   echo(str("MANIFEST top ",   H - (z_seam - 2.0),       " ", 1));
   echo(str("MANIFEST die ",   plat_h + plat_leg_l,      " ", 1));
   echo(str("MANIFEST cap ",   H + cap_prd,              " ", 1));
-  echo(str("MANIFEST tile ",  H + plat_h + pip_crown_h, " ", 1));
+  // the tile is exported PRINT-SIDE-DOWN now, so its manifest height is the
+  // part's own height and not its altitude in the assembly
+  echo(str("MANIFEST tile ",  H + plat_h + pip_crown_h - (z_face_in-eps), " ", 1));
   echo(str("MANIFEST gauge ", 9.0,                      " ", 2));
   echo(str("PROBES ", len(probe_pts()) + 1));   // +1 = the rk_place()'d one
 }
@@ -1941,6 +2040,16 @@ module plate() {
 // every other facet either narrows or widens at exactly 45 deg.
 module die_print() translate([0,0,H+plat_h]) rotate([180,0,0]) die();
 module top_print() translate([0,0,H]) rotate([180,0,0]) top();
+// THE TILE SHIPPED IN THE WRONG ORIENTATION, and it mattered more than it
+// looks. Every other part with a forced orientation has a _print sibling;
+// the tile did not, so stl/qreg2000-tile.stl was exported crown-UP —
+// 23 mm in the air, upside down — and host/stlcheck.py, the ONLY automated
+// printability check this repo has, was reading it that way. It has been
+// answering "more area floats than rests on the bed, this needs supports"
+// about a part that in its real orientation has ZERO overhang over 45 deg.
+// A warning that is always wrong is a warning nobody reads, which is how
+// the crosstalk groove nearly went in on an argument instead of a check.
+module tile_print() translate([0,0,H+plat_h+pip_crown_h]) rotate([180,0,0]) tile();
 
 module exploded() {
   base();
@@ -1985,6 +2094,7 @@ else if (part == "top")       top();
 else if (part == "top_print") top_print();
 else if (part == "cap")       cap();
 else if (part == "tile")      tile();
+else if (part == "tile_print") tile_print();
 else if (part == "die")       die();
 else if (part == "die_print") die_print();
 else if (part == "gauge")     gauge();
@@ -1996,4 +2106,15 @@ else if (part == "internal")  internal();
 else if (part == "minclear")  minclear();
 else if (part == "probes")    probes();
 else if (part == "manifest")  manifest();
+// AN EXPLICIT NO-OP, and it is not decoration. Any file that INCLUDES this
+// one to reuse its modules -- render_parts.scad does -- has to be able to
+// turn the dispatch off, and the only way to do that was a part name that
+// matched nothing. The final `else` below then caught it and rendered the
+// WHOLE ASSEMBLY: on 2026-08-28 every one of render_parts.scad's six
+// material groups was unioning base + top + die + cap + tile + ink + the
+// occupants before drawing its own two cylinders, six ways in parallel,
+// eighteen minutes of CPU each. It produced correct output, eventually,
+// which is why it went unnoticed -- the old comment even claimed
+// `part = "none"` suppressed the dispatch, and it had been true once.
+else if (part == "none")      ;      // include-only. See render_parts.scad.
 else                          assembly();

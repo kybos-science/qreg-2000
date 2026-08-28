@@ -66,11 +66,49 @@ PIP_LEDS = {
     ( 1, -1): (PIP_WHITE,           0.80),   # SE  white   link
 }
 
-VIEWS = {                     # (azimuth deg, elevation deg, lens mm, framing)
-    "hero": (-38, 26, 85, 1.25),
-    "face": (0, 89, 85, 1.15),
-    "edge": (-72, 8, 105, 1.30),
-    "three-quarter": (-52, 34, 70, 1.30),
+# THE SHOT LIST, REV B. Azimuth 0 looks at the SOUTH wall; +az swings EAST.
+# That matters here in a way it did not in rev A: the rocker is on the EAST
+# wall and the collapse key is in the SOUTH-EAST corner, so the angle that
+# shows this product's two controls at once is SSE, not the SW the old hero
+# used. The owner called the SSE OpenSCAD hero "the best thing we have
+# done"; these are that angle, lit.
+#
+#   az, el, lens, framing, mood, focus_mm (None = frame the whole object)
+VIEWS = {
+    # the hero. Face, south wall with the piezo vent, east wall with the
+    # rocker, and the key in the near corner. Long-ish lens so the deck's
+    # bevel stack reads as parallel lines instead of a perspective fan.
+    "hero":          (28, 24, 85, 1.22, "studio", None),
+    # the same object with the rig pulled down to almost nothing, so what
+    # you see is what the product EMITS: five pips and 373 mm of cyan seam.
+    "three-quarter": (36, 31, 70, 1.28, "dark", None),
+    # straight down, long lens, minimal perspective — the product-page image
+    "face":          (0, 89.5, 120, 1.06, "studio", None),
+    # the die and the keycap in one frame: the product's only two UI
+    # elements, at the scale a hand sees them.
+    "die-key":       (20, 44, 100, 1.30, "studio", (71.7, 28.6, 25.0, 30.0)),
+    # low and long, down the seam: the 49->51 % horizon turning a corner,
+    # which is the one place a band made by a filament swap on two separate
+    # prints can fail to line up.
+    "seam":          (46, 5, 105, 1.08, "studio", None),
+    # the east wall, square on-ish: the rocker in its seat
+    "east":          (88, 15, 100, 1.14, "studio", None),
+    # straight down on the die alone. Used for the tile bleed pair below,
+    # and it is the camera the print test's photograph should copy.
+    "die":           (0, 89.5, 100, 1.20, "dark", (53.7, 39.7, 26.0, 20.0)),
+}
+
+# Which pip is lit, for the crosstalk pair. Mirrors PIP_LEDS' keying.
+SOLO = {"nw": (-1, 1), "ne": (1, 1), "c": (0, 0),
+        "sw": (-1, -1), "se": (1, -1)}
+
+# Lighting moods. The rig is three area lights scaled to the subject; a mood
+# is just a set of multipliers on it. "dark" is not "underexposed studio" —
+# the key drops to a tenth so the EMITTERS carry the image, and the rim goes
+# up so the object still has an edge to stand against the background.
+MOODS = {
+    "studio": dict(key=2.4, fill=0.6, rim=1.8, world=1.0, glow=1.0),
+    "dark":   dict(key=0.22, fill=0.10, rim=0.85, world=0.35, glow=1.5),
 }
 
 
@@ -201,25 +239,72 @@ def main(argv):
     ap.add_argument("--glow", type=float, default=6.0,
                     help="pip emission strength")
     ap.add_argument("--exposure", type=float, default=0.0)
-    ap.add_argument("--brightness", type=float, default=780.0,
-                    help="rig power at unit radius; scales with k^2")
+    ap.add_argument("--brightness", type=float, default=210.0,
+                    help="rig power at unit radius; scales with k^2. 210, "
+                         "not the 780 this rig was first built with: that "
+                         "number was set against a light-coloured object "
+                         "and it renders MATTE BLACK PLA AS GREY and the "
+                         "cyan deboss floors as white. A black product needs "
+                         "a rig that leaves it black.")
+    ap.add_argument("--mood", default=None, choices=sorted(MOODS),
+                    help="override the view's lighting mood")
+    ap.add_argument("--focus", default=None,
+                    help="x,y,z,r in MODEL MILLIMETRES — frame on this "
+                         "instead of on the whole object. The light rig "
+                         "still scales to the object, so a detail shot is "
+                         "lit like the product and not like a macro.")
+    ap.add_argument("--aspect", type=float, default=0.68)
+    # THE CROSSTALK PAIR. Not a prediction -- a PASS CARD. Nobody has
+    # printed a tile, so --bleed is not a simulated number and must never be
+    # presented as one; the pair exists so the print test of SPEC 7.7.1 has
+    # a picture of what passing and failing look like at the same exposure.
+    ap.add_argument("--solo", default=None, choices=sorted(SOLO),
+                    help="light ONE pip at full and the rest at --bleed")
+    ap.add_argument("--bleed", type=float, default=0.10,
+                    help="unlit pips' fraction of the lit one. 0.10 is the "
+                         "legibility threshold, not a measurement.")
     ap.add_argument("--noglare", action="store_true")
     ap.add_argument("--nolights", action="store_true")
     ap.add_argument("--transparent", action="store_true",
                     help="alpha background instead of the backdrop")
     a = ap.parse_args(argv)
 
+    # Hoisted above the imports because the PIP MATERIALS need the mood's
+    # glow multiplier, and materials are assigned before the camera exists.
+    az, el, lens, framing, mood_name, focus = VIEWS[a.view]
+    if a.mood:
+        mood_name = a.mood
+    mood = MOODS[mood_name]
+    if a.focus:
+        focus = tuple(float(v) for v in a.focus.split(","))
+    glow = a.glow * mood["glow"]
+
     clear_scene()
     scene = bpy.context.scene
 
-    black_objs = import_stl(os.path.join(a.parts, "black.stl"))
+    # The black group is FOUR files, not one: base, top, die and cap are
+    # exported separately because a single CGAL union of them costs minutes
+    # to produce a mesh Cycles shades identically anyway. Glob, so adding a
+    # printed part later needs no change here.
+    import glob
+    black_files = sorted(glob.glob(os.path.join(a.parts, "black*.stl")))
+    if not black_files:
+        sys.exit(f"no black*.stl in {a.parts} — run `just render-parts`")
+    black_objs = [o for f in black_files for o in import_stl(f)]
     cyan_objs = import_stl(os.path.join(a.parts, "cyan.stl"))
     pip_objs = import_stl(os.path.join(a.parts, "pips.stl"))
+    # The rocker is a BOUGHT part, not a printed one, and it does not look
+    # like PLA: moulded black thermoplastic, glossier and a shade lighter.
+    # Optional so an older parts dir still renders.
+    rocker_path = os.path.join(a.parts, "rocker.stl")
+    rocker_objs = import_stl(rocker_path) if os.path.exists(rocker_path) else []
 
     # Matte black PLA. Not pure black -- a real matte print reads ~0.02-0.04
     # and picks up a lot of its character from the roughness, not the hue.
     assign(black_objs, principled("PLA black", (0.018, 0.018, 0.021), 0.68))
     assign(cyan_objs, principled("Quantum Cyan", CYAN, 0.48))
+    if rocker_objs:
+        assign(rocker_objs, principled("RS601HL", (0.035, 0.035, 0.038), 0.34))
     pip_objs = separate_loose(pip_objs)
     if len(pip_objs) != 5:
         print(f"warning: pips.stl split into {len(pip_objs)} parts, not 5 -- "
@@ -234,11 +319,13 @@ def main(argv):
         key = tuple(0 if abs(v) < band else (1 if v > 0 else -1)
                     for v in (d.x, d.y))
         colour, scale = PIP_LEDS.get(key, (PIP_WHITE, 0.80))
+        if a.solo:
+            scale = scale * (1.0 if key == SOLO[a.solo] else a.bleed)
         base = tuple(c * PIP_BASE for c in colour)
         assign([pip], principled(f"pip{key}", base, PIP_ROUGH,
-                                 emission=colour, strength=a.glow * scale))
+                                 emission=colour, strength=glow * scale))
 
-    everything = black_objs + cyan_objs + pip_objs
+    everything = black_objs + cyan_objs + pip_objs + rocker_objs
     lo, hi = bounds(everything)
     centre = (lo + hi) / 2
     radius = (hi - lo).length / 2
@@ -247,16 +334,27 @@ def main(argv):
         bpy.ops.mesh.primitive_plane_add(size=radius * 60,
                                          location=(centre.x, centre.y, lo.z))
         floor = bpy.context.object
-        assign([floor], principled("backdrop", (0.055, 0.057, 0.062), 0.45))
+        # SPACE NAVY, not neutral grey. The brand has a ground colour
+        # (#0B1526) and a neutral studio grey behind a black object reads as
+        # "CAD turntable"; the navy reads as the product's own world and
+        # gives the cyan seam something to be cyan AGAINST.
+        assign([floor], principled("backdrop", (0.020, 0.028, 0.042), 0.42))
 
     world = bpy.data.worlds.new("w")
     world.use_nodes = True
     world.node_tree.nodes["Background"].inputs[0].default_value = (
-        0.012, 0.013, 0.016, 1)
+        0.008, 0.012, 0.020, 1)
     world.node_tree.nodes["Background"].inputs[1].default_value = 1.0
+    world_node = world.node_tree.nodes["Background"]
     scene.world = world
 
-    az, el, lens, framing = VIEWS[a.view]
+    # The FRAMING target may differ from the object: a detail shot points at
+    # a region. The LIGHT RIG deliberately keeps using the object's own
+    # radius, so a close-up is lit like the product rather than like a macro.
+    obj_centre, obj_radius = centre, radius
+    if focus:
+        centre = Vector((focus[0] * MM, focus[1] * MM, focus[2] * MM))
+        radius = focus[3] * MM
     az_r, el_r = math.radians(az), math.radians(el)
     dist = radius * framing / math.tan(math.radians(0.5 * 36 / lens * 57.3))
     dist = max(dist, radius * 2.2)
@@ -279,16 +377,17 @@ def main(argv):
     # distances proportional to the subject, and irradiance goes as P/d^2,
     # so fixed wattage blows a small object to white and leaves a large one
     # black. brightness is the one knob, in "watts at unit radius".
-    k = radius
+    k = obj_radius
+    world_node.inputs[1].default_value = mood["world"]
     if not a.nolights:
         p2 = a.brightness * k * k
-        area_light("key", centre + Vector((-2.4 * k, -2.2 * k, 3.2 * k)),
-                   centre, size=4 * k, power=2.4 * p2)
-        area_light("fill", centre + Vector((3.0 * k, -1.6 * k, 1.1 * k)),
-                   centre, size=6 * k, power=0.6 * p2,
+        area_light("key", obj_centre + Vector((-2.4 * k, -2.2 * k, 3.2 * k)),
+                   obj_centre, size=4 * k, power=mood["key"] * p2)
+        area_light("fill", obj_centre + Vector((3.0 * k, -1.6 * k, 1.1 * k)),
+                   obj_centre, size=6 * k, power=mood["fill"] * p2,
                    color=(0.85, 0.92, 1.0))
-        area_light("rim", centre + Vector((1.2 * k, 3.0 * k, 2.0 * k)),
-                   centre, size=3 * k, power=1.8 * p2,
+        area_light("rim", obj_centre + Vector((1.2 * k, 3.0 * k, 2.0 * k)),
+                   obj_centre, size=3 * k, power=mood["rim"] * p2,
                    color=(0.80, 0.93, 1.0))
 
     scene.render.engine = "CYCLES"
@@ -307,7 +406,7 @@ def main(argv):
     scene.cycles.use_denoising = True
     scene.render.film_transparent = a.transparent
     scene.render.resolution_x = a.width
-    scene.render.resolution_y = int(a.width * 0.68)
+    scene.render.resolution_y = int(a.width * a.aspect)
     scene.render.image_settings.file_format = "PNG"
     scene.render.filepath = os.path.abspath(a.out)
     try:

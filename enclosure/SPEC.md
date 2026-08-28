@@ -621,7 +621,15 @@ east, the proportion from the edge is what matters"*. A pure 5 mm south move
 is **declined**; south plus the east component that preserves the proportion
 is **approved**.
 
-**ESCALATED THE SAME DAY, by the keycap ruling (§7.6).** The owner chose
+**AND LANDED THE SAME DAY.** `qreg.kicad_pcb` now has `SW3` at
+**(86.59, 60.00)** (commit *"Land A1′ and A4 on the board"*), so everything
+below about the enclosure being *ahead* of the board is history rather than
+a live condition — kept because the mechanism is the lesson, not the
+four hours it was needed for. **The warning went quiet on its own**, which
+is the only kind worth writing; the `just stl` banner made the same promise
+as a hard-coded sentence, could not keep it, and was rewritten to derive.
+
+**ESCALATED, by the keycap ruling (§7.6).** The owner chose
 `cap_style = "tight"`, and `tight` is only registered on the face's SE corner
 at A1′ — at the as-built `SW3` no square cap can sit on the corner diagonal
 at all (§7.6.1's three numbers). **A1′ is therefore no longer a cosmetic ask
@@ -1255,6 +1263,192 @@ things that will decide whether it *feels* like the render are the dot's
 matte floor and the 0.40 mm of skirt engagement, and both are cheap to
 correct on the strength of one printed part.
 
+### 7.7 The grooved tile — killing pip-to-pip crosstalk
+
+**Owner ruling, 2026-08-28:** *"yes, do the grooved tile"*, after being
+offered plain holes, deliberate bleed, or a groove. Holes lose because they
+open a populated board with a lithium cell to dust and liquid and because a
+bare LED is a harsh point source — **not** because of shielding: the case is
+PETG and provides none, so apertures cost nothing electrically. Deliberate
+bleed was a real option, but the pips carry the **output**, so legibility is
+a hard floor and not a taste question. The groove gets both.
+
+#### What the problem actually is
+
+The tile is one part: five shaft-and-crown light pipes joined by a **0.8 mm
+PETG web** in two diagonals. **A slab is a planar waveguide.** Light that
+enters it through an **edge** — which is exactly what the pip shaft is — and
+travels within the guided cone is trapped by TIR and delivered to its
+neighbours. Nothing stood in that path.
+
+One thing that is *not* a path, and it is worth knowing which: **light
+entering the web through its faces can never be guided.** Refraction at the
+face bounds the internal angle to θ_c from the normal, which is *outside*
+the guided cone by construction. So the LEDs illuminating the web's whole
+underside from 8.7 mm away contribute nothing to crosstalk. Only the shafts
+do.
+
+#### The optics, derived
+
+PETG **n ≈ 1.57**:
+
+```
+critical angle   th_c = asin(1/1.57)      = 39.56 deg from the normal
+guided cone      rays within +-(90-th_c) = +-50.44 deg of the slab PLANE
+```
+
+A groove face inclined at **β** to the slab plane meets a ray travelling at
+**φ** to that plane at incidence `i = 90 - (β + φ)`, so
+
+```
+TIR at the face                          β + φ  < 50.44
+reflected ray LEAVES the guided cone    2β + φ  > 50.44
+```
+
+**β = 45° satisfies both across φ ∈ (−39.6°, +5.4°)**, and a 45° face turns
+an axial ray by exactly 90° — straight out through the slab's far surface.
+Rays too steep to TIR instead **refract into the groove**, and a groove is
+an air gap: crossing it they diverge (`sin i' = 1.57 sin i`) far faster than
+a 0.8 mm slab can re-collect them. **The two escape mechanisms are
+complementary and between them they cover the cone.** That is why 45° and
+not 30° (which TIRs a wider band but reflects much of it back *into* the
+guide) and not 60° (which TIRs nothing).
+
+#### Why a sawtooth and not one wide trench — the non-obvious part
+
+A partial groove must leave a land, and **the land is itself a waveguide.**
+Under a single wide flat-bottomed trench the land is a clean duct: a ray
+inside it bounces between the intact bottom face and the flat root and
+sails through, whatever the walls do. That sets a floor of
+`land / web = 0.25 / 0.80 = 31 %` **that no amount of cleverness at the
+walls can beat.** I nearly shipped that.
+
+**A sawtooth has no continuous duct.** Its roots are isolated, so a ray in
+the land rises into a *sloped* face within a fraction of a pitch unless it
+is very nearly axial. The tooth field is what makes the land argument fail,
+and it is the reason for three teeth rather than one trench.
+
+#### The numbers
+
+| | |
+|---|---|
+| teeth per barrier | 3 |
+| depth / land | **0.55 / 0.25** of the 0.80 web |
+| face angle β | **45°** |
+| designed flat root | 0.30 (≈ one extrusion — the nozzle will put one there whether it is drawn or not, and a designed flat is one the analysis accounts for) |
+| pitch | 1.80 (1.40 tooth + 0.40 of full-thickness web) |
+| field length | **5.00 mm**, centred between pips 12.02 mm apart |
+| clearance to each Ø3.25 shaft | **1.885 mm** |
+| barriers | 4 — one per arm segment (NW·C, NE·C, SW·C, SE·C) |
+
+#### What I expect it to kill — labelled as the estimate it is
+
+Two **independent geometric** bounds, both computed from the table above:
+
+* **(a) axial leakage.** A ray must cross the whole 5.00 mm field without
+  rising the 0.25 mm land → **|φ| < 2.86°**, which is **5.7 %** of the
+  ±50.44° guided cone.
+* **(b) phase leakage.** The sloped faces occupy 1.10 of each 1.80 mm pitch,
+  so a non-axial ray meets a face with probability ≈ 0.61 per tooth;
+  surviving three teeth is **0.39³ = 5.9 %**.
+
+They overlap, so the honest statement is **roughly 90 % of the guided
+cross-web path removed — order of magnitude, not a simulated number.**
+
+**What I cannot bound is the baseline**, and I will not pretend otherwise.
+How much light couples from a shaft into the web in the first place depends
+on the LED's cone, the shaft's FDM wall roughness and the black-PLA bore's
+absorption, and none of that is measured. So the honest claim is a *ratio*
+(≈10× better), not an absolute (“crosstalk will be under X %”). One thing
+pushes the true baseline **down**: FDM PETG is not optically smooth, and a
+rough slab is a poor waveguide. The groove is belt-and-braces on a path that
+may already be lossy — which is an argument for it, not against it, because
+nobody knows.
+
+#### Printability — checked, not argued
+
+The tile prints **crown-down** (the crown top faces are the bed surface), so
+`print z = 27.00 − model z` and the web's model-**bottom** face is the
+**last** surface printed. A groove cut into it is a notch in the part's
+print-**top** face: every layer is smaller than the one beneath it, so **it
+is self-supporting at any face angle** and the 12 mm web bridge — laid down
+at print z 3.20, on the other side — cannot be disturbed by it.
+
+Verified rather than asserted: `host/stlcheck.py` on the print-orientation
+tile reports **overhangs > 45°: 0.0 mm²**, manifold clean, one shell.
+
+**And that check only became possible because of a defect this work found.**
+Every other orientation-critical part has a `_print` sibling; the tile did
+not, so `stl/qreg2000-tile.stl` shipped crown-**up**, 23 mm in the air, and
+`stlcheck` — the only automated printability check in this repo — had been
+reading it upside down and saying *"this needs supports"* about a part with
+zero overhang. **A warning that is always wrong is a warning nobody reads.**
+`tile_print` is added, `just stl` exports it, and the manifest height moves
+27.00 → 4.01 accordingly.
+
+The one real printability risk on this part is **not** the groove: it is the
+**213 mm² of web bridged across 12 mm spans** at print z 3.20, which
+pre-dates this change and which `stlcheck` still flags (it counts bridges as
+floating area).
+
+#### Diffusion — and the diffuser I deliberately did not add
+
+The brief was explicit that a glowing *surface* must not become a point
+source. The groove does not touch that: it is on the web, 1.885 mm clear of
+every shaft.
+
+**I considered a 90° cone recess in each shaft's entry face** — printable
+(same print-top surface as the groove, self-supporting) and a genuine beam
+spreader. **I rejected it, and the reason is the whole point of this
+section:** the entry face is at model z 22.99 and the web spans 23.00–23.80.
+A cone there refracts light *sideways at large angles precisely where the
+web begins* — it would feed the crosstalk path this work exists to close,
+and lose the light to the black bore as well. **Do not add a diffuser at the
+shaft entry.**
+
+The diffusion that exists comes from (i) the 8.7 mm air gap spreading each
+LED into a pool before it reaches the tile, (ii) FDM side-wall roughness in
+the Ø3.25 shaft, and (iii) PETG's own bulk haze. If the first print shows a
+hot spot, the fixes are **print settings, not geometry**: a textured build
+plate under the crown faces, or a translucent rather than clear PETG.
+
+#### 7.7.1 Is a print test still needed? Yes — and it is small
+
+**No, the groove is not a formality, and I would not let this ship on the
+analysis alone.** Two things in it are estimates and one is an unknown:
+the ≈90 % figure is geometric, not simulated; the flat root is a *designed*
+0.30 that FDM will render at whatever the nozzle actually does; and the
+baseline crosstalk is unmeasured.
+
+**The test, which is one small print:**
+
+1. Print the tile alone (`stl/qreg2000-tile.stl`, now print-side-down) in
+   the production PETG. ~20 minutes, a few grams.
+2. Sit it on the board, or on any single LED, in a dark room. **Light one
+   corner pip only.**
+3. Photograph straight down at a fixed exposure. Measure the lit pip's crown
+   against the *centre* pip's crown (its nearest neighbour at 12.02 mm) and
+   against the far corner pip.
+
+**What "pass" looks like:** the neighbour reads **under ~10 %** of the lit
+pip — the point at which a person reading the output cannot mistake an
+unlit pip for a lit one. **What failure looks like:** a visible glow in the
+neighbour at normal room light.
+
+**If it fails**, the next moves in order of cost are: deepen to 0.65 (land
+0.15, still > half a layer); add a fourth tooth; or go to **staggered
+through-slots** — two rows of slots across the arm, offset so no
+straight-line path exists at all, leaving 1.2 mm ties at alternating edges.
+That last one removes line-of-sight entirely and is a much stronger barrier;
+it is not the first choice only because it makes the web's bridge more
+fragile, and the groove is the cheaper thing to try first.
+
+**Worth printing at the same time:** the tile **web-down** instead of
+crown-down. It deletes the 12 mm bridge entirely and gives *rougher, more
+diffuse* crown faces — which is what the brief asks for — at the cost of 45°
+overhangs on the groove faces (printable) and a less optically clean lens.
+That is a genuine trade and one print settles it. Open in §11.
+
 ## 8. What the object asks of the board
 
 One ask matters, and the rest are small.
@@ -1422,8 +1616,19 @@ disconnects that remove a pinch hazard, and feet.
    ask A3). Whether `"se"` can be re-derived west of the reaction post —
    the clear limit is `rk_x ≤ 78.5` — has **not** been checked and is not a
    number anyone should use until it is.
-5. **A1′ has not landed in `qreg.kicad_pcb`.** Until it does, every export in
-   `stl/` is ahead of the board and says so on every run. §6.5.
+5. **The tile's print orientation is a live trade** (§7.7.1): crown-down
+   gives optically clean lenses and a 213 mm² / 12 mm web bridge; web-down
+   deletes the bridge and gives more diffuse lenses. Shipping is crown-down;
+   one print settles it.
+6. **Pip crosstalk is still unmeasured.** The groove is expected to remove
+   ≈90 % of the guided path, from geometry, not simulation. §7.7.1 has the
+   20-minute print test and the pass criterion.
+7. ~~A1′ has not landed in `qreg.kicad_pcb`.~~ **CLOSED 2026-08-28** — the
+   board took A1′ and A4 the same day. `sw3_move` is now a no-op and the
+   standing warning is silent. The `sw3_prop` pin stays in the gate on
+   purpose: it records that the shipping *face* depends on that switch
+   position, so a revert fails loudly instead of quietly re-registering the
+   keycap against nothing. §6.5.
 
 1. **A named cell.** The pocket is parametric on `cell_w`/`cell_d`/`cell_t`
    (currently 50 × 34 × 8.0 at board x 18–68, y 20–54) and the envelope may

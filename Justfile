@@ -267,7 +267,7 @@ stl:
     echo "  A4 (RT1 -> 45,37) HAS LANDED on the board too. a4_rt1 stays"
     echo "  false on purpose: its false branch READS the board, so the flag"
     echo "  is now a no-op rather than a second source of truth."
-    for p in base top_print die_print cap tile gauge; do
+    for p in base top_print die_print cap tile_print gauge; do
       out=$(echo "$p" | sed 's/_print//')
       OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "stl/qreg2000-$out.stl" -D "part=\"$p\"" case.scad
       echo "stl/qreg2000-$out.stl"
@@ -318,7 +318,12 @@ gates:
     # THE GATES RUN THE SHIPPING CONFIGURATION, and as of the 2026-08-28
     # keycap ruling that is no longer the same thing as "the board as built".
     # cap_style="tight" ships and it REQUIRES board ask A1', so sw3_prop is
-    # pinned TRUE here. This is only honest evidence because case.scad [11]
+    # pinned TRUE here. A1' LANDED on the board 2026-08-28, so sw3_move is
+    # now a no-op and this gate is simply the board as built -- but the pin
+    # STAYS, because the flag is what records that the shipping FACE depends
+    # on that switch position. A silent revert should fail here, loudly,
+    # rather than quietly re-registering the keycap against nothing.
+    # It was honest evidence before A1' landed too, because case.scad [11]
     # moves SW3's OCCUPANT by the same rigid translation (sw3_move) -- with
     # the aperture, the guide skirt and the reaction post moved and the
     # switch left where the PCB has it, fitcheck would clear the new
@@ -413,19 +418,42 @@ stl-check:
 render-parts:
     #!/usr/bin/env bash
     set -euo pipefail
-    mkdir -p /tmp/kybos-render
+    rm -rf /tmp/kybos-render && mkdir -p /tmp/kybos-render
     cd enclosure
-    for g in black cyan pips; do
-      OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "/tmp/kybos-render/$g.stl" \
-        -D "group=\"$g\"" render_parts.scad
-      echo "/tmp/kybos-render/$g.stl"
+    # Six exports, run in PARALLEL. The four black ones are separate files
+    # on purpose (render_parts.scad says why): a single union of base + top
+    # + die + cap is minutes of CGAL for a mesh Cycles shades identically.
+    for g in base top die cap cyan pips; do
+      case $g in base|top|die|cap) out="black-$g" ;; *) out="$g" ;; esac
+      ( OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "/tmp/kybos-render/$out.stl" \
+          -D "group=\"$g\"" render_parts.scad >/dev/null 2>&1 \
+        && echo "  /tmp/kybos-render/$out.stl" ) &
     done
+    wait
+    ls /tmp/kybos-render/*.stl >/dev/null
 
-# Marketing render via Blender/Cycles. Views: hero face edge three-quarter.
-# `just marketing hero docs/img/qreg2000-marketing.png 512`
-marketing view="hero" out="docs/img/qreg2000-marketing.png" samples="256":
-    blender -b -P tools/render.py -- \
-      --view {{view}} --out {{out}} --samples {{samples}}
+# THE MARKETING SET. Cheap to re-run on purpose: three open items could
+# still move geometry (the cap's skirt engagement, the dot-vs-ring, the
+# corner's diagonal gap), so no shot is hand-tuned -- every camera, light
+# rig and material lives in tools/render.py and every mesh is generated.
+# Re-running after a geometry change is one command, not an afternoon.
+#
+#   just marketing                 the whole set
+#   just marketing "hero face"     just those
+#   SAMPLES=512 just marketing     print quality
+marketing views="": render-parts
+    #!/usr/bin/env bash
+    set -euo pipefail
+    OUT=enclosure/img/marketing
+    mkdir -p "$OUT"
+    V="{{views}}"
+    [ -z "$V" ] && V="hero three-quarter face die-key seam east"
+    for v in $V; do
+      echo "  -> $OUT/$v.png"
+      blender -b -P tools/render.py -- --view "$v" --out "$OUT/$v.png" \
+        --samples "${SAMPLES:-192}" --width "${WIDTH:-2200}" 2>&1 \
+        | grep -E "^\[render\]|Error|Traceback" || true
+    done
 
 # Regenerate every image in docs/img from the current sources. Slow.
 render:

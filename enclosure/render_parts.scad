@@ -1,54 +1,80 @@
 // Marketing-render source: the assembled case split by MATERIAL, not by
-// printed part, so Blender can give each group its own shader.
+// printed part, so Cycles can give each group its own shader.
 //
-//   group="black"  base + lid + die + cap        matte black PLA
-//   group="cyan"   the 0.60 mm deboss floors     Quantum Cyan #4FC3E0
-//                  + the horizon groove band
-//   group="pips"   the five dice pips            emissive, one colour
-//                  per LED (PIP_LEDS in tools/render.py)
+//   group="base" | "top" | "die" | "cap"    matte black PLA, one file each
+//   group="cyan"    every surface that ACTUALLY prints Quantum Cyan
+//   group="pips"    the five lit pip lenses, as five DISJOINT solids
 //
-// The cyan group is the geometry that ACTUALLY prints cyan: the second
-// filament starts at 0.60 mm of lid print height, so the wordmark, the
-// product name and the descriptor floors are cyan and the Greek line
-// (cut only 0.25) stays black. Rendering them as separate solids is the
-// same fact the print brief states, expressed as meshes.
+// REWRITTEN 2026-08-28 FOR REV B. The previous version was rev A's and had
+// stopped compiling years of decisions ago -- it called lid(), die_c,
+// PIPS5, deb_cyan, hg_z, KY_X, none of which exist. A marketing file that
+// does not build is worse than no marketing file, because it looks like
+// infrastructure.
 //
-//   openscad -o /tmp/black.stl -D 'group="black"' render_parts.scad
+// TWO RULES THIS FILE IS BUILT ON:
 //
-// Exported by `just render-parts`; consumed by tools/render.py.
+// 1. THE CYAN GROUP IS NOT DRAWN HERE. It calls case.scad's OWN render-only
+//    ink modules -- face_ink(), seam_ink(), cap_ink() -- which are already
+//    derived from cut_cyan, z_swap and the type geometry. color() is ignored
+//    by STL export, so they hand over exactly the solids the filament swap
+//    lays down and NOTHING has to be typed twice. If the face type moves,
+//    the render moves with it, for free.
+//
+// 2. THE BLACK GROUP IS FOUR FILES, NOT ONE. A single group="black" would
+//    ask CGAL to union base + top + die + cap -- minutes of work to produce
+//    a mesh Cycles is going to shade identically anyway. Four single-part
+//    exports run in parallel and each costs what `just stl` already costs.
+//
+// Exported by `just render-parts`; consumed by tools/render.py, which
+// globs black*.stl into one material.
+//
+//   openscad -o /tmp/kybos-render/pips.stl -D 'group="pips"' render_parts.scad
 
 include <case.scad>
-part  = "none";          // suppress case.scad's own dispatch (last-wins)
-group = "black";
+part  = "none";          // case.scad has an explicit no-op branch for this
+group = "base";
 
-// The three cyan-tier debosses, as SOLIDS. Mirrors brand_deboss() minus
-// the Greek line, which is cut to deb_dark and prints black.
-module cyan_deboss() {
-  cut(deb_cyan) translate([KY_X, BASE_LK]) tb("KYBOS", KY_S, "Audiowide", KY_SP);
-  cut(deb_cyan) translate([QR_X, BASE_LK]) tb("QREG-2000", QR_S, "Audiowide", QR_SP);
-  cut(deb_cyan) offset(r=desc_widen) translate([DE_X, BASE_DESC])
-                  tb(DESC, DE_S, "Michroma", DE_SP);
-}
-
-// The horizon groove's cyan band, as the tub's colour swap lays it down.
-module cyan_band()
-  translate([0,0,hg_z-hg_h/2]) ex(hg_h)
-    difference() { ext_2d(hg_d-0.30); ext_2d(hg_d); }
-
-// Glowing lenses seated in the five pip dishes. The dishes are blind
-// pockets in the die's top face, lit from underneath, so the emitter is a
-// shallow cap sitting at the dish floor — not a ball on the surface.
-module pip_lenses() {
-  R = (pow(pip_d/2,2) + pow(pip_dep,2)) / (2*pip_dep);
-  for (p = PIPS5)
-    intersection() {
-      translate([die_c[0]+p[0]*pip_s, die_c[1]+p[1]*pip_s,
-                 H+die_h-pip_dep+R]) sphere(r=R);
-      translate([die_c[0]+p[0]*pip_s, die_c[1]+p[1]*pip_s, H+die_h-pip_dep])
-        cylinder(d=pip_d, h=pip_dep+0.01);
+// THE FIVE LIT PIPS, AND WHY THE WEB IS NOT HERE.
+//
+// tile() is ONE translucent part: five shaft-and-crown light pipes joined
+// by a 0.8 mm diagonal web. The web is on the INNER face, behind the skin,
+// and is invisible from outside -- so it is omitted from the render because
+// it cannot be seen, NOT because it does not exist. What it does do is
+// couple light between pips, and that coupling is UNVERIFIED (SPEC 11):
+// nobody has printed a tile. See tools/render.py's honesty note for what
+// that permits a render to show and what it does not.
+//
+// Five disjoint solids, because tools/render.py separates loose parts and
+// keys each one's LED colour off its position on the die. One connected
+// mesh would collapse all five onto a single material.
+module pip_solids() {
+  ph = plat_h;
+  for (p = pips) {
+    bcyl(p, pip_d-0.15, face_t + ph, z_face_in-eps);
+    translate([bx(p[0]), by(p[1]), 0]) {
+      translate([0,0,H+ph-pip_cs])
+        cylinder(d1=pip_d-0.15, d2=pip_crown_d-0.15, h=pip_cs);
+      translate([0,0,H+ph])
+        cylinder(d1=pip_crown_d-0.15, d2=pip_top_d-0.15, h=pip_crown_h);
     }
+  }
 }
 
-if      (group == "black") { base(); lid(); die(); cap(); }
-else if (group == "cyan")  { cyan_deboss(); cyan_band(); }
-else if (group == "pips")    pip_lenses();
+// Every cyan surface on the object, from the modules that already know
+// where they are. under_ink() is deliberately absent: it is on the
+// underside, no marketing view shows it, and it is 172 loose glyph solids.
+module cyan_all() { face_ink(); seam_ink(); cap_ink(); }
+
+// THE ROCKER, because an empty switch hole is the most obviously wrong
+// thing a product render can contain. It is not a printed part -- it is the
+// RS601HL, bought -- so it gets its own group and its own shader rather
+// than being lumped in with the black PLA it is not made of.
+if      (group == "rocker") occ_rocker();
+else if (group == "base") base();
+else if (group == "top")  top();
+else if (group == "die")  die();
+else if (group == "cap")  cap();
+else if (group == "cyan") cyan_all();
+else if (group == "pips") pip_solids();
+else assert(false, str("render_parts.scad: unknown group \"", group,
+                       "\". Use base|top|die|cap|cyan|pips|rocker."));

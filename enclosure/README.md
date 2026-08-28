@@ -46,10 +46,44 @@
 >
 > ### Renders
 >
+> **Engineering views** — OpenSCAD preview, fast, flat-shaded. These are for
+> looking at geometry.
+>
 > ```sh
 > ./render_views.sh                 # all views
 > ./render_views.sh hero face       # just those
 > ```
+>
+> **Marketing renders** — Blender/Cycles, real materials, lit pips, from
+> `tools/render.py`. Geometry comes from `render_parts.scad`, split by
+> MATERIAL (black PLA / the cyan deboss floors and seam band / the five lit
+> pips) rather than by printed part, because that split is what the
+> two-colour print actually produces.
+>
+> ```sh
+> just marketing                    # the whole set, into img/marketing/
+> just marketing "hero face"        # just those
+> SAMPLES=512 WIDTH=3600 just marketing   # print quality
+> ```
+>
+> Nothing in the set is hand-tuned: every camera, light rig and material
+> lives in `tools/render.py` and every mesh is generated, so re-running
+> after a geometry change is one command. That is deliberate — three open
+> items (`SPEC.md` §11) could still move geometry.
+>
+> **The pip colours are not decoration.** Each of the five is lit by its own
+> LED and the schematic assigns them by meaning — NW white power, SW red
+> 0/NO, centre blue STATUS, NE emerald 1/YES, SE white link. `PIP_LEDS` in
+> `tools/render.py` carries that mapping and it is checked against the
+> board's LED positions, not remembered.
+>
+> **Honesty rule for the lit shots**, and it is a rule and not a
+> preference: every marketing view lights **all five pips**, which is a real
+> state and one in which pip-to-pip bleed is invisible. Shots with *some*
+> pips dark are the ones that could market something the part cannot do,
+> because tile crosstalk is unverified (`SPEC.md` §7.7.1). The only such
+> images in the set are `tile-bleed-*.png`, which are explicitly a pass card
+> for the print test and not a prediction.
 >
 > ### Gates
 >
@@ -57,14 +91,17 @@
 > `rocker_mode="e"`, `cap_style="tight"`, **`sw3_prop=true`** — across the
 > seats `e` and `c`.
 >
-> **That is no longer the same thing as "the board as built", and the
-> difference is deliberate.** The owner's 2026-08-28 keycap ruling chose
-> `cap_style="tight"`, whose registration exists only at board ask **A1′**
-> (`SW3` → 86.59, 60.00), so the shipping enclosure now *requires* a board
-> move that `qreg.kicad_pcb` has not made. Everything says so out loud:
-> `case.scad` echoes a warning on every run, `just stl` prints it in its
-> banner, and both go quiet by themselves once the board moves and
-> `just occupants` is re-run.
+> The owner's 2026-08-28 keycap ruling chose `cap_style="tight"`, whose
+> registration exists only at board ask **A1′** (`SW3` → 86.59, 60.00), so
+> the shipping enclosure *requires* that switch position. **A1′ landed on
+> the board the same day**, so the gate is now simply the board as built.
+>
+> The `sw3_prop=true` pin stays anyway, and that is deliberate: it records
+> that the shipping *face* depends on that position, so a revert fails here
+> loudly instead of quietly re-registering the keycap against nothing.
+> `case.scad` reads `SW3`'s anchor out of the generated occupant model and
+> warns on every run if the two ever diverge again — a check, not a claim,
+> which is why it went quiet by itself when the board moved.
 >
 > The gate is still real evidence rather than a false pass: A1′ is a rigid
 > footprint translation, so `case.scad` applies the same translation to
@@ -72,8 +109,9 @@
 > is `SW3`'s pads and courtyard against the board edge — that lives in the
 > PCB and is the board's gate to run.
 >
-> **To build against the board as it is today**, the documented fallback is
-> `-D cap_style="baseline" -D sw3_prop=false`. See `SPEC.md` §7.6 and
+> **If A1′ is ever reverted**, the documented fallback is
+> `-D cap_style="baseline" -D sw3_prop=false` — a 22.0 × 21.0 key on the
+> wordmark baseline, needing nothing from the board. See `SPEC.md` §7.6 and
 > `docs/EU-COMPLIANCE.md` §4.5.
 
 ---
