@@ -1076,10 +1076,18 @@ which crosses the seam by 0.3 mm. That is what `DESIGN.md` wrote down for
 rev A and had to fake with an engraved groove.
 
 Same swap-at-Z mechanism as `cut_cyan` on the face, applied to a horizontal
-band instead of a deboss floor. The product is still one material, one
-nozzle, three pauses. What is also cyan above Z 11.70 and never seen: the
-base's boss tops and the top shell's registration plug, both inside a closed
-case.
+band instead of a deboss floor. The product is still one material and one
+nozzle. What is also cyan above Z 11.70 and never seen: the base's boss tops
+and the top shell's registration plug, both inside a closed case — and above
+11.70 no swap back is needed, which is why this one is the cheap one.
+
+> **"Three pauses" was wrong, and the correction is §9 #36.** This section
+> counted the swaps **to** cyan and never counted the swaps **back**, and on
+> the face there has to be one: the top shell's entire visible exterior lies
+> between print Z 0 and 12.30, so `cut_cyan`'s swap at 0.60 must be reversed
+> at **0.80** or the whole object comes out cyan. Six pauses across the two
+> shells. The full plan is `docs/print-profile.md` §2, and the layer height
+> that lets all of them land on layers is **0.10 mm**, not 0.15 — §9 #37.
 
 The face keeps its own engraved rule under the nameplate. `brand/README.md`
 allows one horizon line **per surface family**; the face and the side wall
@@ -1250,8 +1258,13 @@ Checked, not assumed:
   and the Choc stem socket prints as a hole. No supports, and the Choc stem
   does not fight it — the socket is a blind square pocket with a cross slot,
   which is the orientation it wants anyway.
-* **No interaction with the seam swap.** The cap's total height is 10.0 mm,
-  under the seam swap at Z 11.70, so it is a one-pause part.
+* **No interaction with the seam swap.** The cap stands **8.55 mm** from
+  the Choc socket's root to its show face, under the seam swap at Z 11.70 —
+  so it takes the face's `cut_cyan` swap at 0.60 and the swap back at 0.80
+  (§9 #36) and nothing else. It goes on the top shell's plate for exactly
+  that reason, and **the die must not** — the die's show face and 45° bevel
+  occupy print 0 → 2.00 and would come out two-coloured.
+  `docs/print-profile.md` §2 has the four-plate split.
 * **The mark is clipped to the top FACE**, never onto the bevel: a
   swap-at-Z floor has to be one flat plane at one height or it is not one
   colour. `cap_mark_2d()` intersects with the top face's plan for exactly
@@ -1441,7 +1454,7 @@ cross-web path removed — order of magnitude, not a simulated number.**
 
 **What I cannot bound is the baseline**, and I will not pretend otherwise.
 How much light couples from a shaft into the web in the first place depends
-on the LED's cone, the shaft's FDM wall roughness and the black-PLA bore's
+on the LED's cone, the shaft's FDM wall roughness and the black-PETG bore's
 absorption, and none of that is measured. So the honest claim is a *ratio*
 (≈10× better), not an absolute (“crosstalk will be under X %”). One thing
 pushes the true baseline **down**: FDM PETG is not optically smooth, and a
@@ -1669,6 +1682,10 @@ given for the hardware side to reconcile.
 | **34** | `tools/render.py` rocker shader | one material for the whole switch — "RS601HL", 0.035 base, roughness 0.52 — differing from the printed shell only in a roughness number | **one shader was doing two jobs and the read was the cost.** The RS601HL's bezel and paddle are **two mouldings off two tool finishes**: a textured bezel (nobody ships a gloss bezel on a panel switch — it is a fingerprint collector) and a **polished** paddle cavity, which is the touched face. Shading them identically left the eye nothing but a silhouette to separate the paddle from the bezel with, on top of a slot it could not see (#33), and the switch read as an **extrusion of the case** rather than a bought part in a hole. **FIXED**: three render groups — `rocker_body()`, `rocker_pad()`, `rocker_ink()` — whose union is `rocker_art()` exactly, off one placement chain (`rka_at()`), all four still render-only. Bezel 0.030/0.62, paddle 0.036/0.46 **plus a clearcoat at 0.50 / 0.22**. The coat is the substantive part: a **single** GGX lobe at low roughness answers the rig's big area lights with a specular **sheet shaped like the lamp** (the 0.34 this shader started at), and raising roughness to kill the sheet left the paddle with no highlight at all — black diffuse on black diffuse, which is where *"the lighting of the rocker is still off"* came from. A coat is **Fresnel-weighted**: ~0.04 × weight face-on, the full weight at grazing, so it lights the crest rolling over and the far flank falling away and leaves the centre alone. A highlight shaped by the **paddle** instead of by the lamp, which no single-lobe roughness could give. 0.22 rather than a mirror 0.12 because the paddle profile is **hand-traced at ±0.06 mm** and a tight lobe renders that tracing noise as a visible wobble along the highlight's edge; SPI B-2 polish, not A-1 |
 | **35** | `justfile` `marketing` | `blender … \| grep -E "^\[render\]\|Error\|Traceback" \|\| true` | **the recipe could not fail.** The `|| true` is needed because `grep` exits 1 when a render prints nothing matchable, but under `set -o pipefail` it discards **blender's** status too — so a view that died left the **previous** PNG in place and the recipe exited 0. It silently skipped `east.png` on a full-set run and it was only caught because the image was reviewed and found to be the old one. **FIXED**: the log goes to a file so `grep` cannot eat the exit code, each target is **deleted first** so a stale PNG cannot impersonate a fresh one, the file must exist and be non-empty afterwards, and the recipe prints every output with its mtime. Three ways to fail loudly instead of one way to pass quietly |
 | 10 | `gen_occupants.py` | body extent = pads ∪ F.SilkS, as a bounding box | correct for cardinal parts, **wrong for U1**: the bbox of a 45°-rotated part overstates it by up to 3.6 mm on the diagonal, enough to paint the reserved support post at (70,20) as a collision against a real 3.04 mm clearance. `case.scad` overrides U1 with the true rotated square; worth carrying into the generator |
+| **36** | `SPEC.md` §7.4, `enclosure/README.md`, `docs/print-brief.md` | the colour plan names the swap **to** cyan at Z 0.60 (top shell) and Z 0.40 (base) and **never names the swap back** | **followed literally it prints the whole object cyan.** The top shell's ENTIRE visible exterior lies between print Z 0 and 12.30 — it prints face down, so `H − model z` puts the deck stack at print **0 → 6.30**, the straight wall at 6.30 → 11.70 and the seam at 12.30. There is no "and then the rest is inside the case": rev A's lid had that property and rev B's top shell does not. `print-brief.md`'s *"one change, no change back — the visible exterior ends at the change layer"* is the rev A sentence, carried forward unexamined, and it would have put **5.7 mm of visible deck plus the whole side wall in Quantum Cyan**. The base is the same defect one order smaller (its Z 0.40 band would ring the foot flare). **FIXED** in `docs/print-profile.md` §2, which is now the print document: top shell **0.60 → cyan, 0.80 → black, 11.70 → cyan**; base **0.40 → cyan, 0.70 → black, 11.70 → cyan**. Six pauses across the two shells, not the "three pauses in total" §7.4 claims. `docs/print-brief.md` is superseded and banner-marked rather than patched |
+| **37** | `SPEC.md` §7.4/§7.6.1, `enclosure/README.md`, `case.scad` `under_marks()` | 0.15 mm layers, and *"Depth 0.4 puts every floor at 0.40 mm of print height: one filament swap"* | **0.40 / 0.15 = 2.67. The base's underside swap has never landed on a layer**, at the layer height the repo documents, and nobody had printed one to find out. Three absolute print heights carry the whole two-colour scheme — **0.40** (underside marking floors), **0.60** (`cut_cyan`, every cyan glyph on the product) and **11.70** (`z_swap`, the horizon on both shells) — and a layer height is only usable if it divides all three. 0.15 divides two. **0.08, which was asked for, divides neither 0.60 (7.5) nor 11.70 (146.25)**, and at 0.08 the `cut_cyan` floor falls at exactly half a layer, so which way the slicer rounds it decides whether the wordmark comes out cyan or black. A fourth height has to land for a different reason — **12.30, the seam plane**, which is the mating face of both shells and an intermediate horizontal surface on both; if it misses a layer the two halves of the 1.2 mm reveal band step past each other. **FIXED: 0.10 mm**, which divides all four (4 / 6 / 117 / 123) and survives a 0.20 mm first layer — where 0.15 does not (`0.20 + n × 0.15` hits none of them). `docs/print-profile.md` §1 carries the table and the 0.08 rejection |
+| **38** | `justfile` `stl`, `case.scad` | `just stl` exported `part="cap"` | **the keycap shipped upside down, 25.80 mm in the air**, and it is the tile's bug one part later. Every other orientation-critical part has a `_print` sibling; the cap did not. `host/stlcheck.py` — the only automated printability check in this repo — read **26.1 mm² of bed contact against 555.6 mm² floating** and printed *"more area floats than rests on the bed, this needs supports"* about the one part whose entire ruling rests on the opposite: §7.6.1 argues the keycap on *"the cap prints TOP FACE DOWN — its show surface is the bed plane"* and *"a deboss in the cap's top face lands at the same print Z regardless of where it sits in model z"*. Both true of the model, both false of the shipped file. **FIXED**: `cap_print()` added, `just stl` exports it, `MANIFEST cap` derived as `H + cap_prd − cap_bot` and moves 25.80 → **8.55**. `stlcheck` now reports **497.5 mm² bed contact and 20.0 mm² floating at Z+0.60** — and that 20.0 mm² is the cyan mark's own bridged floor, the risk §7.6.1 predicted in prose and no check had ever been able to see. `plate()` was placing `cap()` and `tile()` in assembly z beside two flipped parts; corrected, and re-labelled a preview rather than a build plate, because the colour plan now makes a unit **four** plates |
+
 
 ## 10. Cost
 
@@ -1829,7 +1846,19 @@ disconnects that remove a pinch hazard, and feet.
    well. **NOT APPLIED** — it changes the face's type, the owner is mid-
    review of that face, and he has only just started seeing it in the right
    colour. His call, with the picture in front of him.
-9. **Layer lines and micro-roughness: rendered, opt-in, and the owner's
+9. **Layer lines and micro-roughness — ASKED AND ANSWERED, 2026-08-28.**
+   The owner ruled: *"i dont want it to look printed, that was never a
+   goal"*, *"lets make it smooth yet fdm"*. `--print-texture` stays **off**,
+   `img/marketing/east-print-texture.png` is retired to
+   `img/marketing/rejected/` as a rejected study rather than kept as a
+   candidate, and the honesty it was built to supply is supplied in words:
+   `docs/print-profile.md` §0 states the ceiling — bed-contact surfaces are
+   genuinely smooth, vertical walls are not, and sanding the sides is not
+   available because the seam band is 0.20 mm of cyan on a 45° facet. The
+   original argument is kept below because it is still true about the
+   process, only no longer about the pictures.
+
+   *(original text)* **Layer lines and micro-roughness: rendered, opt-in, and the owner's
    call.** Every printed surface in `img/marketing` is rendered perfectly
    smooth. For a 0.15 mm FDM part that is not a simplification, it is a
    promise the object cannot keep — on the vertical walls, which is most of
@@ -1861,11 +1890,62 @@ disconnects that remove a pinch hazard, and feet.
     crosstalk §7.7.1 says is **unverified**, and would have to be labelled as
     hard as the `tile-bleed` pair is. Worth doing before these images carry
     a claim about the pips; not worth doing by inventing a scatter length.
-11. **`docs/print-brief.md` says "matte black PLA **or PETG**";
-    `tools/render.py` commits to PLA and shades it as PLA** (0.018 base,
-    0.68 roughness, and the layer/micro-roughness model in item 9 is a PLA
-    model). The two are not the same finish: matte PETG is glossier, less
-    diffusing and a touch warmer, and its layer adhesion leaves a different
-    ridge. **Flagged, not resolved** — which filament ships is the owner's
-    call and it is a cost and toughness decision before it is a look one.
-    Whichever way it goes, the brief and the render should stop disagreeing.
+11. **SETTLED 2026-08-28: the filament is PETG**, and `tools/render.py`
+    now shades it as PETG (0.021/0.020/0.020 base, 0.60 roughness, against
+    PLA's 0.018 cool and 0.68). The decision is not a look one: the product
+    declares 0–40 °C with a user-fitted lithium cell in a closed black box,
+    PLA's Tg is ~60 °C with creep well below it, and the four M2 clamp
+    pillars are under permanent load. `docs/print-profile.md` §3.
+    **What is NOT settled** is flammability: a materials review found
+    **Prusament PETG V0** to be the only candidate rated **UL94 V-0 at the
+    case's actual 1.6 mm wall**, and it ships in **Jet Black** and
+    **Natural** only — the Natural being **translucent**, which disqualifies
+    it for the shell outright (it would light-pipe the whole body off the
+    five LEDs and the product would glow at its seams). So Jet Black for
+    the shells, and **the cyan and the tile are not V-0**. Whether a
+    mixed-rating enclosure is acceptable is `docs/EU-COMPLIANCE.md`'s
+    question, not this document's.
+
+    *The item as it stood, for the record:* `docs/print-brief.md` said
+    "matte black PLA **or PETG**" while `tools/render.py` committed to PLA
+    and shaded it as PLA (0.018 base, 0.68 roughness, and the
+    layer/micro-roughness model in item 9 a PLA model). The two are not the
+    same finish: matte PETG is glossier, less diffusing and a touch warmer,
+    and its layer adhesion leaves a different ridge. "Flagged, not
+    resolved — whichever way it goes, the brief and the render should stop
+    disagreeing." They now agree, at 0.021/0.020/0.020 and 0.60.
+
+12. **A 0.20 mm cyan hairline round the deck's face bevel — unavoidable,
+    and an owner call.** The swap back to body colour after `cut_cyan`
+    (§9 #36) has to happen at a print Z, and between 0.60 and 0.80 the top
+    shell's outer boundary is on the deck's 45° **face bevel**, which runs
+    print 0 → 1.40. So the swap band paints a **0.20 mm tall, 0.28 mm
+    slant-width cyan line all round the face's perimeter**, and there is no
+    vertical facet below 1.40 mm to hide it on. It is not new — at 0.15 mm
+    it is **0.30 mm** — it had simply never been written down, because the
+    swap-back had never been written down. The keycap gets the same line on
+    its own bevel, which at least makes the two agree.
+    **Three integer-layer options**, all valid: swap back at 0.70 (one layer
+    of cyan, a 0.10 mm line, invisible, and a slightly muted cyan in the
+    glyphs); at **0.80** (two layers — the default in
+    `docs/print-profile.md` §2); or at 0.90 (three layers, a 0.30 mm line).
+    **It may well read as deliberate** — a cyan hairline tracing the deck's
+    top edge is not obviously worse than no line — but `brand/README.md`
+    allots one horizon per surface family and §7.4 already spent the face's
+    on its engraved rule and the wall's on the seam. A third cyan line is a
+    brand decision, not a designer one. **Nothing is applied beyond the
+    0.80 default.**
+
+13. **`cut_dark` at 0.25 mm is a degenerate slice plane at 0.10 mm layers.**
+    With a 0.20 first layer the boundaries are 0.20 / 0.30, and 0.25 is
+    exactly mid-layer — the plane most slicers sample at. It is **safe
+    either way**, because `cut_dark` is not a swap height: both 0.20 and
+    0.30 are far below the 0.60 swap and the Greek line stays body colour
+    whichever way it rounds. But it is a coin flip in the geometry, and
+    **0.25 → 0.30 removes it for nothing.** Folded into item 8 above, which
+    already has the Greek's depth open with the owner — and if he takes
+    item 8's deepening, note that **0.45 is not on a boundary either**
+    (`0.20 + n × 0.10` gives 0.40 and 0.50, not 0.45), so the deepened
+    value should be **0.40 or 0.50**. **NOT APPLIED**, for the same reason
+    item 8 is not: it changes the face's type while he is mid-review of it.
+

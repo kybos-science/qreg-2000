@@ -267,7 +267,7 @@ stl:
     echo "  A4 (RT1 -> 45,37) HAS LANDED on the board too. a4_rt1 stays"
     echo "  false on purpose: its false branch READS the board, so the flag"
     echo "  is now a no-op rather than a second source of truth."
-    for p in base top_print die_print cap tile_print gauge; do
+    for p in base top_print die_print cap_print tile_print gauge; do
       out=$(echo "$p" | sed 's/_print//')
       OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "stl/qreg2000-$out.stl" -D "part=\"$p\"" case.scad
       echo "stl/qreg2000-$out.stl"

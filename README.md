@@ -161,8 +161,9 @@ plug-in (four have arrived here reversed, including from the one listing that
 named its mating connector explicitly), and which conductive-tape claims mean
 what.
 
-[`enclosure/`](enclosure/) is parametric OpenSCAD — four printed parts, no
-supports, one filament swap for the cyan.
+[`enclosure/`](enclosure/) is parametric OpenSCAD — six printed parts, no
+supports, and a two-colour scheme made entirely of filament swaps at named
+print heights. How to print it: [`docs/print-profile.md`](docs/print-profile.md).
 
 | | |
 |---|---|
@@ -178,7 +179,7 @@ supports, one filament swap for the cyan.
 | `enclosure/` | Parametric OpenSCAD, print-ready STLs, and a spec that argues the design interface by interface |
 | `production/` | The JLCPCB order package, generated |
 | `captures/` | Reference captures behind the validation record, archived per hardware generation |
-| `docs/` | Measurement record, sourcing, design language, print brief, datasheets |
+| `docs/` | Measurement record, sourcing, design language, the print profile, datasheets |
 | `brand/` | Visual identity (see its README for mark licensing) |
 
 ## Licensing

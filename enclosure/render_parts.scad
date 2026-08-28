@@ -1,7 +1,7 @@
 // Marketing-render source: the assembled case split by MATERIAL, not by
 // printed part, so Cycles can give each group its own shader.
 //
-//   group="base" | "top" | "die" | "cap"    matte black PLA, one file each
+//   group="base" | "top" | "die" | "cap"    matte black PETG, one file each
 //   group="cyan"    every surface that ACTUALLY prints Quantum Cyan
 //   group="pips"    the five lit pip lenses, as five DISJOINT solids
 //
@@ -73,7 +73,7 @@ module pip_solids() {
 // forming opinions about it. Repo error #31.
 //
 // There is no "dark ink" group and there must not be one. The physical
-// truth of that line is a 0.25 mm shadow pocket in black PLA, and
+// truth of that line is a 0.25 mm shadow pocket in black PETG, and
 // black-top.stl already carries the pocket. Adding a near-black slab back
 // into the render would fill 0.17 of the 0.25 and flatter it a second time,
 // more quietly. The honest render of body-colour type is the hole.
@@ -82,7 +82,7 @@ module cyan_all() { face_ink_cyan(); seam_ink(); cap_ink(); }
 // THE ROCKER, because an empty switch hole is the most obviously wrong
 // thing a product render can contain. It is not a printed part -- it is the
 // RS601HL, bought -- so it gets its own group and its own shader rather
-// than being lumped in with the black PLA it is not made of.
+// than being lumped in with the black PETG it is not made of.
 //
 // IT IS rocker_art(), NOT occ_rocker(). occ_rocker() is the collision box
 // the three gates measure, and it renders as exactly what it is: a grey

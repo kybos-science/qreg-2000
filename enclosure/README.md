@@ -17,21 +17,46 @@
 > | `base` | floor down | power base: cell pocket, rocker notch, piezo duct, underside marking |
 > | `top_print` | **face down** | the instrument: face, shield plane, pips, key, and the board |
 > | `die_print` | **top face down** | the raised die plateau, **33.08 × 33.08, 2.00 proud** — the brand mark re-derived at the board's 17.00 mm LED pitch (SPEC §7). Snaps into the face on four barbed legs; nothing is glued. It is a part because the shell prints face down and a proud plateau would leave the face field on a 35 mm unsupported ledge (SPEC §7.1) |
-> | `cap` | face down | collapse keycap, 20 × 18, top-hat |
+> | `cap_print` | **top face down** | collapse keycap, 20 × 18, top-hat. Flipped, like the tile and for the same reason: SPEC §7.6.1's whole argument is that its show face is a bed surface and its cyan mark lands at the shell's own print Z 0.60. It shipped top-face-**up** until 2026-08-28 — SPEC §9 #38 |
 > | `tile` | pip faces down | the quincunx — **natural translucent PETG**, the only translucent part |
 > | `gauge` | flat | rocker go/no-go plug gauge. A tool, not a part |
 >
-> ### Three filament swaps, one mechanism: depth (or height) selects colour
+> ### Printing: 0.10 mm, PETG, four plates
 >
-> - **Top shell**, face down: pause at **Z 0.60**, load Quantum Cyan. The
->   0.25 mm floors (Greek line) stay body colour. Then pause again at
->   **Z 11.70** — the last 0.60 mm of the print — for the seam.
-> - **Base**, floor down: pause at **Z 0.40** for the underside marking, and
->   again at **Z 11.70** — also the last 0.60 mm — for the seam.
+> **[`docs/print-profile.md`](../docs/print-profile.md) is the print
+> document** — settings, the plate split, the finish argument and the
+> layer-height arithmetic. `docs/print-brief.md` is rev A and superseded.
+>
+> - **Layer height 0.10 mm**, first layer 0.20, **adaptive layer height
+>   OFF**. It is the only sane height that divides all three swap heights
+>   (0.40, 0.60, 11.70) **and** the 12.30 seam plane. 0.15 misses 0.40;
+>   0.08, which was asked for, misses three of the four.
+> - **Material: PETG.** Not PLA — 0–40 °C declared, with a lithium cell in
+>   a closed black box, against a ~60 °C Tg.
+> - **Four plates**: top shell + keycap · base · die + gauge · tile.
+>
+> ### The filament swaps: depth (or height) selects colour
+>
+> **Every swap TO cyan has a swap BACK, except the seam.** The top shell's
+> whole visible exterior lies between print Z 0 and 12.30, so "swap and
+> never swap back" — which is what rev A's lid did — would print the entire
+> object cyan. SPEC §9 #36.
+>
+> - **Top shell + keycap**, face down: **0.60 → cyan** (the `cut_cyan`
+>   glyph floors; the 0.25 mm Greek floor is below it and stays body
+>   colour), **0.80 → black**, **11.70 → cyan** and no swap back — what is
+>   above it is the registration plug, inside a closed case.
+> - **Base**, floor down: **0.40 → cyan** (the underside marking floors),
+>   **0.70 → black**, **11.70 → cyan**, no swap back.
 > - **Z 11.70 is the same number on both prints**, because the seam is at
 >   exactly 0.5 H and both shells are 12.30 mm tall to it. The two halves of
 >   the V-reveal meet as one continuous 1.2 mm cyan band round the whole
 >   object, and it dies into the rocker crown. SPEC §7.4.
+> - **The 0.60 → 0.80 band also paints a 0.20 mm cyan hairline round the
+>   deck's 45° face bevel**, unavoidably — the deboss floor and the bevel
+>   are at the same print Z. Owner call, SPEC §11.12.
+> - **Die, tile and gauge take no swaps at all**, and the die must not share
+>   a plate with either shell: its show face and bevel occupy print 0 → 2.00.
 > - Underside colour is cyan-on-black or white-face-black-text:
 >   `-D under_scheme="cyan"|"white"`.
 >
@@ -56,7 +81,7 @@
 >
 > **Marketing renders** — Blender/Cycles, real materials, lit pips, from
 > `tools/render.py`. Geometry comes from `render_parts.scad`, split by
-> MATERIAL (black PLA / the cyan deboss floors and seam band / the five lit
+> MATERIAL (black PETG / the cyan deboss floors and seam band / the five lit
 > pips) rather than by printed part, because that split is what the
 > two-colour print actually produces.
 >

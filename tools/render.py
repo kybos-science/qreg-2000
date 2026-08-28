@@ -12,18 +12,25 @@ than by printed part -- black body, cyan deboss floors and horizon band,
 emissive pips -- because that split is what the two-colour print actually
 produces. See `just render-parts`.
 
-Colours are the product's, not invented: matte black PLA, and Quantum
-Cyan #4FC3E0 from docs/print-brief.md. The pips are NOT cyan and are not
-all one colour -- each dish is lit by its own LED, and the schematic
+Colours are the product's, not invented: matte black PETG, and Quantum
+Cyan #4FC3E0 from docs/print-profile.md. The pips are NOT cyan and are
+not all one colour -- each dish is lit by its own LED, and the schematic
 assigns them by meaning. See PIP_LEDS.
 
-AND THE SOURCE DISAGREES WITH ITSELF ABOUT THE FILAMENT. print-brief.md
-says "matte black PLA OR PETG"; everything below commits to PLA -- the
-0.018 base, the 0.68 roughness, and the layer model in print_texture()
-are a PLA model. Matte PETG is glossier, less diffusing, a touch warmer,
-and lays a different ridge. Flagged here rather than resolved: which
-filament ships is a cost and toughness decision and it is the owner's.
-SPEC.md 11.11.
+THE FILAMENT IS SETTLED AND THIS FILE NOW AGREES WITH THE DOCS: PETG.
+It used to shade PLA while docs/print-brief.md said "PLA OR PETG" (that
+file is now docs/print-brief-revA.md, superseded), and
+SPEC.md 11.11 asked for the two to stop disagreeing. The decision is not
+a look one: the product declares 0-40 C with a user-fitted lithium cell
+in a closed black box, PLA's Tg is ~60 C with creep well below it, and
+the four M2 clamp pillars are under permanent load. docs/print-profile.md
+section 3.
+
+What that costs the render: matte PETG is glossier, less diffusing and a
+touch warmer than matte PLA, so the base moved 0.018 -> 0.020 with the
+red channel a shade up, and the roughness 0.68 -> 0.60. It is a real,
+visible change to every frame in the set and it is not a tweak -- it is
+the set finally showing the material the product is made of.
 """
 import argparse, math, os, sys
 
@@ -199,19 +206,28 @@ def principled(name, base, roughness, metallic=0.0, emission=None,
     return m
 
 
-# THE PRINT TEXTURE, AND WHY IT IS A FLAG AND NOT THE DEFAULT.
+# THE PRINT TEXTURE: A STUDY THAT WAS RUN AND THEN RULED AGAINST.
 #
-# Every printed surface in this set is currently rendered PERFECTLY SMOOTH.
-# For a 0.15 mm FDM part that is not a simplification, it is a promise the
-# part cannot keep: on the vertical walls -- which is most of what east.png
-# and seam.png are -- a real print shows a ridge every 0.15 mm, and matte
-# black PLA has a micro-texture that roughness alone does not describe.
-# Marketing images that show a finish the object does not have are the one
-# kind of render defect that costs money after the fact.
+# Every printed surface in this set is rendered PERFECTLY SMOOTH. On the
+# vertical walls -- which is most of what east.png and seam.png are -- a
+# real print shows a ridge every layer, and a matte print has a
+# micro-texture that roughness alone does not describe. This flag renders
+# that honestly, and it was built as an argument that the smooth set was
+# flattering the object.
 #
-# It is OFF by default because the owner has seen and approved the set
-# without it, and turning it on changes every frame. `--print-texture`
-# renders the honest version; the pair is the argument.
+# THE OWNER RULED, 2026-08-28: *"i dont want it to look printed, that was
+# never a goal"* and *"lets make it smooth yet fdm"*. So the flag stays OFF,
+# it is no longer offered as a pair, and the east-print-texture render is
+# retired to img/marketing/rejected/ rather than kept as a candidate.
+#
+# It is NOT deleted, and that matters: the study is what makes the ceiling
+# in docs/print-profile.md section 0 honest. Bed-contact surfaces really are
+# smooth and vertical walls really are not, whatever the marketing set
+# shows, and the process document says so in words instead. If the object's
+# finish is ever argued again, run the flag rather than re-deriving it.
+#
+# Defaults track the profile: layer=0.10 (docs/print-profile.md section 1)
+# and the PETG roughness, not PLA's.
 #
 # TWO THINGS, ONE FUNCTION:
 #
@@ -230,10 +246,10 @@ def principled(name, base, roughness, metallic=0.0, emission=None,
 #    layered. The 45 deg bevels get the partial banding they really have.
 #
 # 2. MICRO-ROUGHNESS. A fine noise into Roughness, +-0.06 about the base.
-#    Matte PLA's matte comes from a filler that scatters at a scale far
+#    Matte PETG's matte comes from a filler that scatters at a scale far
 #    below a layer; a single roughness number renders it as a uniform
 #    surface, and uniform is the one thing a printed surface is not.
-def print_texture(mat, layer=0.15, amp=1.2e-5, rough=0.68, rough_var=0.06):
+def print_texture(mat, layer=0.10, amp=1.2e-5, rough=0.60, rough_var=0.06):
     nt = mat.node_tree
     bsdf = nt.nodes["Principled BSDF"]
 
@@ -254,9 +270,11 @@ def print_texture(mat, layer=0.15, amp=1.2e-5, rough=0.68, rough_var=0.06):
     bump = nt.nodes.new("ShaderNodeBump")
     bump.inputs["Strength"].default_value = 1.0
     # Distance is in WORLD metres, and the height field it scales runs 0..1
-    # over half a layer. 1.2e-5 m of relief on a 0.15 mm pitch is the ~8 %
-    # bulge a well-tuned 0.4 mm nozzle leaves -- visible in raking light,
-    # which is the only place it is visible on the real part either.
+    # over half a layer. 1.2e-5 m of relief on a 0.10 mm pitch is the ~12 %
+    # bulge an UNCALIBRATED 0.4 mm nozzle leaves -- and calibrating flow is
+    # exactly how docs/print-profile.md section 4.3 gets rid of most of it.
+    # Visible in raking light, which is the only place it is visible on the
+    # real part either.
     bump.inputs["Distance"].default_value = amp
     nt.links.new(tri.outputs[0], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
@@ -365,8 +383,8 @@ def main(argv):
                     help="rig power at unit radius; scales with k^2. 210, "
                          "not the 780 this rig was first built with: that "
                          "number was set against a light-coloured object "
-                         "and it renders MATTE BLACK PLA AS GREY and the "
-                         "cyan deboss floors as white. A black product needs "
+                         "and it renders A MATTE BLACK PRINT AS GREY and "
+                         "the cyan deboss floors as white. A black product needs "
                          "a rig that leaves it black.")
     ap.add_argument("--mood", default=None, choices=sorted(MOODS),
                     help="override the view's lighting mood")
@@ -393,7 +411,9 @@ def main(argv):
     ap.add_argument("--print-texture", dest="print_texture",
                     action="store_true",
                     help="layer lines and micro-roughness on the PRINTED "
-                         "parts. Off by default -- see print_texture().")
+                         "parts. A REJECTED STUDY, kept for reference: the "
+                         "owner ruled the object must not read as printed. "
+                         "Never on in `just marketing`. See print_texture().")
     ap.add_argument("--transparent", action="store_true",
                     help="alpha background instead of the backdrop")
     a = ap.parse_args(argv)
@@ -423,7 +443,7 @@ def main(argv):
     cyan_objs = import_stl(os.path.join(a.parts, "cyan.stl"))
     pip_objs = import_stl(os.path.join(a.parts, "pips.stl"))
     # The rocker is a BOUGHT part, not a printed one, and it does not look
-    # like PLA: moulded black thermoplastic, glossier and a shade lighter.
+    # like a printed part: moulded black thermoplastic, glossier and lighter.
     # Optional so an older parts dir still renders.
     rocker_path = os.path.join(a.parts, "rocker.stl")
     rocker_objs = import_stl(rocker_path) if os.path.exists(rocker_path) else []
@@ -437,27 +457,32 @@ def main(argv):
     rink_path = os.path.join(a.parts, "rockerink.stl")
     rink_objs = import_stl(rink_path) if os.path.exists(rink_path) else []
 
-    # Matte black PLA. Not pure black -- a real matte print reads ~0.02-0.04
-    # and picks up a lot of its character from the roughness, not the hue.
-    pla = principled("PLA black", (0.018, 0.018, 0.021), 0.68)
-    cyan_mat = principled("Quantum Cyan", CYAN, 0.48)
+    # Matte black PETG. Not pure black -- a real matte print reads
+    # ~0.02-0.04 and picks up a lot of its character from the roughness,
+    # not the hue. PETG rather than PLA: 0.020 and a shade warmer against
+    # PLA's 0.018 cool, and 0.60 rough against 0.68, because matte PETG's
+    # matte is a filler in a glossier base polymer and it returns more of
+    # the light than PLA's does. See the module docstring.
+    petg = principled("PETG black", (0.021, 0.020, 0.020), 0.60)
+    cyan_mat = principled("Quantum Cyan", CYAN, 0.44)
     if a.print_texture:
         # The BOUGHT parts are deliberately excluded: the RS601HL is
         # injection moulded and has no layer to line.
-        print_texture(pla, rough=0.68)
-        print_texture(cyan_mat, rough=0.48)
-    assign(black_objs, pla)
+        print_texture(petg, layer=0.10, rough=0.60)
+        print_texture(cyan_mat, layer=0.10, rough=0.44)
+    assign(black_objs, petg)
     assign(cyan_objs, cyan_mat)
     if rocker_objs:
         # THE BEZEL MOULDING, and everything behind it. Its outer face is a
         # TEXTURED tool surface: nobody ships a gloss bezel on a panel
         # switch, because a gloss bezel is a fingerprint collector on the
         # one part of a product a finger is guaranteed to find. Matte, but
-        # not as matte as the printed shell -- 0.62 against the PLA's 0.68 --
+        # not as matte as the printed shell -- 0.62 against the PETG's 0.60,
+        # which is now the NARROWER gap it was against PLA's 0.68 --
         # because a moulded skin still beats an FDM surface for smoothness.
         #
         # 0.030 base, against the shell's 0.018. A moulded black ABS part
-        # and a matte black PLA print are NOT the same black: the print's
+        # and a matte black PETG print are NOT the same black: the print's
         # surface is a diffusing micro-texture that swallows light, the
         # moulding's is a skin that returns a little of it. That two-stop
         # difference in value is most of what makes the switch read as a

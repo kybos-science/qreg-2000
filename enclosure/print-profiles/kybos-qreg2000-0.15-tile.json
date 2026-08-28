@@ -1,0 +1,31 @@
+{
+    "type": "process",
+    "name": "Kybos QREG-2000 tile 0.15 (PETG natural)",
+    "from": "User",
+    "instantiation": "true",
+    "inherits": "SET ME to your printer's base 0.4 nozzle process profile",
+
+    "_comment": "THE TILE ONLY, and it is deliberately COARSER than the shells. Canon is docs/print-profile.md section 5. UNTESTED.",
+    "_comment_why": "The tile carries 213 mm2 of web bridged across 12 mm spans at print Z 3.20 (SPEC 7.7). A finer layer bridges WORSE -- less material per line, more droop -- and PETG bridges worse than PLA. The tile has no filament swaps and its crown faces are BED surfaces, so 0.10 buys it nothing. But it is NOT free to go coarser either: the crosstalk groove has a 0.25 mm land that the layer height quantises, and 0.20 swings it +/-0.10. 0.15 is the compromise, it is what the repo has always used, and SPEC 7.7.1 mandates a print test that measures exactly this. Full fan on the bridge.",
+
+    "layer_height": "0.15",
+    "initial_layer_print_height": "0.2",
+    "adaptive_layer_height": "0",
+
+    "wall_loops": "3",
+    "outer_wall_speed": "40",
+
+    "bridge_speed": "25",
+    "bridge_flow": "1.0",
+    "overhang_fan_speed": "100%",
+    "overhang_fan_threshold": "25%",
+    "fan_max_speed": "100",
+    "fan_min_speed": "60",
+
+    "sparse_infill_density": "100%",
+    "_comment_infill": "It is a light guide. Solid, or it scatters on its own voids.",
+
+    "enable_support": "0",
+    "brim_type": "outer_only",
+    "_comment_brim": "65.9 mm2 of bed contact on a 22 mm part -- this one does want a brim."
+}

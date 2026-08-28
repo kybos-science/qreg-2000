@@ -25,7 +25,7 @@
 // PARTS, all printed support-free:
 //   base   part="base"   floor down on the plate
 //   top    part="top"    FACE down on the plate  (part="top_print")
-//   cap    part="cap"    collapse keycap, face down
+//   cap    part="cap"    collapse keycap, TOP FACE down (part="cap_print")
 //   tile   part="tile"   translucent quincunx, pip faces down
 //   die    part="die"    the raised die plateau, TOP FACE DOWN
 //   gauge  part="gauge"  rocker go/no-go plug gauge (a tool, not a part)
@@ -33,7 +33,7 @@
 // Fonts: OPENSCAD_FONT_PATH=../brand/fonts
 // =====================================================================
 
-part = "assembly";   // base|top|top_print|cap|tile|gauge|plate|assembly
+part = "assembly";   // base|top|top_print|cap|cap_print|tile|gauge|plate|assembly
                      // |exploded|fitcheck|internal|minclear|section
 
 $fa = 3; $fs = 0.4;
@@ -831,8 +831,15 @@ desc_txt = "QUANTUM RANDOM EVENT GENERATOR";
 // the same factor, so the rendered geometry is unchanged to the micron and
 // only the numbers become true millimetres.
 fs_audio = 1/0.975; fs_michr = 1/1.045; fs_jura = 1/0.900;
-cut_cyan = 0.60;       // deboss depth that prints CYAN (swap at Z 0.60)
-cut_dark = 0.25;       // deboss depth that stays body colour
+// THESE TWO ARE ABSOLUTE PRINT HEIGHTS, NOT JUST DEPTHS, and the layer
+// height has to divide them. cut_cyan 0.60 is 6 layers at 0.10 and 7.5 at
+// 0.08 -- which is why 0.08 is refused. See docs/print-profile.md 1.
+cut_cyan = 0.60;       // deboss depth that prints CYAN (swap at Z 0.60,
+                       //   back to body colour at Z 0.80)
+cut_dark = 0.25;       // deboss depth that stays body colour. NOT a swap
+                       //   height, so it need not divide -- but 0.25 is
+                       //   exactly mid-layer at 0.10 and 0.30 would not be.
+                       //   SPEC.md 11.13
 
 // ---------------------------------------------------------------------
 // [4b] THE COLLAPSE KEYCAP, SOLVED FROM A DATUM
@@ -1233,7 +1240,14 @@ module under_marks() {
 // wide flat instrument is turned over about its NORTH-SOUTH axis — the
 // natural way to flip a 107 x 79 object. The bottom-view render uses the
 // matching camera (rot 0,180,0); the two must always agree.
-// Depth 0.4 puts every floor at 0.40 mm of print height: one filament swap.
+// Depth 0.4 puts every floor at 0.40 mm of print height: one filament swap
+// -- AT A LAYER HEIGHT THAT DIVIDES 0.40, WHICH 0.15 DOES NOT (2.67). This
+// comment was true of the geometry and false of the documented process for
+// as long as nobody printed a base. 0.10 mm divides it (4 layers), and it
+// also divides cut_cyan's 0.60 and the seam's 11.70, which is the whole
+// reason the profile is 0.10. SPEC.md 9 #37, docs/print-profile.md 1.
+// Swap back to body colour at 0.70: at 0.40 the base's perimeter is on the
+// recessed foot flare, so a three-layer band costs nothing visible here.
 module ul(txt, x, y, cap, fnt, ratio)
   translate([x, y, -eps])
     linear_extrude(0.4+eps)
@@ -1557,7 +1571,16 @@ module face_type() {
 //
 // This is the same swap-at-Z mechanism as cut_cyan on the face, applied to
 // a horizontal band instead of a deboss floor, so the product is still one
-// material, one nozzle, and three pauses in total.
+// material and one nozzle.
+//
+// "AND THREE PAUSES IN TOTAL" WAS WRONG. It counted the swaps TO cyan and
+// never the swaps BACK, and cut_cyan's needs one: the top shell prints face
+// down and its ENTIRE visible exterior lies between print z 0 and 12.30, so
+// "swap at 0.60 and never swap back" paints the deck, the wall and the
+// whole object cyan. Six pauses across the two shells -- 0.60/0.80/11.70 on
+// the top shell, 0.40/0.70/11.70 on the base. THIS one needs no swap back,
+// which is what makes it the cheap one. SPEC.md 9 #36, and the layer height
+// that lets every one of those land on a layer is 0.10 (SPEC.md 9 #37).
 z_swap = z_seam - reveal;                  // 11.70 on BOTH prints
 // Drawn as the two reveal facets themselves, outset 0.05 mm — NOT as an
 // intersection with body(), which put two coincident surfaces in the
@@ -2399,7 +2422,9 @@ module manifest() {
   echo(str("MANIFEST base ",  z_board_bot,              " ", 1));
   echo(str("MANIFEST top ",   H - (z_seam - 2.0),       " ", 1));
   echo(str("MANIFEST die ",   plat_h + plat_leg_l,      " ", 1));
-  echo(str("MANIFEST cap ",   H + cap_prd,              " ", 1));
+  // the cap is exported PRINT-SIDE-DOWN now (cap_print), so like the tile
+  // its manifest height is the part's own height, not its assembly altitude
+  echo(str("MANIFEST cap ",   H + cap_prd - cap_bot,    " ", 1));
   // the tile is exported PRINT-SIDE-DOWN now, so its manifest height is the
   // part's own height and not its altitude in the assembly
   echo(str("MANIFEST tile ",  H + plat_h + pip_crown_h - (z_face_in-eps), " ", 1));
@@ -2410,10 +2435,16 @@ module manifest() {
 // =====================================================================
 // [13] Output
 // =====================================================================
+// A PREVIEW OF THE PARTS SIDE BY SIDE, NOT A BUILD PLATE, and the two are
+// no longer the same thing: the colour plan puts the shells and the cap on
+// plates that pause for cyan and the die, tile and gauge on plates that do
+// not, so a real unit is FOUR plates. docs/print-profile.md has the split.
+// (This module used to place cap() and tile() in ASSEMBLY z -- 25.8 and
+// 23 mm in the air, upside down -- next to two parts that were flipped.)
 module plate() {
   base();
   translate([0, D+8, 0]) top_print();
-  translate([W+8, 0, 0]) { cap(); tile(); gauge(); }
+  translate([W+8, 0, 0]) { cap_print(); tile_print(); gauge(); }
   translate([W+8, D+8, 0]) die_print();
 }
 // the plateau prints TOP FACE DOWN: its A-surface is a bed surface and
@@ -2430,6 +2461,23 @@ module top_print() translate([0,0,H]) rotate([180,0,0]) top();
 // A warning that is always wrong is a warning nobody reads, which is how
 // the crosstalk groove nearly went in on an argument instead of a check.
 module tile_print() translate([0,0,H+plat_h+pip_crown_h]) rotate([180,0,0]) tile();
+// AND THE CAP HAD THE SAME DEFECT, one part later. SPEC 7.6.1 argues the
+// keycap at length on two premises -- "the cap prints TOP FACE DOWN, its
+// show surface is the bed plane" and "the deboss lands at the same PRINT z
+// as the shell's, so the Z 0.60 swap colours it" -- and `just stl` was
+// exporting part="cap", which is the ASSEMBLY position: top face UP, 25.80
+// mm in the air. stlcheck read 26.1 mm2 of bed contact against 555.6 mm2
+// floating at the brim and printed "this needs supports" about the one
+// part in the file whose finish the whole keycap ruling rests on. Flipped,
+// it is 497.5 mm2 of bed contact and 20.0 mm2 floating -- and that 20.0 is
+// the cyan mark's own bridged floor at Z+0.60, which is the risk SPEC 7.6.1
+// predicted in prose and no check had ever been able to see. The 93 mm2
+// stlcheck now calls "overhang > 45" is the 45.000 deg bevel's tessellated
+// corner ARCS, the same artefact the die reports 13.5 mm2 of; the flats are
+// exactly 45. The cap's bottom is the Choc socket's root at z_board_top+3.0,
+// so the flip is about the TOP face and the part stands 8.55 mm.
+cap_bot = z_board_top + 3.0;                    // 17.25, the socket's root
+module cap_print() translate([0,0,H+cap_prd]) rotate([180,0,0]) cap();
 
 module exploded() {
   base();
@@ -2477,6 +2525,7 @@ else if (part == "base_lit") { color(under_scheme=="white" ? "#e9ecec":"#1b1b1e"
 else if (part == "top")       top();
 else if (part == "top_print") top_print();
 else if (part == "cap")       cap();
+else if (part == "cap_print") cap_print();
 else if (part == "tile")      tile();
 else if (part == "tile_print") tile_print();
 else if (part == "die")       die();

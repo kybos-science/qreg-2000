@@ -1,0 +1,33 @@
+{
+    "type": "filament",
+    "name": "Kybos matte black PETG",
+    "from": "User",
+    "instantiation": "true",
+    "filament_type": ["PETG"],
+    "inherits": "SET ME to your printer's base generic PETG filament profile",
+
+    "_comment": "Canon is docs/print-profile.md section 3 and 4.4. UNTESTED.",
+    "_comment_material": "PETG, not PLA. The product declares 0-40 C with a user-fitted lithium cell in a closed black box; PLA's Tg is ~60 C with creep well below it and the four M2 clamp pillars are under permanent load. Prusament PETG V0 Jet Black is the only candidate rated UL94 V-0 at the case's actual 1.6 mm wall -- its Natural is TRANSLUCENT and disqualified for the shell (it would light-pipe the body off the five LEDs).",
+
+    "_comment_dry": "PETG is aggressively hygroscopic and moisture causes MORE visible roughness than layer height does. 65 C for 8 h, then print from a dry box. A wet spool undoes every other setting in this file.",
+
+    "nozzle_temperature": ["240"],
+    "nozzle_temperature_initial_layer": ["245"],
+    "hot_plate_temp": ["70"],
+    "hot_plate_temp_initial_layer": ["70"],
+
+    "_comment_temp": "240 is the LOW end of PETG's band on purpose: less gloss, less stringing. Matte is intended -- gloss prints every layer line as a specular line.",
+
+    "fan_min_speed": ["50"],
+    "fan_max_speed": ["50"],
+    "overhang_fan_speed": ["80"],
+    "slow_down_layer_time": ["8"],
+
+    "_comment_flow": "CALIBRATE THESE TWO, IN THIS SPOOL, AFTER DRYING. Over-extrusion is what turns fine layers into ridges: at 0.10 mm an uncalibrated flow reads as a finer coarse print, not as a smooth one. Orca flow test pass 1 then pass 2; PETG usually lands 0.94-0.98. The values below are PLACEHOLDERS.",
+    "filament_flow_ratio": ["0.96"],
+    "pressure_advance": ["0.045"],
+
+    "filament_retraction_length": ["1.0"],
+    "filament_z_hop": ["0.2"],
+    "filament_colour": ["#141416"]
+}

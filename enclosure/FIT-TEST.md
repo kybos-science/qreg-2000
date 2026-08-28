@@ -1,7 +1,9 @@
 # Rev A enclosure — first-article fit test
 
 Log for the first printed set. Every target below is taken from
-`case.scad` / `SPEC.md` / `docs/print-brief.md`; nothing here is a guess.
+`case.scad` / `SPEC-revA.md` / `docs/print-brief-revA.md`; nothing here is
+a guess. (Both of those are the rev A records now. The live documents are
+`SPEC.md` and `docs/print-profile.md`, and their numbers are different.)
 Fill in "measured" as we go. Gate order matters: tests 1–4 decide whether
 the rest of the print run is worth starting.
 
@@ -225,7 +227,7 @@ Chosen over widening the case (W ≥ 78.1) because `ins_land`:
 - leaves the **entire side elevation** untouched — `band_lo` = `ins_top` +
   `bev_lo_2` is invariant in `ins_land` while both bevels stay 45°, so the
   horizon groove, rocker cutout, USB opening and the colour-swap layer
-  heights in `docs/print-brief.md` do not move.
+  heights in `docs/print-brief-revA.md` do not move.
 
 Cost, and the one thing to check on the reprint: the lid's face-down edge
 bevel now covers 1.8 mm of inset instead of 0.7. With the step land
