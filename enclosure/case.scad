@@ -320,8 +320,9 @@ pip_d    = 3.4;        // pip aperture through face AND plateau
 // shell prints FACE DOWN because the face's inner plane is the ceiling over
 // a 102 x 74 mm cavity and nothing else can be the bed. Face down, the
 // face's OUTER surface is the bed plane. A plateau proud of it would put
-// only its own 30 x 30 top face on the bed and leave the whole face field
-// hanging 1.4 mm up on a 35 mm unsupported ledge on all four sides. That is
+// only its own 33.08 x 33.08 top face on the bed and leave the whole face
+// field hanging 2.0 mm up on a 36.28 mm unsupported ledge on all four
+// sides — a horizontal overhang, not a 45 deg one. That is
 // what made rev A's one-piece lid unprintable and it is what KYB-26 was
 // opened to solve. KYB-26's answer stands: the die is its own part.
 //
@@ -1107,7 +1108,7 @@ module die() translate([bx(pip_c[0]), by(pip_c[1]), 0]) {
     union() {
       // riser: a 0.40 mm vertical wall at the face, full base width
       translate([0,0,H]) linear_extrude(plat_riser+eps) die_2d(plat_bev);
-      // bevel: 45 deg from the riser's top in to the 30 x 30 face
+      // bevel: 45 deg from the riser's top in to the 33.08 x 33.08 face
       hull() {
         translate([0,0,H+plat_riser])         linear_extrude(eps) die_2d(plat_bev);
         translate([0,0,H+plat_h-eps])         linear_extrude(eps) die_2d(0);

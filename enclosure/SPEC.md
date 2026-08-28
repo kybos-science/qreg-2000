@@ -356,12 +356,12 @@ of a plateau was true — it removed a part, a moat, a glue step and the
 face-down printing problem KYB-26 was opened for. It also removed exactly
 what the product is.
 
-**It cannot be integral to the top shell, and the number is 33 mm.** The
+**It cannot be integral to the top shell, and the number is 36.28 mm.** The
 shell must print face down, because the face's inner plane is the ceiling
 over a 102 × 74 mm cavity and nothing else can be the bed. Face down, the
 face's **outer** surface *is* the bed plane. A plateau proud of it would put
 only its own 33.08 × 33.08 top face on the bed and leave the entire face field
-hanging 2.00 mm up on a **33 mm unsupported ledge on all four sides**. Not a
+hanging 2.00 mm up on a **36.28 mm unsupported ledge on all four sides**. Not a
 45° overhang — a horizontal one. Printing the shell face **up** instead
 swaps the problem for a worse one: the face plate then bridges the whole
 open cavity.
