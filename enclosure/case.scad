@@ -70,11 +70,21 @@ under_scheme = "cyan";   // "cyan" (cyan floors on black) | "white"
 // board (50.50, 37.80) is still model (53.70, 39.70), the exact centre of
 // the face in both axes — but only at x_off 3.20, which is the board side's
 // ask A8 and is granted in [2]. SPEC.md 7.2 has the chain.
-sw3_prop     = true;     // true  = SW3 moved 5 mm south to (82.5,60)
-                         //         <- BOARD ASK A1'
-                         // false = SW3 as built at (82.5,55). The GATES
-                         //         run false, because occupants.scad is
-                         //         generated from the board as it is.
+sw3_prop     = false;    // false = SW3 as built at (82.5,55)  <- SHIPPING
+                         // true  = SW3 moved 5 mm south to (82.5,60),
+                         //         BOARD ASK A1', still OPEN and declinable
+// ONE RULE FOR EVERY FLAG IN THIS BLOCK, adopted 2026-08-28:
+//
+//     THE DEFAULTS DESCRIBE THE PRODUCT AS IT CAN BE BUILT TODAY.
+//     EVERY OPEN BOARD ASK IS OFF.
+//
+// So the renders, the STLs and the gates all show the same object, and none
+// of them can flatter the design with a board change nobody has agreed to.
+// A render of a button 5 mm from where the board actually has it is not a
+// picture of this product. When an ask is granted the flag flips and the
+// pictures follow; until then it stays off. rocker_mode="e" is a default
+// under the same rule -- it is a DECISION, not an ask, and it needs nothing
+// from the board.
 // A3 IS ITS OWN FLAG NOW, and that is a correction, not a feature. BZ1's
 // position used to ride on sw3_prop — one variable standing for two
 // unrelated board asks — so there was no way to model "the button stays and

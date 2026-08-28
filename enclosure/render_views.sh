@@ -34,13 +34,12 @@ sel hero && r hero "$CX,$CY,$CZ,62,0,25,330" "Tomorrow Night" \
 # 2. the face, straight on, true proportion
 sel face && r face "$CX,$CY,$CZ,0,0,0,250" "Tomorrow Night" \
     -D 'part="assembly"'
-# 2b. the same face with the collapse key where the board has it TODAY.
-#     rocker_mode="se" is NOT optional here and is not a taste: sw3_prop=false
-#     also puts BZ1 back where the board has it (board 32), and the vent that
-#     follows it laps a west-seated rocker's aperture. case.scad asserts on
-#     that pair now. So the as-built render is as-built on BOTH counts.
-sel face && r face-asbuilt "$CX,$CY,$CZ,0,0,0,250" "Tomorrow Night" \
-    -D 'part="assembly"' -D 'sw3_prop=false' -D 'rocker_mode="se"'
+# 2b. the face with board ask A1' TAKEN — the collapse key 5 mm south. The
+#     naming is inverted from what it used to be, and deliberately: since
+#     2026-08-28 case.scad's DEFAULTS are the product as it can be built
+#     today, so `face` is now the as-built view and this is the proposal.
+sel face && r face-a1prop "$CX,$CY,$CZ,0,0,0,250" "Tomorrow Night" \
+    -D 'part="assembly"' -D 'sw3_prop=true'
 
 # 2c. THE FOUR CORNERS, close. This is a STANDING view, not a one-off.
 #     The bevel stack is five offset profiles against a radiused wall and
@@ -72,7 +71,14 @@ sel deck && r deck-edge "53.7,79.4,21.0,74,0,180,42" "Tomorrow Night" \
 sel seam && r seam-corner "2.6,2.6,12.3,86,0,315,42" "Tomorrow Night" \
     -D 'part="assembly"'
 
-# 3. south elevation — rocker wall, piezo vent, seam reveal.
+# 3. THE SHIPPING ELEVATIONS. East is the rocker wall (owner ruling
+#    2026-08-28) and south is now a clean wall carrying only the piezo vent.
+sel elev && r east-elev "$CX,$CY,$CZ,90,0,90,215" "Cornfield" -D 'part="assembly"'
+sel elev && r south-elev "$CX,$CY,$CZ,90,0,0,215" "Cornfield" -D 'part="assembly"'
+
+# 3a. south elevation in the three FALLBACK seats — retained because the
+#     south wall is where the rocker goes if the antenna margin is ever
+#     measured and found wanting.
 #    Every seat is rendered with the piezo state that makes it LEGAL, which
 #    is not a detail: "sw" needs board ask A3 and "se" is unbuildable if A3
 #    lands, so a single a3_piezo for the whole loop would assert on one of
@@ -95,16 +101,13 @@ done
 for cfg in "east e false" "west sw true"; do
   set -- $cfg
   sel walls && r "rocker-$1-hero" "$CX,$CY,$CZ,62,0,25,330" "Tomorrow Night" \
-      -D 'part="assembly"' -D "rocker_mode=\"$2\"" -D "a3_piezo=$3" \
-      -D 'sw3_prop=false'
+      -D 'part="assembly"' -D "rocker_mode=\"$2\"" -D "a3_piezo=$3"
 done
 # and each aperture straight on, in its own wall
 sel walls && r "rocker-east-elev" "$CX,$CY,$CZ,90,0,90,150" "Cornfield" \
-    -D 'part="assembly"' -D 'rocker_mode="e"' -D 'a3_piezo=false' \
-    -D 'sw3_prop=false'
+    -D 'part="assembly"' -D 'rocker_mode="e"' -D 'a3_piezo=false'
 sel walls && r "rocker-west-elev" "$CX,$CY,$CZ,90,0,0,150" "Cornfield" \
-    -D 'part="assembly"' -D 'rocker_mode="sw"' -D 'a3_piezo=true' \
-    -D 'sw3_prop=false' 
+    -D 'part="assembly"' -D 'rocker_mode="sw"' -D 'a3_piezo=true' 
 
 # 4. underside — regulatory block, Birth Byte seat, feet. Both swaps.
 sel under && r under-cyan  "$CX,$CY,$CZ,0,180,0,250" "Tomorrow Night" \
