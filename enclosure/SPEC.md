@@ -383,6 +383,20 @@ is better on every axis except that it costs a board move.
 **Not recommended: south, east.** It is free, it is gate-green today, and it
 fails the only criterion the owner named.
 
+**Where this sits on the triangle**, because every decision here has to say
+so.
+
+| | |
+|---|---|
+| **aesthetics** | **a gain, and an unforced one.** The rocker's crown crosses the seam by 0.3 mm and interrupts the cyan band wherever it sits — §7.4. On the south wall that interruption lands on the **front elevation**, which is the hero shot and the packaging shot. Moving it east leaves the front as one unbroken 1.2 mm cyan line the full 107.4 mm, with nothing on it but the four Ø2.5 vent holes, and puts the interruption on a side nobody photographs. Compare `img/rocker-east-hero.png` with `img/rocker-west-hero.png`. |
+| **cost** | **neutral to negative-cost.** Same switch, same aperture, same 1.6 mm wall, same gauge. It deletes two board asks (§8 A2, A3), and a board ask that never gets made is the cheapest kind. The enclosure spends ~40 lines generalising the rocker from an x to a wall, which is a one-off. |
+| **function** | **the only leg that pays anything.** Metal-to-radiator falls 71.49 → 20.44 mm — a real 51 mm of antenna margin surrendered, though the rule is 15 and this is 36 % over it — and the wire run to J4 grows 13.80 → 24.69 mm. Against that it buys the thing that was being bought in the first place: power and the collapse button on **orthogonal actuation axes**, with the piezo untouched. |
+
+The honest summary is that the east wall costs antenna margin and buys
+everything else. If a measurement ever shows 20 mm is not enough — and no
+such measurement exists — the fallback is south-west + A3, and the only
+thing that changes is `rocker_mode`.
+
 ## 7. The face — the only UI this product has
 
 There is no screen and no indicator but the five pips. Everything a person
