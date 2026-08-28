@@ -98,18 +98,18 @@ Board: 96.00 x 68.00 mm, chamfered, 4 layers, 1.55 mm, ENIG.
 
 9. No panelisation, no rails, no tooling strip on the north or east edge.
 
-10. TWO DESIGNATORS ARE MARKED "BLOCKED - DO NOT POPULATE" in the assembly
-    BOM: Q5 and SW3. These are open items on our side, not errors in the
-    data you have been sent. Please build and populate everything else,
-    and leave those two positions empty.
-    Q5 is a dual N-channel MOSFET whose part we have changed; the land
-    pattern in the artwork is correct and unchanged, and the position will
-    be populated on a later revision.
+10. ONE DESIGNATOR IS MARKED "BLOCKED - DO NOT POPULATE" in the assembly
+    BOM: SW3. It is an open item on our side, not an error in the data you
+    have been sent. Please build and populate everything else, and leave
+    that position empty.
     SW3 is a hand-fit mechanical keyswitch we supply ourselves in any case
     - but its three NON-PLATED mounting holes in item 2 must still be
     drilled unplated, because we fit the switch afterwards.
-    (FB1 and FB2 were on this list in an earlier draft. They are resolved
-    and MUST be populated - they are Wurth 742792040 ferrite beads.)
+    (Q5 was on this list in an earlier draft. It is resolved and MUST be
+    populated - it is a Diodes DMG9926UDM-7 dual N-channel MOSFET, and its
+    SOT-23-6 land pattern is unchanged from the data you may have seen.
+    FB1 and FB2 are likewise resolved and MUST be populated - Wurth
+    742792040 ferrite beads.)
 ```
 
 ---
@@ -127,4 +127,4 @@ Board: 96.00 x 68.00 mm, chamfered, 4 layers, 1.55 mm, ENIG.
 | 7 | 1.6 mm board in a 1.55 mm enclosure bay | Yes, with a caliper |
 | 8 | RT1/BZ1 unpopulated or placed top-side | Yes |
 | 9 | A rail or score on the north/east edge crosses the antenna | Yes |
-| 10 | Blocked positions populated with parts we have not agreed, or SW3's holes plated because "the part is not fitted anyway" | Yes |
+| 10 | The blocked position populated with a part we have not agreed, or SW3's holes plated because "the part is not fitted anyway" | Yes |

@@ -6,9 +6,10 @@ hand. If this file and `enclosure/SPEC.md`, `enclosure/FIT-TEST.md` or
 `docs/REV-B-BRIEF.md` disagree, **this file is right and those are stale** —
 see §9 for the specific contradictions.
 
-Status: **placement frozen, routing COMPLETE, verification bar GREEN**
-(`just pcb-verify`, exit 0, re-run independently on `main` after merge at
-`cb40718`). Nothing in §1–§4 moved as a result of routing.
+Status: **re-floorplanned for the centred die (2026-08-28), routing
+COMPLETE, verification bar GREEN** (`just pcb-verify`, exit 0, at
+`0095a9b`). The board outline, antenna, and every §3 external feature except
+the pips and the shield outline are unchanged from the previous freeze.
 
 ![rev B floorplan](img/revb-floorplan.svg)
 
@@ -445,41 +446,51 @@ reconciles them.
 
 ## 10. Verification state
 
-Reproduce all of it with **`just pcb-verify`** — five gates, non-zero exit on
-any failure. The DRC gate asserts the *shape* of the documented exception
-(15 errors, all on U1) and not merely its count, so a new fault that happened
-to land on 15 pads elsewhere cannot hide inside the allowance.
+Reproduce all of it with **`just pcb-verify`** — non-zero exit on any
+failure. The DRC gate asserts the *shape* of the documented exception
+(15 errors, all on U1) and not merely its count, so a new fault that happens
+to land on 15 pads elsewhere cannot hide inside the allowance. Since
+2026-08-28 the custom rules in `qreg.kicad_dru` are **fault-injection
+verified** (catch *and* miss recorded per rule in the file itself), and
+`audit_analog_core.py` self-tests its own injections on all four copper
+layers before it is allowed to look at the board.
 
 | gate | result |
 |---|---|
 | ERC | **0 errors** |
-| DRC (non-silk) | **15 errors, all U1 pad-to-edge** — the documented, fab-resolved exception. The gate asserts the *shape* (15, all on U1), not the count |
-| unconnected | **0 signal nets.** 5 GND zone-to-zone ratsnest lines remain — see below |
-| GND continuity | **PROVEN** — In1.Cu is ONE unbroken fill region, every GND region reaches it |
+| DRC (non-silk) | **15 errors, all U1 pad-to-edge** — the documented, fab-resolved exception, asserted by shape |
+| custom rules (now live) | **0 violations** — the 21 hv-rail-clearance and 15 sanctuary-guard violations the corrected rules found on the old board were cleared by this re-floorplan and re-route |
+| unconnected | **0 signal nets.** 3 GND zone-to-zone ratsnest lines remain — pad-fed slivers with no legal via seat (measured by `stitch_qreg.py`), connected through their pads, not floating |
+| GND continuity | **PROVEN** — In1.Cu is ONE unbroken fill region |
 | In1.Cu purity | **PASS** — zero foreign copper on the reference plane |
 | netlist ↔ `qreg.net` | **matches**, 0 findings |
-| AnalogCore / HVPump hostile nets | **CLEAN on all four copper layers**, both areas |
+| AnalogCore / HVPump hostile nets | **CLEAN on all four copper layers**, both areas, *including* the new per-layer guard standoffs (+1.0 mm F.Cu, +2.0 mm In2.Cu) |
 | courtyard collisions / off-outline | **0 / 0** |
-| routing | 4 layers; every via **THROUGH** |
+| routing | 4 layers; 919+ segments; every via **THROUGH** |
 
-Reproduce with **`just pcb-verify`** (six gates, non-zero exit on any) and
-re-route with **`schematics/route_pipeline.sh`**.
-
-The 5 ratsnest lines join F.Cu pour regions that each drop a via into the
-solid In1 plane and are therefore connected *through* it; KiCad draws the line
-because they are not joined on that layer. Recorded, not hidden.
-
-**Critical-net quality**, which is what the routing was for:
+**Critical-net quality:**
 
 | net | length | vias | layers |
 |---|---|---|---|
-| `N_AV` | **13.6 mm** | **0** | F.Cu only, over unbroken In1 |
+| `N_AV` | **15.9 mm** | **0** | F.Cu only, over unbroken In1 — hand-routed, every corridor gate-verified |
 | `N_AV2` | **8.7 mm** | **0** | F.Cu only |
-| `N_CMP` | 36.0 mm | 2 | was 50.5 mm / 4 vias before TP2 moved |
-| `N_REF` | 28.4 mm | 2 | was 53.3 mm / 3 vias before TP3 moved |
+| `N_CMP` | 28.4 mm | 0 | F.Cu only |
+| `N_CMP2` | 34.8 mm | 0 | F.Cu only |
+| `N_REF` | 26.0 mm | 3 | F.Cu + In2 (the U2 leg has no F.Cu corridor — measured) |
+| `N_REF2` | 15.3 mm | 0 | F.Cu only |
 
-The two sub-millivolt nodes behind 1 MΩ carry **no vias at all** and never
-leave F.Cu, so their return path is the solid plane directly beneath them for
-their whole length. `N_CMP` and `N_REF` improved by moving TP2/TP3 off the
-north probe row to sit beside their own nodes — a test point is a
-convenience and does not get to set the topology of the node it observes.
+**Pump clock**, the one hard aggressor: minimum copper distance to the
+sanctuary wall is **3.15 mm (`PUMP_A`, In2.Cu)** and **9.86 mm (`PUMP_B`,
+F.Cu)** — the previous route ran **0.179 mm** from the wall for 38 mm. Both
+clear the 2.0 mm In2 guard band that DRC now actually enforces.
+
+The 15 `copper_edge_clearance` on U1 pads 36–48/50/53 remain the documented
+fab-resolved exception (`qreg.kicad_dru` rule 2b; Eurocircuits "copper up to
+board edge" option).
+
+`just fab` is deliberately red on exactly two declared-UNVERIFIED states:
+the gbrjob's dielectric build-up (KiCad's even split, refused until a human
+transcribes Eurocircuits' published build-up — see
+`production/ORDER-REMARKS.md`'s blocking banner) and 5 Digi-Key order codes
+not yet captured (FB1, FB2, Q1, Q4, Q5 — the MPNs are real and sourced; the
+order codes are declared TBD rather than invented).
