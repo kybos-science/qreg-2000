@@ -45,22 +45,82 @@ BOARD_THICKNESS_MM = 1.55
 # The dielectric build-up, layer by layer, outer prepreg first:
 # [(name, thickness_mm), ...] against the gbrjob's MaterialStackup.
 #
-# None means UNDERIVED, and while it is None the check below FAILS whenever
-# the gbrjob ships dielectric thicknesses - because the only thing KiCad can
-# put there without a defined stackup is the BOARD THICKNESS DIVIDED EVENLY
-# (0.48 mm x 3 at 1.6; 0.463 x 3 at 1.55), which is an invented build-up
-# masquerading as data. A consistency check cannot catch it: the board and
-# the job file agree with each other, both derived from the same wrong
-# number. So the expected result is asserted outright.
+# READ 2026-08-28 from Eurocircuits' own PCB Configurator / BuildUp Editor
+# client, not from a summary of it. The 899 predefined build-ups are compiled
+# into the GWT application the configurator loads:
 #
-# TO RESOLVE (a human, not a script): read Eurocircuits' PUBLISHED 4-layer
-# pooled build-up table, transcribe the prepreg/core/prepreg thicknesses
-# here, and define the same stackup in qreg.kicad_pcb board setup. ERROR
-# DIRECTION, for anyone tempted to wave this through: the real outer prepreg
-# is usually THINNER than the 0.46-0.48 mm even split - typically ~0.2 mm -
-# which makes every existing layer-separation argument OPTIMISTIC, not
-# conservative.
-EXPECTED_DIELECTRICS_MM = None
+#   https://be.eurocircuits.com/shop/orders/configurator.aspx
+#       ?loadfrom=web&service=standardpool
+#   -> .../shop/webclient/webclient.nocache.js
+#   -> .../shop/webclient/06D5A59C41DCD10744DE4DD651F5D543.cache.js
+#      (last-modified Thu, 20 Aug 2026 14:57:41 GMT,
+#       sha256 c2ca31fbb3b75f89458aa7145ec86abbc97a222d1919f31c35ebebef5d8a5055)
+#
+# In that file, function $clinit_BuildupNames() populates buildupNames with
+# buildupNameCoreThicknessMap / buildupNamePrepregThicknessMap. Ours is
+#
+#   '04-1550-018-035-STD-FR4'  core = 0.710   prepreg = 0.360
+#
+# read as LAYERS-THICKNESS(um)-OUTERSTARTCu(um)-INNERCu(um)-TYPE-MATERIAL.
+# "prepreg" there is the total prepreg PER OUTER SIDE, not for the whole
+# board; that reading is checked against the other 4-layer STD entries, e.g.
+# 04-0800-018-018-STD-FR4 (core 0.360, prepreg 0.190) -> 0.360 + 2*0.190 +
+# 2*0.018 + 2*0.018 = 0.812 ~ its 0.80 label, where summing prepreg once
+# gives 0.392 and is nowhere near. Ours: 0.710 + 2*0.360 + 2*0.018 +
+# 2*0.035 = 1.536, which is Eurocircuits' "total material thickness" for a
+# 1.55 label. EVERY 04-1550-*-STD-FR4 entry carries core 0.710 / prepreg
+# 0.360 whatever the copper weights, so the dielectric build-up does not
+# depend on the copper we order.
+#
+# 0.360 = 2 x PR7628. That decomposition is an INFERENCE, not a reading: the
+# per-sheet composition is drawn server-side in the buildup image, and the
+# only prepreg the Standard Pool stocks that divides 0.360 is PR7628 at
+# 180 um, per
+# https://www.eurocircuits.com/electronic-manufacturing-technology/
+#   review-standard-and-predefined-build-ups-2/ ("Prepreg: PR1080 (70 um),
+# PR2116 (120 um) and PR7628 (180 um)"; "Core: 100, 200, 360, 710 um").
+# Nothing in this repo depends on the sheet count, only on the 0.360.
+#
+# WHAT THE ERROR DIRECTION ACTUALLY IS. The repo used to record this as one
+# statement - "real outer prepreg is thinner, so separation arguments are
+# optimistic". Half right, and the wrong half was the one that mattered.
+# There are two directions and they point opposite ways:
+#
+#   * OUTER prepreg 0.360 vs the assumed even split 0.4633: THINNER. F.Cu
+#     sits CLOSER to the In1.Cu ground plane than modelled, so same-layer
+#     F.Cu crosstalk is BETTER than modelled.
+#   * INNER core 0.710 vs 0.4633: 53% LARGER. In2.Cu sits much FURTHER from
+#     its reference plane than modelled, so In2-to-In2 same-layer coupling
+#     is WORSE than modelled - coplanar crosstalk grows as the pair sits
+#     further from its reference.
+#
+# In2.Cu is the layer the front end routes N_CMP/N_REF on, and the layer the
+# pump clock used to hug at 0.179 mm. So the real build-up makes that old
+# geometry worse than anyone knew, and correspondingly strengthens both the
+# decision to move the clock off In2 and the 2.0 mm In2 guard band against
+# F.Cu's 1.0 mm.
+#
+# This assertion is the thing that caught the fabricated even-split stackup.
+# It stays: it names the expected result outright rather than checking that
+# the board and the job file agree with each other, which they did while
+# both were wrong.
+EXPECTED_DIELECTRICS_MM = [('F.Cu/GND', 0.36),
+                           ('GND/PWR', 0.71),
+                           ('PWR/B.Cu', 0.36)]
+
+# Copper, same source, same build-up name: 018 outer / 035 inner, in um.
+#
+# 018 is the outer BASE FOIL (Eurocircuits' "start" copper); the galvanic
+# deposit takes the finished outer copper to about 35 um, which is what
+# ORDER-REMARKS item 7 orders and why the 1.55 mm label carries +/-10%
+# (their own words: the label "is not the final thickness of the board but
+# a part of the name of a certain build-up ... within a range of +/- 10
+# percent"). The board stackup carries the START foil, because that is the
+# number the build-up is defined by and the number that, summed with the
+# dielectrics and 2 x 7 um soldermask, lands on exactly the 1.55 mm that
+# docs/REVB-INTERFACE.md section 1 freezes. 35 um inner is foil only -
+# inner layers are never plated.
+EXPECTED_COPPER_UM = [('F.Cu', 18), ('GND', 35), ('PWR', 35), ('B.Cu', 18)]
 
 # KiCad names an inner-layer gerber after the layer's USER name, so In1.Cu and
 # In2.Cu -- named "GND" and "PWR" in qreg.kicad_pcb -- plot as qreg-GND.gbr and
@@ -211,11 +271,35 @@ def main():
                        if even and all(abs(t - even) < 0.01 for _, t in diel)
                        else ''))
         else:
-            want = [round(t, 3) for _, t in EXPECTED_DIELECTRICS_MM]
-            got_d = [round(t or 0, 3) for _, t in diel]
+            want = [(n, round(t, 3)) for n, t in EXPECTED_DIELECTRICS_MM]
+            got_d = [(n, round(t or 0, 3)) for n, t in diel]
             if got_d != want:
-                bad('gbrjob dielectrics %s do not match the derived build-up '
-                    '%s' % (got_d, want))
+                bad('gbrjob dielectrics %s do not match the build-up read '
+                    'from Eurocircuits\' BuildUp Editor, %s '
+                    '(04-1550-018-035-STD-FR4). Regenerate with `just '
+                    'gerbers` after editing the stackup in qreg.kicad_pcb.'
+                    % (got_d, want))
+            # Same source, same build-up name: the copper weights. Asserted
+            # separately because a stackup can carry the right dielectrics
+            # with the wrong foils and still sum to 1.55.
+            cop = [(m.get('Name'), round((m.get('Thickness') or 0) * 1000))
+                   for m in j.get('MaterialStackup', [])
+                   if m.get('Type') == 'Copper']
+            if cop != EXPECTED_COPPER_UM:
+                bad('gbrjob copper %s um does not match %s um '
+                    '(04-1550-018-035-STD-FR4: 18 um outer BASE foil, plated '
+                    'to ~35 um finished; 35 um inner foil, unplated)'
+                    % (cop, EXPECTED_COPPER_UM))
+            # The build-up, the copper and the soldermask must add up to the
+            # thickness the board and the frozen interface declare. Checking
+            # the pieces against a table and the total against the interface
+            # is two independent statements; only both together catch a
+            # transcription slip that happens to be self-consistent.
+            tot = sum((m.get('Thickness') or 0)
+                      for m in j.get('MaterialStackup', []))
+            if abs(tot - BOARD_THICKNESS_MM) > 0.0005:
+                bad('gbrjob MaterialStackup sums to %.4f mm but declares '
+                    'BoardThickness %s mm' % (tot, th))
 
         notes.append('gbrjob: 4 layers, %d files, thickness %s mm'
                      % (len(j['FilesAttributes']),

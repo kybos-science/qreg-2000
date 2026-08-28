@@ -5,7 +5,7 @@
    "Application": "Pcbnew",
    "Version": "10.0.5"
   },
-  "CreationDate": "2026-08-28T02:08:21+02:00"
+  "CreationDate": "2026-08-28T08:41:33+02:00"
  },
  "GeneralSpecs": {
   "ProjectId": {
@@ -19,7 +19,7 @@
   },
   "LayerNumber": 4,
   "BoardThickness": 1.55,
-  "Finish": "None"
+  "Finish": "ENIG"
  },
  "DesignRules": [
   {
@@ -109,17 +109,18 @@
   },
   {
    "Type": "SolderMask",
-   "Thickness": 0.01,
+   "Color": "Green",
+   "Thickness": 0.007,
    "Name": "Top Solder Mask"
   },
   {
    "Type": "Copper",
-   "Thickness": 0.035,
+   "Thickness": 0.018,
    "Name": "F.Cu"
   },
   {
    "Type": "Dielectric",
-   "Thickness": 0.4633,
+   "Thickness": 0.36,
    "Material": "FR4",
    "Name": "F.Cu/GND",
    "Notes": "Type: dielectric layer 1 (from F.Cu to GND)"
@@ -131,7 +132,7 @@
   },
   {
    "Type": "Dielectric",
-   "Thickness": 0.4633,
+   "Thickness": 0.71,
    "Material": "FR4",
    "Name": "GND/PWR",
    "Notes": "Type: dielectric layer 2 (from GND to PWR)"
@@ -143,19 +144,20 @@
   },
   {
    "Type": "Dielectric",
-   "Thickness": 0.4633,
+   "Thickness": 0.36,
    "Material": "FR4",
    "Name": "PWR/B.Cu",
    "Notes": "Type: dielectric layer 3 (from PWR to B.Cu)"
   },
   {
    "Type": "Copper",
-   "Thickness": 0.035,
+   "Thickness": 0.018,
    "Name": "B.Cu"
   },
   {
    "Type": "SolderMask",
-   "Thickness": 0.01,
+   "Color": "Green",
+   "Thickness": 0.007,
    "Name": "Bottom Solder Mask"
   },
   {

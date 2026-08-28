@@ -46,6 +46,7 @@ the coordinate frame every number in this document uses.
 | chamfer edge length | 36.77 | FROZEN |
 | copper area | 61.90 cm² (bbox 65.28 cm²) | FROZEN |
 | thickness | 1.55 mm nominal, 4 layers (F.Cu / In1 GND / In2 PWR / B.Cu) | FROZEN |
+| build-up | **Eurocircuits `04-1550-018-035-STD-FR4`** — prepreg 0.36 / core 0.71 / prepreg 0.36 mm, 18 µm outer base foil (plated to ~35 µm), 35 µm inner | FROZEN, read from source 2026-08-28 |
 | outline vertices | (0,0) (70,0) (96,26) (96,68) (0,68) | FROZEN |
 
 **Both chamfer vertices are convex** (135° interior). No inside-corner router
@@ -392,7 +393,7 @@ the rail and therefore moves with it. That is what requirement **F1** is for.
 | interface | tolerance | absorbed by |
 |---|---|---|
 | board outline (routed) | ±0.20 mm | **the board**: the 0.35 mm radiator-root margin and the 0.50 mm pour inset both exceed it |
-| board thickness | 1.55 ±0.13 | **the case**: bay height, not a fit dimension |
+| board thickness | 1.55 **±10% (±0.16)** | **the case**: bay height, not a fit dimension |
 | USB-C receptacle to board edge | ±0.10 placement | **the case**: size the aperture, not the board |
 | USB-C aperture to outer skin | 1.0–1.5 mm | **the case** — this is the pinned dimension; the board cannot help |
 | M2 hole ↔ insert boss | ±0.20 print, Ø2.2 clearance on Ø2.0 | **the board's clearance holes** (0.2 mm of radial slop) |
@@ -488,9 +489,32 @@ The 15 `copper_edge_clearance` on U1 pads 36–48/50/53 remain the documented
 fab-resolved exception (`qreg.kicad_dru` rule 2b; Eurocircuits "copper up to
 board edge" option).
 
-`just fab` is deliberately red on exactly two declared-UNVERIFIED states:
-the gbrjob's dielectric build-up (KiCad's even split, refused until a human
-transcribes Eurocircuits' published build-up — see
-`production/ORDER-REMARKS.md`'s blocking banner) and 5 Digi-Key order codes
-not yet captured (FB1, FB2, Q1, Q4, Q5 — the MPNs are real and sourced; the
-order codes are declared TBD rather than invented).
+`just fab` is deliberately red on exactly one declared-UNVERIFIED state:
+5 Digi-Key order codes not yet captured (FB1, FB2, Q1, Q4, Q5 — the MPNs are
+real and sourced; the order codes are declared TBD rather than invented).
+
+The dielectric build-up was the other one, and it is now resolved. It was
+read on **2026-08-28** out of Eurocircuits' own PCB Configurator / BuildUp
+Editor client (`04-1550-018-035-STD-FR4`: core 0.710, prepreg 0.360 per
+outer side), written into `schematics/qreg.kicad_pcb`'s `(stackup …)` and
+asserted outright in `verify_fab_package.py`. Provenance and the fault
+injection that proves the assertion fires are in
+`production/ORDER-REMARKS.md` §"Where the build-up came from".
+
+**The error direction the repo used to record was half wrong, and the wrong
+half was the load-bearing one.** It said only "real outer prepreg is thinner,
+so separation arguments are optimistic". There are two directions:
+
+- **Outer prepreg 0.36 vs the assumed 0.4633** — thinner. F.Cu sits *closer*
+  to the In1 ground plane than modelled, so same-layer F.Cu crosstalk is
+  **better** than modelled.
+- **Inner core 0.71 vs 0.4633** — **53% larger**. In2.Cu sits much *further*
+  from its reference plane than modelled, so In2-to-In2 same-layer coupling
+  is **worse** than modelled: coplanar crosstalk grows as the pair sits
+  further from its reference.
+
+In2.Cu is the layer the front end routes `N_CMP`/`N_REF` on, and the layer
+the pump clock used to hug at 0.179 mm. So the real build-up makes that old
+geometry **worse** than anyone knew, and correspondingly strengthens both the
+decision to move the pump clock off In2.Cu and the **2.0 mm In2 guard band
+against F.Cu's 1.0 mm** recorded in §"AnalogCore / HVPump hostile nets".

@@ -258,7 +258,7 @@ together through `schematics/route_pipeline.sh`, once.
 | 1a | **Annotate `U9`, the clamp and `U2` in the schematic: "range-limited: see declared operating range"** | All three are only correct while the declared **0 °C…+40 °C** holds — `U2`'s `LM393DR` is rated **0…+70 °C**, so its minimum *is* the declared minimum. The dependency must be visible at the component, not only in a document nobody opens while substituting a part |
 | 2 | **Clamp diode `BATT_NEG` → `N_PROT_VDD`, cathode on VDD** | The actual fix. R52 only limits current; without the clamp the protector still sits 3.4–3.9 V past absolute maximum, continuously, on a reversed cell. Use `PMEG2010AEH` — **already on this BOM as `D3`**, so it adds a designator, not a line. **Range-limited:** its V_F rises ~1.5 mV/°C as temperature falls, so it is correct only while the declared 0 °C…+40 °C holds — ~260 mV at 0 °C against a −0.3 V limit, marginal below −15 °C |
 | 3 | **`Q5` symbol pin order → `S1 D S2 G2 D G1`**, five local traces | Every real SOT-26 common-drain dual puts drains on pins 2 and 5. **The SOT-23-6 land is unchanged.** Without this the board has no channel between `BATT_NEG` and `GND` and will not run from the battery at all |
-| 4 | **Stackup defined in `qreg.kicad_pcb`, summing to 1.55 mm** | `docs/REVB-INTERFACE.md` §1 freezes 1.55; the file says 1.6 by default. Currently a deliberate red bar in `fab-verify` — see §8 |
+| 4 | ~~**Stackup defined in `qreg.kicad_pcb`, summing to 1.55 mm**~~ **DONE 2026-08-28** | Real Eurocircuits build-up `04-1550-018-035-STD-FR4` (0.36 / 0.71 / 0.36 mm, 18 µm outer base foil, 35 µm inner) written into the board and asserted in `fab-verify` — see §8 |
 | 5 | **Symbol *values* for `Q1`, `Q4`, `Q5`** | They still name the superseded parts, so the BOM shows Value/Part contradictions. Cosmetic, but it is the kind of contradiction an assembler stops the line over |
 
 **Declared operating range: 0 °C to +40 °C** (owner decision, 2026-08-27). `U9` and the clamp are the two parts that depend on it — see `docs/EU-COMPLIANCE.md` §1.1 and §4.3 for what breaks first, and at what temperature, if it is ever widened.
@@ -490,43 +490,61 @@ self-contradictory, not merely unfound.
 
 | # | Question | Why it cannot be assumed |
 |---|---|---|
-| 1 | **Is 4-layer / 1.55 mm genuinely pooled?** On PCB proto (qty ≤5) it appears to be the only 4-layer build offered. On STANDARD pool the page lists pooled multilayer as *"1.00 mm (4 layers only)"* and *"1.55 mm (6, 8, 10…)"*, which reads as excluding our build | It is the difference between pooled and whole-panel pricing. The PCB proto page and the Buildup Editor contradict the STANDARD pool page; a contradiction is not a permission |
+| 1 | **Is 4-layer / 1.55 mm genuinely pooled?** On PCB proto (qty ≤5) it appears to be the only 4-layer build offered. On STANDARD pool the page lists pooled multilayer as *"1.00 mm (4 layers only)"* and *"1.55 mm (6, 8, 10…)"*, which reads as excluding our build | It is the difference between pooled and whole-panel pricing. The PCB proto page and the Buildup Editor contradict the STANDARD pool page; a contradiction is not a permission. **Update 2026-08-28, narrowing but not closing this:** the build-up catalogue read out of Eurocircuits' own BuildUp Editor client contains `04-1550-018-035-STD-FR4` among 51 `04-1550-*` entries, and the client's own `isPoolableBuildup()` routes FR4IMP/IS400 materials to `STANDARDpool`. So the *build-up* exists under STANDARD pool. Whether it **pools** is still open and could not be read: `isPoolableBuildup()` decides from `poolableBoardThicknessNumLayers` and friends, which are **not** in the client — they are filled from the server (`ServerSetupServlet`) against a live basket. Explicitly UNVERIFIED, and still a question for Eurocircuits. |
 | 2 | **Does "copper up to board edge" carry a surcharge, and does it force non-pooling?** | Listed as an orderable extra; the price and the pooling consequence are inside the JS configurator and published nowhere. Without it, our 15 U1 pads are DRC failures rather than a tick-box — we are buying it either way, we just do not know what it costs |
 | 3 | **Does your CAM read a KiCad 10 `.kicad_pcb` natively, and does native upload auto-extract the CPL?** | They name KiCad as a supported native CAD format but publish **no supported-version statement at all** — KiCad 10 appears nowhere. Native upload is what auto-extracts placement; if it does not read our file we are on gerbers + our own CPL, which changes what has to be right in this package |
 | 4 | **Is post-assembly aqueous cleaning available, and at what cost?** | Not one of their 19 assembly guideline pages mentions cleaning. This is a documentation gap, not an unfound page |
 | 5 | **Is a 315° component rotation supported by your assembly line and CPL import?** | Their pin-1/zero-point guideline cites IEC 61188-7 and gives only cardinal examples ("90° rotation is CCW"). Nothing confirms *or* rules out arbitrary angles |
 | 6 | **Do the GPR/GPC generic ranges stock the E96 values we need** — 249 Ω, 4.02 kΩ, and 1.24 MΩ if it were not MPN'd — **and do they cover C0G/NP0 dielectric?** | The generic-part guideline documents X5R and X7R suffixes and gives no E96 or C0G examples. If they do not, those lines need MPNs |
 | 7 | **Does a chamfered (convex) outline pool without surcharge?** | Their mechanical-layer guideline does not mention chamfered outlines at all. The only chamfer-adjacent pooled item is edge-connector bevelling, which is a different thing |
-| 8 | **Confirm 1.55 mm, and ignore the 1.6 mm in the gerber job file** | See §8 — a real inconsistency in our own data, flagged and not silently patched |
+| 8 | ~~**Confirm 1.55 mm, and ignore the 1.6 mm in the gerber job file**~~ **RESOLVED 2026-08-28** | The board now carries a real stackup summing to exactly 1.55 mm; the gbrjob agrees. See §8 |
 
 ---
 
-## 8. The board file and the frozen spec disagree on thickness — now a gate
+## 8. Thickness and build-up — resolved 2026-08-28
 
-`schematics/qreg.kicad_pcb` declares `(thickness 1.6)` and has **no explicitly
-defined stackup block**, so `qreg-job.gbrjob` reports `BoardThickness: 1.6`.
-`docs/REVB-INTERFACE.md` §1 states **1.55 mm nominal, FROZEN**, and the
-enclosure is dimensioned to it.
+`schematics/qreg.kicad_pcb` now carries an explicit `(stackup …)` block, and
+`qreg-job.gbrjob` reports `BoardThickness: 1.55` matching
+`docs/REVB-INTERFACE.md` §1 (FROZEN), with `Finish: ENIG` matching order
+remark 6. It sums to **exactly** 1.550 mm:
 
-1.6 mm is KiCad's default for a board with no stackup defined; nothing
-electrical on this board depends on it (no controlled impedance is specified)
-and Eurocircuits' PCB proto 4-layer build is 1.55 mm regardless. So it is a
-data inconsistency, not a design fault.
+| layer | mm | source |
+|---|---|---|
+| solder mask ×2 | 0.007 each | Eurocircuits' stated 7 µm minimum objective |
+| F.Cu / B.Cu | 0.018 each | `04-1550-018-035-STD-FR4` — outer **base foil**; the galvanic deposit takes the finished outer copper to ~35 µm, which is what remark 7 orders |
+| prepreg ×2 | 0.360 each | `04-1550-018-035-STD-FR4` |
+| In1.Cu / In2.Cu | 0.035 each | `04-1550-018-035-STD-FR4` — inner foil, never plated |
+| core | 0.710 | `04-1550-018-035-STD-FR4` |
 
-**As of 2026-08-27 this fails `just fab-verify`.** It was previously a
-footnote here plus a line of prose in the order remarks, which is exactly the
-shape of thing that gets skimmed: a remark that only exists in a free-text box
-is a remark that can be dropped. `verify_fab_package.py` now asserts
-`BoardThickness == 1.55` against `docs/REVB-INTERFACE.md` §1, so the
-disagreement is a red bar rather than a paragraph.
+This replaced a worse failure than a wrong thickness. Before the stackup
+existed, KiCad emitted a `MaterialStackup` whose three dielectrics were the
+board thickness **divided evenly** — 0.4633 mm each — an invented build-up
+sitting in a fab data file in the shape of a measurement. A board↔job
+consistency check could never see it, because both halves derived from the
+same number. `verify_fab_package.py` refused it by asserting the expected
+build-up outright, and that refusal is what held the package until a human
+read the real figures.
 
-**It fails deliberately and it is scheduled.** Fixing it means defining a
-stackup in `qreg.kicad_pcb` summing to 1.55 mm, which is a board edit, and
-board edits are being batched into a single re-spin with the design side's
-placement requests — one re-route through `route_pipeline.sh`, one full
-verification pass. Until then the order remarks continue to state 1.55 mm
-explicitly and tell Eurocircuits to disregard the gbrjob figure, and **the
-package must not be uploaded while this is red.**
+Provenance, the READ-vs-INFERRED split, and the fault injection proving the
+assertion still fires are in
+[`ORDER-REMARKS.md` §"Where the build-up came from"](ORDER-REMARKS.md#where-the-build-up-came-from).
+
+**One correction this forced.** The repo recorded the error direction as one
+statement — "real outer prepreg is thinner, so separation arguments are
+optimistic". Half right, and the wrong half mattered: the outer prepreg is
+indeed thinner (0.36 vs 0.4633, so F.Cu sits *closer* to the In1 plane and
+F.Cu crosstalk is **better** than modelled), but the **inner core is 53%
+larger** (0.71 vs 0.4633), so In2.Cu sits much *further* from its reference
+and In2-to-In2 coupling is **worse** than modelled. In2.Cu is where the front
+end routes `N_CMP`/`N_REF` and where the pump clock used to run at 0.179 mm —
+so the real build-up strengthens the decision to move that clock off In2.Cu
+and to hold the 2.0 mm In2 guard band against F.Cu's 1.0 mm.
+
+**Also corrected:** `docs/REVB-INTERFACE.md` §7 carried a board-thickness
+tolerance of ±0.13 mm. Eurocircuits' own rule is **±10% of the build-up
+label** (±0.16 mm at 1.55), so the doc was quoting a tolerance tighter than
+the fab guarantees. The case absorbs this term — the board sits on standoffs,
+it is not clamped in a slot — but the number now says what the fab says.
 
 ---
 

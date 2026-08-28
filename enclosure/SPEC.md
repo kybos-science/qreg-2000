@@ -260,9 +260,21 @@ for the SE was **wrong** and is withdrawn — the raceway runs south of the
 cell pocket (cell ends at model y 21.9, raceway is y 1.6–9.5), so no seat
 routes a wire over the cell.
 
-`se` is 87.0 and not 88.2: at 88.2 the body laps H4's boss at model x
-96.2–102.8 — which is rev A's **F6** defect reappearing in a new case,
-caught here by arithmetic rather than by a printed part.
+`se` is **85.0**, and this number moved with `x_off`. The seat is measured
+against H4's boss, because a rocker against a boss is rev A's **F6** defect
+reappearing in a new case. At `x_off` 5.70 the boss stood at model x
+95.4–102.0 and the seat was 87.0; **A8 brought the board 2.50 mm west, the
+boss with it to 92.9–99.5, and 87.0 became a collision** — the body reaches
+93.85. Re-derived:
+
+```
+rk_x(se) <= bx(93) - boss_od/2 - rk_body_w/2 - 1.0
+          = 96.20  - 3.30      - 6.80        - 1.00 = 85.10   -> 85.0
+```
+
+1.05 mm of air. This matters more than the other two seats: **`se` is the
+seat the gates run**, so a stale number here is a gate checking a case that
+cannot be built. Caught by arithmetic rather than by a printed part, again.
 
 ## 7. The face — the only UI this product has
 
@@ -275,19 +287,30 @@ object**: the die's north row, its centre, its south row, and the collapse
 key's centre.
 
 - **The die**, dead centre of the face at model **(53.70, 39.70)** — §7.2.
-- **The die is the brand mark, at 30 mm, in relief.**
-  `brand/kybos-mark-mono.svg` is a 144-unit die face, rx 26, with Ø22 pips on
-  a 74 pitch. Every number on the plateau is that mark scaled:
+- **The die is the brand mark, at whatever size makes the mark's pitch equal
+  the board's pitch.** `brand/kybos-mark-mono.svg` is a 144-unit die face,
+  rx 26, with Ø22 pips on a 74 pitch. **The pitch is not the enclosure's to
+  choose** — it is where the LEDs are, and the board froze them at **17.00**
+  (§7.2). So the plateau is solved from the pitch outward, and every other
+  number falls out of the same four ratios:
 
-  | ratio | mark (144 u) | × 30 mm | used |
+  | ratio | mark (144 u) | at pitch 17.00 | was, at 15.40 |
   |---|---|---|---|
-  | pitch / face | 0.514 | 15.42 | **15.40** |
-  | pip Ø / face | 0.153 | 4.58 | **4.60** |
-  | corner r / face | 0.181 | 5.42 | **5.40** |
-  | pip edge → face edge | 0.167 | 5.01 | **5.00** |
+  | face = pitch / 0.51389 | — | **33.08** | 30.00 |
+  | pip Ø / face | 0.15278 | **5.05** | 4.60 |
+  | corner r / face | 0.18056 | **5.97** | 5.40 |
+  | pip edge → face edge | 0.16667 | **5.51** | 5.00 |
 
+  This is a **re-derivation, not a rescale**, and `case.scad` now computes
+  all four from `pip_p` so the plateau cannot drift from the pitch again.
   The quincunx *is* the mark, so the face should not be five circles that
   happen to resemble it.
+
+  **One departure from the mark, on the record.** The mark's centre element
+  is a Ø15 dot inside two orbiting ellipses, not a fifth Ø22 pip. The
+  plateau gives all five pips the same crown. Making the centre smaller is
+  arguable — board-side it is `LED4`, the STATUS LED, doing double duty —
+  and it is left open in §11.
 - **The plateau** stands **2.00 mm proud**, on **two** facets: a **0.40 mm
   vertical riser** at the face, then a **1.60 mm 45° bevel**. The riser is
   the one that matters — a bevel dying straight into the face gives a soft,
@@ -295,9 +318,20 @@ key's centre.
   the way round. It is the deck's own neck trick, one order of magnitude
   down. The plateau is then the highest thing on the object, above the
   1.20 mm keycap, which is correct: it is the product.
-- **Five pip crowns**, Ø4.60, standing **0.40 mm proud of the plateau** with
-  a 45° skirt into a countersink in it. Each pip is a small chamfered object
-  that light comes out of, not a hole with light behind it.
+- **Five pip crowns**, Ø5.05, standing **0.40 mm proud of the plateau** with
+  a 45° skirt into a countersink in it, and returning at 45° over the whole
+  proud height to a Ø4.25 lit top face. Each pip is a small chamfered object
+  that light comes out of, not a hole with light behind it. **The crown used
+  to be drawn with a cylindrical land between the skirt and the return, and
+  that land was −0.20 mm tall** — OpenSCAD drops a negative-height cylinder
+  without a word, so the tile's crown shipped with a gap in it and the
+  source read as if it did not. Repo error #18. The two-cone profile cannot
+  express the fault.
+- **The pip bore stays Ø3.40** and is deliberately *not* scaled with the
+  pitch. The mark sets what you see — the crown — and 3.40 is a bore.
+  Growing it would spend the 0.80 mm of clear board between the aperture and
+  the shield foil (a number the board side declared, §7.2) and would make
+  the optical margin below *worse*, for no visible gain.
 - **Nameplate**, left-aligned at model x 6.5, three tiers under a cyan rule:
   `KYBOS` (Audiowide, 5.96 mm caps) and `QREG-2000` (2.98) on a shared
   baseline, and the descriptor below (§7.3).
@@ -317,7 +351,7 @@ what the product is.
 shell must print face down, because the face's inner plane is the ceiling
 over a 102 × 74 mm cavity and nothing else can be the bed. Face down, the
 face's **outer** surface *is* the bed plane. A plateau proud of it would put
-only its own 30 × 30 top face on the bed and leave the entire face field
+only its own 33.08 × 33.08 top face on the bed and leave the entire face field
 hanging 2.00 mm up on a **33 mm unsupported ledge on all four sides**. Not a
 45° overhang — a horizontal one. Printing the shell face **up** instead
 swaps the problem for a worse one: the face plate then bridges the whole

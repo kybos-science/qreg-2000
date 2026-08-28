@@ -1,18 +1,5 @@
 # Kybos QREG-2000 rev B — order remarks
 
-> **BLOCKING — DO NOT UPLOAD THIS PACKAGE YET.** `just fab-verify` is
-> deliberately red on the stackup: `qreg-job.gbrjob` ships a
-> `MaterialStackup` whose dielectric thicknesses are KiCad dividing the
-> board thickness evenly — an invented build-up masquerading as data, which
-> a board↔job consistency check cannot see because both derive from the
-> same number. Before ordering, a human must read Eurocircuits' published
-> 4-layer pooled build-up table, transcribe it into
-> `schematics/verify_fab_package.py` (`EXPECTED_DIELECTRICS_MM`) and the
-> board stackup, and re-run `just fab`. Error direction: the real outer
-> prepreg is usually **thinner** than the even split (~0.2 mm vs 0.46), so
-> every layer-separation argument computed from the even split is
-> **optimistic**. The remarks below remain correct once that is resolved.
-
 Paste the block below into the **Remarks / Special requirements** field of the
 Eurocircuits order, and repeat items 1, 2 and 5 in the covering email — a
 remark that only exists in a free-text box is a remark that can be skipped.
@@ -82,14 +69,20 @@ Board: 96.00 x 68.00 mm, chamfered, 4 layers, 1.55 mm, ENIG.
    (b) Cleanliness. The 1 MOhm bias nodes in item 5 sit on an ENIG
        surface in every leakage number we have measured.
 
-7. BUILD: 4 layers, 1.55 mm finished thickness, 35 um outer copper.
+7. BUILD: your STANDARD POOL build-up 04-1550-018-035-STD-FR4.
+   4 layers, 1.55 mm label, FR4, 18 um outer base foil (plated to the
+   usual ~35 um finished), 35 um inner foil.
    Stack, top to bottom: F.Cu / In1.Cu = solid GND reference plane /
    In2.Cu = PWR / B.Cu.
-   NOTE: qreg-job.gbrjob's MaterialStackup section lists dielectric
-   thicknesses that are KiCad's even division of the board thickness, NOT
-   a specified build-up. DISREGARD those dielectric figures and use your
-   standard pooled 4-layer 1.55 mm build. No controlled impedance is
-   specified anywhere on this board.
+   qreg-job.gbrjob's MaterialStackup now carries that build-up as
+   0.360 prepreg / 0.710 core / 0.360 prepreg mm, which is what your
+   BuildUp Editor gives for this name - it is not a request for a special
+   build, it is us stating the pooled one so a mismatch is visible. If
+   your current 04-1550 standard differs, BUILD YOUR STANDARD and tell us;
+   nothing electrical on this board depends on the figures.
+   No controlled impedance is specified anywhere on this board, and the
+   Er/loss-tangent values in the gbrjob are KiCad placeholders, not a
+   specification.
 
 8. ASSEMBLY IS DOUBLE-SIDED, but only just: 2 of the 130 populated
    designators are on the bottom side (RT1, a charger thermistor that must
@@ -128,3 +121,105 @@ Board: 96.00 x 68.00 mm, chamfered, 4 layers, 1.55 mm, ENIG.
 | 8 | RT1/BZ1 unpopulated or placed top-side | Yes |
 | 9 | A rail or score on the north/east edge crosses the antenna | Yes |
 | 10 | The blocked position populated with a part we have not agreed, or SW3's holes plated because "the part is not fitted anyway" | Yes |
+
+---
+
+## Where the build-up came from
+
+Read **2026-08-28** from Eurocircuits' own PCB Configurator / BuildUp Editor,
+not from a summary of one. Every
+`https://www.eurocircuits.com/technical-guidelines/...build-up...` URL is a
+404; the table is not on a static page, it is compiled into the client the
+configurator loads:
+
+| | |
+|---|---|
+| entry point | <https://be.eurocircuits.com/shop/orders/configurator.aspx?loadfrom=web&service=standardpool> (no login) |
+| GWT bootstrap | `.../shop/webclient/webclient.nocache.js` |
+| permutation read | `.../shop/webclient/06D5A59C41DCD10744DE4DD651F5D543.cache.js` |
+| server copy | `last-modified: Thu, 20 Aug 2026 14:57:41 GMT`, 13 756 593 bytes |
+| sha256 of what was read | `c2ca31fb…5d8a5055` |
+| symbol | `$clinit_BuildupNames()` → `buildupNames` (899 entries) + `buildupNameCoreThicknessMap` / `buildupNamePrepregThicknessMap` |
+
+The line, verbatim in that file:
+
+```
+$add_31(buildupNames, '04-1550-018-035-STD-FR4');
+$putStringValue(buildupNameCoreThicknessMap,    '04-1550-018-035-STD-FR4', '0.710');
+$putStringValue(buildupNamePrepregThicknessMap, '04-1550-018-035-STD-FR4', '0.360');
+```
+
+Name = LAYERS-THICKNESS(µm)-OUTER **START** Cu(µm)-INNER Cu(µm)-TYPE-MATERIAL.
+
+**`prepreg` is per outer side, not for the whole board.** That reading is not
+assumed, it is checked against sibling entries: `04-0800-018-018-STD-FR4`
+(core 0.360, prepreg 0.190) gives 0.360 + 2×0.190 + 2×0.018 + 2×0.018 =
+**0.812** against its 0.80 label, where counting the prepreg once gives 0.392
+and is nowhere near. Ours: 0.710 + 2×0.360 + 2×0.018 + 2×0.035 = **1.536**,
+which is Eurocircuits' *total material thickness* for a 1.55 label.
+
+**The dielectrics do not depend on the copper we order.** Every
+`04-1550-*-STD-FR4` entry — 012/018/035/070 outer, 012/018/035/070 inner —
+carries core 0.710 / prepreg 0.360.
+
+Second source, for the material palette and the tolerance rule: *Review –
+Standard and Predefined Build-ups*, Dirk Stans, 10 May 2017,
+<https://www.eurocircuits.com/electronic-manufacturing-technology/review-standard-and-predefined-build-ups-2/>
+— "**Core: 100, 200, 360, 710 µm** (with Cu foil: 12/12, 18/18, 35/35 or
+70/70 µm)"; "**Prepreg: PR1080 (70 µm), PR2116 (120 µm) and PR7628
+(180 µm)**"; "*This is not the final thickness of the board but a part of the
+name of a certain build-up. We try to keep the thickness of the actual
+build-up situated in a range of **+/- 10 percent** of the label value*"; and
+the definition that the label's *total material thickness* excludes the
+galvanic deposit, while the *final* thickness adds it plus soldermask and
+legend. That is why the 18 µm outer figure and the ~35 µm finished outer
+copper are both true and are not in conflict.
+
+### What is READ and what is INFERRED
+
+- **READ**: 0.360 / 0.710 / 0.360 mm; 18 µm outer start foil; 35 µm inner
+  foil; ±10% on the label; core and prepreg stock thicknesses.
+- **INFERRED**: that 0.360 mm is **2 × PR7628**. The per-sheet composition is
+  drawn server-side in the buildup image and was not read; 180 µm is the only
+  stocked Standard Pool prepreg that divides 0.360. Nothing in this repo
+  depends on the sheet count, only on the 0.360.
+- **NOT CLAIMED**: εr and loss tangent. The values in `qreg-job.gbrjob` are
+  KiCad defaults. No controlled impedance is ordered, so no εr was read and
+  none should be quoted from this package.
+
+### The error direction, restated — the old wording was half wrong
+
+The banner that used to sit at the top of this file said the real outer
+prepreg is thinner than KiCad's 0.4633 even split, "so every
+layer-separation argument is optimistic". Half right, and the wrong half was
+the one that mattered. There are two directions and they point opposite ways:
+
+- **Outer prepreg 0.360 vs 0.4633** — thinner. F.Cu sits *closer* to the In1
+  ground plane than modelled, so same-layer F.Cu crosstalk is **better** than
+  modelled.
+- **Inner core 0.710 vs 0.4633** — **53% larger**. In2.Cu sits much *further*
+  from its reference plane than modelled, so In2-to-In2 same-layer coupling
+  is **worse** than modelled: coplanar crosstalk grows as the pair sits
+  further from its reference.
+
+`In2.Cu` is the layer the front end routes `N_CMP`/`N_REF` on, and the layer
+the pump clock used to hug at 0.179 mm. The real build-up makes that old
+geometry **worse** than anyone knew, and correspondingly strengthens both the
+decision to move the pump clock off In2.Cu and the **2.0 mm In2 guard band**
+against F.Cu's 1.0 mm.
+
+### The check that guards this
+
+`schematics/verify_fab_package.py` asserts the dielectrics, the copper
+weights and the sum-to-1.55 **by name and value**, not by comparing the board
+file and the job file to each other — that is how the even split passed green
+for as long as it did. Fault injection on 2026-08-28, each reverted after:
+
+| injected into `qreg-job.gbrjob` | caught |
+|---|---|
+| dielectrics back to the 0.4633 even split | yes — dielectrics **and** the sum |
+| core and prepreg **swapped** (0.71/0.36/0.71) | yes — the per-name compare; a totals-only check would have missed the asymmetry |
+| outer copper 35 µm instead of the 18 µm base foil | yes — copper **and** the sum |
+| soldermask inflated to 50 µm | yes — the sum |
+
+The clean file reports none of the four.
