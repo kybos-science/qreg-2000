@@ -271,11 +271,12 @@ gates:
     # legal against the as-built board -- "sw" is absent because without ask
     # A3 the piezo vent runs through its aperture, and case.scad asserts on
     # exactly that rather than drawing it.
-    # "e" first: it is the RECOMMENDED seat (SPEC 6.3, still open -- the
-    # owner has not chosen a wall) and the diagnostic below runs on whichever
-    # seat leads the list, so the recommendation is the one that gets it.
-    # Override with e.g. SEATS="se". Every seat in the list is gated either
-    # way; the order only decides which one minclear looks at.
+    # "e" first: it is the SHIPPING seat (owner ruling 2026-08-28) and the
+    # diagnostic below runs on whichever seat leads the list, so the seat
+    # that ships is the one that gets it. The south seats stay in the list
+    # because they are the documented fallback and because keeping them
+    # gated is what caught the "se" collision in the first place.
+    # Override with e.g. SEATS="se".
     SEATS=${SEATS:-"e se c"}
     run(){ p=$1; m=$2; OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "/tmp/kybos-$p-$m.stl" \
              "${GATECFG[@]}" -D "rocker_mode=\"$m\"" -D "part=\"$p\"" case.scad 2>&1 \

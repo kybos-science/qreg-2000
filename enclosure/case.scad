@@ -42,10 +42,14 @@ eps = 0.01;
 // ---------------------------------------------------------------------
 // [0] The three open variables the owner is choosing between
 // ---------------------------------------------------------------------
-rocker_mode  = "sw";     // "sw" | "c" | "se" — south wall;  "e" — EAST wall
-                         // The east seat is the owner's third answer,
-                         // 2026-08-28: it is the only seat that needs
-                         // NOTHING from the board. See SPEC.md 6.6.
+rocker_mode  = "e";      // "e" — EAST wall (SHIPPING);  "sw"|"c"|"se" — south
+                         // DECIDED BY THE OWNER, 2026-08-28: "lets do east".
+                         // Seat is model y 34.0 (rk_e_y). This is a RULING,
+                         // not a designer preference — see SPEC.md 6.3. The
+                         // south seats are retained because they are the
+                         // fallback if the antenna margin is ever measured
+                         // and found wanting, and because keeping them
+                         // exercised is what caught the "se" collision.
 under_scheme = "cyan";   // "cyan" (cyan floors on black) | "white"
                          //   (white face, black floors) — a filament
                          //   swap either way; affects render colour only
@@ -76,14 +80,12 @@ sw3_prop     = true;     // true  = SW3 moved 5 mm south to (82.5,60)
 // unrelated board asks — so there was no way to model "the button stays and
 // the sounder moves", which is precisely the configuration the approved
 // west rocker seat needs. Two asks, two flags.
-a3_piezo     = true;     // true  = BZ1 at board (81.5,60)  <- BOARD ASK A3
-                         // false = BZ1 as built at (32,60)
-// The file's DEFAULT is the current plan — west rocker, A3 granted — so the
-// default renders show the baseline the east seat has to beat. It is also
-// the only self-consistent default for rocker_mode="sw": without A3 that
-// seat asserts, which is the point of the assert. The GATES pin both flags
-// to the board as it actually is (a3_piezo=false, sw3_prop=false) and then
-// run only seats that are legal there.
+a3_piezo     = false;    // false = BZ1 as built at (32,60)  <- SHIPPING
+                         // true  = BZ1 at board (81.5,60), ask A3
+// A3 IS WITHDRAWN as of the east ruling — the rocker and the sounder are on
+// different walls now, so the piezo has no reason to move and the default is
+// the board as it actually is. The flag stays because "sw" still cannot be
+// built without A3 and the assert still has to be able to say so.
 
 // ---------------------------------------------------------------------
 // [1] Envelope and the z stack — every term argued in SPEC.md 3

@@ -380,12 +380,23 @@ is `fitcheck` that proves it rather than this paragraph.
 The rocker body's top is 0.425 mm under the board's underside, which is the
 same figure at every seat — it is set by the cut-out topping out at the seam.
 
-**RECOMMENDATION — EAST, at y 34.0. NOT YET DECIDED: the owner asked the
-question on 2026-08-28 and has not answered it.** Everything in this section
-is the designer's analysis offered for that decision, and `case.scad`'s
-default is deliberately still `rocker_mode="sw"` — the baseline — so that
-nothing changes underneath him until he says so. Switching costs one
-variable. On the recommendation itself: it is the third answer he was looking
+**DECIDED — EAST, at model y 34.0. OWNER RULING, 2026-08-28: *"lets do
+east"*.**
+
+> **This is an owner ruling, not a designer conclusion, and the distinction
+> is load-bearing.** Everything above it in this section is analysis — the
+> kind of thing a later reader is entitled to disagree with. This line is
+> not. It was written only after the owner said the words, and an earlier
+> draft of this document that recorded the same outcome as a "ruling" before
+> he had spoken was reverted for exactly that reason (`c268c0f`). If a future
+> change wants a different wall, it needs a new owner decision, not a better
+> argument.
+
+`case.scad` now ships `rocker_mode = "e"` and `a3_piezo = false`. The south
+seats are retained in the model as the documented fallback — see the antenna
+note at the end of this section — and because keeping them gated is what
+caught the `se` collision. On the reasoning: east is the third answer he was
+looking
 for. It protects the button as well as the west seat does — by axis rather
 than by distance — and it is the **only seat that asks the board for
 nothing** and the **only one that does not care whether A3 ever lands**. The
@@ -729,18 +740,18 @@ so the press path is cap → stem → switch → board → post → floor and th
 works in compression rather than bending — the parked "press force never
 enters the PCB" idea, delivered for one printed post.
 
-**A2 — WITHDRAWABLE, and only if the owner takes the east seat (§6.3, still
-open).** Until then it stands. It only ever existed because
+**A2 — WITHDRAWN, 2026-08-28**, by the owner's east ruling (§6.3). J4 stays
+**FROZEN at (68, 60.5)** where the board has it. It only ever existed because
 the rocker was moving along the south wall and J4 wanted to be near it. On
 the east wall the wire crosses the bay anyway (24.69 mm), so J4 stays
 **FROZEN at (68, 60.5)** where the board has it, and the enclosure asks for
 nothing. Retained only if the owner reverses §6.3 and keeps a south seat.
 
-**A3 — WITHDRAWABLE, and only if the owner takes the east seat (§6.3, still
-open); that is the main thing taking it would buy.** The east wall has no
-piezo on it, so BZ1 would stay **as built at (32, 60)**. **Until that
-decision is made A3 STANDS**, because the approved seat is still the west
-one and the west one cannot be built without it. Everything below is why.
+**A3 — WITHDRAWN, 2026-08-28**, by the owner's east ruling (§6.3). The east
+wall has no piezo on it, so **BZ1 stays as built at (32, 60)** and the board
+does nothing. Retained below in its old form because the `sw` seat still
+cannot be built without it and `case.scad` still asserts on that pair — if
+the fallback is ever taken, A3 comes back with it.
 
 **A3 (retained form) — Move BZ1 to board (81.5, 60)**, back side.
 **Reclassified 2026-08-28 from "free improvement" to a DEPENDENCY, because
@@ -781,13 +792,17 @@ nobody approved and which cuts into the analogue block; the board's pair
 leaves the block **4 mm** of margin rather than 2.25. §7.2 has the chain and
 §7 has the re-derived plateau.
 
-**What §6.3 would do to this list IF the owner takes the east seat:** the
-enclosure's open asks drop from four to two. A2 and A3 become withdrawable,
-A4 (RT1) is unchanged, and A1′ (SW3 5 mm south) is the only one that still
-buys anything he named — and it is cosmetic, not structural. **This has not
-happened yet.** It is offered as one of the reasons to take the east seat,
-not as a state the board should plan against. Do not act on it until §6.3 is
-answered.
+**Net effect of the east ruling: the enclosure's open asks are down from
+four to TWO.** Withdrawn: **A2** (J4 follows the rocker) and **A3** (move
+BZ1). Still open, and these are the only two:
+
+| ask | what it is | status |
+|---|---|---|
+| **A1′** | Move SW3 5 mm south, board (82.5, 55) → **(82.5, 60)** | open, **cosmetic** — it turns a south-east *region* button into a south-east *corner* button (§6.3's composition argument). Nothing depends on it. 60.25 is the hard limit |
+| **A4** | Move RT1 to board **(45, 37)**, back side | open, **functional** — the thermistor should press the middle of the cell rather than 3 mm from its corner. §3b explains why `RT1` is the charge-safety interlock and why what it reads matters |
+
+Of the two, **A4 is the one worth taking** — it improves a safety interlock's
+reading. A1′ is a taste decision the board is free to decline.
 
 **A8 — an ask ON the enclosure, from the board: `x_off` 5.70 → 3.20.
 GRANTED.** It is what makes board x 50.50 land on model 53.70, and it is the
