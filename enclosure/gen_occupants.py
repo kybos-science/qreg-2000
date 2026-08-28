@@ -30,9 +30,20 @@ OUT  = HERE / "occupants.scad"
 
 # --- the numbers the PCB cannot tell us -------------------------------
 # Carried from the old hand-typed occ_components().  NOT MEASURED.
-JST_MATED = 5.0     # MEASURED by the owner on the real mated pair,
-                    # 2026-08-25 (was 4.8, inherited and unverified).
-                    # head_h 5.1 leaves 0.10 mm over the plug.
+JST_MATED = 5.75    # RE-DERIVED 2026-08-27. THE REPO DISAGREED WITH
+                    # ITSELF: this constant said 5.0 ("measured by the
+                    # owner on the real mated pair, 2026-08-25") while
+                    # docs/REVB-INTERFACE.md 4 and 7 both budget 5.75 and
+                    # size the case headroom on it. Neither has a
+                    # datasheet on disk -- docs/datasheets/ holds exactly
+                    # one file, the rocker drawing. For a COLLISION gate
+                    # the larger number is the safe one: an occupant that
+                    # is too tall reports a false failure, an occupant
+                    # that is too short reports a false PASS, and this
+                    # project has already shipped one of those. Taking
+                    # 5.75 until a caliper or a JST drawing settles it.
+                    # ACTION: measure a mated S2B-PH-SM4-TB + PHR-2, or
+                    # put the JST drawing in docs/datasheets/.
 HEIGHTS = {
     "U1": 2.6, "J2": 3.3, "J3": JST_MATED, "J4": JST_MATED, "J5": 1.5,
     "SW1": 4.3, "SW2": 4.3, "SW3": 3.5,

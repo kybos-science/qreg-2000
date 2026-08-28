@@ -249,8 +249,8 @@ gates:
     # variants (rocker_mode sw|c, sw3_prop=true) are DESIGN PROPOSALS and are
     # deliberately not what the evidence gate asserts.
     GATECFG=(-D sw3_prop=false -D 'rocker_mode="se"')
-    run(){ OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "/tmp/kybos-$1.stl" \
-             "${GATECFG[@]}" -D "part=\"$1\"" case.scad 2>&1 \
+    run(){ p=$1; shift; OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "/tmp/kybos-$p.stl" \
+             "${GATECFG[@]}" "$@" -D "part=\"$p\"" case.scad 2>&1 \
              | awk '/Volumes:/{print $2}' | tail -1; }
     for g in fitcheck internal; do
       v=$(run $g)

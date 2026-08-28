@@ -25,17 +25,24 @@ Design mandate, unchanged: **balance aesthetics, cost and function.**
 
 ## 1. What rev B is, in one paragraph
 
-A **107.4 × 79.4 × 21.75 mm** two-shell printed case, split **on the plane
-the board lies in**. The top shell is the instrument: face, shield, pips,
-key, and the board itself, married to it and never disturbed by the owner.
-The bottom shell is the **power base**: cell, rocker, piezo vent, and two
-inline disconnects. The seam between them falls at **50.3 % of the height**,
-where the brand's chrome horizon breaks, and it is a real parting line
-rather than an engraved one. Four M2 from below open it.
+A **107.4 × 79.4 × 24.60 mm** two-shell printed case (26.00 over the die
+plateau), split **on the plane the board lies in**. The top shell is the
+instrument: face, shield, pips, key, and the board itself, married to it and
+never disturbed by the owner. The bottom shell is the **power base**: cell,
+rocker, piezo vent, and two inline disconnects. The seam between them falls
+at **exactly 50.00 % of the height**, where the brand's chrome horizon
+breaks, it is a real parting line rather than an engraved one — **and it is
+cyan**, by one filament swap at Z 11.70 that both prints take (§7.4). Four
+M2 from below open it.
 
-Five printed parts, all support-free: **base**, **top**, **keycap**,
-**quincunx tile** (the only translucent part), and a **go/no-go gauge**
-that is a tool rather than a part.
+The face is a **raised, bevelled deck** floating on a shadow gap, and the
+die is a **raised, bevelled plateau** standing 1.40 mm proud of that deck
+with the five pips standing 0.40 mm proud of it again. Three levels of
+relief, one 45° chamfer used at every scale.
+
+Six printed parts, all support-free: **base**, **top**, **die plateau**,
+**keycap**, **quincunx tile** (the only translucent part), and a **go/no-go
+gauge** that is a tool rather than a part.
 
 ## 2. Coordinates
 
@@ -51,38 +58,78 @@ renders mirrored and every surface-normal argument inverts. The first cut of
 `case.scad` did exactly that and the face rendered upside down. Rev A
 flipped y for the same reason. One function, and the model is right-handed.
 
-## 3. The z stack — and why H is 21.75, not 25.3
+## 3. The z stack — H is 24.60, and the seam is exactly half of it
 
 | Layer | z | mm | Set by |
 |---|---|---|---|
 | Floor | 0 – 1.60 | 1.60 | 4 perimeters at 0.4 + skin |
-| Bay | 1.60 – 11.35 | **9.75** | the rocker body's **9.00 mm cross-section**, plus its cut-out seat above the lift chamfer. Also clears an 8.0 mm cell with 1.75 for the thermal pad |
-| PCB | 11.35 – 12.90 | 1.55 | given |
-| Headroom | 12.90 – 20.15 | 7.25 | mated JST 5.75 + 1.50 dressing |
-| Face plate | 20.15 – 21.75 | **1.60** | not 1.2: a 1.2 mm plate over a 101 mm span is a drum |
-| **External** | | **21.75** | |
+| Bay | 1.60 – 12.70 | **11.10** | the rocker: the cut-out may not start below `band_lo` (3.16) or the bezel lands on a 45° face, and it is 9.05 tall with its top at the seam. 3.16 + 9.05 + 0.40 − 1.60 |
+| PCB | 12.70 – 14.25 | 1.55 | given |
+| Headroom | 14.25 – 23.00 | 8.75 | mated JST 5.75 + 3.00 dressing |
+| Face plate | 23.00 – 24.60 | **1.60** | not 1.2: a 1.2 mm plate over a 102 mm span is a drum |
+| **Shell** | | **24.60** | |
+| Die plateau | 24.60 – 26.00 | 1.40 | a separate part; adds nothing to the shell |
+| Pip crowns | 26.00 – 26.40 | 0.40 | ditto |
 
 `REVB-INTERFACE.md` §4 predicts ~25.3 because its bay term is
 `max(cell + 0.5, rocker body reach)` — which **conflates the rocker's
 horizontal intrusion with its vertical body height**. The vertical dimension
-is 9.00 mm (§9.1). H comes in **3.55 mm under** the brief's estimate, and
-0.40 of that is immediately spent stiffening the face.
+is 9.00 mm (§9.1).
 
-**The seam sits at z 10.95 = 0.5034 H.** That is the 49→51 % chrome break
+**The seam sits at z 12.30 = 0.5000 H.** That is the 49→51 % chrome break
 from `brand/README.md`, and it is now the construction of the object rather
 than a groove cut into it. It is expressed as a 0.6 mm 45° chamfer on both
 halves — a 1.2 mm V-reveal — which also swallows ±0.3 mm of half-to-half
 step where a flush seam would show 0.1.
 
+**The plateau costs nothing in z.** It is a separate part standing on the
+face, so it changes the product's overall height and not one term of the
+shell's stack. That is the second reason it is a part; §7.1 gives the first,
+which is the one that decides it.
+
 ## 4. Form
 
-Rectangular in plan, r3 corners, one **0.8 mm lift chamfer** at the bottom
-(the shadow-float), straight walls, the seam reveal at mid-height, a 3.0 mm
-45° return bevel at the face. Rev A's stacked hi-fi bevel is **deleted**: it
-cost 3.16 mm of z and caused F3 (a hole through two walls) and F4 (a board
-that could not be inserted). At 107 × 79 × 21.75 the proportion is flatter
-than rev A's — a plate, not an ingot, which is the right read for a bench
-instrument.
+Rectangular in plan, r3 corners, rev A's bottom bevel stack carried
+number-for-number (foot inset 2.9, 45° flare to a 0.26 mm step land at inset
+1.1, out to full width at 3.16), straight walls, the cyan seam reveal at
+mid-height, and then **the deck**: from the body up, a 2.60 mm 45° flare in
+to a neck, a 0.50 neck land, a 1.40 undercut back out to the brim, a 0.40
+brim land, and the face's own 1.40 mm 45° bevel. 6.30 mm of stack, every
+facet at exactly 45°, so the shell still prints **face down with no
+support**: going up from the bed the part only ever widens at 45° or
+narrows.
+
+### 4.0 The corners — the defect the owner found, and what it actually was
+
+He zoomed into the south-east corner and saw one facet protrude and stop,
+biting a notch out of an object whose every other edge is continuous.
+
+**Four corner crops settle it, and they are now standing views**
+(`img/corner-{se,sw,ne,nw}.png`). SE was wrong; NE, NW and SW were clean, so
+the plan corner radius is not the cause — a radius error appears at all four
+corners at once. The cause was **furniture punching through the shell**:
+`face_furniture()` was clipped to `cav_2d(-0.3)`, a prism at a constant
+1.30 mm inset extruded the full height, while above `band_hi` the shell
+itself walks in to inset 2.60 for the deck's neck. Anything standing near a
+wall up there was **outside the object**. Three things did it:
+
+| what | model position | protruded |
+|---|---|---|
+| `se_post`, the closure post moved off the board | (104.00, 3.40), Ø5.6 | **2.00 mm** |
+| H1's lid pillar | (6.20, 74.50), Ø5.6 | 0.50 mm |
+| TP8's shield pillar | (33.20, 74.50), Ø5.0 | 0.20 mm |
+
+Only the first is visible at hero scale, which is why only it was reported.
+The fix is to clip the furniture to **`body()`** — the real exterior —
+instead of to a constant prism. It keeps everything the post bought (the
+south-east screw stays off the board, so a 20 × 18 keycap can exist) and
+makes the post finish flush with whatever facet it reaches.
+
+**The plan radius was wrong too, separately and less visibly.**
+`ext_2d(i)` floored the corner arc at `max(r_pl − i, 0.6)`, so at
+`ins_foot` 2.9 and `ins_face`/`ins_neck` 2.6 the arc stayed at 0.6 where a
+true offset wants 0.1 and 0.4 — a 0.2–0.5 mm bulge on exactly the facets the
+eye tracks along. Floor is now 0.1. Cost: nothing.
 
 ### 4.1 The NE corner stays square, and that is geometry not taste
 
@@ -217,50 +264,201 @@ routes a wire over the cell.
 96.2–102.8 — which is rev A's **F6** defect reappearing in a new case,
 caught here by arithmetic rather than by a printed part.
 
-## 7. The face
+## 7. The face — the only UI this product has
 
-The whole composition sits on **one four-line horizontal grid, and every
-line of it is a real object**: the die's north row, its centre, its south
-row, and the collapse key's centre. Nothing is placed by eye.
+There is no screen and no indicator but the five pips. Everything a person
+will ever see this object do happens on this surface, and the quincunx is
+effectively the mark. It is designed accordingly.
 
-- **Five pips**, Ø3.4, quincunx at board (59,37) ± 10 → model (65.5, 40.5).
-  That lands on **x = 0.618 W**, the golden section of the width, which is
-  where the analogue sanctuary puts it: the pips cannot move west because
-  five 20 mA LEDs and a PCA9955B inside `AnalogCore` is not a thing we are
-  doing. **The asymmetry is structural, and the face states it** — west is
-  the analogue half and carries the nameplate, east is the instrument.
-- **No plateau, no outline square, no bonded die insert, no light guides.**
-  The five pips *are* the die. Drawing a box round the brand's own mark is
-  the decoration Apple rules forbid, and deleting it removes a part, a moat,
-  a glue step and the entire face-down-printing problem KYB-26 existed for.
-- **Optical isolation is the face's own 1.6 mm thickness.** A Ø3.4 aperture
-  in 1.6 mm accepts ±47°; a neighbour LED at 20 mm pitch and 7.25 mm depth
-  arrives at 70°. No wells, no sleeves.
-- **One translucent part**: the quincunx tile — a natural-PETG plate with
-  five bosses filling the apertures flush, its web seated in a 0.8 mm
-  debossed cross on the face's inner side, which also locates it by eye.
-- **Keycap 20 × 18**, up from the stock 17.5 × 16.5, which is a pea on a
-  107 mm face. A **top-hat** cap: the face overhangs the aperture by 0.65 mm
-  all round, so the 0.35 mm sliding gap is covered rather than being a
-  visible slot — and that deletes rev A's retention flange, because a cap
-  wider than its hole cannot fall through and lifts off for service.
-- **Nameplate**, left-aligned at model x 9, on the die's three rows:
-  `KYBOS` 4.60 mm caps (baseline = die north row), `QREG-2000` 2.30 (= die
-  centre), `ΑΝΕΡΡΙΦΘΩ ΚΥΒΟΣ` 2.20 (= die south row). Cyan deboss 0.60, Greek
-  0.25 — depth selects colour, one filament swap at Z 0.60, unchanged
-  mechanism from rev A.
+Composition, on **one four-line horizontal grid where every line is a real
+object**: the die's north row, its centre, its south row, and the collapse
+key's centre.
 
-### 7.1 The descriptor is not on the face, and that is measured
+- **The die**, dead centre of the face at model **(53.70, 39.70)** — §7.2.
+- **The die is the brand mark, at 30 mm, in relief.**
+  `brand/kybos-mark-mono.svg` is a 144-unit die face, rx 26, with Ø22 pips on
+  a 74 pitch. Every number on the plateau is that mark scaled:
 
-A debossed stroke needs ≥0.45 mm to form at a 0.4 nozzle. Michroma renders
-≈2.79 mm of advance per character per 1.5 mm of cap height, so tier 2
-(45 characters) needs **116 mm at cap 1.5 — wider than the whole 101.4 mm
-face** — and at any width that *does* fit, the strokes are 0.15–0.25 mm and
-print as a ghost. Rev A hit the same wall and shipped the ghost as an open
-question (`SPEC-revA.md` §9, `desc_scale`). **The descriptor moves to the
-underside block at cap 1.55**, where it is both legible and required.
+  | ratio | mark (144 u) | × 30 mm | used |
+  |---|---|---|---|
+  | pitch / face | 0.514 | 15.42 | **15.40** |
+  | pip Ø / face | 0.153 | 4.58 | **4.60** |
+  | corner r / face | 0.181 | 5.42 | **5.40** |
+  | pip edge → face edge | 0.167 | 5.01 | **5.00** |
 
-### 7.2 No porthole
+  The quincunx *is* the mark, so the face should not be five circles that
+  happen to resemble it.
+- **The plateau** stands **2.00 mm proud**, on **two** facets: a **0.40 mm
+  vertical riser** at the face, then a **1.60 mm 45° bevel**. The riser is
+  the one that matters — a bevel dying straight into the face gives a soft,
+  ambiguous edge, and 0.40 mm of vertical wall gives a hard dark line all
+  the way round. It is the deck's own neck trick, one order of magnitude
+  down. The plateau is then the highest thing on the object, above the
+  1.20 mm keycap, which is correct: it is the product.
+- **Five pip crowns**, Ø4.60, standing **0.40 mm proud of the plateau** with
+  a 45° skirt into a countersink in it. Each pip is a small chamfered object
+  that light comes out of, not a hole with light behind it.
+- **Nameplate**, left-aligned at model x 6.5, three tiers under a cyan rule:
+  `KYBOS` (Audiowide, 5.96 mm caps) and `QREG-2000` (2.98) on a shared
+  baseline, and the descriptor below (§7.3).
+- **`ΑΝΕΡΡΙΦΘΩ ΚΥΒΟΣ`** top-right, right-keyed, Jura 3.06, dark deboss.
+- **Keycap 20 × 18**, top-hat, 1.20 mm proud, south-east corner.
+
+### 7.1 The plateau is a separate part, and that is arithmetic
+
+The owner asked for "a beveled protrusion from the middle … with some
+volume, so the leds feel like they're coming out". The previous cut deleted
+the plateau and made the pips flush, and everything it said about the cost
+of a plateau was true — it removed a part, a moat, a glue step and the
+face-down printing problem KYB-26 was opened for. It also removed exactly
+what the product is.
+
+**It cannot be integral to the top shell, and the number is 33 mm.** The
+shell must print face down, because the face's inner plane is the ceiling
+over a 102 × 74 mm cavity and nothing else can be the bed. Face down, the
+face's **outer** surface *is* the bed plane. A plateau proud of it would put
+only its own 30 × 30 top face on the bed and leave the entire face field
+hanging 2.00 mm up on a **33 mm unsupported ledge on all four sides**. Not a
+45° overhang — a horizontal one. Printing the shell face **up** instead
+swaps the problem for a worse one: the face plate then bridges the whole
+open cavity.
+
+So KYB-26's answer stands and is taken: **the die is its own part.** As a
+part it prints **top face down** — the one surface that must be perfect is a
+bed surface — and going up from the bed it only ever widens at 45°.
+
+**Nothing is glued.** Four snap legs (1.60 × 3.00, barbed) drop through four
+slots in the face and engage its inner side. They are placed at plateau-local
+(±5, ±12.5): clear of the shield foil (whose east edge is now board 37.5 =
+model 43.2, and the westmost slot is at 48.7) and off the tile's diagonal
+web arms by 5.30 mm. The plateau lifts
+off with a spudger for service.
+
+| | aesthetics | cost | function |
+|---|---|---|---|
+| plateau as a part | the object's entire identity, and a bed-quality A-surface | +1 part, ~€0.15 filament, one press-together | **fixes the optics** (below) |
+
+**Optical isolation is what makes the mark-correct pitch possible at all.**
+Same first-order model the flat version used — a Ø3.4 aperture of length L
+accepts rays to ±atan(3.4/L), and a neighbour pip at pitch p arrives at
+atan(p/8.75) from vertical:
+
+| | aperture length | accepts | neighbour arrives at | |
+|---|---|---|---|---|
+| flat face, pitch 20 | 1.60 | ±64.8° | 66.4° | blocked, **by 1.6°** |
+| flat face, pitch 15.40 | 1.60 | ±64.8° | 60.4° | **leaks** |
+| **plateau, pitch 15.40** | 1.60 + 2.00 = **3.60** | **±43.4°** | 60.4° | blocked, by 17.0° |
+
+So the flat face was one and a half degrees from crosstalk at the pitch it
+had, and could not have taken the tighter pitch at all. The plateau's own
+2.00 mm of aperture depth is what buys it — the die gets to be the mark
+*because* it comes out of the face. Still no wells, no sleeves, no light
+guides.
+
+### 7.2 The die is on the centre, and the board is coming to it
+
+The die's x used to be the end of a four-term chain that started at the
+analogue sanctuary's east edge:
+
+```
+die_cx = sanctuary_east + 1.5 (the foil must cover it)
+                        + 0.8 (a pip aperture may not open onto the foil —
+                               the shield may not have a hole)
+                        + 1.7 (aperture radius)
+                        + pitch/2
+```
+
+At the sanctuary's east edge of board x 45 that put the die on model
+**x 64.70 against a face centre of 53.70 — 11.0 mm east**, and centring it
+needed a *negative* pitch. It was never a composition failure. It was an
+arithmetic one, and no arrangement of the face fixed it.
+
+**The owner's ruling, 2026-08-27, ends the question:** *"if the pcb is
+preventing the pips from being in the center, the pcb needs rearranging."*
+The quincunx centre is **board (48.00, 37.80) = model (53.70, 39.70)**, the
+exact centre of the face in both axes, and the sanctuary, the foil's east
+limit and the pip routing move to meet it.
+
+The three workarounds that were priced before that ruling are recorded here
+because they were the argument for making the ask, not for taking one of
+them: shrinking the pitch could not reach a centred die at any positive
+value; shifting the board west in the cavity bought 2.5 mm of the 11.0 and
+spent the west gap for it; and "centre it on the face and move the driver"
+was the same ask in different words, because **the LEDs must be under the
+pips**.
+
+The evidence that made the ask reasonable rather than merely desirable: the
+sanctuary is 17.2 cm², 28 % of the board, while **rev A's was 7.4 cm² and
+that board passed 16/16 on the NIST battery with the radio transmitting**.
+Rev B doubled it when area became cheap; the measurement that would justify
+any number — avalanche noise RMS at TP1 — has never been taken. Several
+rev B changes also retired the aggressors it was sized against: the pips are
+DC-driven with no PWM carrier, the inductive boost is gone, and the inner
+ground plane is solid with zero foreign copper.
+
+**And the pitch came back with it.** 20 mm was an aesthetic placeholder that
+had hardened into a constraint; §7 takes 15.40 from the mark instead.
+
+### 7.3 The descriptor is on the face, and one number moved it there
+
+The previous finding — Michroma tier 2 needs 116 mm at cap 1.5 and gives
+0.15–0.25 mm strokes — is arithmetically correct and was not the whole
+question, because it tested one typeface. What decides whether a string both
+fits and prints is a single ratio: **stem width per millimetre of string
+width**. Measured off the TTFs in `brand/fonts` (`openscad -o svg`, ink bbox
+of `"I"` over ink bbox of the string, both normalised to cap height):
+
+| face | stem / cap | tier-2 width / cap | **stem per mm of string** |
+|---|---|---|---|
+| Jura | 0.089 | 38.44 | 0.00231 |
+| Michroma | 0.129 | 52.93 | 0.00244 |
+| Orbitron | 0.120 | 44.60 | 0.00269 |
+| Chakra Petch | 0.113 | 35.26 | 0.00320 |
+| **Audiowide** | 0.190 | 45.55 | **0.00417** |
+
+Jura is narrower than Michroma and *worse*, because it is thinner in the same
+proportion. **Audiowide is 1.7× Michroma** — and it is already the wordmark's
+face, so this is the lockup using its own family for its own descriptor, not
+a fourth font.
+
+**Shipped: tier 1, `QUANTUM RANDOM EVENT GENERATOR`** — the brand's own
+designated tight-space string, and the exact words the owner said he could
+not find — in Audiowide at **cap 2.10**, left-aligned at x 6.5 on baseline
+6.6, ending at x 73.9 against the keycap's west flank at 77.2 — a 3.3 mm
+gap that is the reason the cap height is 2.10 and not more. Strokes
+finish at **0.60 mm** after `type_fat`, which is 33 % **over** the 0.45 mm
+floor rather than 60 % under it. Tier 2 stays on the underside, where it is
+legally required anyway.
+
+### 7.4 The horizon is now physical, coloured and continuous — for free
+
+The owner asked for the cyan line back, at the seam, on the bevel. The seam
+is at **exactly 0.5 H**, and that is what makes it free:
+
+- the **top shell** prints face down, so print z = H − model z;
+- the **base** prints floor down, so print z = model z;
+- both are therefore 12.30 mm tall to the seam, and **both take the swap at
+  the same print height**.
+
+> **One number, two prints: swap to Quantum Cyan at Z = 11.70 mm.**
+
+The base's last 0.60 mm is the reveal's lower 45° facet; the top shell's last
+0.60 mm is the upper facet; they meet at the parting line as one 1.2 mm band
+running the whole 373 mm perimeter, and it **dies into the rocker's crown**,
+which crosses the seam by 0.3 mm. That is what `DESIGN.md` wrote down for
+rev A and had to fake with an engraved groove.
+
+Same swap-at-Z mechanism as `cut_cyan` on the face, applied to a horizontal
+band instead of a deboss floor. The product is still one material, one
+nozzle, three pauses. What is also cyan above Z 11.70 and never seen: the
+base's boss tops and the top shell's registration plug, both inside a closed
+case.
+
+The face keeps its own engraved rule under the nameplate. `brand/README.md`
+allows one horizon line **per surface family**; the face and the side wall
+are two, and the wall's is now the real one.
+
+### 7.5 No porthole
 
 Withdrawn. The north-west field is solved as composition, not as a place to
 put a feature. The argument that carried it — "gold only where physically
@@ -271,23 +469,20 @@ for a 70 × 50 board in a 76 × 57 case and does not get to carry that weight.
 
 One ask matters, and the rest are small.
 
-**A1 — Move SW3 to board (59, 61).** The collapse key belongs on the die's
-axis: you press, and the die answers directly above your finger. At (82.5,
-55) the key and the die are diagonal neighbours crammed into the east while
-45 × 73 mm of face sits empty, and the gesture is right-hand biased. On the
-axis it is **centred left-to-right and equally reachable with either hand**,
-which is the ambidexterity the parked "whole face as the button" idea was
-reaching for — available here without the floating-plate architecture, for
-the cost of moving one switch. Zone H holds only small movable parts.
-Rendered both ways: `img/face.png` (proposed) vs `img/face-asbuilt.png`.
+**A1 — WITHDRAWN.** Moving SW3 to board (59, 61) is retired. The button
+belongs at the south-east, where the board already has it, and the press then
+stays 37 mm from `AnalogCore` instead of 24.3. The composition argument that
+motivated it — a left nameplate field against a right instrument field — is
+withdrawn with it. It was a good argument for a composition nobody asked for.
 
-*Flagged, not absorbed*: the press then originates **24.3 mm** from
-`AnalogCore`'s nearest corner instead of 37. The mitigation is already in
-the model — a reaction post from the bay floor to the board's underside
-directly beneath SW3, so the press path is cap → stem → switch → board →
-post → floor and the board works in compression, never in bending. That is
-the parked "press force never enters the PCB" idea, delivered for one
-printed post. Worth a look from the hardware side.
+**A1′ — Move SW3 5 mm south: board (82.5, 55) → (82.5, 60).** The only board
+change this design asks for, and what turns a south-east *region* button into
+a south-east *corner* button (§6.3). **60.25 is the hard limit** — the Choc's
+F.Fab is +7.75 mm and the board edge is y 68. H4, the LEDs, J2 and the shield
+outline all stay put. The reaction post under SW3 is in the model either way,
+so the press path is cap → stem → switch → board → post → floor and the board
+works in compression rather than bending — the parked "press force never
+enters the PCB" idea, delivered for one printed post.
 
 **A2 — J4 follows the rocker** (§6.2). It is a 2-pin wire header.
 
@@ -299,9 +494,19 @@ chains. Free improvement.
 **A4 — Move RT1 to board (45, 37)**, back side, so the thermistor presses
 the middle of the cell rather than 3 mm from its corner.
 
-**A5 — Trim the shield-foil silk rect's east edge from 48.5 to 47.0.** The
-west pip apertures reach board x 47.3 and **the shield may not have a hole**.
-47.0 still covers all of `AnalogCore` (x ≤ 45) with 2 mm to spare.
+**A5 — Trim the shield-foil silk rect's east edge to 37.5.** The west pip
+apertures reach board x 38.6 and **the shield may not have a hole**. This
+number follows A6/A7 and is not independent of them.
+
+**A6 — Move the five pip LEDs to board (48.00, 37.80) ± 7.70** →
+(40.3, 30.1) (55.7, 30.1) (48.0, 37.8) (40.3, 45.5) (55.7, 45.5), and the
+PCA9955B's routing with them. Pitch is **15.40**, from the brand mark's own
+ratio (§7), not from the old 20 mm placeholder.
+
+**A7 — Re-floorplan `AnalogCore` so A5 and A6 are possible.** Granted by the
+owner on 2026-08-27; §7.2 records the evidence and what it replaced. The
+enclosure does not specify the new boundary — it specifies the two numbers
+above and leaves the layout to the hardware side.
 
 Nothing here touches U1, the keep-out, the front-end topology or the ground
 reference.
@@ -323,13 +528,20 @@ given for the hardware side to reconcile.
 | 7 | `SPEC-revA.md` §13.1 | "overall 19 ±0.2" (Jameco KCD11) | not this part; RS601HL is 11.70 to body bottom + 6.50 terminals |
 | 8 | `README.md` | `rocker_fit = 0.2` → 9.2 mm | over maximum, and the cut-out is **panel-thickness dependent** (§6) — thinning the panel does not widen the window |
 | 9 | **`gen_occupants.py`** | `X0, Y0 = 50.0, 50.0` | **`40.0, 40.0`. The Edge.Cuts origin moved when the board grew to 96 × 68 and the constant did not, so every occupant was 10 mm off in BOTH axes and all three gates were checking geometry that does not exist.** Verified against the Edge.Cuts vertices and against U1 at (79.288, 16.712). **Fixed** |
+| 11 | `gen_occupants.py` vs `REVB-INTERFACE.md` §4/§7 | mated JST height **5.00** in the generator ("measured by the owner"), **5.75** in the interface doc, which sizes the headroom on it | the repo disagrees with itself and **neither number has a datasheet on disk** — `docs/datasheets/` holds exactly one file, the rocker drawing. Taken as **5.75**: for a collision gate a too-tall occupant is a false failure and a too-short one is a false pass, and this project has already shipped one of those. **Needs a caliper reading or a JST drawing** |
+| 12 | relayed brief | SW3 at board (81, 53) | the board file says **(82.5, 55)** |
+| 13 | `REVB-INTERFACE.md` §3 | "a 13 mm cap is available and moves nothing on the board", recommended against | not a taste question: at 10.5 mm from H4's insert, **~13 mm is the widest cap H4's lid pillar permits**. Moving the south-east screw off the board is what unlocks a bigger one |
+| **14** | **`case.scad` font ratios** | `fs_audio = 1/0.72`, `fs_michr = fs_jura = 1/0.70` | **all three wrong.** Measured off the TTFs (`openscad -o svg` of `"H"` at size 200): Audiowide **0.975**, Michroma **1.045**, Jura **0.900**. Every "cap height" in the file rendered 1.35× (Audiowide) or 1.49× (Michroma, Jura) larger than it claimed. It matters twice: the **underside regulatory text says cap 1.55 and prints at 2.31, and only prints at all because of the error** — Michroma's stem is 0.129 × cap, so a true 1.55 cap gives 0.40 mm after `type_fat` and misses the 0.45 mm floor; and the "descriptor does not fit" finding was computed in these units. **Fixed, and every cap number rescaled by the same factor, so the rendered geometry is unchanged and only the numbers became true millimetres** |
+| **15** | `case.scad` `face_furniture()` | clipped to `cav_2d(-0.3)`, a constant-inset prism | the shell necks in above `band_hi`, so three pillars stood **outside the object** — `se_post` by 2.00 mm, H1 by 0.50, TP8 by 0.20. This is the corner defect the owner found. **Fixed**: clipped to `body()` (§4.0) |
+| **16** | `case.scad` `ext_2d()` | corner arc floored at `max(r_pl - i, 0.6)` | not a true offset: at inset 2.6–2.9 the arc stayed 0.6 where the offset wants 0.4 and 0.1, bulging every deck facet by 0.2–0.5 mm at all four corners. **Fixed**, floor 0.1 |
+| **17** | `case.scad` `rocker_stop()` | height typed as 2.80 | gave **1.13 mm** of overlap with the rocker body and would have given 0.08 the moment `bay_h` moved 1 mm — a retention feature that stops retaining silently. **Fixed**: height derived from `rk_cz` and the terminal band |
 | 10 | `gen_occupants.py` | body extent = pads ∪ F.SilkS, as a bounding box | correct for cardinal parts, **wrong for U1**: the bbox of a 45°-rotated part overstates it by up to 3.6 mm on the diagonal, enough to paint the reserved support post at (70,20) as a collision against a real 3.04 mm clearance. `case.scad` overrides U1 with the true rotated square; worth carrying into the generator |
 
 ## 10. Cost
 
 | item | € |
 |---|---|
-| filament, ~55 g (2 shells, cap, tile, gauge) | 1.40 |
+| filament, ~58 g (2 shells, **die plateau**, cap, tile, gauge) | 1.48 |
 | 4 × M2×20 + 1 × M2×6 + 5 heat-set inserts | 0.75 |
 | copper foil + FoF gasket cuts | 0.50 |
 | RS601HL rocker | 0.40 |
@@ -337,7 +549,7 @@ given for the hardware side to reconcile.
 | Murata PKLCS1212E4001-R1 piezo | 1.33 |
 | thermal gap pad, 2.5 mm | 0.15 |
 | 4 silicone bumper feet | 0.20 |
-| **total added by the enclosure** | **≈ 5.23** |
+| **total added by the enclosure** | **≈ 5.31** |
 
 Rev A was €2.55 for a case half this volume with no piezo and no
 disconnects. The increase buys 2.5× the volume, a 150 % larger cell, two

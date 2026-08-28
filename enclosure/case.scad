@@ -27,6 +27,7 @@
 //   top    part="top"    FACE down on the plate  (part="top_print")
 //   cap    part="cap"    collapse keycap, face down
 //   tile   part="tile"   translucent quincunx, pip faces down
+//   die    part="die"    the raised die plateau, TOP FACE DOWN
 //   gauge  part="gauge"  rocker go/no-go plug gauge (a tool, not a part)
 //
 // Fonts: OPENSCAD_FONT_PATH=../brand/fonts
@@ -45,6 +46,13 @@ rocker_mode  = "sw";     // "sw" | "c" | "se"   — south-wall position
 under_scheme = "cyan";   // "cyan" (cyan floors on black) | "white"
                          //   (white face, black floors) — a filament
                          //   swap either way; affects render colour only
+// THE DIE IS ON THE FACE'S TRUE CENTRE, and the board comes to it.
+// The owner's ruling, 2026-08-27: "if the pcb is preventing the pips from
+// being in the center, the pcb needs rearranging". So the quincunx centre
+// is board (48.00, 37.80) — which is model (53.70, 39.70), the exact
+// centre of the face in both axes — and the analogue sanctuary, the shield
+// foil's east limit and the pip LEDs' routing are re-floorplanned to meet
+// it. See SPEC.md 7.2 for what that replaced and why it was worth asking.
 sw3_prop     = true;     // true  = SW3 moved to board (59,61), the key on
                          //         the die's axis  <- THE BOARD ASK
                          // false = SW3 as built at (82.5,55). The GATES
@@ -59,56 +67,127 @@ D = 79.4;              // outer depth    case is board + wall + gap only,
                        //                because the board is laid into a
                        //                tray, not threaded through a hole)
 r_pl   = 3.0;          // plan corner radius
-ins_top = 3.0;         // top return bevel, 45 deg -> face is W-6 x D-6
-lift    = 0.8;         // bottom lift chamfer, 45 deg (the shadow float)
-reveal  = 0.6;         // V-reveal each side of the seam = 1.2 mm groove
+reveal = 0.6;          // V-reveal each side of the seam = 1.2 mm groove
+
+// --- BOTTOM: rev A's stack, carried number-for-number ------------------
+// This is the thing that made rev A read as equipment, and deleting it for
+// 3.16 mm of z was the wrong trade. Restored exactly: a foot inset 2.9,
+// a 45 deg flare to a 0.26 mm step land at inset 1.1, then 45 deg out to
+// full width at 3.16. The step land stays body-dark (the "dark step
+// reveal") — cyan there would draw a closed rectangle round the object.
+ins_foot = 2.9;
+ins_land = 1.1;
+bev_lo_2 = 0.26;                       // step land height
+bev_lo_1 = ins_foot - ins_land;        // 1.80, held at 45 deg
+band_lo  = ins_foot + bev_lo_2;        // 3.16 — straight wall starts here
+
+// --- TOP: the face comes OUT. A stepped, proud deck. -------------------
+// Read from the top down: the face's own 45 deg bevel, a brim, then an
+// undercut into a neck, then a 45 deg flare onto the body. From the side
+// the face is a raised deck floating on a shadow gap — 90s console, not
+// a flat plate with a seam. Every facet is exactly 45 deg, so the shell
+// still prints FACE DOWN with no support: going up from the bed the part
+// only ever widens at 45 or narrows.
+ins_face = 2.6;        // face top edge   -> face canvas W-5.2 x D-5.2
+ins_brim = 1.2;        // widest point of the deck
+ins_neck = 2.6;        // the shadow under the brim
+deck_bev = ins_face - ins_brim;        // 1.40  face bevel
+deck_bl  = 0.40;                       // brim land
+deck_und = ins_neck - ins_brim;        // 1.40  undercut
+deck_nl  = 0.50;                       // neck land
+deck_fl  = ins_neck;                   // 2.60  flare onto the body, 45 deg
+deck_h   = deck_bev+deck_bl+deck_und+deck_nl+deck_fl;   // 6.30
 
 wall    = 1.6;         // all four walls. 4 perimeters @ 0.4, and it puts
                        // the rocker panel mid-range of its datasheet
                        // 1.25-2.00 band instead of at the 2.00 maximum.
 floor_t = 1.6;
-bay_h   = 9.75;        // rocker body 9.00 + cut-out seat; also clears an
-                       // 8.0 mm cell with 1.75 for the thermal pad
+bay_h   = 11.10;       // set by rev A's bevel: the rocker cut-out may not
+                       // start below band_lo (3.16) or the bezel lands on
+                       // a 45 deg face, and the cut-out is 9.05 tall with
+                       // its top at the seam. 3.16 + 9.05 + 0.40 - 1.60.
 board_t = 1.55;
-head_h  = 7.25;        // mated JST 5.75 + 1.50 dressing (REVB-INTERFACE 4)
+head_h  = 8.75;        // mated JST 5.75 + 3.00 wire dressing. The extra
+                       // 1.50 over the interface doc's budget is what puts
+                       // the seam on the 49-51 % horizon once the deck is
+                       // paid for, and it lands on the one clearance rev A
+                       // actually failed (0.10 mm over the mated plugs).
 face_t  = 1.6;         // NOT 1.2 — a 1.2 mm plate over a 101 mm span is a
                        // drum. +0.4 on H, bought back four times over.
 
-z_seam      = floor_t + bay_h - 0.40;      // 10.95  PARTING PLANE
-z_board_bot = floor_t + bay_h;             // 11.35
-z_board_top = z_board_bot + board_t;       // 12.90
-z_face_in   = z_board_top + head_h;        // 20.15
-H           = z_face_in + face_t;          // 21.75
-// seam / H = 0.5034  -> the brand's 49->51 % chrome horizon, built.
+z_seam      = floor_t + bay_h - 0.40;      // 12.30  PARTING PLANE
+z_board_bot = floor_t + bay_h;             // 12.70
+z_board_top = z_board_bot + board_t;       // 14.25
+z_face_in   = z_board_top + head_h;        // 23.00
+H           = z_face_in + face_t;          // 24.60
+band_hi     = H - deck_h;                  // 18.30  straight wall ends
+cav_neck    = ins_neck + wall;             // 4.20   cavity inset under the
+                                           //        deck's neck
+// seam / H = 0.5000 exactly -> the brand's 49->51 % chrome horizon, built.
 
 // ---------------------------------------------------------------------
 // [2] Board in the case
 // ---------------------------------------------------------------------
 board_w = 96; board_d = 68; ch = 26;       // NE chamfer legs
 gap_n = 0.30;                              // FROZEN, set by the receptacle
-x_off   = wall + (W - 2*wall - board_w)/2; // 6.50  board centred in x
+// The board is centred in x. It no longer needs to be shifted to drag the
+// die west: the die is centred on the board instead.
+x_off   = wall + (W - 2*wall - board_w)/2;   // 5.70, board centred in x
 y_datum = D - wall - gap_n;                // 77.50 = board y 0, NORTH edge
 function bx(x) = x + x_off;
 function by(y) = y_datum - y;
 
 // Board features, board frame, all from ../docs/REVB-INTERFACE.md 3
 H1 = [3,3]; H2 = [3,65]; H3 = [93,32]; H4 = [93,65]; H5 = [63,4.5];
-holes4  = [H1,H2,H3,H4];                   // case closure, M2 from below
+// FEASIBILITY FINDING. H4 (93,65) is 10.5 mm from the collapse switch, so
+// its lid pillar (OD 5.6, model x 95.90..101.50) lands exactly where a
+// corner keycap has to go: any cap wider than ~13 mm eats the face area
+// the pillar has to bond to. The interface doc's "a 13 mm cap is available"
+// is that same collision, seen from the board side.
+//
+// So the south-east closure screw comes OFF the board. The case corner
+// has a 3.3 x 7.9 mm triangle outside the board outline (board SE corner
+// is model (102.5, 9.5); the cavity corner is (105.8, 1.6)) and a post
+// there merges into the corner walls, which makes it stronger, not weaker.
+// H4 keeps a plain support boss in the BASE — the board still lands on it,
+// it just does not carry a screw or a pillar through the face.
+se_post = [104.0, 3.4];                    // MODEL frame, outside the board
+holes3  = [H1,H2,H3];                      // closure, through the board
+holes4  = [H1,H2,H3,H4];                   // base support bosses
 post_nm = [70,20];                         // NON-METALLIC support post
 tp8 = [30,3]; tp9 = [4,32];                // shield GND anchors
-foil = [1.5,1.5,47.0,41.5];                // foil patch, board frame.
-                                           // East limit 47.0, NOT the silk
-                                           // 48.5: the west pip apertures
-                                           // reach board x 47.3 and the
-                                           // shield may not have a hole.
-                                           // Still covers AnalogCore (x<=45).
-pip_c = [59,37]; pip_p = 20;               // quincunx centre and pitch
+// THE DIE, AND EVERY NUMBER IN IT, FROM THE BRAND MARK ITSELF.
+// `brand/kybos-mark-mono.svg` is a 144-unit die face, rx 26, with Ø22 pips
+// on a 74 pitch. The face is now that mark at 30 mm, in relief, to three
+// significant figures:
+//
+//     ratio            mark (144 units)   x 30 mm plateau   used
+//     pitch / face        74/144 = 0.514      15.42          15.40
+//     pip Ø / face        22/144 = 0.153       4.58           4.60
+//     corner r / face     26/144 = 0.181       5.42           5.40
+//     pip edge -> face edge margin  = 0.167     5.01           5.00
+//
+// The quincunx IS the mark, so the face should not be a free arrangement
+// of five circles that happens to resemble it. The 20 mm pitch it replaces
+// was an aesthetic placeholder that had hardened into a constraint.
+pip_p = 15.40;                             // quincunx pitch, = 0.514 x 30
+pip_c = [48.00, 37.80];                    // board frame -> model (53.7, 39.7)
+// The foil must clear the west apertures (40.30 - 1.70 = 38.60) and the
+// shield may not have a hole. 37.50 with the sanctuary re-floorplanned to
+// suit — SPEC.md 8 A5. It was 47.0 when the die sat at board x 59.
+foil_e = 37.50;
+foil = [1.5,1.5,foil_e,41.5];              // foil patch, board frame
 pips  = [[pip_c[0]-pip_p/2, pip_c[1]-pip_p/2],
          [pip_c[0]+pip_p/2, pip_c[1]-pip_p/2],
          [pip_c[0],         pip_c[1]      ],
          [pip_c[0]-pip_p/2, pip_c[1]+pip_p/2],
          [pip_c[0]+pip_p/2, pip_c[1]+pip_p/2]];
-sw3   = sw3_prop ? [59,61] : [82.5,55];    // collapse keyswitch, Kailh Choc
+// SOUTH-EAST CORNER, where rev A had it. sw3_prop moves it 5 mm SOUTH and
+// nothing else: at the routed (82.5, 55) the keycap sits 9.9 mm off the
+// face's south edge and reads as "south-east region"; at (82.5, 60) it is
+// 4.9 mm off, which is rev A's corner at the new size. 60.25 is the hard
+// limit — the Choc's F.Fab is +7.75 mm and the board edge is at y 68.
+sw3   = sw3_prop ? [82.5,60] : [82.5,55];  // collapse keyswitch, Kailh Choc
 usb_x = 53;                                // J2 centreline, board frame
 j3    = [34,60.5]; j4_built = [68,60.5];
 rt1   = [50,45];                           // thermistor, BACK side
@@ -134,6 +213,11 @@ bz_sz  = [12.0, 12.0, 3.0];
 // reaction post, and its worst corner is 15.9 mm... see SPEC.md 8.
 cell_x0 = 18; cell_y0 = 20; cell_w = 50; cell_d = 34; cell_t = 8.0;
 pad_t   = 2.5;                             // thermal gap pad over RT1
+// The bay grew to 11.10 for the rocker, so an 8.0 mm cell now sits 3.10 mm
+// below the board and the pad would never touch it. A printed plinth under
+// the pocket keeps the gap at 1.60 whatever cell is fitted, so the pad
+// always works at ~36 % compression. One number follows cell_t.
+cell_lift = bay_h - cell_t - 1.60;
 
 // ---------------------------------------------------------------------
 // [3] Rocker — RS601HL, panel-mounted, wired to J4.
@@ -177,6 +261,7 @@ rk_z0 = rk_z1 - rk_cut[1];                 // it is a notch roofed by the
                                            // top shell: no bridge to print,
                                            // and closing the case captures
                                            // the switch.
+rk_cz    = (rk_z0 + rk_z1)/2;              // rocker body centreline
 rk_lip_h = 2.15;                           // stop block behind the body
 
 // piezo vent sits at the far end of the same wall from the rocker
@@ -189,33 +274,127 @@ vent_d  = 2.5; vent_n = 4; vent_pitch = 4.5;
 // that grid is a real object: the die's north row, its centre, its south
 // row, and the collapse key's centre. Nothing is placed by eye.
 // ---------------------------------------------------------------------
-pip_d    = 3.4;        // pip aperture. Isolation is the face's own 1.6 mm
-                       // thickness: it accepts +-47 deg, and a neighbour
-                       // LED at 20 mm pitch / 7.25 mm depth arrives at
-                       // 70 deg. No wells, no sleeves, no light guides.
+pip_d    = 3.4;        // pip aperture through face AND plateau
+
+// ---- THE DIE PLATEAU. It comes back, and it is a separate part. -------
+// The owner asked for "a beveled protrusion from the middle ... with some
+// volume, so the leds feel like they're coming out". He is right that the
+// flat version reads as five printed circles.
+//
+// It CANNOT be integral to the top shell, and the arithmetic is short: the
+// shell prints FACE DOWN because the face's inner plane is the ceiling over
+// a 102 x 74 mm cavity and nothing else can be the bed. Face down, the
+// face's OUTER surface is the bed plane. A plateau proud of it would put
+// only its own 30 x 30 top face on the bed and leave the whole face field
+// hanging 1.4 mm up on a 35 mm unsupported ledge on all four sides. That is
+// what made rev A's one-piece lid unprintable and it is what KYB-26 was
+// opened to solve. KYB-26's answer stands: the die is its own part.
+//
+// As a part it prints TOP FACE DOWN — the one surface that must be perfect
+// is a bed surface — and going up from the bed it only ever widens at 45.
+// It costs one part, ~0.15 EUR of filament and one press-together step; it
+// buys the object's whole identity. Nothing is glued.
+// TWO facets, not one, and the riser is the important one. A bevel that
+// dies straight into the face gives a soft, ambiguous edge; a 0.40 mm
+// VERTICAL riser under it gives a hard dark line all the way round, which
+// is what makes the plateau read as an object sitting on the face rather
+// than a swelling of it. Same trick as the deck's own neck, one order of
+// magnitude down. Total 2.00 mm proud — the plateau is the highest thing
+// on the object, above the 1.20 mm keycap, which is correct: it is the
+// product.
+plat_riser = 0.40;     // vertical, at the face
+plat_bev   = 1.60;     // 45 deg, above it
+plat_h   = plat_riser + plat_bev;    // 2.00 proud of the face
+// 30 x 30 top face. Bounded east by the keycap (base reaches model 71.30
+// against a west flank at 77.20 -> 5.90 clear) and south by the nameplate
+// rule (base reaches 23.10 against a rule at 20.50 -> 2.60 clear). Rev A's
+// 19 x 19 on a 76 x 57 face was 27 % of the canvas width; 30 on 102.2 is
+// 29 %, so this is re-proportioned rather than rescaled.
+plat_top = 30.0;
+plat_r   = 5.40;       // = 0.181 x plat_top, the mark's own corner
+plat_base = plat_top + 2*plat_bev;                 // 33.20 at the riser top
+// pip crown: the pip does not stop at the plateau, it stands 0.4 proud of
+// it with a 45 deg skirt, so each pip is a small chamfered object rather
+// than a hole with light behind it. Printed boss-down on the tile, every
+// facet is either a bed surface or a 45 deg widening.
+pip_crown_d = 4.60;    // = 0.153 x plat_top, the mark's own pip
+pip_crown_h = 0.40;    // how far the crown stands proud of the plateau
+pip_cs      = (pip_crown_d - pip_d)/2;             // 0.40, the countersink
+// OPTICAL ISOLATION IS WHAT MAKES THE MARK-CORRECT PITCH POSSIBLE AT ALL.
+// A Ø3.4 aperture of length L accepts rays to +-atan(3.4/L); a neighbour
+// pip at pitch p arrives at atan(p/head_h) from vertical.
+//   flat face, pitch 20      L 1.60  accepts 64.8  arrives 66.4  by 1.6 deg
+//   flat face, pitch 15.40   L 1.60  accepts 64.8  arrives 60.4  LEAKS
+//   plateau,   pitch 15.40   L 3.60  accepts 43.4  arrives 60.4  by 17.0
+// The flat face was a degree and a half from crosstalk at the pitch it had
+// and could not have taken this one. Still no wells, no sleeves, no guides.
+// the plateau's four snap legs, plateau-local, deliberately clear of BOTH
+// the tile's diagonal web arms and the shield foil's east edge
+plat_legs = [[-5,-12.5],[5,-12.5],[-5,12.5],[5,12.5]];
+plat_leg  = [1.60, 3.00];      // leg section
+plat_leg_l = 3.20;             // through the 1.6 face + 1.6 of engagement
+plat_barb = 0.55;
 cap_sz   = [20, 18];   // collapse keycap (printed), up from the stock
 cap_gap  = 0.35;       // 17.5 x 16.5 — a stock cap is a pea on this face
 cap_prd  = 1.2;        // proud of the face
 tile_web = 0.8;        // translucent quincunx tile: web thickness
 tile_arm = 5.0;        // web arm width
 
-nm_x   = 9.0;                    // nameplate left margin
-bl_kyb = by(pip_c[1] - pip_p/2); // KYBOS      baseline = die NORTH row
-bl_qrg = by(pip_c[1]);           // QREG-2000  baseline = die centre
-bl_grk = by(pip_c[1] + pip_p/2); // Greek      baseline = die SOUTH row
-cap_kyb = 4.60; cap_qrg = 2.30; cap_grk = 2.20;
+// REV A's PLACEMENT, restored: wordmark bottom-left on ONE shared
+// baseline with QREG-2000 at exactly half the cap height, Greek inscription
+// top-right, right-keyed. The diagonal between them is the composition, and
+// the collapse key in the south-east corner is what closes the triangle.
+nm_x   = 6.5;                    // nameplate left margin
+bl_lock = 12.0;                  // the shared wordmark baseline
+grk_r  = W - ins_face - 7.0;     // Greek is RIGHT-keyed, not left-set
+bl_grk = 70.0;
+cap_kyb = 5.96; cap_qrg = cap_kyb/2; cap_grk = 3.06;   // true mm
+qrg_x  = 42.8;                   // KYBOS ends 39.7; rev A's 2.25 mm gap
+                                 // scaled to this canvas is 3.1
+hz_y   = 20.5;                   // the face's horizon groove. 20.5, not
+                                 // 21.5: the plateau's base reaches 23.10
+hz_w   = 0.7; hz_d = 0.60;       // 0.60 deep so its floor takes the cyan
 type_fat = 0.10;   // 2D offset that fattens every cut so a 0.4 mm nozzle
                    // can actually form the deboss floor
-// THE DESCRIPTOR IS NOT ON THE FACE, and that is a measured finding rather
-// than a taste call. A debossed stroke needs >= 0.45 mm to form at a 0.4
-// nozzle. Michroma renders ~2.79 mm of advance per character per 1.5 mm of
-// cap height, so tier 2 (45 characters) needs 116 mm at cap 1.5 — wider
-// than the whole 101.4 mm face — and at any width that DOES fit, the
-// strokes are 0.15-0.25 mm and print as a ghost. Rev A hit the same wall
-// and shipped the ghost as an open question. The descriptor moves to the
-// underside block, at cap 2.6, where it is both legible and required.
-// cap height -> font size, measured off the TTFs in brand/fonts
-fs_audio = 1/0.72; fs_michr = 1/0.70; fs_jura = 1/0.70;
+// THE DESCRIPTOR IS ON THE FACE. The previous finding — Michroma tier 2
+// needs 116 mm at cap 1.5 and gives 0.15-0.25 mm strokes — is correct and
+// is not the whole question, because it tested ONE typeface. What decides
+// whether a string fits AND prints is a single ratio, stem width per unit
+// of string width, measured off the TTFs in brand/fonts (openscad -o svg,
+// bbox of "I" over bbox of the string, both normalised to cap height):
+//
+//   face             stem/cap   tier2 width/cap   stem per mm of string
+//   Michroma          0.129        52.93            0.00244
+//   Jura              0.089        38.44            0.00231   (narrow AND thin)
+//   Orbitron          0.120        44.60            0.00269
+//   Chakra Petch      0.113        35.26            0.00320
+//   AUDIOWIDE         0.190        45.55            0.00417   <- 1.7x Michroma
+//
+// Audiowide is already the wordmark's face — KYBOS and QREG-2000 are set in
+// it — so this is the lockup using its own family for its own descriptor,
+// not a fourth font. At tier 1 (the brand's own designated tight-space
+// string, 30 characters) and cap 2.10 it runs 67.4 mm from the nameplate
+// margin and its strokes finish at 0.60 mm after type_fat. That is 33 %
+// over the 0.45 mm floor, not 33 % under it.
+// Tier 2 stays on the underside, where it is legally required anyway.
+cap_desc = 2.10; bl_desc = 6.60;   // true mm; strokes finish at 0.60
+desc_txt = "QUANTUM RANDOM EVENT GENERATOR";
+// cap height -> font size. THESE WERE WRONG, and it is repo error #14.
+// They claimed cap/size = 0.72, 0.70, 0.70. MEASURED off the TTFs in
+// brand/fonts (openscad -o svg of "H" at size 200, viewBox height / 200):
+//     Audiowide 0.9750   Michroma 1.0450   Jura 0.9000
+// so every "cap" number in this file was rendering 1.35x (Audiowide) or
+// 1.49x (Michroma, Jura) larger than it claimed. Nothing looked wrong
+// because everything was wrong together. It matters twice:
+//   * the underside regulatory text says cap 1.55 and prints at 2.31, and
+//     it ONLY PRINTS because of that: Michroma's stem is 0.129 x cap, so a
+//     true 1.55 cap gives 0.40 mm after type_fat and misses the 0.45 mm
+//     floor. The block was legible by accident.
+//   * the "descriptor does not fit" finding was computed in these units.
+// The ratios are corrected here and EVERY cap number below is rescaled by
+// the same factor, so the rendered geometry is unchanged to the micron and
+// only the numbers become true millimetres.
+fs_audio = 1/0.975; fs_michr = 1/1.045; fs_jura = 1/0.900;
 cut_cyan = 0.60;       // deboss depth that prints CYAN (swap at Z 0.60)
 cut_dark = 0.25;       // deboss depth that stays body colour
 
@@ -242,7 +421,13 @@ module rrect(x0,y0,x1,y1,r)
   hull() for (p = [[x0+r,y0+r],[x1-r,y0+r],[x0+r,y1-r],[x1-r,y1-r]])
     translate(p) circle(r=r);
 
-module ext_2d(i=0) rrect(i, i, W-i, D-i, max(r_pl-i, 0.6));
+// The plan corner radius must be a TRUE offset of r_pl, or every facet of
+// the bevel stack lands on a different corner arc and the stack ceases to
+// be parallel to itself. The old floor of 0.6 held ins_foot (2.9) and
+// ins_face/ins_neck (2.6) at r 0.6 where a true offset wants 0.1 and 0.4 —
+// a 0.2..0.5 mm bulge at all four corners on exactly the facets the eye
+// tracks. 0.1 is the floor now, which is a real arc at $fs 0.4.
+module ext_2d(i=0) rrect(i, i, W-i, D-i, max(r_pl-i, 0.1));
 module cav_2d(i=0) rrect(wall+i, wall+i, W-wall-i, D-wall-i,
                          max(r_pl-wall-i, 0.8));
 module ex(h) linear_extrude(height=max(h,eps)) children();
@@ -265,12 +450,22 @@ module brect(x0,y0,x1,y1,z,h)      // y1 is the SOUTHERN edge (larger board y)
 // [6] The shell body — one solid, then split at the seam
 // =====================================================================
 module body() {
-  frus(0,               lift,            lift,   0);
-  frus(lift,            z_seam-reveal,   0,      0);
-  frus(z_seam-reveal,   z_seam,          0,      reveal);
-  frus(z_seam,          z_seam+reveal,   reveal, 0);
-  frus(z_seam+reveal,   H-ins_top,       0,      0);
-  frus(H-ins_top,       H,               0,      ins_top);
+  // bottom stack (rev A)
+  frus(0,                    bev_lo_1,            ins_foot, ins_land);
+  frus(bev_lo_1,             bev_lo_1+bev_lo_2,   ins_land, ins_land);
+  frus(bev_lo_1+bev_lo_2,    band_lo,             ins_land, 0);
+  // straight wall, with the seam reveal cut into it
+  frus(band_lo,              z_seam-reveal,       0,        0);
+  frus(z_seam-reveal,        z_seam,              0,        reveal);
+  frus(z_seam,               z_seam+reveal,       reveal,   0);
+  frus(z_seam+reveal,        band_hi,             0,        0);
+  // the deck — the face coming out
+  d0 = band_hi;
+  frus(d0,                            d0+deck_fl,                   0,        ins_neck);
+  frus(d0+deck_fl,                    d0+deck_fl+deck_nl,           ins_neck, ins_neck);
+  frus(d0+deck_fl+deck_nl,            d0+deck_fl+deck_nl+deck_und,  ins_neck, ins_brim);
+  frus(d0+deck_fl+deck_nl+deck_und,   H-deck_bev,                   ins_brim, ins_brim);
+  frus(H-deck_bev,                    H,                            ins_brim, ins_face);
 }
 
 module cavity()  translate([0,0,floor_t]) ex(H) cav_2d(0);
@@ -291,10 +486,14 @@ module usb_cut() {
   // chamfer that also removes the aperture's roof bridge.
   zc = z_board_top + 1.58;
   translate([bx(usb_x), D+1, zc]) rotate([90,0,0]) {
-    translate([-5.1,-1.95,0]) cube([10.2,3.9,wall+2]);
+    translate([-5.1,-1.85,0]) cube([10.2,3.7,wall+2]);
+    // Chamfer the sides and the BOTTOM edge only. Printed face down, the
+    // aperture's bottom edge is the bridged one, so that is where the
+    // chamfer earns its keep; a chamfer on the top edge would push the
+    // opening to z 19.08 and break into the deck's flare at band_hi 18.30.
     hull() {
-      translate([-5.1,-1.95,0]) cube([10.2,3.9,eps]);
-      translate([-6.5,-3.35,0]) cube([13.0,6.7,eps]);
+      translate([-5.1,-1.85,0]) cube([10.2,3.7,eps]);
+      translate([-6.5,-3.25,0]) cube([13.0,5.1,eps]);
     }
   }
 }
@@ -328,6 +527,8 @@ module bay_furniture() {
       for (p = holes4) bcyl(p, boss_od, bay_h, floor_t);
       // non-metallic support column under the reserved post
       bcyl(post_nm, 5.0, bay_h, floor_t);
+      // south-east closure post, outside the board outline
+      translate([se_post[0],se_post[1],floor_t]) cylinder(d=boss_od, h=bay_h);
       // reaction post under the collapse key: press force goes
       // cap -> stem -> switch -> board -> post -> floor -> desk, so the
       // board works in compression, never in bending. The parked idea
@@ -349,10 +550,10 @@ module cell_ribs() {
   difference() {
     brect(cell_x0-0.2-rw, cell_y0-0.2-rw,
           cell_x0+cell_w+0.2+rw, cell_y0+cell_d+0.2+rw, floor_t, cell_t+0.6);
-    // the pocket itself
+    // the pocket itself, floor raised by the plinth
     translate([0,0,-eps])
       brect(cell_x0-0.2, cell_y0-0.2, cell_x0+cell_w+0.2, cell_y0+cell_d+0.2,
-            floor_t, cell_t+1.0);
+            floor_t+cell_lift, cell_t+1.0);
     // lead exit + S-bend labyrinth: a yank loads printed ribs, never the tabs
     brect(cell_x0+4, cell_y0+cell_d-0.4, cell_x0+10, cell_y0+cell_d+4,
           floor_t, cell_t+1.0);
@@ -395,12 +596,17 @@ module disconnect_cradles()
       translate([-4,-2.5,1.2]) cube([8,5,5]);
     }
 
-module floor_screws()
-  for (p = holes4) {
+module floor_screws() {
+  for (p = holes3) {
     bcyl(p, screw_clear, floor_t+bay_h+board_t+1, -eps);
     translate([bx(p[0]),by(p[1]),-eps])
       cylinder(d1=csink_d, d2=screw_clear, h=csink_h);
   }
+  translate([se_post[0],se_post[1],-eps]) {
+    cylinder(d=screw_clear, h=z_seam+2);
+    cylinder(d1=csink_d, d2=screw_clear, h=csink_h);
+  }
+}
 
 // ---- underside: relief marking, Birth Byte seat, feet ----------------
 module under_marks() {
@@ -443,15 +649,15 @@ module reg_content() {
   yt = reg_r[3] - 3;                      // top of the block, working down
   ce_mark  (x,      yt, 6.0);
   weee_mark(x+16.5, yt, 6.0);
-  ul("KYBOS QREG-2000",           x+26,  yt-4.6, 2.60, "Audiowide", fs_audio);
-  ul("DUAL-CHANNEL QUANTUM",      x, yt- 9.6, 1.55, "Michroma", fs_michr);
-  ul("RANDOM EVENT GENERATOR",    x, yt-13.0, 1.55, "Michroma", fs_michr);
-  ul("MODEL KYB-2000",            x, yt-17.4, 1.55, "Michroma", fs_michr);
+  ul("KYBOS QREG-2000",           x+26,  yt-4.6, 3.61, "Audiowide", fs_audio);
+  ul("DUAL-CHANNEL QUANTUM",      x, yt- 9.6, 2.31, "Michroma", fs_michr);
+  ul("RANDOM EVENT GENERATOR",    x, yt-13.0, 2.31, "Michroma", fs_michr);
+  ul("MODEL KYB-2000",            x, yt-17.4, 2.31, "Michroma", fs_michr);
   ul("5 V DC 500 mA - BLE 2.4 GHz 18.5 dBm EIRP",
-                                  x, yt-20.8, 1.30, "Michroma", fs_michr);
-  ul("<MANUFACTURER LEGAL NAME>", x, yt-25.2, 1.55, "Michroma", fs_michr);
-  ul("<STREET AND NUMBER>",       x, yt-28.6, 1.55, "Michroma", fs_michr);
-  ul("<POSTCODE> <CITY> - SPAIN", x, yt-32.0, 1.55, "Michroma", fs_michr);
+                                  x, yt-20.8, 1.94, "Michroma", fs_michr);
+  ul("<MANUFACTURER LEGAL NAME>", x, yt-25.2, 2.31, "Michroma", fs_michr);
+  ul("<STREET AND NUMBER>",       x, yt-28.6, 2.31, "Michroma", fs_michr);
+  ul("<POSTCODE> <CITY> - SPAIN", x, yt-32.0, 2.31, "Michroma", fs_michr);
 }
 
 // CE: geometric construction, drawn not typed (>= 5 mm is a RoHS floor)
@@ -487,10 +693,19 @@ module top() {
     union() {
       difference() {
         intersection() { body(); translate([0,0,z_seam]) ex(H) ext_2d(0); }
-        // hollow ONLY up to the face's inner plane. Extruding the full H
-        // here (the first cut) deleted the entire face plate.
-        translate([0,0,z_seam-eps])
-          ex(z_face_in - z_seam + eps) cav_2d(0);
+        // Hollow only up to the face's inner plane (extruding the full H
+        // here, in the first cut, deleted the entire face plate) — and
+        // NECK IT under the deck: above band_hi the exterior walks in to
+        // inset ins_neck, so the cavity has to walk in with it or the
+        // shell goes to zero thickness. The transition is a 45 deg cone
+        // that parallels the exterior flare, so nothing inside overhangs.
+        translate([0,0,z_seam-eps]) ex(band_hi - z_seam + eps) cav_2d(0);
+        hull() {
+          translate([0,0,band_hi])            ex(eps) cav_2d(0);
+          translate([0,0,band_hi+deck_fl])    ex(eps) cav_2d(cav_neck-wall);
+        }
+        translate([0,0,band_hi+deck_fl])
+          ex(z_face_in - (band_hi+deck_fl) + eps) cav_2d(cav_neck-wall);
       }
       plug();
       face_furniture();
@@ -515,16 +730,38 @@ module plug()
     translate([corr_x0 - 1, wall-1, z_seam-2.1]) cube([22, 4, 3]);
   }
 
+// EVERY PIECE OF FURNITURE IS CLIPPED TO body(), NOT TO A CONSTANT PRISM.
+// This is the fix for the corner defect the owner found. The clip used to
+// be cav_2d(-0.3) — a prism at a constant 1.30 mm inset, extruded the whole
+// height — but above band_hi the SHELL walks in to inset 2.60 for the
+// deck's neck. Anything standing near a wall up there was therefore outside
+// the object and showed as a slab bursting through the neck and stopping.
+// Three did it, and the crops name them:
+//   se_post   (104.00, 3.40)  Ø5.6 -> reached W-0.60 against the neck's
+//                             W-2.60. Protruded 2.00 mm. This is the notch
+//                             in the south-east corner.
+//   H1 pillar (model 6.20, 74.50) Ø5.6 -> protruded 0.50 at the north wall
+//   TP8 pillar(model 33.20, 74.50) Ø5.0 -> protruded 0.20 at the north wall
+// The plan corner radius was NOT the cause: NW, NE and SW render with
+// continuous, parallel facets. It is fixed anyway (ext_2d), because it was
+// a real 0.2..0.5 mm error waiting for the next reviewer.
+// Clipping to body() keeps everything the post bought — the screw stays off
+// the board, the corner keycap still fits — and makes the post finish flush
+// with whatever facet it reaches instead of interrupting it.
 module face_furniture() {
   intersection() {
+    body();
     translate([0,0,z_seam-2.0]) ex(H) cav_2d(-0.3);
     union() {
       // clamp pillars with heat-set inserts (screws come from BELOW)
-      for (p = holes4)
+      for (p = holes3)
         bcyl(p, pillar_od, z_face_in-z_board_top-pillar_short+0.4, z_board_top+pillar_short);
       // H5: board-only retention. Reachable only with the base off, which
       // is the point — the board stays married to the top shell.
       bcyl(H5, pillar_od, z_face_in-z_board_top-pillar_short+0.4, z_board_top+pillar_short);
+      // south-east closure post, top half
+      translate([se_post[0],se_post[1],z_board_top+pillar_short])
+        cylinder(d=pillar_od, h=z_face_in-z_board_top-pillar_short+0.4);
       // non-metallic post over the reserved (70,20): the one support
       // permitted inside the 44.88 mm no-fastener run round the chamfer
       bcyl(post_nm, 4.0, z_face_in-z_board_top-pillar_short+0.4, z_board_top+pillar_short);
@@ -572,14 +809,27 @@ module face_furniture() {
 // one armed by closing the case.
 module rocker_stop() {
   y_rear = rk_body_d;                       // 10.20, body rear face
+  // Height is DERIVED, not typed. The block must stop below the terminals
+  // (which start at rk_cz - rk_term[1]/2) and it must actually overlap the
+  // body, whose underside is rk_cz - rk_body[1]/2. The typed 2.80 gave
+  // 1.13 mm of overlap and would have given 0.08 the moment bay_h moved by
+  // a millimetre — a retention feature that quietly stops retaining.
+  z_top = rk_cz - rk_term[1]/2 - 0.30;      // clear under the terminals
   translate([rk_x - 5, y_rear + 0.2, floor_t])
-    cube([10, 1.6, 2.80]);
+    cube([10, 1.6, z_top - floor_t]);
 }
 
 module face_cuts() {
-  // five pip apertures — the die is the five pips and nothing else.
-  // No plateau, no outline square, no bonded insert, no light guides.
+  // five pip apertures, straight Ø3.4 bores. The countersink that turns
+  // each into a chamfered lens lives on the PLATEAU, not here.
   for (p = pips) bcyl(p, pip_d, face_t+2, z_face_in-1);
+  // four slots for the plateau's snap legs. Placed east of the shield
+  // foil's east edge and off the tile's diagonal web arms — both checked
+  // by the minclear gate, neither by eye.
+  for (l = plat_legs)
+    translate([bx(pip_c[0])+l[0], by(pip_c[1])+l[1], z_face_in-1])
+      linear_extrude(face_t+2)
+        square([plat_leg[0]+0.30, plat_leg[1]+0.30], center=true);
   // translucent tile pocket on the INNER face (web sits behind the skin)
   translate([0,0,z_face_in-eps]) linear_extrude(tile_web+eps) tile_web_2d();
   // collapse key aperture
@@ -600,8 +850,10 @@ module face_cuts() {
     linear_extrude(0.4+eps)
       text("NO METAL - ANTENNA", size=2.6, font="Michroma", valign="center");
   // insert bores, from the pillars' free ends
-  for (p = concat(holes4,[H5]))
+  for (p = concat(holes3,[H5]))
     bcyl(p, insert_hole, insert_depth, z_board_top+pillar_short-eps);
+  translate([se_post[0],se_post[1],z_board_top+pillar_short-eps])
+    cylinder(d=insert_hole, h=insert_depth);
   face_type();
 }
 
@@ -614,15 +866,57 @@ module ft(txt, x, y, cap, fnt, ratio)
 // as an ink layer for the renders, because the product's colour comes from
 // a filament swap at Z 0.60 and a single-colour render cannot show it.
 module type_cyan() offset(r=type_fat) {
-    ft("KYBOS",     nm_x, bl_kyb, cap_kyb, "Audiowide", fs_audio);
-    ft("QREG-2000", nm_x, bl_qrg, cap_qrg, "Audiowide", fs_audio);
+    ft("KYBOS",     nm_x,  bl_lock, cap_kyb, "Audiowide", fs_audio);
+    ft("QREG-2000", qrg_x, bl_lock, cap_qrg, "Audiowide", fs_audio);
+    // tier-1 descriptor, on its own baseline under the lockup. Ends at
+    // model x 73.9; the keycap's west flank is 77.2. See [4].
+    ft(desc_txt, nm_x, bl_desc, cap_desc, "Audiowide", fs_audio);
+    // the horizon, drawn on the face as rev A drew it — and interrupted by
+    // the collapse key's west flank exactly as rev A's beltline was
+    // interrupted by the rocker crown
+    translate([nm_x, hz_y - hz_w/2])
+      square([bx(sw3[0]) - (cap_sz[0]+2*cap_gap)/2 - 3.5 - nm_x, hz_w]);
 }
 module type_dark() offset(r=type_fat)
-  ft("ΑΝΕΡΡΙΦΘΩ ΚΥΒΟΣ", nm_x, bl_grk, cap_grk, "Jura", fs_jura);
+  translate([grk_r, bl_grk])
+    text("ΑΝΕΡΡΙΦΘΩ ΚΥΒΟΣ", size=cap_grk*fs_jura, font="Jura",
+         halign="right", valign="baseline");
 
 module face_type() {
   fcut(cut_cyan) type_cyan();
   fcut(cut_dark) type_dark();
+}
+
+// THE HORIZON IS NOW A PHYSICAL, COLOURED, CONTINUOUS BAND — and it is
+// free, because of where the seam already is.
+//
+// Both shells print with their seam edge as their LAST layers: the top
+// shell face-down (print z = H - model z) and the base floor-down (print
+// z = model z). The seam is at exactly 0.5 H, so both parts are 12.30 mm
+// tall to the seam and BOTH TAKE THE SWAP AT THE SAME PRINT HEIGHT:
+//
+//     ONE NUMBER, TWO PRINTS:  swap to Quantum Cyan at Z = 11.70 mm.
+//
+//   base       model z 11.70..12.30  = the reveal's LOWER 45 deg facet
+//   top shell  model z 12.90..12.30  = the reveal's UPPER 45 deg facet
+//
+// and they meet at the parting line as one 1.2 mm band running the whole
+// 373 mm perimeter. It dies into the rocker's crown, which crosses the
+// seam by 0.3 mm — which is what DESIGN.md wrote down for rev A and had to
+// fake with an engraved groove. What is cyan above Z 11.70 and NOT visible:
+// the base's boss tops and the top shell's registration plug. Both are
+// inside the closed case and cost a few centimetres of filament.
+//
+// This is the same swap-at-Z mechanism as cut_cyan on the face, applied to
+// a horizontal band instead of a deboss floor, so the product is still one
+// material, one nozzle, and three pauses in total.
+z_swap = z_seam - reveal;                  // 11.70 on BOTH prints
+// Drawn as the two reveal facets themselves, outset 0.05 mm — NOT as an
+// intersection with body(), which put two coincident surfaces in the
+// preview and speckled the whole elevation with depth fighting.
+module seam_ink() color("#4FC3E0") {
+  frus(z_swap,  z_seam,        -0.05,        reveal-0.05);
+  frus(z_seam,  z_seam+reveal,  reveal-0.05, -0.05);
 }
 
 // render-only: the swapped filament sitting in the deboss floors, so a
@@ -682,9 +976,81 @@ module cap() {
   }
 }
 
+// =====================================================================
+// THE DIE PLATEAU — the one thing on this object that is the product
+// =====================================================================
+// Printed TOP FACE DOWN. Reading up from the bed: the 30 x 30 top face,
+// then a 45 deg flare out to the 32.80 base at the face plane, then the
+// four snap legs. Nothing on it exceeds 45 deg and nothing needs support.
+// It is the same 1.40 mm bevel as the face's own deck_bev, so the object
+// has one chamfer used at two scales — the plateau rhymes with the deck
+// it sits inside instead of arguing with it.
+// A TRUE offset: the corner ARC grows with the inset, the corner CENTRE
+// does not move. Offsetting the centres instead is the same mistake that
+// put a 0.5 mm bulge on the case's own bevel stack (ext_2d, above).
+module die_2d(i=0)
+  hull() for (q = [[-1,-1],[1,-1],[-1,1],[1,1]])
+    translate([q[0]*(plat_top/2 - plat_r), q[1]*(plat_top/2 - plat_r)])
+      circle(r = plat_r + i);
+
+module die() translate([bx(pip_c[0]), by(pip_c[1]), 0]) {
+  difference() {
+    union() {
+      // riser: a 0.40 mm vertical wall at the face, full base width
+      translate([0,0,H]) linear_extrude(plat_riser+eps) die_2d(plat_bev);
+      // bevel: 45 deg from the riser's top in to the 30 x 30 face
+      hull() {
+        translate([0,0,H+plat_riser])         linear_extrude(eps) die_2d(plat_bev);
+        translate([0,0,H+plat_h-eps])         linear_extrude(eps) die_2d(0);
+      }
+      // snap legs, down through the face
+      // Legs point DOWN from the plateau's base. Printed top-face-down
+      // they point UP off the bed: plain vertical prisms, then a barb that
+      // is a 45 deg wedge either way, so it drives through the face slot
+      // and cannot back out. Nothing on this part is a support case.
+      for (l = plat_legs) {
+        sgn = l[1] > 0 ? 1 : -1;
+        translate([l[0], l[1], H - plat_leg_l])
+          linear_extrude(plat_leg_l + eps) square(plat_leg, center=true);
+        // barb: a 2*plat_barb tall diamond on the leg's outboard flank,
+        // its widest point 1.7 mm below the face's inner plane
+        hull() for (k = [[0,0],[sgn*plat_barb, plat_barb],[0, 2*plat_barb]])
+          translate([l[0], l[1] + sgn*plat_leg[1]/2 + k[0],
+                     H - plat_leg_l + 0.6 + k[1]])
+            cube([plat_leg[0], eps, eps], center=true);
+      }
+    }
+    // five bores, each with a 45 deg countersink at the top face that the
+    // tile's crown fills. Printed top-down this reads as a hole that
+    // NARROWS going up from the bed: a 45 deg self-supporting overhang.
+    for (q = pip_local()) translate([q[0], q[1], 0]) {
+      translate([0,0,H-1]) cylinder(d=pip_d+0.20, h=plat_h+2);
+      translate([0,0,H+plat_h-pip_cs])
+        cylinder(d1=pip_d+0.20, d2=pip_crown_d+0.20, h=pip_cs+eps);
+    }
+  }
+}
+function pip_local() = [for (p = pips) [bx(p[0])-bx(pip_c[0]),
+                                        by(p[1])-by(pip_c[1])]];
+
 module tile() {   // translucent quincunx — the only translucent part
   translate([0,0,z_face_in]) linear_extrude(tile_web) tile_web_2d();
-  for (p = pips) bcyl(p, pip_d-0.15, face_t, z_face_in-eps);
+  ph = plat_h;
+  for (p = pips) {
+    // shaft: through the face and the plateau
+    bcyl(p, pip_d-0.15, face_t + ph, z_face_in-eps);
+    // crown: 45 deg skirt out to pip_crown_d at the plateau's top face,
+    // then pip_crown_h proud, then a 45 deg return to a pip_d top face.
+    // The top face is the bed surface when this part prints boss-down.
+    translate([bx(p[0]), by(p[1]), 0]) {
+      translate([0,0,H+ph-pip_cs])
+        cylinder(d1=pip_d-0.15, d2=pip_crown_d-0.15, h=pip_cs);
+      translate([0,0,H+ph])
+        cylinder(d=pip_crown_d-0.15, h=pip_crown_h-pip_cs);
+      translate([0,0,H+ph+pip_crown_h-pip_cs])
+        cylinder(d1=pip_crown_d-0.15, d2=pip_d-0.15, h=pip_cs);
+    }
+  }
 }
 
 module gauge() {  // go / no-go plug gauge for the rocker cut-out (a tool)
@@ -761,7 +1127,7 @@ module occ_piezo()
     cube(bz_sz);
 
 module occ_cell() {
-  translate([bx(cell_x0), by(cell_y0+cell_d), floor_t])
+  translate([bx(cell_x0), by(cell_y0+cell_d), floor_t+cell_lift])
     cube([cell_w, cell_d, cell_t]);
   // thermal gap pad over RT1, compressed by the cell. 2.5 -> 1.75 at a
   // nominal 8.0 cell (30 %); still in contact from 7.7 to 8.3.
@@ -808,7 +1174,7 @@ module ghosts()  { %occ_board(); %occ_components(); %occ_cell();
 // =====================================================================
 // [12] Gates
 // =====================================================================
-module shells() { base(); top(); cap(); tile(); }
+module shells() { base(); top(); cap(); tile(); die(); }
 module fitcheck() difference() {
   intersection() { shells(); occ_all(); }
   stem_clearance();
@@ -827,7 +1193,11 @@ module plate() {
   base();
   translate([0, D+8, 0]) top_print();
   translate([W+8, 0, 0]) { cap(); tile(); gauge(); }
+  translate([W+8, D+8, 0]) die_print();
 }
+// the plateau prints TOP FACE DOWN: its A-surface is a bed surface and
+// every other facet either narrows or widens at exactly 45 deg.
+module die_print() translate([0,0,H+plat_h]) rotate([180,0,0]) die();
 module top_print() translate([0,0,H]) rotate([180,0,0]) top();
 
 module exploded() {
@@ -837,6 +1207,7 @@ module exploded() {
                          color("#555") occ_components(); }
   translate([0,0,  4]) color("#7a7a80") occ_cell();
   translate([0,0, 40]) color("#111") cap();
+  translate([0,0, 46]) color("#1b1b1e") die();
   translate([0,0, 34]) color("#cfe9f2") tile();
   color("#222") occ_rocker();
 }
@@ -851,6 +1222,8 @@ module assembly() {
   color(under_scheme == "white" ? "#e9ecec" : "#1b1b1e") base();
   color("#1b1b1e") top();
   face_ink();
+  seam_ink();
+  color("#141417") die();
   color("#111")    cap();
   color("#cfe9f2", 0.85) tile();
   color("#222")    occ_rocker();
@@ -867,6 +1240,8 @@ else if (part == "top")       top();
 else if (part == "top_print") top_print();
 else if (part == "cap")       cap();
 else if (part == "tile")      tile();
+else if (part == "die")       die();
+else if (part == "die_print") die_print();
 else if (part == "gauge")     gauge();
 else if (part == "plate")     plate();
 else if (part == "exploded")  exploded();

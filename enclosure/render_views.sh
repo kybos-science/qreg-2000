@@ -14,7 +14,7 @@ SZ="--imgsize=1800,1350"
 mkdir -p "$OUT"
 
 # object centre, for the cameras
-CX=53.7; CY=39.7; CZ=10.9
+CX=53.7; CY=39.7; CZ=10.9; H_TOP=26.0
 
 r() {  # r <name> <camera> <colorscheme> <extra -D args...>
   n=$1; cam=$2; cs=$3; shift 3
@@ -31,13 +31,42 @@ sel() { [ ${#ALL[@]} -eq 0 ] && return 0; for a in "${ALL[@]}"; do [ "$a" = "$1"
 # 1. three-quarter hero — the view an opinion gets formed from
 sel hero && r hero "$CX,$CY,$CZ,62,0,25,330" "Tomorrow Night" \
     -D 'part="assembly"'
-
 # 2. the face, straight on, true proportion
 sel face && r face "$CX,$CY,$CZ,0,0,0,250" "Tomorrow Night" \
     -D 'part="assembly"'
 # 2b. the same face with the collapse key where the board has it TODAY
 sel face && r face-asbuilt "$CX,$CY,$CZ,0,0,0,250" "Tomorrow Night" \
     -D 'part="assembly"' -D 'sw3_prop=false'
+
+# 2c. THE FOUR CORNERS, close. This is a STANDING view, not a one-off.
+#     The bevel stack is five offset profiles against a radiused wall and
+#     its corners are where such a stack diverges from itself; a wide hero
+#     flatters exactly that. The owner found the se_post defect by zooming
+#     into a hero shot, which is a thing the render set should make
+#     unnecessary. Four crops distinguish the two failure modes on sight:
+#     all four bad = the plan corner radius; one bad = furniture punching
+#     through the shell at that corner.
+for c in "se 104.8 2.6 45" "sw 2.6 2.6 315" "nw 2.6 76.8 225" "ne 104.8 76.8 135"; do
+  set -- $c
+  sel corners && r "corner-$1" "$2,$3,$H_TOP,64,0,$4,58" "Tomorrow Night" \
+      -D 'part="assembly"'
+done
+
+# 2d. the die plateau's own edge, raking, and the pip crowns standing proud
+sel die && r die-detail "53.7,39.7,25.0,72,0,20,72" "Tomorrow Night" \
+    -D 'part="assembly"'
+sel die && r die-print "53.7,-39.7,1.5,58,0,28,78" "Cornfield" \
+    -D 'part="die_print"'
+
+# 2e. where the deck's bevel meets the brim, the undercut and the neck —
+#     the transition a wide shot renders as one dark line
+sel deck && r deck-edge "53.7,79.4,21.0,74,0,180,42" "Tomorrow Night" \
+    -D 'part="assembly"'
+
+# 2f. the cyan seam where it turns a corner: the one place a band that is
+#     made by a filament swap on two separate prints can fail to line up
+sel seam && r seam-corner "2.6,2.6,12.3,86,0,315,42" "Tomorrow Night" \
+    -D 'part="assembly"'
 
 # 3. south elevation — rocker wall, piezo vent, seam reveal.
 #    Rendered in all three rocker seats: the question was "does it have to
