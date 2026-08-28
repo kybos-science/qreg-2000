@@ -255,24 +255,40 @@ gates:
     set -uo pipefail
     cd enclosure
     rc=0
-    # The gates run the AS-BUILT board configuration: sw3_prop=false puts the
-    # collapse key where schematics/qreg.kicad_pcb actually has it, so the
-    # shells are checked against the same occupants.scad the generator
-    # produced. rocker_mode="se" seats the rocker beside the as-built J4, so
-    # the wire corridor is the one that would really be dressed. Rendering
-    # variants (rocker_mode sw|c, sw3_prop=true) are DESIGN PROPOSALS and are
+    # The gates run the AS-BUILT BOARD, both flags pinned: sw3_prop=false
+    # puts the collapse key where schematics/qreg.kicad_pcb actually has it
+    # and a3_piezo=false puts BZ1 where it actually is, so the shells are
+    # checked against the same board occupants.scad was generated from.
+    # Board-ask variants (sw3_prop=true, a3_piezo=true) are PROPOSALS and are
     # deliberately not what the evidence gate asserts.
-    GATECFG=(-D sw3_prop=false -D 'rocker_mode="se"')
-    run(){ p=$1; shift; OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "/tmp/kybos-$p.stl" \
-             "${GATECFG[@]}" "$@" -D "part=\"$p\"" case.scad 2>&1 \
-             | awk '/Volumes:/{print $2}' | tail -1; }
-    for g in fitcheck internal; do
-      v=$(run $g)
-      if [ "$v" = "1" ]; then printf '  \033[32m✓\033[0m %-9s Volumes: 1\n' "$g"
-      else printf '  \033[31m✗\033[0m %-9s Volumes: %s — %s enclosed collision volume(s), see /tmp/kybos-%s.stl\n' "$g" "${v:-?}" "$(( ${v:-1} - 1 ))" "$g"; rc=1; fi
+    GATECFG=(-D sw3_prop=false -D a3_piezo=false)
+    #
+    # AND IT RUNS EVERY SEAT, not one. This gate previously checked a single
+    # rocker seat, and on 2026-08-28 that seat was found to have become an
+    # unbuildable collision (rk_x 87.0 against H4's boss after x_off moved)
+    # while being the one thing the gate was looking at. A seat that nothing
+    # gates is a seat nobody has checked. SEATS lists every seat that is
+    # legal against the as-built board -- "sw" is absent because without ask
+    # A3 the piezo vent runs through its aperture, and case.scad asserts on
+    # exactly that rather than drawing it.
+    SEATS=${SEATS:-"se e c"}
+    run(){ p=$1; m=$2; OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "/tmp/kybos-$p-$m.stl" \
+             "${GATECFG[@]}" -D "rocker_mode=\"$m\"" -D "part=\"$p\"" case.scad 2>&1 \
+             | awk '/Volumes:/{print $2}' | tail -1 > "/tmp/kybos-$p-$m.vol"; }
+    # seats are independent, so run them at once rather than end to end
+    for m in $SEATS; do for g in fitcheck internal; do run $g $m & done; done
+    wait
+    for m in $SEATS; do
+      for g in fitcheck internal; do
+        v=$(cat "/tmp/kybos-$g-$m.vol" 2>/dev/null)
+        if [ "$v" = "1" ]; then printf '  \033[32m✓\033[0m %-9s rocker=%-3s Volumes: 1\n' "$g" "$m"
+        else printf '  \033[31m✗\033[0m %-9s rocker=%-3s Volumes: %s — %s enclosed collision volume(s), see /tmp/kybos-%s-%s.stl\n' "$g" "$m" "${v:-?}" "$(( ${v:-1} - 1 ))" "$g" "$m"; rc=1; fi
+      done
     done
-    v=$(run minclear)
-    printf '  \033[33m·\033[0m %-9s Volumes: %s (diagnostic — intended contacts appear here too)\n' minclear "${v:-?}"
+    # minclear is a diagnostic, not a verdict, so it runs on the first seat only
+    m0=$(echo $SEATS | awk '{print $1}')
+    run minclear $m0
+    printf '  \033[33m·\033[0m %-9s rocker=%-3s Volumes: %s (diagnostic — intended contacts appear here too)\n' minclear "$m0" "$(cat /tmp/kybos-minclear-$m0.vol 2>/dev/null)"
     [ $rc -eq 0 ] && echo "gates: PASS" || echo "gates: FAIL"
     exit $rc
 

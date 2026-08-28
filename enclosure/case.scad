@@ -42,7 +42,10 @@ eps = 0.01;
 // ---------------------------------------------------------------------
 // [0] The three open variables the owner is choosing between
 // ---------------------------------------------------------------------
-rocker_mode  = "sw";     // "sw" | "c" | "se"   — south-wall position
+rocker_mode  = "sw";     // "sw" | "c" | "se" — south wall;  "e" — EAST wall
+                         // The east seat is the owner's third answer,
+                         // 2026-08-28: it is the only seat that needs
+                         // NOTHING from the board. See SPEC.md 6.6.
 under_scheme = "cyan";   // "cyan" (cyan floors on black) | "white"
                          //   (white face, black floors) — a filament
                          //   swap either way; affects render colour only
@@ -63,11 +66,24 @@ under_scheme = "cyan";   // "cyan" (cyan floors on black) | "white"
 // board (50.50, 37.80) is still model (53.70, 39.70), the exact centre of
 // the face in both axes — but only at x_off 3.20, which is the board side's
 // ask A8 and is granted in [2]. SPEC.md 7.2 has the chain.
-sw3_prop     = true;     // true  = SW3 moved to board (59,61), the key on
-                         //         the die's axis  <- THE BOARD ASK
+sw3_prop     = true;     // true  = SW3 moved 5 mm south to (82.5,60)
+                         //         <- BOARD ASK A1'
                          // false = SW3 as built at (82.5,55). The GATES
                          //         run false, because occupants.scad is
                          //         generated from the board as it is.
+// A3 IS ITS OWN FLAG NOW, and that is a correction, not a feature. BZ1's
+// position used to ride on sw3_prop — one variable standing for two
+// unrelated board asks — so there was no way to model "the button stays and
+// the sounder moves", which is precisely the configuration the approved
+// west rocker seat needs. Two asks, two flags.
+a3_piezo     = true;     // true  = BZ1 at board (81.5,60)  <- BOARD ASK A3
+                         // false = BZ1 as built at (32,60)
+// The file's DEFAULT is the current plan — west rocker, A3 granted — so the
+// default renders show the baseline the east seat has to beat. It is also
+// the only self-consistent default for rocker_mode="sw": without A3 that
+// seat asserts, which is the point of the assert. The GATES pin both flags
+// to the board as it actually is (a3_piezo=false, sw3_prop=false) and then
+// run only seats that are legal there.
 
 // ---------------------------------------------------------------------
 // [1] Envelope and the z stack — every term argued in SPEC.md 3
@@ -224,7 +240,7 @@ rt1   = [50,45];                           // thermistor, BACK side
 // bezel. Two events at the two ends of a 107 mm wall is also the better
 // elevation — which is one more argument for the "sw" seat, where the
 // sounder lands east and the split is natural.
-bz1    = !sw3_prop ? [32,60] : rocker_mode == "se" ? [26,60] : [81.5,60];
+bz1    = a3_piezo ? [81.5,60] : [32,60];
 bz_sz  = [12.0, 12.0, 3.0];
 
 // Cell pocket, board frame. Chosen against four constraints at once:
@@ -270,6 +286,37 @@ rk_cut_model_x = 13.65;      // the FINISHED dimension. The undersize is a
                              // hole in a vertical wall, printed floor-down)
                              // and is trusted; 13.65 is an XY hole at +-0.2
                              // and is not.
+// ---------------------------------------------------------------------
+// THE ROCKER CAN NOW SIT ON THE EAST WALL, and it is a wall, not an x.
+//
+// Everything below used to assume the south wall and a single coordinate
+// rk_x. It is now (wall, position-along-that-wall), and every piece of
+// rocker geometry — the cut-out, the retention buttress, the plug notch,
+// the occupant and its disconnect cradle — is written ONCE in a local frame
+// and placed by rk_place(). Local frame: +x along the wall, +y INTO the
+// case from the outer face, z = model z. That is exactly the frame the
+// south-wall code was already written in, so nothing had to be re-derived.
+//
+// WHY THE EAST SEAT IS AT y 34.0 AND NOT "TOWARDS THE SOUTH", WHICH IS
+// WHERE IT WAS ASKED FOR. The rocker needs 16.70 mm behind the panel face
+// and the east gap is only 6.60 mm wide, so the intrusion goes UNDER the
+// board — the same trick as the west — and it then has to miss the bay
+// furniture in the band model x 89.10..105.80. The south end of that band
+// is full:
+//
+//     se_post   Ø6.6 at (104.00, 3.40)   blocks y 1.60..6.70
+//     H4 boss   Ø6.6 at ( 96.20,12.50)   blocks y 9.20..15.80
+//     SW3 post  Ø7.0 at ( 85.70,22.50)   blocks y 19.00..26.00 (terminals
+//                                        only, and by 0.10 mm of x)
+//     H3 boss   Ø6.6 at ( 96.20,45.50)   blocks y 42.20..48.80
+//
+// The gap between se_post and H4 is 2.50 mm and between H4 and the SW3
+// post is 3.20; the body is 13.60. So the southernmost seat that clears
+// everything is y 32.60, and the northernmost that clears H3 is 35.40.
+// 34.00 is the middle of that 2.80 mm window: 1.40 mm to the reaction post
+// on one side and 1.40 to H3's boss on the other.
+rk_e_y = 34.0;                 // EAST seat, model y. Window is 32.6..35.4.
+rk_wall = rocker_mode == "e" ? "e" : "s";
 // Rocker CENTRE, model x. The "se" seat is the one that has to be watched,
 // because it is the seat the GATES run, and it is measured against H4's
 // boss — rev A's F6 defect (rocker against a boss) reappearing in a new
@@ -285,6 +332,12 @@ rk_cut_model_x = 13.65;      // the FINISHED dimension. The undersize is a
 // it came back the moment x_off changed. Caught by arithmetic, again,
 // rather than by a printed part.
 rk_x = rocker_mode == "sw" ? 27.0 : rocker_mode == "c" ? 53.7 : 85.0;
+rk_u = rk_wall == "e" ? rk_e_y : rk_x;     // position ALONG the chosen wall
+// local (0,0,0) = the wall's OUTER face, on the rocker's centreline.
+// +x runs along the wall, +y runs INTO the case, z is model z.
+module rk_place()
+  if (rk_wall == "e") translate([W, rk_u, 0]) rotate([0,0,90]) children();
+  else                translate([rk_u, 0, 0]) children();
 rk_z1 = z_seam;                            // cut-out TOP == the seam, so
 rk_z0 = rk_z1 - rk_cut[1];                 // it is a notch roofed by the
                                            // top shell: no bridge to print,
@@ -317,7 +370,8 @@ vent_hi = vent_x + ((vent_n-1)/2)*vent_pitch + vent_d/2;
 // BZ1 to board 81.5, SPEC.md 8). Until A3 lands, the rocker cannot sit at
 // the west. Stated as an assert rather than as a comment, because a comment
 // is what this was for the last three weeks.
-assert(vent_hi < rk_x - rk_bez[0]/2 - 1.5 || vent_lo > rk_x + rk_bez[0]/2 + 1.5,
+assert(rk_wall != "s" ||
+       vent_hi < rk_x - rk_bez[0]/2 - 1.5 || vent_lo > rk_x + rk_bez[0]/2 + 1.5,
   str("SOUTH WALL CONFLICT — the piezo vent laps the rocker. Vent x ",
       vent_lo, "..", vent_hi, " against a bezel at ", rk_x - rk_bez[0]/2,
       "..", rk_x + rk_bez[0]/2, ", from BZ1 at board ", bz1,
@@ -606,8 +660,8 @@ module cavity()  translate([0,0,floor_t]) ex(H) cav_2d(0);
 // =====================================================================
 // [7] Wall apertures (cut from whichever shell owns them)
 // =====================================================================
-module rocker_cut()                 // SOUTH wall is now y = 0
-  translate([rk_x - rk_cut_model_x/2, -1, rk_z0])
+module rocker_cut()                 // whichever wall rk_place() chose
+  rk_place() translate([-rk_cut_model_x/2, -1, rk_z0])
     cube([rk_cut_model_x, wall+2, rk_cut[1]]);
 module vent_cut()
   for (i=[0:vent_n-1])
@@ -722,9 +776,16 @@ module duct_bore()
     translate([vent_x-2.5, wall-1, floor_t+eps]) cube([5, 4, 3.6]);
   }
 
+// MODEL frame, because one of the two follows the rocker and the rocker is
+// no longer guaranteed to be on the south wall. The cell's cradle sits in
+// the south raceway as before; the rocker's sits just inboard of its own
+// terminals, wherever those are.
+cradle_rk = rk_wall == "e"
+  ? [W - wall - rk_body_d - rk_term_l - 6, rk_u]     // (83.10, 34.00)
+  : [rk_x + 6, by(61)];
 module disconnect_cradles()
-  for (p = [[cell_x0+16, cell_y0+cell_d+7], [rk_x-x_off+6, 61]])
-    translate([bx(p[0]), by(p[1]), floor_t]) difference() {
+  for (p = [[bx(cell_x0+16), by(cell_y0+cell_d+7)], cradle_rk])
+    translate([p[0], p[1], floor_t]) difference() {
       translate([-5,-3.5,0]) cube([10,7,4.5]);
       translate([-4,-2.5,1.2]) cube([8,5,5]);
     }
@@ -858,7 +919,7 @@ module plug()
     // the plug descends 2.0 below the seam and would otherwise sit inside
     // the rocker body (which reaches model y 69.2) and inside the wire
     // corridor. Notch it at both; 2 x 20 mm out of a 373 mm run.
-    translate([rk_x - rk_bez[0]/2 - 1, wall-1, z_seam-2.1])
+    rk_place() translate([-rk_bez[0]/2 - 1, wall-1, z_seam-2.1])
       cube([rk_bez[0]+2, 4, 3]);
     translate([corr_x0 - 1, wall-1, z_seam-2.1]) cube([22, 4, 3]);
   }
@@ -953,7 +1014,7 @@ module rocker_stop() {
   // 1.13 mm of overlap and would have given 0.08 the moment bay_h moved by
   // a millimetre — a retention feature that quietly stops retaining.
   z_top = rk_cz - rk_term[1]/2 - 0.30;      // clear under the terminals
-  translate([rk_x - 5, y_rear + 0.2, floor_t])
+  rk_place() translate([-5, y_rear + 0.2, floor_t])
     cube([10, 1.6, z_top - floor_t]);
 }
 
@@ -1276,9 +1337,8 @@ module occ_cell() {
 
 // --- the rocker, from docs/datasheets/RS601HL-rocker.pdf --------------
 module occ_rocker() {
-  cx = rk_x;
   cz = (rk_z0 + rk_z1)/2;
-  translate([cx, 0, cz]) {
+  rk_place() translate([0, 0, cz]) {
     translate([-rk_bez[0]/2, -rk_bez_t, -rk_bez[1]/2])
       cube([rk_bez[0], rk_bez_t, rk_bez[1]]);                 // bezel
     translate([-rk_body[0]/2, 0, -rk_body[1]/2])
@@ -1296,7 +1356,7 @@ module occ_rocker() {
 // Not as a drawn path. Nobody dresses two wires to a nominal curve.
 // J4 follows the rocker: it is a 2-pin wire header and the board is not
 // frozen. In the as-built configuration it stays at (68, 60.5).
-j4     = sw3_prop ? [rk_x - x_off - 4, 60.5] : j4_built;
+j4     = (sw3_prop && rk_wall == "s") ? [rk_x - x_off - 4, 60.5] : j4_built;
 // The corridor lives in the south raceway — the 7.9 mm band between the
 // board's south edge and the inner wall, where no board exists — and
 // straddles the board plane, because that is where the pair has to climb.
@@ -1354,7 +1414,9 @@ module exploded() {
 module section() intersection() {
   union() { color("#1b1b1e") base(); color("#1b1b1e") top();
             color("#333") occ_rocker(); color("#2b6d7a") occ_board(); }
-  translate([rk_x-1.5, -1, -1]) cube([3.0, D+2, H+2]);
+  // the cutting plane follows the rocker onto whichever wall it sits on
+  if (rk_wall == "e") translate([-1, rk_u-1.5, -1]) cube([W+2, 3.0, H+2]);
+  else                translate([rk_u-1.5, -1, -1]) cube([3.0, D+2, H+2]);
 }
 
 module assembly() {
