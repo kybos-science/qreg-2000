@@ -353,6 +353,20 @@ Both are tighter than anything on the south wall, and both are gate-checked
 rather than eyeballed. **"Towards the south" is not available at any price
 short of deleting H4's support boss**, which the board lands on.
 
+**One clearance on the east seat that is not obvious, and is exactly the
+class of thing that bit rev A.** The rocker's terminals pass *underneath*
+`SW3`'s through-hole solder joints. In plan they overlap in both axes —
+terminals model x 89.10–95.60 / y 27.40–40.60 against joints at x
+84.60–91.80 / y 25.20–29.50 — and they miss only in z: the terminals top out
+at **9.625** and the joints hang down to **10.700**, so **1.075 mm**. Rev A's
+defect was J4's through-hole joints landing on the rocker and jacking the
+board up, and it is the reason `gen_occupants.py` models below-board solder
+joints at all. This is the same geometry with the sign the other way, and it
+is `fitcheck` that proves it rather than this paragraph.
+
+The rocker body's top is 0.425 mm under the board's underside, which is the
+same figure at every seat — it is set by the cut-out topping out at the seam.
+
 **Ruling: EAST, at y 34.0.** It is the third answer the question was looking
 for. It protects the button as well as the west seat does — by axis rather
 than by distance — and it is the **only seat that asks the board for
