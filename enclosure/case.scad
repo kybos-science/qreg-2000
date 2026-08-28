@@ -886,8 +886,17 @@ module duct() {
     // out level with the board underside and seals to it with a foam ring,
     // so the acoustic seal is made by closing the case — the same event
     // that makes the shield contact.
+    //
+    // THE CUT MUST OVERSHOOT THE COLLAR TOP, and it did not. It ran
+    // floor_t-eps for bay_h, i.e. 1.59 to 12.69, against a collar top of
+    // 12.70 -- leaving a 0.01 mm FILM of plastic capping the acoustic
+    // chamber, 1.44 mm3 of it, sealing the sounder into a closed box and
+    // fouling the board plane. It is a latent defect, not a new one: while
+    // base() was exporting an empty tray (#22) there was no collar for it
+    // to cap, so no gate could see it, and it surfaced the moment the bay
+    // came back. bay_h + 2*eps clears both ends.
     translate([bx(bz1[0])-bz_sz[0]/2-0.3, by(bz1[1])-bz_sz[1]/2-0.3, floor_t-eps])
-      cube([bz_sz[0]+0.6, bz_sz[1]+0.6, bay_h]);
+      cube([bz_sz[0]+0.6, bz_sz[1]+0.6, bay_h+2*eps]);
   }
 }
 module duct_bore()
@@ -1533,10 +1542,18 @@ corr_x0 = bx(j4[0]) - 4;
 module occ_wire_corridor() {
   translate([corr_x0, wall+0.05, z_board_bot - 2.0])
     cube([20, by(board_d) - wall - 0.05, 6]);
+  // The run starts at the cradle's WEST FACE, not at its centre. The first
+  // version anchored the hull on cradle_rk itself, which put the corridor
+  // inside the very cradle that holds the wire (10.98 mm3) and, once the
+  // frame fix moved cradle_rk 1.60 mm east, straight through SW3's reaction
+  // post as the board actually has it (40.19 mm3). Both were checked against
+  // SW3 at the A1'-approved (86.59, 60) and not at the as-built (82.5, 55),
+  // which is the position that ships and the position the gates pin.
   if (rk_wall == "e")
     hull() {
-      translate([cradle_rk[0]-2, cradle_rk[1]-2, floor_t+2.4]) cube([4,4,6]);
-      translate([bx(j4[0])+2, wall+0.05,        floor_t+2.4]) cube([4,4,6]);
+      translate([cradle_rk[0]-5-0.5-3.5, cradle_rk[1]-2, floor_t+2.4])
+        cube([3.5, 4, 6]);
+      translate([bx(j4[0])+2, wall+0.05, floor_t+2.4]) cube([4, 4, 6]);
     }
 }
 
