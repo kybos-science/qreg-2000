@@ -1113,7 +1113,45 @@ disconnects that remove a pinch hazard, and feet.
    than the set that fits, and larger pouches are *more* likely to ship bare.
    Change three numbers and the pocket, the pad compression and the bay
    follow.
-2. **The piezo duct is PROVISIONAL in geometry, not in part.** Murata
+2. **BZ1 stays at board (32, 60), and here is the noise argument that was
+   never written down.** Ask A3 would have moved it 50 mm east, and its
+   justification had two halves: a topological one (the vent and the rocker
+   cannot share a wall) and an EMI one — *"it moves a mechanical noise source
+   and a current spike 50 mm away from the avalanche chains"*. The east
+   rocker ruling withdrew A3 on the topological half, and **the EMI half
+   evaporated silently with it.** Recorded now so it does not come back the
+   first time somebody hears a click in a capture:
+
+   * **The part contributes no magnetic near-field at all.** Murata
+     PKLCS1212E4001-R1 is a **passive piezoelectric** element — no coil, no
+     permanent magnet. That is why it had to grow from Ø9 to 12 mm (every
+     Ø9 sounder on the market is electromagnetic), and the reason was
+     precisely this: the boost inductor was deleted for magnetic reasons and
+     putting a coil back beside the avalanche front end would have undone it.
+   * **Its current spike is a scheduling problem, not a layout one.** The
+     element is externally driven, so firmware can hold it silent. That is
+     now recorded as a requirement rather than an assumption —
+     `REVB-INTERFACE.md` §6b **F7**, alongside F5 which says the same about
+     the pips.
+   * **The board's own audits are the check that would fail if the drive
+     pair were coupling into `AnalogCore`**, and they pass: hostile nets
+     clean on all four copper layers with the per-layer guard standoffs
+     live (`REVB-INTERFACE.md` §10).
+
+   **What is NOT claimed:** that a 4 kHz acoustic source ~30 mm from the
+   avalanche front end has been *measured*. It has not, and the honest
+   mitigation is F7 — do not sound it during acquisition.
+
+   **And a move is no longer needed for packaging either.** The 2026-08-28
+   re-layout cleared all three cell/piezo interferences by moving the cell,
+   so there is no enclosure reason left to ask. For the record, a move to
+   board **(71.5, 60)** — the only window that clears both the cell pocket
+   and `SW3`'s reaction post — would buy back the RT1 pad margin (1.00 →
+   4.00 mm) and about 1.5 mm of cell-to-radiator. **That is not worth a
+   board spin on its own**, and ask **A4** already addresses the RT1 margin
+   more directly. No ask is raised.
+
+3. **The piezo duct is PROVISIONAL in geometry, not in part.** Murata
    **PKLCS1212E4001-R1** is sourced (12 × 12 × 3.0 SMD, passive
    piezoelectric, 4 kHz). The collar and channel are modelled to it. Driven
    differentially from two 3.3 V GPIOs it sees ±3.3 V against a ±12.5 V
