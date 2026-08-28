@@ -700,16 +700,49 @@ module usb_cut() {
 // =====================================================================
 // [8] BASE — floor, bay, cell pocket, rocker notch, underside marking
 // =====================================================================
+// HOLLOW FIRST, THEN FURNISH. The order is not a style choice and getting
+// it wrong deleted the entire bay for the life of this file.
+//
+// This module used to union bay_furniture() into the shell and THEN subtract
+// cavity(). bay_furniture() is clipped to `ex(bay_h) cav_2d(0)` from
+// floor_t; cavity() is `ex(H) cav_2d(0)` from floor_t — the SAME footprint,
+// taller. The furniture is therefore a strict geometric subset of the thing
+// subtracted from it, and the difference erased ALL of it: four M2 bosses,
+// the SE post's lower half, the support column, the SW3 reaction post, the
+// cell ribs, plinth and labyrinth, the piezo duct collar, the rocker
+// buttress, both disconnect cradles. base() has been exporting an empty
+// tray since 1fa376a, and every fitcheck PASS on the base side was vacuous
+// — the gate cannot collide with geometry that is not there.
+//
+// Caught by an independent review 2026-08-28, not by any gate here, and
+// confirmed three ways: the shipped stl/qreg2000-base.stl tops out at
+// z 12.30 (the seam) where boss tops must be 12.70; img/section-e.png shows
+// the rocker floating with nothing behind it; and fitcheck passes.
+//
+// top() never had it — it hollows inside its own difference() and unions
+// face_furniture() outside, which is the correct pattern. This is now that
+// pattern.
+//
+// THE PLUG REBATE MUST STAY ON THE INSIDE OF THE FIX. cav_2d(-0.15) is
+// LARGER than cav_2d(0), so as a global cut it is the same bug one order
+// smaller: it would shave the top 2.60 mm off every boss. It is a rebate in
+// the shell's rim and it cuts the shell only.
+//
+// The five cuts below stay GLOBAL because each one must also cut the
+// furniture: floor_screws() bores the bosses, duct_bore() drills the piezo
+// collar, rocker_cut() opens the wall the buttress stands behind.
 module base() {
   difference() {
     union() {
-      intersection() { body(); ex(z_seam) ext_2d(0); }
+      difference() {
+        intersection() { body(); ex(z_seam) ext_2d(0); }
+        cavity();
+        // rebate for the top shell's registration plug: 0.15 per side over
+        // the top 2.2 mm. Rim left 1.45 mm = 3 perimeters at 0.4 plus a bead.
+        translate([0,0,z_seam-2.2]) ex(3.0) cav_2d(-0.15);
+      }
       bay_furniture();
     }
-    cavity();
-    // rebate for the top shell's registration plug: 0.15 per side over the
-    // top 2.2 mm. Rim left 1.45 mm = 3 perimeters at 0.4 plus a bead.
-    translate([0,0,z_seam-2.2]) ex(3.0) cav_2d(-0.15);
     rocker_cut();
     vent_cut();
     floor_screws();
