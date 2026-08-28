@@ -18,6 +18,44 @@ W, H, C = 96.0, 68.0, 26.0
 OUTLINE = [(0, 0), (W - C, 0), (W, C), (W, H), (0, H)]
 
 
+# ---------------------------------------------------------------------------
+# NAMED, VALUE-ASSERTED EXCEPTIONS. Not an allowance and not a threshold that
+# was quietly lowered: each entry states the exact number it expects, and the
+# audit FAILS if the geometry moves off it in EITHER direction. A part that
+# drifts to 0.20 fails; a part that improves to 0.35 fails too, because then
+# the exception is stale and must be deleted rather than left standing.
+#
+# EDGE_EXC -- courtyard-to-outline below the 0.30 mm floor.
+#   SW3 0.25: board ask A1' (owner-approved 2026-08-28) slides the Kailh Choc
+#   4.091 east and 5.000 south to hold the keycap's 0.8182 proportion to the
+#   FACE's south-east corner (enclosure/SPEC.md 6.5, 7.6). At board (86.59,
+#   60.00) the courtyard's south edge lands at 67.75 against a 68.00 outline.
+#   WHAT 0.30 IS AND IS NOT: it is this file's own mechanical floor. It is NOT
+#   a fab rule and NOT a KiCad DRC check -- KiCad has no courtyard-to-edge
+#   rule at all, which is exactly why this audit exists. What the fab and the
+#   assembler actually see at A1' is:
+#       copper (nearest SW3 pad/hole) -> outline   6.28 mm
+#       F.SilkS box                   -> outline   0.40 mm
+#       switch BODY (F.Fab, 15x15)    -> outline   0.50 mm nominal,
+#                                                  0.30 mm at the +-0.20
+#                                                  outline tolerance
+#   so the switch body never overhangs the routed edge, at any tolerance in
+#   the stack. The 0.05 mm shortfall is envelope halo, not material.
+EDGE_EXC = {'SW3': 0.25}
+
+# OVERLAP_EXC -- courtyard pairs allowed to intersect.
+#   {SW3,H4}: the same A1' move puts the Choc's 15.5 mm courtyard over H4's
+#   M2 clearance hole (6.41 mm east, 5.00 mm south of the switch centre,
+#   inside the 13.7 mm body). LEGAL ONLY BECAUSE NOTHING STANDS AT H4 ABOVE
+#   THE BOARD: the south-east closure screw came off the board entirely
+#   (enclosure/case.scad "FEASIBILITY FINDING"; holes3 = H1,H2,H3) and H4 is
+#   a plain support boss in the BASE, under the board, which the board lands
+#   on -- directly under the switch, where finger load wants support anyway.
+#   >>> IF A SCREW, PILLAR OR INSERT IS EVER RESTORED AT H4, A1' IS DEAD. <<<
+OVERLAP_EXC = {frozenset(('SW3', 'H4'))}
+EXC_TOL = 0.005
+
+
 def b(pt):                       # page mm -> board mm
     return (pt[0] - OX, pt[1] - OY)
 
@@ -79,6 +117,7 @@ def main():
 
     print('=' * 72)
     print('OFF-OUTLINE / EDGE CLEARANCE  (courtyard vs the pentagon, min 0.30)')
+    faults = [0]          # every fault class in this file lands here
     bad = 0
     for ref, f in sorted(fps.items()):
         if ref in ('U1', 'G1', 'J2'):     # both legitimately overhang an edge
@@ -91,9 +130,25 @@ def main():
                 bad += 1
                 continue
             d = min(_edge_gap(v) for v in o)
+            if ref in EDGE_EXC:
+                want = EDGE_EXC[ref]
+                if abs(d - want) <= EXC_TOL:
+                    print('  EDGE %.2f mm  %-6s  DECLARED EXCEPTION, holds exactly'
+                          % (d, ref))
+                else:
+                    print('  EDGE %.2f mm  %-6s  DECLARED %.2f AND IT MOVED -- '
+                          'the exception is stale, re-derive or delete it'
+                          % (d, ref, want))
+                    bad += 1
+                continue
             if d < 0.30:
                 print('  EDGE %.2f mm  %-6s' % (d, ref))
                 bad += 1
+    for ref in EDGE_EXC:
+        if ref not in fps:
+            print('  EDGE exception names %s, which is not on the board' % ref)
+            bad += 1
+    faults[0] += bad
     print('  faults: %d' % bad)
 
     # --- courtyard overlaps ------------------------------------------------
@@ -104,6 +159,7 @@ def main():
         for o in crty(f):
             items.append((ref, f.IsFlipped(), o))
     n = 0
+    seen_exc = set()
     for i in range(len(items)):
         for j in range(i + 1, len(items)):
             ra, fa, pa = items[i]
@@ -113,8 +169,17 @@ def main():
             if _bbox_far(pa, pb):
                 continue
             if _overlap(pa, pb):
+                if frozenset((ra, rb_)) in OVERLAP_EXC:
+                    print('  %-6s <-> %-6s  DECLARED EXCEPTION' % (ra, rb_))
+                    seen_exc.add(frozenset((ra, rb_)))
+                    continue
                 print('  %-6s <-> %-6s' % (ra, rb_))
                 n += 1
+    for pair in OVERLAP_EXC - seen_exc:
+        print('  overlap exception %s does not occur -- it is stale, delete it'
+              % sorted(pair))
+        n += 1
+    faults[0] += n
     print('  overlaps: %d' % n)
 
     # --- decisive distances -------------------------------------------------
@@ -145,9 +210,12 @@ def main():
           % poly_poly_dist(body, radiator))
     holes = sorted((r, fpos(r)) for r in fps if r.startswith('H') and r[1:].isdigit())
     for ref, (hx, hy) in holes:
+        bad_metal = d_rad((hx, hy)) < 15
+        if bad_metal:
+            faults[0] += 1
         print('  M2 insert %-3s (%5.1f,%5.1f) -> radiator  %6.2f mm %s'
               % (ref, hx, hy, d_rad((hx, hy)),
-                 'VIOLATION <15' if d_rad((hx, hy)) < 15 else 'ok'))
+                 'VIOLATION <15' if bad_metal else 'ok'))
     for yc in (30, 32, 34, 36):
         print('  cell line y=%d, worst corner (96,%d) -> radiator %5.2f mm %s'
               % (yc, yc, d_rad((96, yc)),
@@ -203,6 +271,8 @@ def main():
           '%.2f + g  /  %.2f + g' % (min(ry), W - max(rx)))
 
 
+    return 1 if faults[0] else 0
+
 def _inside(v):
     x, y = v
     inside = False
@@ -246,4 +316,12 @@ def _overlap(a, bq):
 
 
 if __name__ == '__main__':
-    main()
+    # THIS FILE USED TO ALWAYS EXIT 0, AND `just pcb-verify` GATED ON A GREP.
+    # Found 2026-08-28 by fault injection while landing board asks A1'/A4: a
+    # board with a courtyard overlap, an off-outline part or an M2 insert
+    # inside the antenna's 15 mm metal circle printed the fault and STILL
+    # left the bar GREEN, because the recipe's `grep -E "faults:|overlaps:"`
+    # succeeds on the WORD "faults:" whatever number follows it. A gate that
+    # matches the label instead of the value is a report wearing a gate's
+    # clothes. It now exits non-zero, and the recipe gates on that.
+    sys.exit(main())

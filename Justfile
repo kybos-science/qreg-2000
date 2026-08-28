@@ -221,18 +221,52 @@ stl:
     #   qreg.kicad_pcb. Saying so here is not a disclaimer, it is the whole
     #   reason this banner exists: the failure it was written to prevent is
     #   exactly the one we are now knowingly carrying.
+    # CORRECTED A THIRD TIME, 2026-08-28, and the third correction is the
+    # one that stops there being a fourth: THE BANNER IS NOW DERIVED, NOT
+    # TYPED. Every previous version was a hard-coded sentence about
+    # qreg.kicad_pcb, and every one of them went stale the moment the board
+    # moved. This one asserted "qreg.kicad_pcb still has SW3 at (82.5,55)"
+    # and "a cap printed from these files sits 4.09 mm east and 5.00 mm
+    # south of the switch" -- both FALSE from the moment ask A1' landed on
+    # the board, and neither could ever have gone quiet on its own, because
+    # an `echo` of a literal is not a check. The enclosure docs promised
+    # this banner "goes quiet on its own once the move lands"; it could not,
+    # and that promise is what this edit actually repairs.
+    #
+    # It now reads SW3's anchor out of occupants.scad, which gen_occupants.py
+    # writes FROM THE BOARD, so the only way it can lie is if occupants.scad
+    # is stale -- and case.scad asserts on staleness separately, from the
+    # other side.
     echo "configuration: rocker_mode=e, cap_style=tight, sw3_prop=TRUE,"
     echo "  a3_piezo=false, a4_rt1=false"
     echo ""
-    echo "  *** THESE STLs REQUIRE BOARD ASK A1' (SW3 -> board 86.59,60). ***"
-    echo "  qreg.kicad_pcb still has SW3 at (82.5,55). A cap printed from"
-    echo "  these files sits 4.09 mm east and 5.00 mm south of the switch on"
-    echo "  a board ordered today. Move SW3, then run \`just occupants\`."
-    echo "  To print against the board as it IS, the fallback is documented"
-    echo "  in SPEC 7.6:  -D cap_style=\"baseline\" -D sw3_prop=false"
+    python3 - <<'BANNER'
+    import re, sys
+    s = open('occupants.scad').read()
+    m = re.search(r'\["SW3",\s*([-\d.]+),\s*([-\d.]+),\s*"F"\]', s)
+    if not m:
+        sys.exit('  occupants.scad carries no SW3 anchor. Run `just occupants`.')
+    x, y = float(m.group(1)), float(m.group(2))
+    dx, dy = 86.59 - x, 60.00 - y
+    if abs(dx) < 0.005 and abs(dy) < 0.005:
+        print('  A1\' HAS LANDED. occupants.scad has SW3 at (%.2f, %.2f),'
+              % (x, y))
+        print('  which is the only position cap_style="tight" is registered')
+        print('  on. These STLs match the board you can order today.')
+    else:
+        print('  *** THESE STLs REQUIRE BOARD ASK A1\' (SW3 -> 86.59, 60.00).')
+        print('  occupants.scad has SW3 at (%.2f, %.2f), so a cap printed'
+              % (x, y))
+        print('  from these files sits %.2f mm east and %.2f mm south of the'
+              % (dx, dy))
+        print('  switch. Move SW3, then run `just occupants`. To print')
+        print('  against the board as it IS, the fallback is in SPEC 7.6:')
+        print('  -D cap_style="baseline" -D sw3_prop=false')
+    BANNER
     echo ""
-    echo "  A4 (RT1 -> 45,37) is granted but nothing depends on it; its flag"
-    echo "  stays false and its false branch reads the board."
+    echo "  A4 (RT1 -> 45,37) HAS LANDED on the board too. a4_rt1 stays"
+    echo "  false on purpose: its false branch READS the board, so the flag"
+    echo "  is now a no-op rather than a second source of truth."
     for p in base top_print die_print cap tile gauge; do
       out=$(echo "$p" | sed 's/_print//')
       OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "stl/qreg2000-$out.stl" -D "part=\"$p\"" case.scad
@@ -434,19 +468,78 @@ pcb-verify:
     {{KICAD}} sch erc --severity-error --exit-code-violations \
         --format json -o /tmp/kybos-erc.json qreg.kicad_sch 2>&1 \
         | grep -E "^Found" || fail=1
-    echo "== DRC (15 U1 pad-to-edge errors are the documented exception) =="
+    echo "== DRC (15 U1 pad-to-edge + 2 SW3/H4 courtyard: the documented set) =="
     {{KICAD}} pcb drc --severity-error --format json \
         -o /tmp/kybos-drc.json qreg.kicad_pcb 2>&1 | grep -E "^Found"
     {{KPY}} - <<'PY' || fail=1
     import collections, json, sys
     d = json.load(open('/tmp/kybos-drc.json'))
     v = d['violations']
-    refs = collections.Counter(
-        i['description'].split(' of ')[1].split(' ')[0]
-        for x in v for i in x['items'] if ' of ' in i.get('description', ''))
-    other = [x for x in v if x['type'] != 'copper_edge_clearance']
-    print('  %d errors, %d unconnected; by ref: %s'
+    # THE SHAPE OF EVERY EXPECTED EXCEPTION, ASSERTED OUTRIGHT - never a count
+    # and never a "type is allowed" list. Two exception classes now:
+    #
+    #  1. 15 copper_edge_clearance, EVERY item on U1. Espressif's land pattern
+    #     vs the antenna keep-out; resolved at the fab with Eurocircuits'
+    #     "copper up to board edge" (qreg.kicad_dru rule 2b).
+    #  2. exactly ONE courtyards_overlap and ONE npth_inside_courtyard, both
+    #     naming EXACTLY the pair {SW3, H4}. Board ask A1' (2026-08-28) puts
+    #     the Kailh Choc's 15.5 mm courtyard over H4's mounting hole. It is
+    #     legal ONLY because H4 carries no screw and no lid pillar - the SE
+    #     closure screw came off the board (case.scad "FEASIBILITY FINDING",
+    #     holes3 = H1,H2,H3) and H4 is a plain support boss in the BASE,
+    #     under the board. See qreg.kicad_dru rule 2c.
+    #     >>> IF A SCREW OR PILLAR IS EVER RESTORED AT H4, A1' IS DEAD. <<<
+    #
+    # Pairs are compared as SETS OF REFS, so a courtyard overlap between any
+    # other two parts fails even though the count still reads 1.
+    # Item descriptions come in three shapes and ALL THREE must parse, or a
+    # missed shape reads as an empty set and the assertion passes by NOT
+    # LOOKING - the exact failure this gate exists to prevent:
+    #   'Pad 36 [GND] of U1 on F.Cu'   -> owner U1   (' of ' form)
+    #   'NPTH pad of H4'               -> owner H4   (' of ' form)
+    #   'Footprint SW3'                -> owner SW3  ('Footprint ' form)
+    #   'Segment on Edge.Cuts'         -> no owner; it is the board outline
+    # A shape that matches none of these is returned as '?', which cannot
+    # equal any designator, so an unparsed description FAILS rather than
+    # vanishing.
+    def owners(x):
+        out = set()
+        for i in x['items']:
+            t = i.get('description', '')
+            head = t.split(' on ')[0].strip()
+            if ' of ' in head:
+                out.add(head.rsplit(' of ', 1)[1].split(' ')[0])
+            elif head.startswith('Footprint '):
+                out.add(head.split(' ', 1)[1].split(' ')[0])
+            elif t.endswith('Edge.Cuts'):
+                out.add('<edge>')
+            else:
+                out.add('?')
+        return frozenset(out)
+    byt = collections.defaultdict(list)
+    for x in v:
+        byt[x['type']].append(x)
+    edge = byt.pop('copper_edge_clearance', [])
+    cyov = byt.pop('courtyards_overlap', [])
+    npth = byt.pop('npth_inside_courtyard', [])
+    other = [x for t in byt for x in byt[t]]
+    refs = collections.Counter(r for x in edge for r in owners(x))
+    shape = []
+    shape.append(('15 copper_edge_clearance, every one a U1 pad vs the outline',
+                  len(edge) == 15
+                  and all(owners(x) == frozenset(('U1', '<edge>')) for x in edge)))
+    shape.append(('1 courtyards_overlap, exactly {SW3,H4}',
+                  len(cyov) == 1 and owners(cyov[0]) == frozenset(('SW3', 'H4'))))
+    shape.append(('1 npth_inside_courtyard, exactly {SW3,H4}',
+                  len(npth) == 1 and owners(npth[0]) == frozenset(('SW3', 'H4'))))
+    shape.append(('no other violation type',
+                  not other))
+    print('  %d errors, %d unconnected; edge-clearance by ref: %s'
           % (len(v), len(d.get('unconnected_items', [])), dict(refs)))
+    for name, good in shape:
+        print('    %s  %s' % ('ok ' if good else 'BAD', name))
+    if other:
+        print('    unexpected: %s' % sorted(set(x['type'] for x in other)))
     # Unconnected items are split. A SIGNAL net left unrouted is a failure.
     # A GND zone-to-zone ratsnest line is not: KiCad draws one between fill
     # regions not joined ON THAT LAYER, even when both drop a via into the
@@ -459,7 +552,7 @@ pcb-verify:
                  if all('Zone [GND]' in i.get('description', '')
                         for i in u.get('items', []))]
     sig = len(unc) - len(zone_zone)
-    ok = (len(v) == 15 and dict(refs) == {'U1': 15} and not other and sig == 0)
+    ok = all(g for _, g in shape) and sig == 0
     print('  %d unconnected: %d signal, %d GND zone-to-zone ratsnest'
           % (len(unc), sig, len(zone_zone)))
     print('  DRC %s' % ('OK - only the documented exception' if ok else
@@ -476,8 +569,16 @@ pcb-verify:
     echo "== In1.Cu is a solid GND reference =="
     {{KPY}} audit_plane.py 2>&1 | grep -v stdpbase | tail -6 || fail=1
     echo "== floorplan geometry: courtyards, outline, clearances =="
-    {{KPY}} audit_floorplan.py 2>&1 | grep -v stdpbase \
-        | grep -E "faults:|overlaps:|retreat|VIOLATION" || fail=1
+    # GATE ON THE EXIT STATUS, NOT ON THE GREP. This used to be
+    #   audit_floorplan.py | grep -E "faults:|overlaps:|..." || fail=1
+    # which fails only when the grep matches NOTHING - so "faults: 3" passed,
+    # because the word "faults:" was there. audit_floorplan.py also returned 0
+    # unconditionally, so both halves were blind at once. Fixed 2026-08-28
+    # while landing A1'/A4, found by fault injection, not by reading.
+    {{KPY}} audit_floorplan.py > /tmp/kybos-floorplan.txt 2>&1; fp=$?
+    grep -v stdpbase /tmp/kybos-floorplan.txt \
+        | grep -E "faults:|overlaps:|retreat|VIOLATION|EXCEPTION|stale"
+    [ "$fp" = 0 ] || fail=1
     echo
     [ "$fail" = 0 ] && echo "BAR GREEN" || echo "BAR RED"
     exit "$fail"

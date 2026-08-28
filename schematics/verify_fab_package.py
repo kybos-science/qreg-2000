@@ -20,6 +20,7 @@ Reads only. Never modifies the board or the package.
 import csv
 import json
 import os
+import math
 import re
 import sys
 
@@ -138,7 +139,15 @@ INNER_UNRENAMED = ('qreg-GND.gbr', 'qreg-PWR.gbr')
 
 
 def board_footprints():
-    """ref -> (x, y, rot, layer, npth[list of (dia, x, y)], pth[list])."""
+    """ref -> dict(x, y, rot, layer, npth, pth); npth/pth are
+    [(diameter_mm, board_x, board_y), ...] in BOARD (page) coordinates.
+
+    The positions used to be parsed and thrown away, and the docstring
+    claimed they were kept. That let the SW3 drill check below be written
+    against a BOX around the switch instead of against the switch's own
+    hole positions - which is why landing ask A1' (SW3 -> board 86.59,60)
+    broke it: H4's unrelated 2.2 mm hole moved inside the box.
+    """
     s = open(PCB).read()
     out = {}
     for b in re.split(r'\n\t\(footprint ', s)[1:]:
@@ -154,9 +163,13 @@ def board_footprints():
             pos = re.search(r'\(at ([-\d.]+) ([-\d.]+)', pad)
             if not (kind and drill and pos):
                 continue
+            px, py = float(pos.group(1)), float(pos.group(2))
+            a = math.radians(-rot)
+            gx = fx + px * math.cos(a) - py * math.sin(a)
+            gy = fy + px * math.sin(a) + py * math.cos(a)
             (npth if kind.group(1) == 'np_thru_hole' else
              pth if kind.group(1) == 'thru_hole' else []).append(
-                float(drill.group(1)))
+                (float(drill.group(1)), gx, gy))
         out[ref] = dict(x=fx, y=fy, rot=rot, layer=lay, npth=npth, pth=pth)
     return out
 
@@ -322,7 +335,7 @@ def main():
 
         # ground truth: every np_thru_hole pad on the board
         want = sorted(round(d, 3)
-                      for f in fps.values() for d in f['npth'])
+                      for f in fps.values() for d, _, _ in f['npth'])
         got = sorted(round(d, 3) for d, _, _ in nholes)
         if got != want:
             bad('NPTH programme holds %s, board defines %s'
@@ -336,25 +349,36 @@ def main():
             bad('SW3 has %d non-plated holes on the board, expected 3 '
                 '(two 1.9 mm pegs + one 3.45 mm centre boss)' % len(sw3['npth']))
         else:
-            # Excellon Y is negated relative to KiCad Y.
-            near = [(d, x, y) for d, x, y in nholes
-                    if abs(y + sw3['y']) < 6.0 and abs(x - sw3['x']) < 7.0]
-            dias = sorted(round(d, 2) for d, _, _ in near)
-            if dias != sorted(round(d, 2) for d in sw3['npth']):
-                bad('SW3 mounting holes not found in the NPTH programme at '
-                    'the switch position: found %s near (%.2f, %.2f), board '
-                    'defines %s' % (dias, sw3['x'], sw3['y'],
-                                    sorted(sw3['npth'])))
-            else:
-                notes.append('SW3 Kailh Choc: %s mm NON-PLATED at (%.2f, %.2f)'
-                             % (dias, sw3['x'], sw3['y']))
-            trespass = [(d, x, y) for d, x, y in pholes
-                        if abs(y + sw3['y']) < 6.0 and abs(x - sw3['x']) < 7.0
-                        and round(d, 2) in dias]
-            if trespass:
-                bad('SW3 mounting-hole diameters also appear in the PLATED '
-                    'programme: %s. If these are plated the switch may not '
-                    'seat and the centre boss can short to a plane.' % trespass)
+            # EACH OF SW3's THREE HOLES, BY ITS OWN COORDINATE - not "the set
+            # of diameters inside a box around the switch". The box form was
+            # weaker in the direction that matters (it never pinned a hole to
+            # a position) AND fragile in the direction that does not: ask A1'
+            # slid the switch onto H4, whose unrelated 2.2 mm hole then sat
+            # inside the box and failed a check about SW3. Excellon Y is
+            # negated relative to KiCad Y.
+            TOL = 0.05
+            ok_all = True
+            for d, gx, gy in sorted(sw3['npth']):
+                hit = [h for h in nholes
+                       if abs(round(h[0], 2) - round(d, 2)) < 1e-6
+                       and abs(h[1] - gx) < TOL and abs(h[2] + gy) < TOL]
+                if len(hit) != 1:
+                    bad('SW3 %.2f mm hole at (%.3f, %.3f) appears %d times in '
+                        'the NON-PLATED programme, expected exactly once'
+                        % (d, gx, gy, len(hit)))
+                    ok_all = False
+                clash = [h for h in pholes
+                         if abs(h[1] - gx) < TOL and abs(h[2] + gy) < TOL]
+                if clash:
+                    bad('SW3 %.2f mm hole at (%.3f, %.3f) also appears in the '
+                        'PLATED programme as %s. If it is plated the switch '
+                        'may not seat and the centre boss can short to a '
+                        'plane.' % (d, gx, gy, clash))
+                    ok_all = False
+            if ok_all:
+                notes.append('SW3 Kailh Choc: %s mm NON-PLATED, each at its '
+                             'own position, none plated'
+                             % sorted(round(d, 2) for d, _, _ in sw3['npth']))
         notes.append('drill: %d plated hits, %d non-plated hits'
                      % (len(pholes), len(nholes)))
 

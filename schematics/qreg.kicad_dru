@@ -209,6 +209,58 @@
 #  carries a price or pooling penalty is NOT documented publicly - ask when
 #  quoting.]
 
+# --- 2c. SW3's courtyard over H4, and why it is not a rule ------------------
+# Board ask A1' (owner-approved 2026-08-28) moved SW3 to board (86.59, 60.00)
+# to hold the keycap's 0.8182 proportion to the enclosure face's south-east
+# corner. Two consequences land in DRC and neither can be expressed as a rule
+# here, so they are written down instead - the same disposition as 2b.
+#
+#   courtyards_overlap    SW3 <-> H4
+#   npth_inside_courtyard H4's NPTH inside SW3's courtyard
+#
+# The Kailh Choc's 15.5 mm courtyard now covers H4's M2 clearance hole, which
+# sits 6.41 mm east and 5.00 mm south of the switch centre - inside the 13.7 mm
+# switch body, not merely inside the courtyard halo.
+#
+# IT IS LEGAL BECAUSE NOTHING STANDS AT H4 ABOVE THE BOARD. The south-east
+# closure screw came off the board entirely: enclosure/case.scad's
+# "FEASIBILITY FINDING" moved it to a post outside the outline at model
+# (104.0, 3.4), and holes3 - the screws that pass through the board - is
+# H1, H2, H3. H4 keeps a plain support boss in the BASE, under the board,
+# which the board lands on. That boss is directly under the collapse key,
+# which is where finger load wants support, so this is better than neutral.
+#
+#   >>> IF A SCREW, PILLAR OR HEAT-SET INSERT IS EVER RESTORED AT H4, ASK A1'
+#   >>> IS DEAD: the head or pillar collides with the switch body.
+#
+# NOT SUPPRESSED, AND DELIBERATELY SO. A .dru rule cannot express "these two
+# specific footprints may overlap", and a rule that could would be a rule that
+# stops looking. Both violations are instead asserted BY SHAPE in two
+# independent places, so a typo in either is caught by the other:
+#   * `just pcb-verify` requires exactly one courtyards_overlap and exactly
+#     one npth_inside_courtyard, each naming exactly the pair {SW3, H4}.
+#   * schematics/audit_floorplan.py carries OVERLAP_EXC = {{SW3, H4}} and
+#     EDGE_EXC = {'SW3': 0.25}, both of which fail if the geometry moves off
+#     the declared value in EITHER direction, and fail if the condition stops
+#     occurring at all - a stale allowance is a false claim.
+#
+# INJECTION EVIDENCE 2026-08-28 (each run through the real `just pcb-verify`):
+#   FID3 restored to (133,95) -> a SECOND courtyard overlap  -> CAUGHT
+#   H4 moved 6 mm east -> the declared overlap disappears     -> CAUGHT
+#   SW3 moved 0.05 mm south (edge 0.25 -> 0.20)               -> CAUGHT
+#   SW3 moved 0.10 mm north (edge 0.25 -> 0.36, i.e. BETTER)  -> CAUGHT
+#   SW3 restored to (82.5,55) -> both exceptions stale        -> CAUGHT
+#   the board as it stands                                    -> silent
+#
+# NOTE ALSO WHAT DRC DOES NOT CHECK HERE. SW3's courtyard reaches board
+# y 67.75 against a 68.00 outline, and KiCad HAS NO COURTYARD-TO-BOARD-EDGE
+# RULE AT ALL - the 0.30 mm floor it breaches by 0.05 mm belongs to
+# audit_floorplan.py, not to KiCad and not to the fab. To that SOUTH edge:
+# nearest SW3 copper or hole 6.28 mm (the 3.45 mm centre boss), silk box
+# 0.40 mm, switch body (F.Fab, 15 x 15) 0.50 mm nominal and 0.30 mm at the
+# +-0.20 mm outline tolerance - so the body never overhangs the routed edge.
+# East, for completeness: copper 2.96, silk 1.81, courtyard 1.66.
+
 # --- 3. HV generator compartment -------------------------------------------
 # The mirror of rule 1, and it exists because the failure it catches is the
 # one nobody looks for: an ANALOG net wandering into the switching
