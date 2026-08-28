@@ -57,6 +57,14 @@ for c in "se 104.8 2.6 45" "sw 2.6 2.6 315" "nw 2.6 76.8 225" "ne 104.8 76.8 135
       -D 'part="assembly"'
 done
 
+# 2c-bis. THE SE CORNER WITH A1' TAKEN. The four-corner loop above renders
+#     case.scad's defaults, i.e. the board as built -- so it shows the key
+#     where it is today and NOT where the approved move puts it. A1' moves
+#     the key into this exact corner, so the corner set had a hole precisely
+#     where the decision lands. Standing view, paired with corner-se.
+sel corners && r corner-se-a1prop "104.8,2.6,$H_TOP,64,0,45,58" "Tomorrow Night" \
+    -D 'part="assembly"' -D 'sw3_prop=true'
+
 # 2d. the die plateau's own edge, raking, and the pip crowns standing proud
 sel die && r die-detail "53.7,39.7,25.0,72,0,20,72" "Tomorrow Night" \
     -D 'part="assembly"'
