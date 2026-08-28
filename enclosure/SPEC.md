@@ -244,9 +244,20 @@ The bezel (10.50 tall, centred on a 9.05 cut-out) crosses the seam by
 ~0.3 mm, so **the horizon reveal dies into the rocker crown** — which is
 what `DESIGN.md` §2.2 wrote down for rev A and had to fake with a groove.
 
-### 6.2 Where on the wall — the owner's question, answered
+### 6.2 Where on the SOUTH wall — SUPERSEDED BY §6.3
 
-**Anywhere.** The wall does not constrain it, and since the board is not
+> **This section answered "where along the south wall", and the owner then
+> asked a better question — "which wall" — and ruled EAST. §6.3 is the live
+> answer; this is kept because its reasoning is what made the east seat
+> obviously right once the question widened.** Three things in it are now
+> stale and are corrected rather than left to mislead: the `se` seat is
+> **85.0**, not 87.0 (`x_off` moved H4's boss west, §9 #20); the `sw`
+> seat's separation from the collapse key is **65.23 mm** centre-to-centre,
+> not the 46 mm estimated here; and **J4 no longer follows the rocker** —
+> ask A2 is withdrawn (§8), so J4 stays frozen at (68, 60.5) and every
+> "wire run in the bay" figure below is the pre-withdrawal one.
+
+**Anywhere on that wall.** The wall does not constrain it, and since the board is not
 frozen, J4 follows the rocker. What actually differs:
 
 | seat | model x | wire run in the bay | crosses the piezo duct | reads as |
