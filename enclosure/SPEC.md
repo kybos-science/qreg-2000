@@ -601,10 +601,22 @@ enters the PCB" idea, delivered for one printed post.
 
 **A2 — J4 follows the rocker** (§6.2). It is a 2-pin wire header.
 
-**A3 — Move BZ1 to board (81.5, 60)**, back side. It puts the piezo vent at
-the east end of the south wall, opposite the rocker, and it moves a
-mechanical noise source and a current spike 50 mm away from the avalanche
-chains. Free improvement.
+**A3 — Move BZ1 to board (81.5, 60)**, back side. **Reclassified 2026-08-28
+from "free improvement" to a DEPENDENCY, because it is one.** It puts the
+piezo vent at the east end of the south wall, opposite the rocker, and it
+moves a mechanical noise source and a current spike 50 mm away from the
+avalanche chains. What was not noticed until the reconciliation is that
+**without it, the owner's approved west rocker seat is not buildable**: at
+BZ1's as-built board x 32 the vent spans model x 27.2–43.2 and a west-seated
+rocker's aperture is 20.18–33.83, so **two of the four vent holes are inside
+the switch opening**. It renders silently and prints as a hole in a hole.
+
+This is older than the die reconciliation — at `x_off` 5.70 the same pair
+overlapped by 4.1 mm — and no gate saw it, because `just gates` runs the
+`se` seat and every render but `face-asbuilt` runs `sw3_prop=true`.
+`case.scad` now **asserts** on the pair (§9 #21), `face-asbuilt` renders the
+`se` seat because that is what "as built" actually means on both counts, and
+until A3 lands the rocker cannot sit at the west.
 
 **A4 — Move RT1 to board (45, 37)**, back side, so the thermistor presses
 the middle of the cell rather than 3 mm from its corner.
@@ -664,6 +676,7 @@ given for the hardware side to reconcile.
 | **18** | `case.scad` `tile()` | pip crown = 45° skirt, then a land of `pip_crown_h − pip_cs`, then a 45° return | **the land was −0.20 mm.** With crown 4.60 and bore 3.40 the countersink is **0.60**, not the 0.40 the comment claimed, so the middle cylinder had a negative height — which OpenSCAD drops silently. The crown shipped with a gap in it while the source read as if it did not, and the following cone then started *below* the plateau's top face. **Fixed**: two cones and no cylinder, with the lit top face derived (`pip_top_d = pip_crown_d − 2·pip_crown_h`), a form that cannot express the fault |
 | **19** | `SPEC.md` §7.1 optical table, and the same table in `case.scad` | Ø3.4 aperture, `L = face_t + plat_h = 3.60`, neighbour at the full pitch | **wrong twice, both flattering.** (a) the countersink reopens the top of the bore, so `L = face_t + plat_h − pip_cs` = **2.77**, not 3.60; (b) on a quincunx the centre pip's nearest neighbour is a **corner pip at p/√2**, not one at the pitch — the shortest distance, and the one that decides. The real margin at 15.40 was **2.6°**, not 17.0°. **Fixed, and it still passes**: at the board's 17.00 it is 3.2° |
 | **20** | `case.scad` `rk_x` | `se` seat at model x 87.0, "and not 88.2 because at 88.2 the body laps H4's boss at 96.2–102.8" | the boss numbers were right for `x_off` 5.70 and the *seat* became a collision the moment A8 moved the board west: the boss went to **92.9–99.5** and the body at 87.0 reaches **93.85**. **This is the seat `just gates` runs**, so the gate would have been checking a case that cannot be built. **Fixed**: re-derived to **85.0**, 1.05 mm clear. The old comment's boss figures were also 0.80 mm out on their own terms — `bx(93)` at `x_off` 5.70 is model 98.70, so the Ø6.6 boss ran 95.40–102.00, not 96.2–102.8. It was harmless then and is corrected in the source now |
+| **21** | `case.scad` south wall | the piezo vent and the rocker are placed by two different variables and nothing checked them against each other | **`sw3_prop=false` with `rocker_mode="sw"` puts two vent holes inside the rocker's aperture** — vent model x 27.2–43.2 across a 20.18–33.83 cut-out. That pair is the board as built plus the owner's approved rocker seat, and it is the configuration `face-asbuilt` was rendering. Pre-dates the die reconciliation (4.1 mm of overlap at `x_off` 5.70) and no gate saw it: the gates run `se`, the renders run `sw3_prop=true`. **Fixed** as an `assert()` with the arithmetic in its message, so the combination fails loudly instead of drawing. The underlying question is board ask **A3** (§8) |
 | 10 | `gen_occupants.py` | body extent = pads ∪ F.SilkS, as a bounding box | correct for cardinal parts, **wrong for U1**: the bbox of a 45°-rotated part overstates it by up to 3.6 mm on the diagonal, enough to paint the reserved support post at (70,20) as a collision against a real 3.04 mm clearance. `case.scad` overrides U1 with the true rotated square; worth carrying into the generator |
 
 ## 10. Cost
