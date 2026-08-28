@@ -234,7 +234,10 @@ stl:
     # shipped file for weeks with nothing reading it.
     OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o /tmp/kybos-manifest.stl \
       -D 'part="manifest"' case.scad 2>&1 | grep -E 'MANIFEST' \
-      | sed 's/^ECHO: //;s/"//g' > /tmp/kybos-manifest.txt
+      | sed 's/^ECHO: //;s/"//g' > /tmp/kybos-manifest.txt || true
+    # `|| true` is load-bearing: part="manifest" emits echoes and NO geometry,
+    # so openscad exits non-zero on an empty top-level object and `set -e`
+    # killed the recipe before the check it had just written could run.
     cd .. && uv run python3 host/stlcheck.py --manifest /tmp/kybos-manifest.txt "enclosure/stl/*.stl"
 
 # Regenerate occupants.scad from the PCB. It is generated, never hand-edited.

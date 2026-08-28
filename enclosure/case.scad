@@ -913,9 +913,17 @@ module duct_bore()
 // x = W — not the cavity's inner face at W - wall. Mixing those two is a
 // 1.60 mm error and I made it: it is what put the rocker-buttress probe
 // outside the buttress and is corrected here and in SPEC 6.3a.
+// The SOUTH-wall seats' cradle moved from by(61) to by(56). At by(61) its
+// body reached y 20.00 while the rocker's terminal blades run y 10.20-16.70,
+// so a blade clipped the cradle's top corner -- 0.07 mm3, z 5.92-6.09,
+// because the cradle stands 6.09 high and the blades start at 5.925. Latent
+// like the collar film: with base() exporting an empty tray there was no
+// cradle to clip. by(56) puts the body at y 18.00-25.00, clear of the
+// terminals by 1.30, and it merges into the cell ribs at 24.30, which is
+// fine -- they are both bay furniture in the same shell.
 cradle_rk = rk_wall == "e"
   ? [W - rk_body_d - rk_term_l - 6, rk_u]           // (84.70, 34.00)
-  : [rk_x + 6, by(61)];
+  : [rk_x + 6, by(56)];   // was by(61); see below
 module disconnect_cradles()
   for (p = [[bx(cell_x0+16), by(cell_y0+cell_d+7)], cradle_rk])
     translate([p[0], p[1], bay_z0]) difference() {
