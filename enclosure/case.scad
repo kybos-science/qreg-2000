@@ -92,10 +92,23 @@ sw3_prop     = false;    // false = SW3 as built at (82.5,55)  <- SHIPPING
 // west rocker seat needs. Two asks, two flags.
 a3_piezo     = false;    // false = BZ1 as built at (32,60)  <- SHIPPING
                          // true  = BZ1 at board (81.5,60), ask A3
+// A4 — GRANTED BY THE OWNER 2026-08-28, and the default is STILL false, for
+// the same reason sw3_prop's is: a granted ask is not a moved board. The
+// difference here is that the false branch no longer carries a literal — it
+// reads OCC_ANCHOR, so the day the board actually moves RT1 to (45,37) the
+// false branch becomes (45,37) on its own and this flag quietly stops
+// mattering. That is what a flag guarding a board ask should do.
+a4_rt1       = false;    // false = RT1 where the BOARD says  <- SHIPPING
+                         // true  = RT1 at board (45,37), ask A4 (granted)
 // A3 IS WITHDRAWN as of the east ruling — the rocker and the sounder are on
 // different walls now, so the piezo has no reason to move and the default is
 // the board as it actually is. The flag stays because "sw" still cannot be
 // built without A3 and the assert still has to be able to say so.
+
+// The board occupant model, generated from the PCB. Included HERE, above
+// [2], because [2] reads rt1/bz1/j3/j4 out of its OCC_ANCHOR table. See
+// [12] for what is in it and why.
+include <occupants.scad>
 
 // ---------------------------------------------------------------------
 // [1] Envelope and the z stack — every term argued in SPEC.md 3
@@ -252,8 +265,14 @@ pips  = [[pip_c[0]-pip_p/2, pip_c[1]-pip_p/2],
 // for. New gaps 4.009 / 4.900, ratio 0.8182 — identical to four places.
 sw3   = sw3_prop ? [86.59,60] : [82.5,55]; // collapse keyswitch, Kailh Choc
 usb_x = 53;                                // J2 centreline, board frame
-j3    = [34,60.5]; j4_built = [68,60.5];
-rt1   = [50,45];                           // thermistor, BACK side
+j3    = occ_anchor("J3"); j4_built = occ_anchor("J4");
+// A4 -- GRANTED BY THE OWNER 2026-08-28. RT1 moves to board (45, 37) so the
+// thermal pad presses the MIDDLE of the cell rather than near its edge. The
+// 2026-08-28 bay re-layout moved the pocket 8 west and 3 north, which took
+// the pad's south margin inside the pocket from 4.00 mm to 1.00; A4 takes it
+// to 9.00. The false branch READS THE BOARD, so when the board actually
+// moves RT1 this flag becomes a no-op instead of a second source of truth.
+rt1   = a4_rt1 ? [45,37] : occ_anchor("RT1");   // thermistor, BACK side
 // Piezo BZ1, BACK side. Murata PKLCS1212E4001-R1, 12.0 x 12.0 x 3.0 mm SMD,
 // PASSIVE piezoelectric (externally driven), 4 kHz. Sourced 2026-08-27.
 // The part had to grow from the Ø9 the floorplan assumed: every Ø9 sounder
@@ -268,7 +287,7 @@ rt1   = [50,45];                           // thermistor, BACK side
 // bezel. Two events at the two ends of a 107 mm wall is also the better
 // elevation — which is one more argument for the "sw" seat, where the
 // sounder lands east and the split is natural.
-bz1    = a3_piezo ? [81.5,60] : [32,60];
+bz1    = a3_piezo ? [81.5,60] : occ_anchor("BZ1");
 bz_sz  = [12.0, 12.0, 3.0];
 
 // Cell pocket, board frame. Chosen against four constraints at once:
@@ -1376,7 +1395,11 @@ module gauge() {  // go / no-go plug gauge for the rocker cut-out (a tool)
 // hand, from the datasheet cited in [3] — and therefore ABLE TO DRIFT,
 // which is disclosed in docs/EU-COMPLIANCE.md 4.5.
 // =====================================================================
-include <occupants.scad>
+// (the `include` itself is at the TOP of this file, not here: [2] reads its
+// board anchors out of OCC_ANCHOR via occ_anchor(), and OpenSCAD resolves an
+// included file's variables at the point the include appears, so including
+// it down here left OCC_ANCHOR undef for every use above -- the anchor
+// lookup asserted on its own success case.)
 
 // LIVENESS ON THE OCCUPANT MODEL, same reasoning as probes() in [12b].
 // `internal` is occupant-vs-occupant, so an EMPTY occupants.scad passes it
@@ -1385,6 +1408,23 @@ include <occupants.scad>
 // silently lost the parts the design turns on. Named parts, not just a
 // count, because a truncated file can have the right length.
 function occ_has(list, ref) = len([for (o = list) if (o[0] == ref) 1]) > 0;
+
+// BOARD ANCHORS ARE READ FROM THE BOARD, not typed here. Four of them
+// (rt1, bz1, j3, j4_built) used to be literals in [2] because back-side SMT
+// has no F.SilkS and so never reached OCC_TOP -- so the board could move a
+// part and every gate would still pass, checking the enclosure against its
+// own number instead of against the board. That is the silent drift channel,
+// and A4 (RT1 -> 45,37) is the ask that walked straight into it. Now the
+// generator emits OCC_ANCHOR for every footprint on both sides and this
+// looks them up, so a board move either propagates or fails loudly.
+function occ_anchor(ref) =
+  let (h = [for (a = OCC_ANCHOR) if (a[0] == ref) [a[1], a[2]]])
+  assert(len(h) == 1,
+    str("occupants.scad has no anchor for ", ref,
+        " -- the enclosure is positioned against it. Regenerate with ",
+        "`just occupants`, and if the part has been deleted from the board ",
+        "the enclosure needs a design decision, not a default."))
+  h[0];
 assert(len(OCC_TOP) >= 7 && len(OCC_BOT) >= 6,
   str("occupants.scad is short: ", len(OCC_TOP), " top-side bodies and ",
       len(OCC_BOT), " solder joints, expected at least 7 and 6. ",

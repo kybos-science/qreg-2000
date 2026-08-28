@@ -211,14 +211,17 @@ stl:
     #!/usr/bin/env bash
     set -euo pipefail
     cd enclosure
-    # These export case.scad's OWN defaults -- sw3_prop=true, rocker "sw" --
-    # which is the PROPOSED configuration, not the board as built. It asks
-    # the board for SW3 at (82.5, 60) and BZ1 at (81.5, 60), neither of which
-    # the board has yet. Printed against today's board the keycap aperture is
-    # 5 mm off the switch. Named here rather than discovered on a bed.
-    echo "configuration: sw3_prop=true, rocker_mode=sw  (the PROPOSAL --"
-    echo "  needs board asks A1' and A3; add -D sw3_prop=false -D"
-    echo "  rocker_mode='\"se\"' for the board as it stands today)"
+    # CORRECTED 2026-08-28, and the correction is the point: this text used
+    # to say the export was the PROPOSAL (sw3_prop=true, rocker "sw"),
+    # needing two board asks nobody had granted, so a print off these files
+    # would have had its keycap aperture 5 mm off the switch. Since the
+    # defaults were inverted, case.scad's own defaults ARE the board as
+    # built, and that is what ships.
+    echo "configuration: rocker_mode=e, sw3_prop=false, a3_piezo=false,"
+    echo "  a4_rt1=false  --  THE BOARD AS BUILT. Needs nothing from anyone."
+    echo "  Board asks A1' (SW3 -> 86.59,60) and A4 (RT1 -> 45,37) are"
+    echo "  GRANTED but not yet in qreg.kicad_pcb; their flags stay false"
+    echo "  until it moves, so these STLs match the board you can order today."
     for p in base top_print die_print cap tile gauge; do
       out=$(echo "$p" | sed 's/_print//')
       OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "stl/qreg2000-$out.stl" -D "part=\"$p\"" case.scad

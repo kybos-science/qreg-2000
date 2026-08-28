@@ -34,10 +34,12 @@ sel hero && r hero "$CX,$CY,$CZ,62,0,25,330" "Tomorrow Night" \
 # 2. the face, straight on, true proportion
 sel face && r face "$CX,$CY,$CZ,0,0,0,250" "Tomorrow Night" \
     -D 'part="assembly"'
-# 2b. the face with board ask A1' TAKEN — the collapse key 5 mm south. The
-#     naming is inverted from what it used to be, and deliberately: since
-#     2026-08-28 case.scad's DEFAULTS are the product as it can be built
-#     today, so `face` is now the as-built view and this is the proposal.
+# 2b. the face with board ask A1' TAKEN. A1' is now APPROVED (owner,
+#     2026-08-28) in its COMBINED form -- 5 mm south AND 4.091 east, the key
+#     sliding along the face's SE-corner diagonal so the 0.8182 edge-gap
+#     ratio is preserved. This is therefore the APPROVED face, and `face`
+#     above is the one the board can build today. They differ, and they stay
+#     both rendered until qreg.kicad_pcb moves SW3 to (86.59, 60).
 sel face && r face-a1prop "$CX,$CY,$CZ,0,0,0,250" "Tomorrow Night" \
     -D 'part="assembly"' -D 'sw3_prop=true'
 
