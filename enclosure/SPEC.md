@@ -198,7 +198,7 @@ reviewer can check it against the drawing in ten seconds.
 | bezel | 15.00 × 10.50, standing 1.50 proud |
 | body | 13.70 (+0/−0.1) × 9.00 (+0/−0.2), **10.20** deep |
 | terminals | 3 × (0.40 ±0.03 × 3.70 ±0.10 × **6.50** long), 5.00 pitch, 13.20 across |
-| **total behind the bezel face** | **16.70** |
+| **total, bezel TOP face to blade tips** | **16.70** (behind the *panel*: 15.20 — see §9 #27) |
 | cut-out, panel 0.70–1.25 | 13.50–13.60 × 9.00–9.10 |
 | cut-out, panel **1.25–2.00** | **13.60–13.70 × 9.00–9.10** |
 
@@ -221,6 +221,49 @@ dimensions in XY, which makes the 9.05 worse, not better.
 
 Panel thickness **1.6 mm**, mid-range of the datasheet's 1.25–2.00 band, not
 `wall_s = 2.0` sitting exactly at the maximum where retention is marginal.
+
+### 6.0a Two models of this switch, and they do different jobs
+
+`occ_rocker()` is the **gate** model and `rocker_art()` is the **picture**
+model, and the split is deliberate.
+
+`occ_rocker()` is what `fitcheck`, `internal` and `minclear` measure. It is a
+box: bezel slab, body slab, **three** full-length terminals where the part
+has two, the datasheet-**minimum** body in a light interference fit, and
+16.70 mm of intrusion behind the panel where the drawing gives 15.20 (§9
+#27). Every one of those is pessimistic on purpose. It is not an attempt to
+draw the switch.
+
+`rocker_art()` is datasheet-faithful — bezel bevel, the paddle in its two
+rest positions, the two moulded shoulders per terminal, blades at positions 1
+and 2 only — and it exists so `enclosure/img/marketing` shows the RS601HL
+instead of the collision box, which is what it showed until 2026-08-28. It is
+**render-only in the same sense as `seam_ink()` and `face_ink()`**: it
+appears in `render_parts.scad`, `assembly()` and `exploded()`, and in no
+gate. It is smaller than the occupant on every axis, so a gate that started
+measuring it would relax every clearance in this section *and still report
+PASS* — the failure mode this file has already logged three times (#18, #22,
+§12b).
+
+Where its numbers come from, since half of them are not dimensioned on the
+drawing: the flange (15.00 × 10.50 × 1.50), body, shoulders, blades and
+pitch are **dimensioned**; the 8.70 body depth, the 1.50 shoulder height and
+the 5.00 bare-blade protrusion are **derived** from the chain in §9 #27; the
+bezel bevel (top face 12.10 × 8.00 over 0.80, on a 0.70 skirt), the paddle
+window (10.60 × 6.40), the paddle silhouette and the 2.30 mm IEC symbols are
+**scaled** off a 600 dpi render of the sheet at 63.2 px/mm; and the paddle
+width (6.20), the symbols' positions along the paddle (±1.70) and the shape
+of the snap barbs are **guesses**, flagged as such in the source. The drawing
+gives no travel angle, so none was invented: the two rest positions are the
+traced silhouette and its mirror, which is what they are on the real part.
+
+**The render shows the switch ON**, because every marketing frame shows the
+product lit and a lit device with its power switch in the off position is
+wrong in the way people notice. The drawing itself is drawn OFF — its front
+view puts the circle on the half that is pressed in, and IEC 60417-5008
+pressed is off — so `rka_state = "on"` mirrors it. The bar sits at the south
+end of the east wall, which is the viewer's left in `east.png`; nothing
+electrical depends on that, as the part is a 2-pole ON-OFF on two leads.
 
 ### 6.1 Retention, four ways
 
@@ -1575,6 +1618,9 @@ given for the hardware side to reconcile.
 | **24** | `case.scad` `duct()` | void cut ran `floor_t-eps` for `bay_h`, i.e. 1.59 → 12.69 | **a 0.01 mm FILM of plastic capping the acoustic chamber**, 1.44 mm³ of it, against a collar top of 12.70. It seals the sounder into a closed box and fouls the board plane. Latent, and invisible for exactly as long as #22 was live: with `base()` exporting an empty tray there was no collar for the cut to fall short of. **FIXED** — `bay_h + 2*eps` clears both ends |
 | **25** | `case.scad` `cradle_rk`, south seats | cradle at `by(61)`, body y 13.00–20.00 | **the rocker's terminal blades clip it.** Blades run y 10.20–16.70 at z 5.925 and the cradle stands 6.09 high — 0.07 mm³ on both south-wall fallback seats. Same masking as #24. The east seat, which ships, never had it: its cradle rides `rk_place()`'s frame, not `rk_x`. **FIXED** — `by(56)`, body y 18.00–25.00, clear by 1.30 |
 | **26** | `case.scad` `occ_wire_corridor()` | east leg's hull anchored on `cradle_rk` itself | **the corridor ran through the cradle it starts from (10.98 mm³) and through `SW3`'s reaction post (40.19 mm³).** Mine, introduced with the east leg and found by the gate on its first full run. The second half is the instructive one: I verified the route against `SW3` at the A1′-approved (86.59, 60) rather than the **as-built** (82.5, 55) — the position that ships and the one the gates pin. **FIXED** — the leg starts at the cradle's west face; re-checked against both positions, 3.00 mm clear as built and 7.09 under A1′ |
+| **27** | `SPEC.md` §6, `case.scad` `[3]` header, `rk_s_reach` | "TOTAL behind the bezel face = 10.20 + 6.50 = 16.70" | **two figures added from different data.** On drawing RS601HL-1010011BB the 10.20 starts at the PANEL face, the 6.50 starts at the BODY's bottom face 1.50 higher than the shoulders end, and the 16.70 starts at the bezel's TOP face 1.50 proud of the panel. The chain that closes is 1.50 bezel + 8.70 body + 1.50 shoulders + 5.00 bare blade = 16.70 **from the bezel top**, so the real intrusion behind the panel is **15.20**. `occ_rocker()` models 16.70 behind the panel and is therefore **1.50 mm conservative**. **DOCUMENTED, NOT FIXED, AND THAT IS THE DECISION**: the error is in the safe direction, every gate is green against the pessimistic figure, and shrinking an occupant to match a drawing is the exact shape of a gate going quiet (#18, #22). The correct decomposition is written out over `rocker_art()`; the occupant keeps its number |
+| **28** | `case.scad` `cap()` | brim + riser extruded from `H - face_t` (23.00) | **the keycap is 1.60 mm inside the face plate at rest, on every style.** The brim is `cap_plan(0)` — 24.60 mm square at `cap_style="tight"` — and the aperture is 20.70 × 18.70, so a ring of brim occupies the plate's own material for the plate's full 1.60 mm thickness. Measured: `intersection(){ cap(); top(); }` = **320.68 mm³**, z 23.00–24.60. **NO GATE CAN SEE THIS**: `fitcheck` intersects the *union* of `shells()` with the occupants, and `cap()` and `top()` are both in `shells()`, so shell-versus-shell interference is outside every gate this file has. Lifting the brim to `H` removes the interference and leaves the cap's underside **exactly on** the face plane — 0.00 mm of rest gap against 3.00 mm of Choc travel, i.e. the face plate is the travel stop and the switch never reaches its 1.50 mm actuation point. A top-hat cap needs brim standoff ≥ travel + margin ≈ 3.30 mm, so it would have to stand 4.50 mm proud instead of `cap_prd` 1.20, or stop being a top-hat. **NOT FIXED — reported.** This is the product's only control and the shape of the fix is a design decision, not a typo |
+| **29** | `gen_occupants.py` `HEIGHTS["SW3"] = 3.5` | `SW3` body 3.50 mm above the board, top at model z 17.75 | **that is rev A's `PTS645SM43` tact switch** (`SPEC-revA.md` §"3.5 case, 4.3 plunger, 0.25 travel"), carried forward when the Choc replaced it. The Kailh Choc v1 housing stands **5.00 mm** above the PCB — top at **19.25** — with the stem 3.00 proud of that and 3.00 mm of travel, so the stem is flush with the housing at bottom-out (official drawing CPG135001D01 rev A0; there is no Choc datasheet in `docs/datasheets/` and no file in this repo cites one). The occupant is **1.50 mm short**, which is the false-PASS direction `gen_occupants.py`'s own header warns about, and every `fitcheck`/`internal` clearance over `SW3` is optimistic by that much. It also invalidates §7.6.2(c)/§11.1: "22.00 keeps 1.25 mm of clearance at full travel" is derived from the 17.75 top; against 19.25 a skirt at 22.00 reaches 19.00 at full travel, which is **0.25 mm of interference**. **NOT FIXED** — the occupant is generated, the fix belongs in the generator, and it re-opens every SW3 number in this file |
 | 10 | `gen_occupants.py` | body extent = pads ∪ F.SilkS, as a bounding box | correct for cardinal parts, **wrong for U1**: the bbox of a 45°-rotated part overstates it by up to 3.6 mm on the diagonal, enough to paint the reserved support post at (70,20) as a collision against a real 3.04 mm clearance. `case.scad` overrides U1 with the true rotated square; worth carrying into the generator |
 
 ## 10. Cost
@@ -1601,8 +1647,17 @@ disconnects that remove a pinch hazard, and feet.
 
 1. **The cap's guide-skirt engagement is 0.40 mm** and `tight` has a 5.35 : 1
    lever on the Choc stem. Running the cap's skirt from 23.00 down to 22.00
-   gives 1.40 mm and keeps 1.25 mm at full travel. **One line, and it should
-   land before the first print.** §7.6.2(c).
+   gives 1.40 mm. ~~One line, and it should land before the first print.~~
+   **BLOCKED 2026-08-28, and do not make this change on the strength of the
+   sentence above.** Its "keeps 1.25 mm at full travel" is measured against a
+   switch topping out at 17.75, which is the `SW3` occupant's 3.50 mm — rev
+   A's tact switch, not the Choc (§9 #29). The Choc v1 housing tops out at
+   **19.25**, so a skirt at 22.00 reaches 19.00 at full travel: **0.25 mm of
+   interference, not 1.25 mm of clearance.** The largest engagement that
+   still lets the switch bottom out on its own stop is **1.15 mm** at zero
+   margin, **0.85 mm** with 0.30. All of it is downstream of §9 #28: as the
+   file stands the cap cannot travel at all, so there is no engagement number
+   worth choosing until that is settled. §7.6.2(c).
 2. **The filled dot's floor is a 5 mm bridge and will be matte.** Unverified
    until a part exists. `dot_fallback_ring = true` is the named fallback and
    the choice is the owner's, not CAD's. §7.6.1.

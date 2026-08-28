@@ -91,12 +91,40 @@ VIEWS = {
     # which is the one place a band made by a filament swap on two separate
     # prints can fail to line up.
     "seam":          (46, 5, 105, 1.08, "studio", None),
-    # the east wall, square on-ish: the rocker in its seat
-    "east":          (88, 15, 100, 1.14, "studio", None),
+    # THE ROCKER'S SHOT. It was the weak frame in the set for two reasons
+    # and both are fixed here. (1) The switch was occ_rocker(), a collision
+    # box, and read as a grey rectangle plugged into the wall; it is now
+    # rocker_art(), the datasheet part. (2) At az 88 the standard rig keys
+    # from directly BEHIND the subject, so the one wall this shot is about
+    # was lit by the 0.6 fill alone -- see RIG_AZ below, which turns the
+    # whole rig to the camera's own azimuth. Framed on a 45 mm sphere at the
+    # switch rather than on the whole object, so it is the subject and the
+    # seam runs out of frame both ways, instead of being 8 % of a wide shot.
+    "east":          (88, 15, 100, 1.14, "studio", (104.0, 34.0, 13.5, 45.0)),
     # straight down on the die alone. Used for the tile bleed pair below,
     # and it is the camera the print test's photograph should copy.
     "die":           (0, 89.5, 100, 1.20, "dark", (53.7, 39.7, 26.0, 20.0)),
 }
+
+# THE LIGHT RIG'S OWN AZIMUTH, per view, in degrees, default 0.
+#
+# The three-point rig below is written in MODEL space: key from the
+# south-west and high, fill from the east and low, rim from the north. That
+# was tuned against the hero at az 28 and it holds for every camera that
+# looks at the object from somewhere south. "east" does not: at az 88 the
+# camera is square onto the east wall, the key is then directly BEHIND the
+# subject, and the wall the shot is about is lit by the 0.6 fill alone. It
+# was the weakest frame in the set, and now that the rocker is a modelled
+# part rather than a grey slab it is the frame that has to carry it.
+#
+# So the rig turns with the shot instead of the shot being re-lit by hand:
+# one angle, applied to all three lamp offsets about z, which keeps the
+# key/fill/rim RELATIONSHIP that every other frame was judged on. east takes
+# 88 -- the camera's own azimuth -- so the east wall becomes the key-lit
+# face, the face plate takes the fill, and the rim still separates the
+# object from the navy. Every other view keeps 0 and is byte-for-byte the
+# lighting it already had.
+RIG_AZ = {"east": 88}
 
 # Which pip is lit, for the crosstalk pair. Mirrors PIP_LEDS' keying.
 SOLO = {"nw": (-1, 1), "ne": (1, 1), "c": (0, 0),
@@ -264,6 +292,9 @@ def main(argv):
                     help="unlit pips' fraction of the lit one. 0.10 is the "
                          "legibility threshold, not a measurement.")
     ap.add_argument("--noglare", action="store_true")
+    ap.add_argument("--rig-az", dest="rig_az", type=float, default=None,
+                    help="turn the whole three-point rig about z by this "
+                         "many degrees. Overrides the view's RIG_AZ.")
     ap.add_argument("--nolights", action="store_true")
     ap.add_argument("--transparent", action="store_true",
                     help="alpha background instead of the backdrop")
@@ -298,13 +329,24 @@ def main(argv):
     # Optional so an older parts dir still renders.
     rocker_path = os.path.join(a.parts, "rocker.stl")
     rocker_objs = import_stl(rocker_path) if os.path.exists(rocker_path) else []
+    # The two IEC symbols pad-printed on the paddle, as their own solid.
+    # They are the only thing in frame that says which way the switch is
+    # thrown, so they get a light shader rather than being lost in the body.
+    rink_path = os.path.join(a.parts, "rockerink.stl")
+    rink_objs = import_stl(rink_path) if os.path.exists(rink_path) else []
 
     # Matte black PLA. Not pure black -- a real matte print reads ~0.02-0.04
     # and picks up a lot of its character from the roughness, not the hue.
     assign(black_objs, principled("PLA black", (0.018, 0.018, 0.021), 0.68))
     assign(cyan_objs, principled("Quantum Cyan", CYAN, 0.48))
     if rocker_objs:
-        assign(rocker_objs, principled("RS601HL", (0.035, 0.035, 0.038), 0.34))
+        # 25 deg of smoothing: the paddle's dish is a 29-segment traced
+        # profile and reads as a fan of facets flat-shaded, while every
+        # bezel edge on the part is 45 deg or harder and stays crisp.
+        assign(rocker_objs,
+               principled("RS601HL", (0.035, 0.035, 0.038), 0.34), 25)
+    if rink_objs:
+        assign(rink_objs, principled("RS601HL ink", (0.62, 0.64, 0.65), 0.55))
     pip_objs = separate_loose(pip_objs)
     if len(pip_objs) != 5:
         print(f"warning: pips.stl split into {len(pip_objs)} parts, not 5 -- "
@@ -325,7 +367,7 @@ def main(argv):
         assign([pip], principled(f"pip{key}", base, PIP_ROUGH,
                                  emission=colour, strength=glow * scale))
 
-    everything = black_objs + cyan_objs + pip_objs + rocker_objs
+    everything = black_objs + cyan_objs + pip_objs + rocker_objs + rink_objs
     lo, hi = bounds(everything)
     centre = (lo + hi) / 2
     radius = (hi - lo).length / 2
@@ -381,12 +423,21 @@ def main(argv):
     world_node.inputs[1].default_value = mood["world"]
     if not a.nolights:
         p2 = a.brightness * k * k
-        area_light("key", obj_centre + Vector((-2.4 * k, -2.2 * k, 3.2 * k)),
+        rig = math.radians(a.rig_az if a.rig_az is not None
+                           else RIG_AZ.get(a.view, 0.0))
+        cr, sr = math.cos(rig), math.sin(rig)
+
+        def at(x, y, z):
+            """A lamp offset, turned about z by the rig azimuth."""
+            return obj_centre + Vector((x * cr - y * sr,
+                                        x * sr + y * cr, z)) * k
+
+        area_light("key", at(-2.4, -2.2, 3.2),
                    obj_centre, size=4 * k, power=mood["key"] * p2)
-        area_light("fill", obj_centre + Vector((3.0 * k, -1.6 * k, 1.1 * k)),
+        area_light("fill", at(3.0, -1.6, 1.1),
                    obj_centre, size=6 * k, power=mood["fill"] * p2,
                    color=(0.85, 0.92, 1.0))
-        area_light("rim", obj_centre + Vector((1.2 * k, 3.0 * k, 2.0 * k)),
+        area_light("rim", at(1.2, 3.0, 2.0),
                    obj_centre, size=3 * k, power=mood["rim"] * p2,
                    color=(0.80, 0.93, 1.0))
 

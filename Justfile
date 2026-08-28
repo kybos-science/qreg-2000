@@ -420,10 +420,14 @@ render-parts:
     set -euo pipefail
     rm -rf /tmp/kybos-render && mkdir -p /tmp/kybos-render
     cd enclosure
-    # Six exports, run in PARALLEL. The four black ones are separate files
+    # Eight exports, run in PARALLEL. The four black ones are separate files
     # on purpose (render_parts.scad says why): a single union of base + top
     # + die + cap is minutes of CGAL for a mesh Cycles shades identically.
-    for g in base top die cap cyan pips; do
+    # "rocker" and "rockerink" are the BOUGHT part and the two IEC symbols
+    # pad-printed on its paddle. They come from case.scad's rocker_art(),
+    # which is render-only: no gate reads it and none may. The gates measure
+    # occ_rocker(), which is a bigger, blunter box on purpose.
+    for g in base top die cap cyan pips rocker rockerink; do
       case $g in base|top|die|cap) out="black-$g" ;; *) out="$g" ;; esac
       ( OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "/tmp/kybos-render/$out.stl" \
           -D "group=\"$g\"" render_parts.scad >/dev/null 2>&1 \

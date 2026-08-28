@@ -1548,6 +1548,269 @@ module under_ink()
       translate([-1,-1,0]) cube([W+2, D+2, 0.28]);
     }
 
+// =====================================================================
+// THE ROCKER, COSMETIC.  *** RENDER ONLY — NOTHING GATES ON THIS ***
+// =====================================================================
+// TWO MODELS OF ONE SWITCH, AND THEY MUST NEVER SWAP JOBS:
+//
+//   occ_rocker()   THE GATE MODEL.  fitcheck, internal and minclear
+//                  measure THIS and only this. It is a box: bezel slab,
+//                  body slab, three full-length terminals, two lead
+//                  cylinders. It is deliberately BIGGER and SIMPLER than
+//                  the part — datasheet-minimum body in a light
+//                  interference fit, all three terminal positions bladed
+//                  when the real part has only two, and 16.70 mm of
+//                  intrusion behind the PANEL FACE when the drawing gives
+//                  15.20 (see the note on rka_body_h). Conservative in
+//                  every direction, which is the entire point of it.
+//
+//   rocker_art()   THE PICTURE MODEL. This one. Datasheet-faithful, with
+//                  the bezel bevel, the paddle and its two rest positions.
+//                  It is SMALLER than the occupant on every axis, so a
+//                  gate that started measuring it would silently relax
+//                  every clearance the occupant currently holds — and it
+//                  would still report PASS while doing it. That failure
+//                  has a number in this repo (#18, #22): a check that
+//                  went quiet because the thing it measured got smaller.
+//                  So: rocker_art() appears in render_parts.scad,
+//                  assembly() and exploded(). It appears in NO gate, and
+//                  it must stay out of occ_all(), shells() and probes().
+//
+// It is a render-only module in exactly the sense seam_ink() and
+// face_ink() are: colour and shape that a picture needs and an STL of a
+// printed part must never contain.
+//
+// ---------------------------------------------------------------------
+// WHERE EVERY NUMBER CAME FROM.  docs/datasheets/RS601HL-rocker.pdf,
+// drawing RS601HL-1010011BB dated 2015.12.22, one sheet, four views.
+//
+// DIMENSIONED ON THE DRAWING (read off the leader, not scaled):
+//   15.00 x 10.50   bezel flange, front view
+//   14.90            bezel long axis, side view (0.10 under the front
+//                    view's 15.00 — a draft or a rounding; the flange is
+//                    modelled at the dimensioned 15.00)
+//    1.50            bezel height, proud of the panel
+//   13.70 +0/-0.1    body long axis      }  the cut-out this case carries
+//    9.00 +0/-0.2    body short axis     }  is 13.65 x 9.05
+//   10.20            panel face -> bottom of the terminal shoulders
+//   11.70            bezel TOP face -> bottom of the terminal shoulders
+//   16.70            bezel TOP face -> terminal tips
+//    6.50            blade length, from the body's bottom face
+//    0.40 +-0.03     blade thickness
+//    3.70 +-0.10     blade width
+//    5.00            terminal pitch, 13.20 across all three
+//    8.40            shoulder span on the 9.00 axis
+//
+// DERIVED FROM THOSE, and it corrects a number this repo already had
+// wrong once. SPEC 9 and the occupant block above both say "TOTAL behind
+// the bezel face = 10.20 + 6.50 = 16.70". That adds two figures that are
+// measured from different data. 10.20 starts at the PANEL face; 6.50
+// starts at the BODY's bottom face, 1.50 higher than the shoulders end;
+// and 16.70 starts at the bezel's TOP face, 1.50 proud of the panel. The
+// chain that closes is:
+//        1.50  bezel, proud of the panel
+//      + 8.70  body, panel face to the body's bottom face   (11.70-1.50-1.50)
+//      + 1.50  terminal shoulders                           (6.50-5.00)
+//      + 5.00  bare blade beyond the shoulders              (16.70-11.70)
+//      = 16.70 from the bezel top face  == the drawing's own 16.70
+// so the real intrusion BEHIND THE PANEL is 15.20, not 16.70. The
+// occupant models 16.70 behind the panel and is therefore 1.50 mm
+// conservative. THAT IS LEFT EXACTLY AS IT IS. The error was in the
+// safe direction, the gates are green against the pessimistic figure,
+// and shrinking an occupant to match a drawing is how a gate stops
+// checking. Logged, not "fixed".
+//
+// SCALED off the drawing at 63.2 px/mm (600 dpi render of the sheet;
+// the 15.00, 10.50, 14.90 and 1.50 leaders all reproduce to +-0.06 mm at
+// that scale). NOT dimensioned, so treat as +-0.1:
+//   12.10 x 8.00    bezel top face, i.e. where the bevel ends
+//    0.70           straight skirt below the bevel
+//   10.60 x 6.40    the paddle window through the bezel
+//   the paddle silhouette in rka_prof, below
+//    2.30           IEC symbol size, 0.35 stroke
+//
+// GUESSED, and flagged as such because a render that invents proportions
+// is the cosmetic form of the same failure:
+//    6.20           paddle width (window less 0.10 a side). The drawing
+//                   dimensions the window, never the paddle.
+//    2.00           how far the paddle's hidden body reaches into the
+//                   case. It is behind an opaque bezel in every view; it
+//                   exists so the window does not read as a hole.
+//    +-1.70         symbol positions along the paddle. The front view
+//                   projects them to +3.08 and -1.08 of the window centre —
+//                   symmetric about the VISIBLE face's centre, not the
+//                   window's, because the tilt foreshortens the raised half.
+//                   The true arc positions cannot be recovered without the
+//                   travel angle, which the drawing does not give. 1.70 is
+//                   the largest value that keeps the circle wholly on the
+//                   paddle's top face instead of wrapping its raised lip.
+//    the snap barbs are a plain wedge. The drawing shows a serrated
+//    multi-step ratchet (it has to grip 0.70..2.00 mm of panel). Both
+//    barbs are inside a closed case and appear in no view.
+// ---------------------------------------------------------------------
+rka_flange   = [15.00, 10.50];   // dimensioned, front view
+rka_flange_t =  1.50;            // dimensioned
+rka_skirt_t  =  0.70;            // scaled: straight before the bevel
+rka_top      = [12.10,  8.00];   // scaled: bevel top outline
+rka_win      = [10.60,  6.40];   // scaled: paddle window
+rka_body     = [13.70,  9.00];   // dimensioned (nominal, not the min the
+                                 // occupant uses)
+rka_body_h   =  8.70;            // derived, see the chain above
+rka_sh_h     =  1.50;            // shoulder height  (6.50 - 5.00)
+rka_sh_w     =  1.04;            // scaled: one shoulder block
+rka_sh_z     =  8.40;            // dimensioned: shoulder span, 9.00 axis
+rka_blade    = [ 0.40, 3.70];    // dimensioned
+rka_blade_l  =  6.50;            // dimensioned, from the body bottom face
+rka_pitch    =  5.00;            // dimensioned
+rka_pad_w    =  6.20;            // GUESS
+rka_pad_in   =  2.00;            // GUESS: hidden body depth
+rka_sym_d    =  2.30;            // scaled
+rka_sym_t    =  0.35;            // scaled: stroke
+rka_sym_u    =  1.70;            // GUESS: symbol position along the paddle
+rka_ink_t    =  0.06;            // pad-printed film, for the render only
+
+// THE PADDLE SILHOUETTE, traced off the side view (14.90 view) at
+// 63.2 px/mm. [u, w]: u along the switch's long axis from the bezel
+// centre, w ABOVE the bezel's top face. The drawing's own rest position.
+rka_prof = [
+  [-4.56, 0.00], [-4.32, 0.73], [-4.00, 1.27], [-3.69, 1.74],
+  [-3.37, 2.17], [-3.05, 2.36], [-2.74, 2.17], [-2.42, 1.99],
+  [-2.10, 1.84], [-1.79, 1.68], [-1.47, 1.53], [-1.16, 1.39],
+  [-0.84, 1.25], [-0.52, 1.14], [-0.21, 1.01], [ 0.11, 0.90],
+  [ 0.43, 0.81], [ 0.74, 0.71], [ 1.06, 0.62], [ 1.38, 0.54],
+  [ 1.69, 0.46], [ 2.01, 0.40], [ 2.33, 0.33], [ 2.64, 0.27],
+  [ 2.96, 0.22], [ 3.27, 0.17], [ 3.59, 0.14], [ 3.91, 0.11],
+  [ 4.40, 0.00]];
+
+// WHICH WAY UP THE SWITCH IS RENDERED, and it is not a detail.
+//
+// The drawing shows the switch OFF. The front view puts the circle at
+// -3.08 and the bar at +1.08 of the window centre, and the side views put
+// the RAISED end on the bar's side — so the half that is pressed IN is
+// the circle's, and a pressed circle is IEC 60417-5008, OFF.
+//
+// Every marketing frame in enclosure/img/marketing shows this product
+// LIT: five emitting pips and 373 mm of live cyan seam. A lit device
+// with its power switch standing in the off position is wrong in the way
+// people notice without being able to say why. So the render mirrors the
+// drawn profile and shows the BAR pressed: IEC 60417-5007, ON.
+//
+// rka_bar_south places the bar at the south end of the east wall. The
+// east wall is seen from +x, so north falls on the viewer's RIGHT and the
+// bar lands on the left — the side an I/O rocker conventionally carries
+// it. Nothing electrical depends on this: the RS601HL is a 2-pole ON-OFF
+// wired to J4 through two leads and it has no preferred hand.
+//
+// The two rest positions of a rocker ARE mirror images of each other, so
+// "on" is the drawn silhouette mirrored in u. The SYMBOLS are not mirrored
+// with it: they are printed on the paddle and stay on their own half while
+// it rocks. That is why rka_marks() takes the flip and re-derives the film
+// from the flipped surface, instead of the paddle and its marks sharing one
+// mirror() — which would have slid the bar to the other end of the switch
+// every time the state changed, and looked plausible doing it.
+rka_state     = "on";     // "on" | "off" — which half of the paddle is IN
+rka_bar_south = true;     // which END OF THE WALL the bar sits at
+rka_on = (rka_state == "on");
+
+// The paddle in section, in the local rocker frame: +x along the wall, +y
+// INTO the case, panel face at y = 0. The traced profile is a proud height
+// above the bezel's TOP face, so it lands at y = -rka_flange_t - w. The last
+// two points close it off inside the case, where nothing can see it.
+module rka_paddle_2d()
+  polygon(concat([for (p = rka_prof) [p[0], -rka_flange_t - p[1]]],
+                 [[rka_prof[len(rka_prof)-1][0], rka_pad_in],
+                  [rka_prof[0][0],               rka_pad_in]]));
+
+module rka_paddle(flip=false)
+  mirror([flip ? 1 : 0, 0, 0])
+    translate([0, 0, -rka_pad_w/2]) linear_extrude(rka_pad_w) rka_paddle_2d();
+
+// The two IEC marks, in the paddle's own plane: x along the switch, y is
+// model z. Circle = 60417-5008 OFF, bar = 60417-5007 ON. Their u positions
+// are fixed to the part and never mirror.
+module rka_syms_2d() {
+  translate([ rka_sym_u, 0])
+    difference() { circle(d=rka_sym_d, $fn=48);
+                   circle(d=rka_sym_d-2*rka_sym_t, $fn=48); }
+  translate([-rka_sym_u, 0]) square([rka_sym_d, rka_sym_t], center=true);
+}
+
+// A film of rka_ink_t sitting ON the paddle's curved face, built as the
+// outward shell of the paddle clipped to the symbols — so the marks follow
+// the curve instead of floating on a plane through it. They are pad-printed
+// in reality, hence their own solid and their own shader, not a deboss.
+// The film is an offset of the paddle's own SECTION, not the paddle
+// translated along -y. A translated copy makes a shell whose thickness is
+// t/cos(slope), which blows up where the section turns towards the panel
+// normal — and the paddle's raised end turns hard. The first cut did it that
+// way and the circle came out as three disconnected arcs. offset() in 2D is
+// uniform everywhere on the profile by construction. The prism is clipped to
+// y <= -1.4 so it can only find the OUTWARD face: the paddle's whole top
+// surface lives at y <= -rka_flange_t, and its closing underside at +2.00.
+module rka_paddle_shell(flip=false, t=0.06)
+  mirror([flip ? 1 : 0, 0, 0])
+    translate([0, 0, -rka_pad_w/2]) linear_extrude(rka_pad_w)
+      difference() { offset(r=t, $fn=16) rka_paddle_2d(); rka_paddle_2d(); }
+
+module rka_marks(flip=false)
+  intersection() {
+    translate([0, -1.4, 0]) rotate([90, 0, 0]) linear_extrude(8) rka_syms_2d();
+    rka_paddle_shell(flip, rka_ink_t);
+  }
+
+module rka_switch() {
+  // bezel: 0.70 of straight skirt, then the bevel out to the top face,
+  // with the window cut through the lot
+  difference() {
+    union() {
+      translate([-rka_flange[0]/2, -rka_skirt_t, -rka_flange[1]/2])
+        cube([rka_flange[0], rka_skirt_t, rka_flange[1]]);
+      hull() {
+        translate([-rka_flange[0]/2, -rka_skirt_t-0.01, -rka_flange[1]/2])
+          cube([rka_flange[0], 0.01, rka_flange[1]]);
+        translate([-rka_top[0]/2, -rka_flange_t, -rka_top[1]/2])
+          cube([rka_top[0], 0.01, rka_top[1]]);
+      }
+    }
+    translate([-rka_win[0]/2, -rka_flange_t-1, -rka_win[1]/2])
+      cube([rka_win[0], rka_flange_t+1.01, rka_win[1]]);
+  }
+  // body
+  translate([-rka_body[0]/2, 0, -rka_body[1]/2])
+    cube([rka_body[0], rka_body_h, rka_body[1]]);
+  // terminal shoulders: three positions, two blocks each, a blade-width
+  // slot between them
+  for (i = [-1, 0, 1]) for (s = [-1, 1])
+    translate([i*rka_pitch + s*rka_blade[0]/2 + (s < 0 ? -rka_sh_w : 0),
+               rka_body_h, -rka_sh_z/2])
+      cube([rka_sh_w, rka_sh_h, rka_sh_z]);
+  // BLADES AT POSITIONS 1 AND 2 ONLY. The drawing fits two: the third
+  // shoulder pair is moulded and empty, because the part is a 2-pole
+  // ON-OFF and terminal 3 is not used. occ_rocker() models all three,
+  // which is the conservative reading and stays.
+  for (i = [-1, 0])
+    translate([i*rka_pitch - rka_blade[0]/2, rka_body_h, -rka_blade[1]/2])
+      cube([rka_blade[0], rka_blade_l, rka_blade[1]]);
+  // panel barbs, simplified — see the note above
+  for (s = [-1, 1])
+    translate([s*rka_body[0]/2, 0, -2.5]) linear_extrude(5.0)
+      polygon([[0, 1.2], [s*0.45, 2.6], [0, 4.0]]);
+}
+
+// Mounting. The bar sits at u = -rka_sym_u on the part, and rk_place() maps
+// local +x to model NORTH on the east wall, so the part as drawn already
+// puts the bar SOUTH. Asking for it north is the physical act of turning the
+// switch 180 deg in its own hole — a rotation about the panel normal, not a
+// mirror, because the blades go round with it.
+module rka_mount() rotate([0, rka_bar_south ? 0 : 180, 0]) children();
+
+module rocker_art()
+  rk_place() translate([0, 0, rk_cz]) rka_mount()
+    { rka_switch(); rka_paddle(rka_on); }
+
+module rocker_ink()
+  rk_place() translate([0, 0, rk_cz]) rka_mount() rka_marks(rka_on);
+
 module tile_web_2d()
   union() {
     hull() { translate([bx(pips[0][0]),by(pips[0][1])]) circle(d=tile_arm);
@@ -1884,6 +2147,10 @@ module occ_cell() {
 }
 
 // --- the rocker, from docs/datasheets/RS601HL-rocker.pdf --------------
+// THIS IS THE GATE MODEL. fitcheck, internal and minclear measure it. It
+// is a deliberately oversized box; the datasheet-faithful one is
+// rocker_art(), it is render-only, and the two must never trade places —
+// see the banner over rocker_art() for why and for what it would cost.
 module occ_rocker() {
   cz = (rk_z0 + rk_z1)/2;
   rk_place() translate([0, 0, cz]) {
@@ -2060,7 +2327,8 @@ module exploded() {
   translate([0,0, 40]) color("#111") cap();
   translate([0,0, 46]) color("#1b1b1e") die();
   translate([0,0, 34]) color("#cfe9f2") tile();
-  color("#222") occ_rocker();
+  color("#222") rocker_art();
+  color("#e8ecee") rocker_ink();
 }
 
 module section() intersection() {
@@ -2080,7 +2348,10 @@ module assembly() {
   color("#111")    cap();
   cap_ink();
   color("#cfe9f2", 0.85) tile();
-  color("#222")    occ_rocker();
+  // the PICTURE rocker here; ghosts() still draws the GATE one, so the
+  // assembly view shows both the part and the envelope it is checked in
+  color("#222")    rocker_art();
+  color("#e8ecee") rocker_ink();
   ghosts();
 }
 

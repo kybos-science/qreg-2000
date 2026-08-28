@@ -69,7 +69,21 @@ module cyan_all() { face_ink(); seam_ink(); cap_ink(); }
 // thing a product render can contain. It is not a printed part -- it is the
 // RS601HL, bought -- so it gets its own group and its own shader rather
 // than being lumped in with the black PLA it is not made of.
-if      (group == "rocker") occ_rocker();
+//
+// IT IS rocker_art(), NOT occ_rocker(). occ_rocker() is the collision box
+// the three gates measure, and it renders as exactly what it is: a grey
+// slab plugged into the east wall. rocker_art() is case.scad's
+// datasheet-faithful cosmetic model, which NOTHING gates on and nothing may
+// -- it is smaller than the occupant on every axis. Swapping these two
+// modules in EITHER direction is a defect: this way round a picture lies,
+// the other way round three gates quietly stop checking.
+//
+// "rockerink" is the two IEC symbols on the paddle -- 60417-5008 circle,
+// 60417-5007 bar -- as a 0.06 mm pad-printed film. Separate because they
+// are printed, not moulded, and want a light shader against the black body.
+// They are also what tells a viewer the switch is ON.
+if      (group == "rocker")    rocker_art();
+else if (group == "rockerink") rocker_ink();
 else if (group == "base") base();
 else if (group == "top")  top();
 else if (group == "die")  die();
@@ -77,4 +91,4 @@ else if (group == "cap")  cap();
 else if (group == "cyan") cyan_all();
 else if (group == "pips") pip_solids();
 else assert(false, str("render_parts.scad: unknown group \"", group,
-                       "\". Use base|top|die|cap|cyan|pips|rocker."));
+                       "\". Use base|top|die|cap|cyan|pips|rocker|rockerink."));
