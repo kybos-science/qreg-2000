@@ -683,10 +683,20 @@ so the press path is cap → stem → switch → board → post → floor and th
 works in compression rather than bending — the parked "press force never
 enters the PCB" idea, delivered for one printed post.
 
-**A2 — J4 follows the rocker** (§6.2). It is a 2-pin wire header.
+**A2 — WITHDRAWN if the east seat is taken.** It only ever existed because
+the rocker was moving along the south wall and J4 wanted to be near it. On
+the east wall the wire crosses the bay anyway (24.69 mm), so J4 stays
+**FROZEN at (68, 60.5)** where the board has it, and the enclosure asks for
+nothing. Retained only if the owner reverses §6.3 and keeps a south seat.
 
-**A3 — Move BZ1 to board (81.5, 60)**, back side. **Reclassified 2026-08-28
-from "free improvement" to a DEPENDENCY, because it is one.** It puts the
+**A3 — WITHDRAWN if the east seat is taken, and that is the point of taking
+it.** The east wall has no piezo on it, so BZ1 stays **as built at
+(32, 60)**. Everything below is why A3 was a dependency of the *west* seat
+and what it still buys if the owner would rather have it.
+
+**A3 (retained form) — Move BZ1 to board (81.5, 60)**, back side.
+**Reclassified 2026-08-28 from "free improvement" to a DEPENDENCY, because
+it is one.** It puts the
 piezo vent at the east end of the south wall, opposite the rocker, and it
 moves a mechanical noise source and a current spike 50 mm away from the
 avalanche chains. What was not noticed until the reconciliation is that
@@ -722,6 +732,12 @@ The enclosure's 15.40/37.50 pair needed the sanctuary at **≤ 36.3**, which
 nobody approved and which cuts into the analogue block; the board's pair
 leaves the block **4 mm** of margin rather than 2.25. §7.2 has the chain and
 §7 has the re-derived plateau.
+
+**Net effect of the §6.3 ruling on the board: the enclosure's open asks drop
+from four to two.** A2 and A3 are withdrawn, A4 (RT1) is unchanged, and A1′
+(SW3 5 mm south) is the only one that still buys anything the owner named —
+and it is cosmetic, not structural. The east seat is the cheapest thing this
+enclosure has ever asked the board for, which is nothing.
 
 **A8 — an ask ON the enclosure, from the board: `x_off` 5.70 → 3.20.
 GRANTED.** It is what makes board x 50.50 land on model 53.70, and it is the

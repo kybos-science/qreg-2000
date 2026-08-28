@@ -106,8 +106,8 @@ violation. Same disposition as the collapse key in `REV-B-BRIEF.md` §4.3.
 | collapse keycap | — | 17.5 × 16.5 mm, centred on SW3 → x 73.75–91.25, y 46.75–63.25 | through LID | PROVISIONAL (printed part; a 13 mm cap is available and moves nothing on the board) |
 | cell connector | J3 | (34.00, 60.50), S2B-PH-SM4-TB, side entry | internal | FROZEN |
 | rocker pigtail | J4 | (68.00, 60.50), S2B-PH-SM4-TB, side entry | internal → wall-mounted rocker on wires | **FROZEN** |
-| power rocker | — | **RS601HL, panel-mounted in a wall, wired to J4** — not board-mounted | wall (designer picks which) | **FROZEN — owner-ruled, treat as a fixed input like U1** |
-| piezo | BZ1 | (32.00, 60.00), **BACK side**, vents south | SOUTH | PROVISIONAL |
+| power rocker | — | **RS601HL, panel-mounted in a wall, wired to J4** — not board-mounted | **EAST wall, model y 34.0** (enclosure ruling 2026-08-28, `enclosure/SPEC.md` §6.3) | **FROZEN — owner-ruled, treat as a fixed input like U1.** The wall was the designer's to pick and it is picked: east. **This withdraws enclosure asks A2 and A3** — J4 stays at (68, 60.5) and BZ1 stays at (32, 60) |
+| piezo | BZ1 | (32.00, 60.00), **BACK side**, vents south | SOUTH | PROVISIONAL — **but the enclosure no longer asks it to move.** Ask A3 (→ 81.5) is withdrawn by the east rocker ruling; the vent and the rocker are now on different walls |
 | charger thermistor | RT1 | (50.00, 45.00), **BACK side**, must press the cell face | internal | FROZEN |
 | RESET / BOOT buttons | SW1, SW2 | (78.00, 32.50) and (78.00, 40.00), 6 mm tact | **no aperture** — service only, reached by opening the case | FROZEN |
 | M2 clearance holes | H1–H5 | (3,3) (3,65) (93,32) (93,65) (63,4.5), Ø2.2 | — | FROZEN |
