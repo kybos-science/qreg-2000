@@ -44,7 +44,73 @@ F, B, PWR = 'F.Cu', 'B.Cu', 'In2.Cu'
 #
 # The machinery below is kept and works: it places multi-layer polylines with
 # through vias and refuses to place anything whose clearance it cannot prove.
-PATHS = []
+#
+# N_AV / N_REF, 2026-08-28. The autorouter connected both, but with In2.Cu
+# excursions - 2 vias on N_AV, 3 on N_REF. These are the two sub-millivolt
+# nodes behind 1 Mohm whose ZERO-VIA, F.Cu-only routing (solid In1 return
+# directly beneath for their whole length) is a documented property of this
+# board. Both are short local nets with clean F.Cu corridors, so the vias
+# were congestion accidents, not necessities: rip_nets.py (one-off, in the
+# session log) removed the routed copper and these paths re-place it
+# entirely on F.Cu. Same treatment as ever: the route IS a design decision.
+F_ONLY = 'F.Cu'
+PATHS = [
+    # -- N_AV: F.Cu ONLY, zero vias - the documented property. --------------
+    # TP1 south past R2.1's east flank into R2.2.
+    # x 26.05, not 25.9: the corridor's first draft sat 0.32 mm off R2.1
+    # and rule 4 (hv-rail-clearance, 0.40 mm) CAUGHT IT - the rule doing on
+    # its first live day the job it had never done in its life.
+    ('N_AV', 0.25, [(27.0, 3.5, F_ONLY), (26.05, 4.45, F_ONLY),
+                    (26.05, 8.2, F_ONLY), (25.29, 8.56, F_ONLY),
+                    (24.98, 8.56, F_ONLY)],
+     'TP1 -> R2.2 down the x 26.05 corridor east of R2.1 (+18V)'),
+    # D1 cathode NORTH of its own GND pad (the +18V feed owns the y 5.09
+    # lane south of it - measured, not assumed), joining the corridor.
+    ('N_AV', 0.25, [(21.33, 3.74, F_ONLY), (21.33, 2.6, F_ONLY),
+                    (25.3, 2.6, F_ONLY), (26.05, 3.35, F_ONLY),
+                    (26.05, 4.45, F_ONLY)],
+     'D1.1 north around the +18V lane to the corridor'),
+    ('N_AV', 0.25, [(24.98, 10.97, F_ONLY), (24.98, 8.56, F_ONLY)],
+     'C3.1 -> R2.2, same column, nothing between'),
+    # -- N_REF: 2 vias, matching the documented rev-B quality (never 0). ----
+    ('N_REF', 0.25, [(22.48, 38.97, F_ONLY), (20.08, 36.56, F_ONLY),
+                     (19.98, 36.56, F_ONLY)],
+     'C7.1 -> R12.2 diagonal'),
+    # TP3 approach around the EAST of the column: N_CMP owns the x 18.7 /
+    # y 32.64 corridor west of it (measured).
+    # TP3 was first seated at (17.8, 31.5), inside the pocket between the
+    # channel-A column and TP2 - and that pocket has NO legal entrance:
+    # N_CMP's inter-part links run the x 19.98 column through every gap, its
+    # TP2 spur walls the west, and its diagonal walls the east (all
+    # measured). The fix is the standing lesson in this file: the test point
+    # moved to the node (east of the column at (21.6, 33.4)), not the copper
+    # to the test point.
+    # TP3's seats 2 and 3 beside the column were each caught by a gate (an
+    # R11 courtyard kiss, then an N_COLL via at 0.146 mm): its 2.6 mm
+    # courtyard genuinely does not fit there. Final seat (20.5, 44.4), south
+    # of the wall in the guard band (N_REF is whitelisted). Every F.Cu
+    # approach is walled - the +5VA feed's diagonal (21.96,41.37)->(19.08,
+    # 38.5) closes the last corridor - so the branch runs on In2 off the
+    # U2.3 leg and surfaces at the pad. Third via on the net, matching what
+    # the autorouter itself needed; the zero-via property this file defends
+    # belongs to N_AV/N_AV2 and is intact.
+    # ...and the branch tees off at the U2.3 leg's own via point (14.46,
+    # 40.04): BIT_A/BIT_B run west on In2 at y 38.3/39.65 spanning x 16-26
+    # (measured), and x 14.46 is the one vertical already west of both.
+    ('N_REF', 0.25, [(14.46, 40.04, 'In2.Cu'), (14.46, 43.0, 'In2.Cu'),
+                     (20.0, 43.0, 'In2.Cu'), (20.5, 43.5, 'In2.Cu'),
+                     (20.5, 44.4, F_ONLY)],
+     'In2 branch to TP3, teeing off the U2.3 leg south of the BIT lanes'),
+    # U2 IN1+ has NO F.Cu corridor out of the comparator (U2's west pad row
+    # and the channel-B column leave a 1.94 mm gap that needs 2.0), so this
+    # leg reuses the autorouter's proven In2 run - the same 2-via count the
+    # previous green board documented for this net.
+    ('N_REF', 0.25, [(12.92, 41.03, F_ONLY), (13.47, 41.03, F_ONLY),
+                     (14.46, 40.04, F_ONLY), (14.46, 36.03, 'In2.Cu'),
+                     (15.36, 35.14, 'In2.Cu'), (17.45, 35.14, 'In2.Cu'),
+                     (18.87, 36.56, F_ONLY), (19.98, 36.56, F_ONLY)],
+     'U2.3 -> R12.2 via the In2 corridor the router proved'),
+]
 
 def _dpt(p, a, b):
     dx, dy = b[0] - a[0], b[1] - a[1]

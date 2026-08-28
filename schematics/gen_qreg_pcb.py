@@ -276,12 +276,18 @@ PLACE = {
     'C24': (36.3, 39.9, 0),
     'FB1': (32.4, 41.3, 0), 'C2': (28.4, 39.9, 0), 'C14': (25.0, 41.3, 0),
     # Test points: TP1 (N_AV) and TP6 (+18V) on the north row beside the
-    # zeners; TP2/TP3 beside the comparator inputs they probe (a test point
+    # zeners; TP2 beside the comparator input it probes. TP3 hangs off
+    # C7.1 just SOUTH of the wall (N_REF is whitelisted in the guard band):
+    # its 2.6 mm courtyard fits nowhere along the column side - the pocket
+    # west of the column is walled off by N_CMP's own inter-part links,
+    # and every seat between the column and Q2 was caught by the courtyard
+    # gate or the N_COLL via clearance. A test point does not get to set
+    # the topology of the node it observes (a test point
     # does not get to set the topology of the node it observes); TP7 (+5VA)
     # beside the rail entry; TP8/TP9 are the shield-foam GND contacts and are
     # FROZEN by the enclosure at (30, 3) and (4, 32) - they do not move.
     'TP1': (27.0, 3.5, 0), 'TP6': (17.5, 4.2, 0),
-    'TP2': (14.6, 31.5, 0), 'TP3': (17.8, 31.5, 0),
+    'TP2': (14.6, 31.5, 0), 'TP3': (20.5, 44.4, 0),
     'TP7': (30.9, 37.4, 0), 'TP8': (30, 3, 0), 'TP9': (4, 32, 0),
 
     # -- ZONE B: power entry, north edge. USB-C moves to the NORTH wall, which
