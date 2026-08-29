@@ -163,7 +163,7 @@ parts no longer take the same swaps.
 |---|---|---|---|
 | 1 | top shell + keycap | black + cyan | 0.60, 0.80, 11.70 |
 | 2 | base | black + cyan | 0.40, 0.70, 11.70 |
-| 3 | die plateau + gauge | black | none — **0.10 mm**, the shell profile: the die's show face is a bed surface and its 45° bevel is the most looked-at edge on the product |
+| 3 | die plateau + gauge + **capgauge** | black | none — **0.10 mm**, the shell profile: the die's show face is a bed surface and its 45° bevel is the most looked-at edge on the product. `capgauge` is the sliding-gap coupon (§5.2) and it **must** be on a face-down plate with the production profile, because the thing it measures is a first layer |
 | 4 | tile | **natural translucent PETG** | none — and it prints at **0.15 mm**, not 0.10 (§5) |
 
 **The die must not go on plate 1 or 2.** Its show face and 45° bevel occupy
@@ -349,7 +349,8 @@ with `host/stlcheck.py` on the exported, print-oriented STLs.
 | **45° deck bevels** (`deck_bev/und/fl`, all exactly 45°) | 0.15 mm steps | **0.10 mm steps** | better. Every rev B facet is exactly 45° — the "steeper than 45° for the first 0.61 mm" warning in `print-brief.md` is **rev A's** bevel stack and does not exist here |
 | **`cut_cyan` 0.60 deboss floors** — bridged, strokes finish 0.60 mm wide after `type_fat` | 4 layers | **6 layers**, floor exact | fine. A 0.60 mm span is not a bridge in any meaningful sense |
 | **keycap's Ø5.05 filled dot** — a genuine 5 mm bridged floor | flagged in SPEC §7.6.1 | **slightly worse**: a thinner first bridge layer droops more | unchanged risk, and unchanged fallback — `dot_fallback_ring = true` swaps it for a 0.90 mm ring with no long span. `stlcheck` now reports it (20.0 mm² floating at Z+0.60) because the cap is finally exported the right way up |
-| **`cut_dark` 0.25 Greek floor** | quantises to 0.30 | **0.25 is exactly mid-layer** (0.20–0.30) — a degenerate slice plane | **not a swap height, so either rounding is safe** (both are well below 0.60 and stay body-colour). But it is a coin flip, and 0.25 → **0.30** would remove it. Folded into SPEC §11.8, which already has the Greek's depth open with the owner. **Not applied** |
+| **`cut_dark` Greek floor — now 0.45** (owner approved, was 0.25) | — | 0.45 is mid-layer (0.40–0.50) | **not a swap height, so either rounding is safe** — both are far below the 0.60 swap and the line stays body colour whichever way it lands. Free follow-up if it is ever reopened: **0.40 or 0.50 land exactly** and 0.45 does not |
+| **the keycap aperture — now a SLIDING BEARING** | n/a, the cap was a top hat and never touched the hole | **the hole is in the first layers** and the plug runs in it | §5.2. This is the one clearance in the build that a coupon has to settle |
 | **tile groove teeth** — 0.55 deep, 0.25 land, 0.30 root, 45° faces | root quantises ±0.075 | ±0.05 at 0.10 — but the tile is **not** printed at 0.10 (next row), so it stays ±0.075 | unchanged, and it is one of the things SPEC §7.7.1's mandated print test measures. Self-supporting at any face angle either way: the groove is a notch in the part's print-**top** face |
 | **tile's 12 mm web bridge**, 213 mm² at print Z 3.20 | the one real risk | **worse at 0.10** — less material per bridge line, more droop, and PETG bridges worse than PLA | **so do not print the tile at 0.10.** It has no swap heights and no visible layer lines (its crowns are bed surfaces), so 0.10 buys it nothing. Going *coarser* is not free either — 0.20 swings the groove's 0.25 mm land by ±0.10. **Tile: 0.15 mm, 100 % fan on the bridge.** Plate 4 exists for this reason |
 | **die plateau's facets** | 0.15 steps on the riser/bevel | 0.10 | better; 13.5 mm² of >45° is arc tessellation on the corner radii, not real overhang |
@@ -377,6 +378,47 @@ and 20.0 mm² floating** — and that 20.0 mm² is the cyan mark's bridged
 floor, exactly the thing SPEC §7.6.1 predicted and no check had ever been
 able to see. SPEC §9 #38.
 
+### 5.2 The sliding gap — the one clearance that has to be measured
+
+The keycap is a **plug** now (SPEC §7.6.3): the same size as its aperture,
+sliding inside it, with the aperture wall as its bearing. `cap_gap` is
+**0.35 mm per side** and it stopped being a static clearance the moment that
+was decided — this surface slides for the life of the product.
+
+**Why it is at risk, and it is entirely a first-layer story:**
+
+1. **The hole is in the first layers.** The top shell prints face-down, so
+   the aperture's mouth *is* the first layer — precisely where elephant foot
+   squashes the extrusion sideways and closes a hole. §4.1 sets 0.15 mm of
+   compensation and **0.15 is a starting value, not a measurement.**
+2. **±0.20 mm of XY process tolerance**, on two separately printed parts.
+3. The cap's own bearing flank is **not** at risk — it starts at print Z
+   0.80, above its first layer, under the bevel. So the error is
+   **asymmetric** and cannot be cancelled by scaling one part.
+
+Worst case those stack to zero and the key seizes. **So this one is
+measured, not calculated.**
+
+**The coupon: `qreg2000-capgauge.stl`.** A 100 × 46 × 1.6 mm plate — the face
+plate's own thickness — carrying the real aperture at **0.30 / 0.35 /
+0.40 mm**. The holes are cut with `cap_plan(-g)`, the *same expression* the
+face plate is cut with, so the coupon cannot test a shape the product has
+not got.
+
+1. Print it **face down, on the production plate, with the production
+   profile.** Not a draft profile — the thing it measures is a first layer.
+2. Print one keycap.
+3. Push the cap into each hole. Take the **smallest that slides freely with
+   no rattle** and set `cap_gap` to it.
+
+`cap_gap` does not feed the cap's size — at `cap_style="tight"` the cap is
+derived from its registration rule alone — so setting it from the coupon
+moves the hole and nothing else.
+
+**If all three seize**, the fault is the first layer, not the model: check
+flow and elephant-foot compensation before enlarging the gap, or the gap
+will be hiding a squish problem that also shows on the face.
+
 ## 6. The checklist, in order
 
 1. **Dry the filament.** 65 °C, 8 h. Print from a dry box.
@@ -395,9 +437,12 @@ able to see. SPEC §9 #38.
 8. Print plate 3 and 4 first. They are small, single-colour, and they prove
    the plate and the flow before a two-hour shell. **Plate 4 uses the tile
    profile, not the shell profile.**
-9. **First-article measurements** are in `enclosure/README.md` — the battery
-   pocket, the rocker gauge, and the tile's one-pip crosstalk test
-   (SPEC §7.7.1).
+9. **Run the sliding-gap coupon** (§5.2) before printing five shells. It is
+   the one clearance in this build that cannot be calculated, and it is in
+   the product's only control.
+10. **First-article measurements** are in `enclosure/README.md` — the battery
+    pocket, the rocker gauge, and the tile's one-pip crosstalk test
+    (SPEC §7.7.1).
 
 ## 7. Time
 
@@ -407,7 +452,7 @@ Exact layer counts (0.20 first layer + 0.10):
 |---|---|---|---|
 | top shell | 14.30 | **142** | 95 |
 | base | 12.70 | **126** | 85 |
-| keycap | 8.55 | 85 (last one short) | 57 |
+| keycap (the plug) | 5.75 | 57 | 38 |
 | die plateau | 5.20 | 51 | 34 |
 | tile (**prints at 0.15**) | 4.01 | 26 | 26 |
 

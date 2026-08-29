@@ -690,8 +690,52 @@ plat_leg  = [1.60, 3.00];      // leg section
 plat_leg_l = 3.20;             // through the 1.6 face + 1.6 of engagement
 plat_barb = 0.55;
 cap_sz   = [20, 18];   // collapse keycap (printed), up from the stock
-cap_gap  = 0.35;       // 17.5 x 16.5 — a stock cap is a pea on this face
+cap_gap  = 0.35;       // THE SLIDING GAP, per side. See [4c].
 cap_prd  = 1.2;        // proud of the face
+
+// ---- [4c] THE KAILH CHOC v1, AS THE CAP HAS TO MEET IT ---------------
+// Rev A's PTS645SM43 tact switch is gone and every number went with it.
+// There is NO Choc drawing in docs/datasheets/ (SPEC 9 #29 says so), so
+// these are the part's published figures, labelled as that and not as a
+// datasheet citation:
+//
+//   housing      5.00 mm above the PCB
+//   stem         3.00 mm proud of the housing
+//   travel       3.00 mm, the stem flush with the housing at bottom-out
+//   actuation    1.50 mm
+//   keycap mount TWO POSTS, 1.20 x 3.00 each, on 5.70 mm centres
+//
+// THE CAP CARRIED AN MX CRUCIFORM -- two crossing 3.10 x 1.30 slots -- in
+// a 6.50 mm pocket. That is the wrong mount for this switch, and the right
+// one does not even fit the pocket it was cut in: the post pair spans
+// 5.70 + 1.20 = 6.90 mm across a 6.50 mm socket. The keycap could not have
+// been pushed onto the switch. SPEC 9 #39.
+choc_h      = 5.00;
+choc_stem_h = 3.00;
+choc_trav   = 3.00;
+choc_act    = 1.50;
+choc_post   = [1.20, 3.00];              // ONE post: [along pitch, across]
+choc_pitch  = 5.70;                      // post centres
+choc_top    = z_board_top + choc_h;      // 19.25  housing top
+choc_stem_z = choc_top + choc_stem_h;    // 22.25  stem top, AT REST
+
+// ---- THE PLUG. Owner ruling 2026-08-29: "plug is better, decided." ---
+// The cap is the size of its aperture and slides inside it, instead of
+// overhanging it as a top hat. That makes THE APERTURE WALL THE BEARING,
+// which is the whole reason the plug works here: a top hat would have had
+// to stand 4.50 mm proud to have anywhere to travel, and the bearing would
+// have been a stalk in mid-air.
+cap_wall   = 1.20;     // plug side wall. Hollow: a solid 24.6 sq x 4.8 slug
+cap_skin   = 1.20;     // top skin, and cut_cyan 0.60 leaves 0.60 under it
+cap_stem_fit = 0.10;   // added to BOTH plan dimensions of each stem pocket
+cap_stem_eng = 2.20;   // of the post's 3.00 that the cap grips
+cap_boss_w = 0.70;     // wall round the stem pockets
+cap_bot    = 21.00;    // the plug's underside, and it is DERIVED-CHECKED
+                       //   below against the travel, not chosen freely
+cap_guide_z0 = 20.60;  // guide collar bottom (was 21.40)
+cap_boss_z0  = choc_stem_z - cap_stem_eng;          // 20.05
+cap_boss     = [choc_pitch + choc_post[0] + 2*cap_boss_w,
+                choc_post[1] + 2*cap_boss_w];       // 8.30 x 4.40
 tile_web = 0.8;        // translucent quincunx tile: web thickness
 tile_arm = 5.0;        // web arm width
 // ---- THE CROSSTALK BARRIER. Owner ruling 2026-08-28: "yes, do the
@@ -836,10 +880,14 @@ fs_audio = 1/0.975; fs_michr = 1/1.045; fs_jura = 1/0.900;
 // 0.08 -- which is why 0.08 is refused. See docs/print-profile.md 1.
 cut_cyan = 0.60;       // deboss depth that prints CYAN (swap at Z 0.60,
                        //   back to body colour at Z 0.80)
-cut_dark = 0.25;       // deboss depth that stays body colour. NOT a swap
-                       //   height, so it need not divide -- but 0.25 is
-                       //   exactly mid-layer at 0.10 and 0.30 would not be.
-                       //   SPEC.md 11.13
+cut_dark = 0.45;       // deboss depth that stays body colour. OWNER
+                       //   APPROVED 2026-08-29, up from 0.25: the Greek is
+                       //   the only thing on the face that reads by shadow
+                       //   alone and 0.25 gave it a thin core. Still well
+                       //   under cut_cyan, so no swap touches it and it
+                       //   stays body colour. NOT a swap height, so it need
+                       //   not fall on a layer -- 0.45 does not (0.40 and
+                       //   0.50 do), and that is cosmetic. SPEC.md 11.13
 
 // ---------------------------------------------------------------------
 // [4b] THE COLLAPSE KEYCAP, SOLVED FROM A DATUM
@@ -885,12 +933,6 @@ cap_fd = cap_style == "corner45"
 // not the other way round, because the depth is what carries the datum.
 cap_w  = (cap_style == "diekey" || cap_style == "tight") ? cap_fd : cap_fw;
 cap_d  = cap_fd;
-assert(cap_style == "asbuilt" ||
-       (cap_w >= cap_sz[0]+2*cap_gap+0.6 && cap_d >= cap_sz[1]+2*cap_gap+0.6),
-  str("KEYCAP TOO SMALL — the face must overhang the ",
-      cap_sz[0]+2*cap_gap, " x ", cap_sz[1]+2*cap_gap,
-      " aperture by at least 0.30 mm per side to cover the sliding gap. ",
-      "cap_style=\"", cap_style, "\" derives ", cap_w, " x ", cap_d, "."));
 assert((cap_style != "diekey" && cap_style != "tight") || sw3_prop,
   str("cap_style=\"", cap_style, "\" IS THE A1' COMPOSITION and is only ",
       "square-on-the-diagonal at SW3 (86.59,60). Run it with sw3_prop=true, ",
@@ -898,6 +940,40 @@ assert((cap_style != "diekey" && cap_style != "tight") || sw3_prop,
 // Corner radius from the MARK's own ratio, the same 26/144 the plateau
 // uses. Square corners were half of why the key read as a slab: every
 // other object on this face is radiused and the key was not.
+// THE APERTURE IS NOW DERIVED FROM THE CAP, not from cap_sz. On a plug the
+// hole is the cap plus the sliding gap, and that is the ONLY place the gap
+// may be spent -- it is a bearing clearance, not a static one.
+cap_ap = [cap_w + 2*cap_gap, cap_d + 2*cap_gap];    // 25.30 sq at "tight"
+
+// THIS ASSERT USED TO CHECK A TOP HAT. It read "the face must overhang the
+// aperture by at least 0.30 mm per side to cover the sliding gap" -- which
+// is the property a top hat has and a PLUG does not. The plug does not
+// cover its gap; the gap is the line you see, and that is the trade the
+// owner took. What has to be checked instead is the LAND: the aperture is
+// bigger than the cap now, so the ring of face plate between the hole and
+// the start of the deck's 45 deg bevel is thinner than the cap's own
+// margin, and it is that ring which has to stay printable.
+cap_land_e = (W - ins_face) - (bx(sw3[0]) + cap_ap[0]/2);
+cap_land_s = (by(sw3[1]) - cap_ap[1]/2) - ins_face;
+assert(cap_style == "asbuilt" || (cap_land_e >= wall && cap_land_s >= wall),
+  str("THE APERTURE HAS EATEN THE FACE'S EDGE. The land between the hole ",
+      "and the deck bevel is ", cap_land_e, " mm east and ", cap_land_s,
+      " mm south, against a ", wall, " mm minimum (one wall thickness). ",
+      "The cap is ", cap_w, " x ", cap_d, " and the hole is ", cap_ap[0],
+      " x ", cap_ap[1], "."));
+// AND THE REGISTRATION RULE, CHECKED RATHER THAN COMMENTED. "The key stands
+// off the face edge by exactly as much as the face stands off the body
+// edge" is the whole reason cap_d is 2*(sw3_my - bl_desc) and not a number
+// somebody liked. The plug changed the HOLE, not the key, so the rule has
+// to still hold afterwards — and now it fails loudly if it ever stops.
+assert(cap_style != "tight"
+       || abs((by(sw3[1]) - cap_d/2) - 2*ins_face) < 0.01,
+  str("THE KEY HAS LEFT ITS DATUM. Its south flank is at model y ",
+      by(sw3[1]) - cap_d/2, ", which puts its margin to the face edge at ",
+      by(sw3[1]) - cap_d/2 - ins_face, " mm where the rule wants ",
+      ins_face, ". SPEC 7.6."));
+
+
 cap_cr = cap_style == "asbuilt" ? 0 : cap_w * mark_r / mark_face;
 // PROFILE. "slab" is the as-built single 23 deg chamfer, which belongs to
 // nothing. "deck" is the PLATEAU's own two-facet profile one step down:
@@ -905,6 +981,35 @@ cap_cr = cap_style == "asbuilt" ? 0 : cap_w * mark_r / mark_face;
 // 45 deg — the same chamfer the deck, the plateau and the feet all use.
 cap_riser = 0.40;                       // as plat_riser
 cap_bev   = cap_prd - cap_riser;        // 0.80, at 45 deg
+
+// THE BEARING, AND THE TRAVEL, SETTLED TOGETHER RATHER THAN SEPARATELY.
+// The bore the plug slides in is CONTINUOUS: the guide collar from
+// cap_guide_z0 up to the face plate's inner plane, then the face plate's
+// own 1.60 mm aperture wall. The plug's full-width section runs cap_bot to
+// H + cap_riser. Engagement is the overlap of the two, and it is worst at
+// FULL PRESS, when the plug's top has dropped to H + cap_riser - choc_trav.
+cap_bore  = [cap_guide_z0, H];                       // 20.60 .. 24.60
+cap_eng_0 = min(H + cap_riser, cap_bore[1]) - max(cap_bot, cap_bore[0]);
+cap_eng_1 = min(H + cap_riser - choc_trav, cap_bore[1])
+          - max(cap_bot - choc_trav, cap_bore[0]);
+// 1.40 mm at full press is the figure SPEC 11.1 asked for and could not
+// have, because it was measured against rev A's 3.50 mm tact occupant.
+assert(cap_style == "asbuilt" || cap_eng_1 >= 1.40 - 1e-9,   // float slack: it IS 1.40
+  str("THE PLUG COCKS. Guide engagement at full press is ", cap_eng_1,
+      " mm, under 1.40. The bore is ", cap_bore[0], "..", cap_bore[1],
+      " and the plug's full-width section is ", cap_bot, "..",
+      H + cap_riser, ". Lower cap_guide_z0 or raise cap_bot."));
+// THE SWITCH MUST BOTTOM ON ITS OWN STOP. At full press the plug's skirt is
+// at cap_bot - choc_trav and the housing top is choc_top: if that goes
+// negative the ENCLOSURE is the travel stop and the switch never actuates.
+// (The skirt is 24.60 sq around a ~15 mm housing, so it passes OUTSIDE it —
+// this margin is the one that matters for anything the skirt could land on,
+// and part="captravel" checks the shells for real.)
+assert(cap_style == "asbuilt" || cap_bot - choc_trav > choc_top - 3.0,
+  str("The plug's skirt reaches model z ", cap_bot - choc_trav,
+      " at full press, against a Choc housing top at ", choc_top, "."));
+assert(cap_style == "asbuilt" || cap_stem_eng < choc_stem_h,
+  "The cap must not grip more of the post than the post has.");
 // THE MARK IN THE KEY'S FACE, and it is where the cyan goes. See SPEC 6.4:
 // the cap prints TOP FACE DOWN, so a deboss of exactly cut_cyan comes out
 // Quantum Cyan on the same filament swap the top shell already pauses for.
@@ -1385,18 +1490,21 @@ module face_furniture() {
       bcyl(post_nm, 4.0, z_face_in-z_board_top-pillar_short+0.4, z_board_top+pillar_short);
       // shield ground pillars -> 3.0 mm FoF pads -> TP8 / TP9
       for (p = [tp8,tp9]) bcyl(p, 5.0, z_face_in-(z_board_top+1.5)+0.4, z_board_top+1.5);
-      // keycap guide skirt
-      // 1.6 mm of guide, not 2.4: at 2.4 the skirt reached z 21.00 and
-      // closed on the mated JST plug at J4. RE-STATED at the re-derived
-      // connector height: J4's mated top is z_board_top + 5.75 = 20.00 (the
-      // old comment said 17.90, which was neither the 5.00 nor the 5.75
-      // figure and is repo error #11's fingerprint). At 1.6 the skirt starts
-      // at 21.40 and clears it by 1.40 — checked by fitcheck, not by this
-      // comment.
-      translate([bx(sw3[0]), by(sw3[1]), z_face_in-1.6]) linear_extrude(2.0)
+      // THE KEYCAP GUIDE COLLAR — and on a plug it is half of a bearing,
+      // not a loose skirt. It runs from cap_guide_z0 to the face plate's
+      // inner plane and the plate's own 1.60 mm aperture wall continues it,
+      // so the plug slides in one 4.00 mm bore. It is bored to cap_ap, the
+      // aperture, so the collar and the hole can never disagree.
+      // It starts at 20.60, not 21.40: J4's mated top is z_board_top + 5.75
+      // = 20.00, so this clears it by 0.60 where the old skirt cleared by
+      // 1.40 — and it is that 0.80 mm which buys the 1.40 mm of engagement
+      // at full press that SPEC 11.1 asked for. Checked by fitcheck, not by
+      // this comment.
+      translate([bx(sw3[0]), by(sw3[1]), cap_guide_z0])
+        linear_extrude(z_face_in - cap_guide_z0)
         difference() {
-          square([cap_sz[0]+2*cap_gap+2.4, cap_sz[1]+2*cap_gap+2.4], center=true);
-          square([cap_sz[0]+2*cap_gap,     cap_sz[1]+2*cap_gap],     center=true);
+          cap_plan(-cap_gap-1.2);
+          cap_plan(-cap_gap);
         }
       // two capture hooks so the board does not fall out of the top shell
       // when the base is lifted off. They are RIBS OFF THE CAVITY WALL —
@@ -1455,10 +1563,15 @@ module face_cuts() {
         square([plat_leg[0]+0.30, plat_leg[1]+0.30], center=true);
   // translucent tile pocket on the INNER face (web sits behind the skin)
   translate([0,0,z_face_in-eps]) linear_extrude(tile_web+eps) tile_web_2d();
-  // collapse key aperture
+  // COLLAPSE KEY APERTURE — cap_plan(-cap_gap), so the hole is the cap's
+  // OWN outline offset by the gap, not a square. It was a square, and at
+  // cap_cr = 4.44 mm (the mark's 26/144 radius on a 24.6 mm key) a square
+  // hole round a radiused plug leaves 1.8 mm of daylight at every corner
+  // and 0.35 mm along every flank. On a top hat that was invisible under
+  // the brim. On a plug it IS the visible line, so it has to be even.
   translate([bx(sw3[0]), by(sw3[1]), z_face_in-1])
     linear_extrude(face_t+2)
-      square([cap_sz[0]+2*cap_gap, cap_sz[1]+2*cap_gap], center=true);
+      cap_plan(-cap_gap);
   // shield foil seating outline, 0.2 deboss on the inner face
   translate([0,0,z_face_in-eps]) linear_extrude(0.2+eps)
     difference() {
@@ -1614,6 +1727,38 @@ module face_ink_cyan()
 // never be exported into the cyan group. See render_parts.scad.
 module face_ink_dark()
   color("#0a0a0c") translate([0,0,H-cut_dark]) ex(cut_dark-0.08) type_dark();
+// THE HAIRLINE. Render-only, and it is the one cyan surface on this object
+// that NOBODY CHOSE -- it is a by-product of the swap back to body colour.
+//
+// cut_cyan's floor is at print Z 0.60 and the swap has to be reversed or
+// the whole shell comes out cyan (SPEC 9 #36). The reversal happens at a
+// print height, and between 0.60 and there the top shell's outer boundary
+// is ON THE DECK'S 45 deg FACE BEVEL, which runs print 0 -> 1.40. So the
+// swap band paints a ring round the face. There is no vertical facet below
+// 1.40 to hide it on, so it cannot be designed away -- only sized.
+//
+// bevel_back is the print Z of the swap back. 0.70 / 0.80 / 0.90 are one,
+// two and three layers of cyan in the glyph floors and a 0.10 / 0.20 /
+// 0.30 mm ring on the bevel. Owner's call, SPEC 11.12.
+bevel_back = 0.80;
+// inset of the deck's face bevel at model z, linear from ins_brim to ins_face
+function deck_bev_inset(z) = ins_brim + (z - (H - deck_bev));
+module bevel_ink() color("#4FC3E0") {
+  z1 = H - cut_cyan;                 // print 0.60, where the cyan starts
+  z0 = H - bevel_back;               // print bevel_back, where it stops
+  // outset 0.05 like seam_ink(), for the same reason: coincident surfaces
+  // speckle the whole elevation with depth fighting
+  frus(z0, z1, deck_bev_inset(z0) - 0.05, deck_bev_inset(z1) - 0.05);
+  // the keycap's own 45 deg bevel takes the identical band, because it is
+  // on the same plate at the same print Z. Two rings, one swap.
+  translate([bx(sw3[0]), by(sw3[1]), 0]) hull() {
+    translate([0,0,H + cap_prd - bevel_back]) linear_extrude(eps)
+      cap_plan(cap_prd - bevel_back - cap_riser - 0.05);
+    translate([0,0,H + cap_prd - cut_cyan]) linear_extrude(eps)
+      cap_plan(cap_prd - cut_cyan - cap_riser - 0.05);
+  }
+}
+
 // render-only: the cyan sitting in the keycap's mark, same swap, same Z
 module cap_ink() if (cap_mark != "none")
   color("#4FC3E0") translate([bx(sw3[0]), by(sw3[1]),
@@ -2003,34 +2148,57 @@ module cap() {
       // the reference; deleted in every other style.
       translate([0,0,H+cap_prd+8.4]) sphere(r=8.75);   // shallow dish
     }
-    else difference() {
-      union() {
-        // brim + riser: vertical, full size, so the riser draws a hard
-        // shadow line all the way round where the key leaves the face
-        translate([0,0,H-face_t]) linear_extrude(face_t+cap_riser)
-          cap_plan(0);
-        // then 45 deg, exactly as the plateau and the deck do it
-        hull() {
-          translate([0,0,H+cap_riser]) linear_extrude(eps) cap_plan(0);
-          translate([0,0,H+cap_prd-eps]) linear_extrude(eps)
-            cap_plan(cap_bev);
+    // ---- THE PLUG ---------------------------------------------------
+    // The brim used to be extruded from H - face_t, which put a ring of
+    // keycap INSIDE the face plate's own 1.60 mm -- 320.68 mm3 of it, on
+    // every style. No gate could see it: fitcheck intersects the UNION of
+    // the shells with the occupants, and cap() and top() are both shells,
+    // so shell-versus-shell was outside every check this file had. Lifting
+    // the brim to H fixed the interference and left 0.00 mm of rest gap
+    // against 3.00 mm of Choc travel -- the face plate became the travel
+    // stop and the switch never reached its 1.50 mm actuation point.
+    // SPEC 9 #28, and the plug is what closes it.
+    else union() {
+      difference() {
+        union() {
+          // full width from cap_bot to the riser top: the plug's flank IS
+          // the bearing surface, running in the aperture wall
+          translate([0,0,cap_bot]) linear_extrude(H + cap_riser - cap_bot)
+            cap_plan(0);
+          // then 45 deg, exactly as the plateau and the deck do it
+          hull() {
+            translate([0,0,H+cap_riser]) linear_extrude(eps) cap_plan(0);
+            translate([0,0,H+cap_prd-eps]) linear_extrude(eps)
+              cap_plan(cap_bev);
+          }
         }
+        // HOLLOW. Solid, this plug is 2.6 cm3 of PETG for a part that has
+        // to be light on a 1.20 x 3.00 stem. It prints TOP FACE DOWN, so
+        // the cavity opens UPWARD in print space and bridges nothing.
+        translate([0,0,cap_bot-eps])
+          linear_extrude(H + cap_prd - cap_skin - cap_bot + eps)
+            cap_plan(cap_wall);
+        // the cyan mark: a deboss of exactly cut_cyan, flat floor, one Z
+        if (cap_mark != "none")
+          translate([0,0,H+cap_prd-cut_cyan]) linear_extrude(cut_cyan+eps)
+            cap_mark_2d();
       }
-      // the cyan mark: a deboss of exactly cut_cyan, flat floor, one Z
-      if (cap_mark != "none")
-        translate([0,0,H+cap_prd-cut_cyan]) linear_extrude(cut_cyan+eps)
-          cap_mark_2d();
-    }
-    // skirt through the aperture, 0.35 per side
-    translate([0,0,z_face_in]) linear_extrude(face_t+eps)
-      square([cap_sz[0], cap_sz[1]], center=true);
-    // Kailh Choc v1 stem socket
-    difference() {
-      translate([0,0,z_board_top+3.0])
-        linear_extrude(z_face_in-(z_board_top+3.0)+eps)
-          square([6.5,5.0], center=true);
-      translate([-1.55,-0.65, z_board_top+2.9]) cube([3.1,1.3,5]);
-      translate([-0.65,-1.55, z_board_top+2.9]) cube([1.3,3.1,5]);
+      // ---- THE CHOC MOUNT, which the cap did not have ----------------
+      // A boss hung from the top skin, with TWO blind pockets whose
+      // CEILING sits on the stem tops at rest. It overlaps the skin by
+      // 0.20 rather than meeting it on a shared plane: coincident-plane
+      // contact is two Nef volumes, not one, and this file has shipped
+      // that bug before (SPEC 9 #23).
+      difference() {
+        translate([0,0,cap_boss_z0])
+          linear_extrude(H + cap_prd - cap_skin - cap_boss_z0 + 0.20)
+            square(cap_boss, center=true);
+        for (sx = [-1, 1])
+          translate([sx*choc_pitch/2, 0, cap_boss_z0 - eps])
+            linear_extrude(cap_stem_eng + eps)
+              square([choc_post[0] + cap_stem_fit,
+                      choc_post[1] + cap_stem_fit], center=true);
+      }
     }
   }
 }
@@ -2424,11 +2592,14 @@ module manifest() {
   echo(str("MANIFEST die ",   plat_h + plat_leg_l,      " ", 1));
   // the cap is exported PRINT-SIDE-DOWN now (cap_print), so like the tile
   // its manifest height is the part's own height, not its assembly altitude
-  echo(str("MANIFEST cap ",   H + cap_prd - cap_bot,    " ", 1));
+  // NOT cap_bot: the stem boss hangs 0.95 mm BELOW the plug's skirt, so
+  // the part is taller than its body and the print is taller than both.
+  echo(str("MANIFEST cap ",   H + cap_prd - cap_boss_z0, " ", 1));
   // the tile is exported PRINT-SIDE-DOWN now, so its manifest height is the
   // part's own height and not its altitude in the assembly
   echo(str("MANIFEST tile ",  H + plat_h + pip_crown_h - (z_face_in-eps), " ", 1));
   echo(str("MANIFEST gauge ", 9.0,                      " ", 2));
+  echo(str("MANIFEST capgauge ", face_t,                " ", 1));
   echo(str("PROBES ", len(probe_pts()) + 1));   // +1 = the rk_place()'d one
 }
 
@@ -2474,10 +2645,116 @@ module tile_print() translate([0,0,H+plat_h+pip_crown_h]) rotate([180,0,0]) tile
 // predicted in prose and no check had ever been able to see. The 93 mm2
 // stlcheck now calls "overhang > 45" is the 45.000 deg bevel's tessellated
 // corner ARCS, the same artefact the die reports 13.5 mm2 of; the flats are
-// exactly 45. The cap's bottom is the Choc socket's root at z_board_top+3.0,
-// so the flip is about the TOP face and the part stands 8.55 mm.
-cap_bot = z_board_top + 3.0;                    // 17.25, the socket's root
+// exactly 45. The cap's bottom is cap_bot, so the flip is about the TOP
+// face; as a plug the part stands H + cap_prd - cap_bot = 4.80 mm.
 module cap_print() translate([0,0,H+cap_prd]) rotate([180,0,0]) cap();
+
+// =====================================================================
+// THE SLIDING-GAP COUPON — the one number here that has to be MEASURED
+// =====================================================================
+// cap_gap is 0.35 mm per side and it is now a BEARING clearance, not a
+// static one: the plug slides in this hole for the life of the product.
+// Three things eat it and only one of them is under this file's control:
+//
+//   1. THE HOLE IS IN THE FIRST LAYERS. The top shell prints face down, so
+//      the aperture's mouth IS the first layer -- exactly where elephant
+//      foot squishes the extrusion sideways and closes a hole. The profile
+//      sets 0.15 mm of compensation for it, and 0.15 is a starting value,
+//      not a measurement.
+//   2. +-0.20 mm of XY process tolerance, on TWO separately printed parts.
+//   3. The cap's own bearing flank is fine -- it starts at print Z 0.80,
+//      above its first layer -- so the error is not symmetric.
+//
+// Worst case those stack to zero and the key seizes. So this is a coupon,
+// not a calculation: a 1.6 mm plate -- the face plate's own thickness --
+// with the real aperture at three gaps, printed FACE DOWN on the
+// production plate with the production profile. Push the printed cap into
+// each. Take the smallest that slides freely with no rattle and set
+// cap_gap to it. docs/print-profile.md.
+cap_gauge_gaps = [0.30, 0.35, 0.40];
+module capgauge() {
+  gmax = max(cap_gauge_gaps);
+  rib  = 6.0;  lab = 9.0;
+  hw   = cap_w + 2*gmax;  hd = cap_d + 2*gmax;
+  Wg   = len(cap_gauge_gaps)*hw + (len(cap_gauge_gaps)+1)*rib;
+  Dg   = hd + 2*rib + lab;
+  difference() {
+    cube([Wg, Dg, face_t]);
+    for (i = [0:len(cap_gauge_gaps)-1]) {
+      g  = cap_gauge_gaps[i];
+      cx = rib + hw/2 + i*(hw + rib);
+      // the hole is cap_plan(-g): the SAME expression the face plate is
+      // cut with, so the coupon cannot test a shape the product has not got
+      translate([cx, lab + rib + hd/2, -eps])
+        linear_extrude(face_t + 2) cap_plan(-g);
+      // debossed on the BED side, which is the side that carries the test
+      translate([cx, lab/2, -eps]) linear_extrude(0.4)
+        text(str(g), size=4.4, font="Michroma",
+             halign="center", valign="center");
+    }
+  }
+}
+
+// =====================================================================
+// THE TRAVEL GATE — "the switch bottoms out on ITS OWN stop"
+// =====================================================================
+// Owner's requirement, 2026-08-29, and the failure it names is the one the
+// old cap had: with the brim lifted out of the face plate the rest gap was
+// 0.00 mm against 3.00 mm of Choc travel, so the FACE PLATE was the travel
+// stop and the switch never reached its 1.50 mm actuation point.
+//
+// This is a real intersection, not an assert: the cap at rest AND the cap
+// pushed all the way down, against the shells. Both must be EMPTY. An
+// assert can only check the numbers someone thought to write down; this
+// checks the geometry that got drawn.
+//
+// The occupants are deliberately NOT in it. SW3's occupant is still rev A's
+// 3.50 mm tact switch (SPEC 9 #29, not fixed, and not mine to fix), so it
+// sits 1.50 mm too low and would report a collision with the stem boss that
+// the real Choc does not have. Occupant-versus-shell is fitcheck's job and
+// fitcheck still runs.
+// AND IT CARRIES A WITNESS, because "empty" is this check's PASS and an
+// empty result is also what a broken model produces. OpenSCAD exits
+// non-zero and writes no file at all for an empty top-level object, so a
+// silent failure and a clean pass look identical from outside. The 1 mm
+// cube is always there and always disjoint, so the exported STL is:
+//
+//   exactly 12 triangles   the witness alone -> PASS, and the run happened
+//   more than 12           the witness + a hit -> FAIL, the case is the stop
+//   missing, or not 12     -> FAIL, and it did not build
+//
+// Same shape of argument as probes(): a check whose failure mode is absence
+// needs something present to count.
+//
+// THE COUNT IS TRIANGLES, NOT "Volumes:", and that correction is the point.
+// The first version of this gate parsed OpenSCAD's `Volumes:` line the way
+// fitcheck does -- and OpenSCAD only prints that block when the result goes
+// down the CGAL Nef path. A lone cube does not: it takes the polyset path,
+// prints no Volumes line at all, and the gate read the empty capture as
+// "did not build" and went RED on a model that was perfectly correct. A
+// gate that cries wolf gets switched off, which is how this repo lost
+// stlcheck's overhang warning for a while (SPEC 9, the tile). The exported
+// mesh is the artefact both branches actually differ in, so count that.
+//
+// base() IS DELIBERATELY NOT IN THE INTERSECTION, and it is not an omission
+// -- it is 4.35 mm of daylight and an assert. The plug's lowest point at
+// full press is cap_boss_z0 - choc_trav = 17.05; base()'s highest is
+// z_board_bot = 12.70, which is what MANIFEST base asserts on every export.
+// Unioning two big Nef solids to prove a 4.35 mm gap doubled this gate's
+// runtime for nothing, and `just gates` is a thing people have to be
+// willing to run.
+assert(cap_style == "asbuilt" || cap_boss_z0 - choc_trav > z_board_bot + 2.0,
+  str("The plug reaches model z ", cap_boss_z0 - choc_trav,
+      " at full press and the BASE tops out at ", z_board_bot,
+      ". captravel() only intersects top(); it has to stay that way for a ",
+      "reason, and this margin is the reason."));
+module captravel() {
+  translate([-20,-20,0]) cube(1);          // the witness
+  intersection() {
+    union() { cap(); translate([0,0,-choc_trav]) cap(); }
+    top();
+  }
+}
 
 module exploded() {
   base();
@@ -2526,6 +2803,8 @@ else if (part == "top")       top();
 else if (part == "top_print") top_print();
 else if (part == "cap")       cap();
 else if (part == "cap_print") cap_print();
+else if (part == "captravel") captravel();
+else if (part == "capgauge")  capgauge();
 else if (part == "tile")      tile();
 else if (part == "tile_print") tile_print();
 else if (part == "die")       die();

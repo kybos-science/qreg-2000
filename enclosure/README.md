@@ -17,9 +17,10 @@
 > | `base` | floor down | power base: cell pocket, rocker notch, piezo duct, underside marking |
 > | `top_print` | **face down** | the instrument: face, shield plane, pips, key, and the board |
 > | `die_print` | **top face down** | the raised die plateau, **33.08 × 33.08, 2.00 proud** — the brand mark re-derived at the board's 17.00 mm LED pitch (SPEC §7). Snaps into the face on four barbed legs; nothing is glued. It is a part because the shell prints face down and a proud plateau would leave the face field on a 35 mm unsupported ledge (SPEC §7.1) |
-> | `cap_print` | **top face down** | collapse keycap, 20 × 18, top-hat. Flipped, like the tile and for the same reason: SPEC §7.6.1's whole argument is that its show face is a bed surface and its cyan mark lands at the shell's own print Z 0.60. It shipped top-face-**up** until 2026-08-28 — SPEC §9 #38 |
+> | `cap_print` | **top face down** | collapse keycap, **24.6 mm square, a PLUG** — the same size as its aperture, sliding inside it, sitting flat on the face with a visible line all round. Owner ruling 2026-08-29, SPEC §7.6.3. It was a top hat whose brim sat 1.60 mm *inside* the face plate, which no gate could see and which left the switch no travel at all. Flipped, like the tile and for the same reason: SPEC §7.6.1's whole argument is that its show face is a bed surface and its cyan mark lands at the shell's own print Z 0.60. It shipped top-face-**up** until 2026-08-28 — SPEC §9 #38 |
 > | `tile` | pip faces down | the quincunx — **natural translucent PETG**, the only translucent part |
 > | `gauge` | flat | rocker go/no-go plug gauge. A tool, not a part |
+> | `capgauge` | **face down** | the keycap's sliding-gap coupon — the real aperture at three gaps in a 1.6 mm plate. A tool, and it only tells the truth if it is printed face down with the production profile, because what it measures is a first layer. `docs/print-profile.md` §5.2 |
 >
 > ### Printing: 0.10 mm, PETG, four plates
 >

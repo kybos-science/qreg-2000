@@ -267,7 +267,7 @@ stl:
     echo "  A4 (RT1 -> 45,37) HAS LANDED on the board too. a4_rt1 stays"
     echo "  false on purpose: its false branch READS the board, so the flag"
     echo "  is now a no-op rather than a second source of truth."
-    for p in base top_print die_print cap_print tile_print gauge; do
+    for p in base top_print die_print cap_print tile_print gauge capgauge; do
       out=$(echo "$p" | sed 's/_print//')
       OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "stl/qreg2000-$out.stl" -D "part=\"$p\"" case.scad
       echo "stl/qreg2000-$out.stl"
@@ -396,6 +396,36 @@ gates:
       printf '  \033[31m✗\033[0m %-9s rocker=%-3s Volumes: %s, want %s — %s bay feature(s) MISSING, see /tmp/kybos-probes-%s.stl\n' \
         probes "$m0" "${pv:-?}" "$(( np + 1 ))" "$(( np + 1 - ${pv:-1} ))" "$m0"; rc=1
     fi
+    # THE TRAVEL GATE. The keycap is the product's only control and the
+    # thing that has to be true of it is that THE SWITCH bottoms out on its
+    # own stop, never the enclosure -- which is exactly what the old cap got
+    # wrong (0.00 mm of rest gap against 3.00 mm of Choc travel). captravel
+    # intersects the cap AT REST and the cap PUSHED ALL THE WAY DOWN with
+    # the shells; both must be empty, i.e. Volumes: 1.
+    #
+    # It is a shell-versus-shell check and that is the point: fitcheck
+    # intersects the UNION of the shells with the occupants, so cap()
+    # against top() was outside every gate this repo had, and 320.68 mm3 of
+    # keycap sat inside the face plate for as long as that was true.
+    # THE COUNT IS TRIANGLES, NOT `Volumes:`. OpenSCAD only prints the
+    # Volumes block when the result goes down the CGAL Nef path, and a lone
+    # witness cube does not -- so parsing Volumes here read a correct model
+    # as "did not build" and went red. The exported mesh is what the two
+    # branches actually differ in. 12 = the witness alone = PASS.
+    rm -f /tmp/kybos-captravel-$m0.stl
+    OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "/tmp/kybos-captravel-$m0.stl" \
+      "${GATECFG[@]}" -D "rocker_mode=\"$m0\"" -D 'part="captravel"' \
+      case.scad >/dev/null 2>&1 || true
+    ct=$(grep -c "facet normal" "/tmp/kybos-captravel-$m0.stl" 2>/dev/null || echo 0)
+    if [ "$ct" = "12" ]; then
+      printf '  \033[32m✓\033[0m %-9s rocker=%-3s cap clears the shell at rest AND at full travel\n' captravel "$m0"
+    elif [ "$ct" -gt 12 ] 2>/dev/null; then
+      printf '  \033[31m✗\033[0m %-9s rocker=%-3s %s facets where 12 is the witness — THE ENCLOSURE IS THE TRAVEL STOP, see /tmp/kybos-captravel-%s.stl\n' \
+        captravel "$m0" "$ct" "$m0"; rc=1
+    else
+      printf '  \033[31m✗\033[0m %-9s rocker=%-3s %s facets — the WITNESS is gone, so this did not build\n' \
+        captravel "$m0" "$ct"; rc=1
+    fi
     # minclear is a diagnostic, not a verdict, so it runs on the first seat only
     run minclear $m0
     printf '  \033[33m·\033[0m %-9s rocker=%-3s Volumes: %s (diagnostic — intended contacts appear here too)\n' minclear "$m0" "$(cat /tmp/kybos-minclear-$m0.vol 2>/dev/null)"
@@ -454,7 +484,7 @@ marketing views="": render-parts
     OUT=enclosure/img/marketing
     mkdir -p "$OUT"
     V="{{views}}"
-    [ -z "$V" ] && V="hero three-quarter face die-key seam east"
+    [ -z "$V" ] && V="hero three-quarter face die-key seam east key"
     # THE RECIPE USED TO SWALLOW A FAILED VIEW. The body was one pipeline,
     # `blender ... | grep -E ... || true`: the `|| true` is needed because
     # grep exits 1 when a render prints nothing matchable, but under
@@ -490,6 +520,77 @@ marketing views="": render-parts
     [ "$fail" -eq 0 ] || { echo "marketing: one or more views FAILED" >&2; exit 1; }
     echo "  all views regenerated:"
     for v in $V; do printf '    %s  %s\n' "$(date -r "$OUT/$v.png" +%H:%M:%S)" "$OUT/$v.png"; done
+
+# THE DECISION SHEETS. Renders whose only job is to let a choice be made by
+# LOOKING, because the alternative -- three numbers in a document -- has
+# already failed once: "when you present options, you need to adjust your
+# language to the right audience and make it easy to decide, not bleed
+# technicalities until the question is barely perceived amid a sea of words."
+#
+#   just hairline      the cyan ring on the deck bevel, 0.70 / 0.80 / 0.90
+# One board of the finished keycap, from frames `just marketing` already
+# made. No new renders: face, the SE corner, and the hero, side by side at
+# product scale, which is how the decision was asked for and is how it
+# should come back.
+plug-sheet:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    M=enclosure/img/marketing
+    OUT=enclosure/img/decisions
+    mkdir -p "$OUT"
+    for v in face key hero; do
+      [ -s "$M/$v.png" ] || { echo "  !! $M/$v.png missing — run \`just marketing\`" >&2; exit 1; }
+    done
+    uv run --with pillow python3 tools/contact_sheet.py \
+      --out "$OUT/decision-keycap-plug.png" \
+      --title "THE BUTTON YOU CHOSE" \
+      --note "It sits flat in the face and slides inside its own hole. The line around it is the gap it needs to move." \
+      --caption "Straight on, at the size it really is." \
+      --caption "The corner it is registered to, and the line around it." \
+      --caption "In the whole object." \
+      "THE FACE::$M/face.png" "THE CORNER::$M/key.png" "THE OBJECT::$M/hero.png"
+
+hairline:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    OUT=enclosure/img/decisions
+    mkdir -p "$OUT"
+    # ONLY THE CYAN GROUP MOVES, and it moves by 0.10 mm. The black shells,
+    # the pips and the rocker are byte-identical across all three, so they
+    # are exported ONCE and shared by symlink -- otherwise this is three
+    # full render-parts runs (and three CGAL passes over the base) to
+    # change one frustum.
+    [ -f /tmp/kybos-render/black-base.stl ] || just render-parts
+    for b in 0.70 0.80 0.90; do
+      d=/tmp/kybos-hair-$b
+      rm -rf "$d"; mkdir -p "$d"
+      for f in /tmp/kybos-render/*.stl; do ln -sf "$f" "$d/$(basename "$f")"; done
+      rm -f "$d/cyan.stl"
+      ( cd enclosure && OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} \
+          -o "$d/cyan.stl" -D 'group="cyan"' -D "bevel_back=$b" \
+          render_parts.scad >/dev/null 2>&1 )
+      rm -f "$OUT/hairline-$b.png"
+      log=$(mktemp)
+      if ! blender -b -P tools/render.py -- --view face --parts "$d" \
+           --out "$OUT/hairline-$b.png" --samples "${SAMPLES:-192}" \
+           --width "${WIDTH:-1800}" >"$log" 2>&1; then
+        echo "  !! blender failed on bevel_back=$b:" >&2; tail -20 "$log" >&2
+        exit 1
+      fi
+      rm -f "$log"
+      [ -s "$OUT/hairline-$b.png" ] || { echo "  !! no image for $b" >&2; exit 1; }
+      printf '  %s  %s\n' "$(date -r "$OUT/hairline-$b.png" +%H:%M:%S)" "$OUT/hairline-$b.png"
+    done
+    uv run --with pillow python3 tools/contact_sheet.py \
+      --out "$OUT/decision-cyan-hairline.png" \
+      --title "THE CYAN LINE ROUND THE FACE" \
+      --note "It comes free with the cyan lettering and cannot be removed - only made thinner or thicker. Same camera, same light, product scale." \
+      --caption "Thinnest. Almost invisible; the lettering's cyan is a little muted." \
+      --caption "Middle. The lettering is solid cyan." \
+      --caption "Thickest. The lettering is solid cyan and the line clearly reads as a line." \
+      "THINNEST::$OUT/hairline-0.70.png" \
+      "MIDDLE::$OUT/hairline-0.80.png" \
+      "THICKEST::$OUT/hairline-0.90.png"
 
 # Regenerate every image in docs/img from the current sources. Slow.
 render:

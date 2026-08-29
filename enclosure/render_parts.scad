@@ -77,7 +77,11 @@ module pip_solids() {
 // black-top.stl already carries the pocket. Adding a near-black slab back
 // into the render would fill 0.17 of the 0.25 and flatter it a second time,
 // more quietly. The honest render of body-colour type is the hole.
-module cyan_all() { face_ink_cyan(); seam_ink(); cap_ink(); }
+// bevel_ink() is the hairline the swap BACK leaves round the face and the
+// keycap (SPEC 11.12). It is in here because it is REAL -- the product will
+// have it whatever the owner decides, only its height is open -- and a
+// render that leaves it out is the same class of flattery as #31.
+module cyan_all() { face_ink_cyan(); seam_ink(); cap_ink(); bevel_ink(); }
 
 // THE ROCKER, because an empty switch hole is the most obviously wrong
 // thing a product render can contain. It is not a printed part -- it is the

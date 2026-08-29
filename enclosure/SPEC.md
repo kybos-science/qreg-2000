@@ -1360,6 +1360,109 @@ things that will decide whether it *feels* like the render are the dot's
 matte floor and the 0.40 mm of skirt engagement, and both are cheap to
 correct on the strength of one printed part.
 
+#### 7.6.3 THE PLUG — owner ruling, 2026-08-29
+
+> *"plug is better, decided."*
+
+**The cap is now the size of its aperture and slides inside it.** It sits
+flat against the face with a visible line all the way round, instead of
+overhanging the hole as a top hat. The alternative was rendered as a
+question and withdrawn before it was asked: a top hat has to clear the face
+by more than the switch's own travel, which meant standing **4.50 mm proud
+instead of 1.20** with a stalk in mid-air for a bearing.
+
+**The plug is the better mechanism as well as the better object, and the
+reason is one sentence: the aperture wall becomes the bearing.**
+
+| | aesthetics | cost | function |
+|---|---|---|---|
+| plug | a flat face and one hairline; the key reads as part of the plate | none in parts or process | **the bore is the face plate** — 3.60 mm of engagement at rest |
+| top hat (withdrawn) | a 24.6 mm tile floating 3.30 mm off a face built to be flat | none | bearing is a stalk in air; nothing to guide it |
+
+**What the plug costs, said plainly:** the key can be lifted out from
+outside, and if it ever comes off the switch it drops **into** the case
+rather than off it. A top hat cannot. That is the trade and it is the whole
+trade.
+
+##### The registration survives, and it is now checked rather than asserted in prose
+
+The rule is *the key stands off the face edge by exactly as much as the face
+stands off the body edge*, square, on the corner diagonal, south flank on
+the strapline. **The plug changes the hole, not the key**, so:
+
+| | |
+|---|---|
+| visible cap | **24.60 mm square**, unchanged — `2 × (sw3_my − bl_desc)` |
+| margins, east / south | **2.71 / 2.60**, unchanged; 2.60 = `ins_face` |
+| south flank | model y **5.20** = `bl_desc`, unchanged |
+| **the hole** | 25.30 mm square — the cap plus the gap |
+| land of face plate between hole and deck bevel | **2.36 east / 2.25 south** |
+
+`case.scad` now **asserts** the rule (the south flank against
+`2 × ins_face`) and asserts the land against one wall thickness, so neither
+can drift silently again. The land is the only number the plug moved, from
+2.60 to 2.25 mm, and it is a rib of 1.6 mm plate, not a cantilever.
+
+**And the hole is `cap_plan(-cap_gap)`, not a square.** It was a square. At
+`cap_cr` = 4.44 mm — the mark's 26/144 radius on a 24.6 mm key — a square
+hole round a radiused plug leaves **1.8 mm of daylight at every corner**
+against 0.35 mm along the flanks. Under a top hat's brim that was invisible.
+On a plug it *is* the visible line, so it has to be even.
+
+##### Travel, engagement, and the number that was measured against the wrong switch
+
+`§11.1` wanted skirt engagement raised from 0.40 to 1.40 mm, and was blocked
+because its supporting figure — *"22.00 keeps 1.25 mm of clearance at full
+travel"* — was measured against **rev A's 3.50 mm tact occupant**, not a
+Choc. Against the real part that 1.25 mm of clearance is 0.25 mm of
+interference (#29). The plug settles both at once, because the bore and the
+travel are now one piece of geometry:
+
+| | |
+|---|---|
+| bore | guide collar **20.60** → face plate inner 23.00, then the plate's own 1.60 mm — one continuous **4.00 mm** bore |
+| plug's full-width flank | 21.00 → 25.00 |
+| engagement **at rest** | **3.60 mm** (was 0.40) |
+| engagement **at full press** | **1.40 mm** — the figure §11.1 asked for |
+| skirt at full press | model z 18.00, passing **outside** a ~15 mm housing whose top is 19.25 |
+
+The collar starts at 20.60 where the old skirt started at 21.40; that 0.80 mm
+is what buys the 1.40, and it takes the clearance to J4's mated plug from
+1.40 to 0.60 mm — checked by `fitcheck`, not by this table.
+
+**The switch bottoms out on its own stop, and that is a gate now, not a
+claim.** `part="captravel"` intersects the cap *at rest* and *pushed all the
+way down* with both shells; both must be empty. It carries a witness cube,
+because "empty" is this check's pass condition and an empty result is also
+what a model that failed to build produces.
+
+##### The sliding gap, and why it needs a coupon
+
+**0.35 mm per side, and it is a bearing clearance now, not a static one** —
+this surface slides for the life of the product. Three things eat it:
+
+1. **The hole is in the first layers.** The top shell prints face down, so
+   the aperture's mouth *is* the first layer — exactly where elephant foot
+   squashes the extrusion sideways and closes a hole. The profile sets
+   0.15 mm of compensation, and 0.15 is a starting value, not a measurement.
+2. **±0.20 mm of XY process tolerance, on two separately printed parts.**
+3. The cap's own bearing flank is *not* at risk — it begins at print Z 0.80,
+   above its first layer — so the error is not symmetric and cannot be
+   cancelled by scaling one part.
+
+Worst case those stack to zero and the key seizes. **So the honest answer is
+that this one is measured, not calculated**, and the coupon is
+`part="capgauge"`: a 1.6 mm plate — the face plate's own thickness — with
+the real aperture (`cap_plan(-g)`, the same expression the face plate is cut
+with) at **0.30 / 0.35 / 0.40**, printed **face down on the production plate
+with the production profile**. Push the printed cap into each; take the
+smallest that slides freely with no rattle; set `cap_gap`. It is 100 × 46 mm
+and a few grams.
+
+`cap_gap` does **not** feed the cap's size — at `tight` the cap is derived
+from the registration rule alone — so setting it from the coupon moves the
+hole and nothing else.
+
 ### 7.7 The grooved tile — killing pip-to-pip crosstalk
 
 **Owner ruling, 2026-08-28:** *"yes, do the grooved tile"*, after being
@@ -1673,7 +1776,8 @@ given for the hardware side to reconcile.
 | **25** | `case.scad` `cradle_rk`, south seats | cradle at `by(61)`, body y 13.00–20.00 | **the rocker's terminal blades clip it.** Blades run y 10.20–16.70 at z 5.925 and the cradle stands 6.09 high — 0.07 mm³ on both south-wall fallback seats. Same masking as #24. The east seat, which ships, never had it: its cradle rides `rk_place()`'s frame, not `rk_x`. **FIXED** — `by(56)`, body y 18.00–25.00, clear by 1.30 |
 | **26** | `case.scad` `occ_wire_corridor()` | east leg's hull anchored on `cradle_rk` itself | **the corridor ran through the cradle it starts from (10.98 mm³) and through `SW3`'s reaction post (40.19 mm³).** Mine, introduced with the east leg and found by the gate on its first full run. The second half is the instructive one: I verified the route against `SW3` at the A1′-approved (86.59, 60) rather than the **as-built** (82.5, 55) — the position that ships and the one the gates pin. **FIXED** — the leg starts at the cradle's west face; re-checked against both positions, 3.00 mm clear as built and 7.09 under A1′ |
 | **27** | `SPEC.md` §6, `case.scad` `[3]` header, `rk_s_reach` | "TOTAL behind the bezel face = 10.20 + 6.50 = 16.70" | **two figures added from different data.** On drawing RS601HL-1010011BB the 10.20 starts at the PANEL face, the 6.50 starts at the BODY's bottom face 1.50 higher than the shoulders end, and the 16.70 starts at the bezel's TOP face 1.50 proud of the panel. The chain that closes is 1.50 bezel + 8.70 body + 1.50 shoulders + 5.00 bare blade = 16.70 **from the bezel top**, so the real intrusion behind the panel is **15.20**. `occ_rocker()` models 16.70 behind the panel and is therefore **1.50 mm conservative**. **DOCUMENTED, NOT FIXED, AND THAT IS THE DECISION**: the error is in the safe direction, every gate is green against the pessimistic figure, and shrinking an occupant to match a drawing is the exact shape of a gate going quiet (#18, #22). The correct decomposition is written out over `rocker_art()`; the occupant keeps its number |
-| **28** | `case.scad` `cap()` | brim + riser extruded from `H - face_t` (23.00) | **the keycap is 1.60 mm inside the face plate at rest, on every style.** The brim is `cap_plan(0)` — 24.60 mm square at `cap_style="tight"` — and the aperture is 20.70 × 18.70, so a ring of brim occupies the plate's own material for the plate's full 1.60 mm thickness. Measured: `intersection(){ cap(); top(); }` = **320.68 mm³**, z 23.00–24.60. **NO GATE CAN SEE THIS**: `fitcheck` intersects the *union* of `shells()` with the occupants, and `cap()` and `top()` are both in `shells()`, so shell-versus-shell interference is outside every gate this file has. Lifting the brim to `H` removes the interference and leaves the cap's underside **exactly on** the face plane — 0.00 mm of rest gap against 3.00 mm of Choc travel, i.e. the face plate is the travel stop and the switch never reaches its 1.50 mm actuation point. A top-hat cap needs brim standoff ≥ travel + margin ≈ 3.30 mm, so it would have to stand 4.50 mm proud instead of `cap_prd` 1.20, or stop being a top-hat. **NOT FIXED — reported.** This is the product's only control and the shape of the fix is a design decision, not a typo |
+| **28** | `case.scad` `cap()` | brim + riser extruded from `H - face_t` (23.00) | **the keycap is 1.60 mm inside the face plate at rest, on every style.** The brim is `cap_plan(0)` — 24.60 mm square at `cap_style="tight"` — and the aperture is 20.70 × 18.70, so a ring of brim occupies the plate's own material for the plate's full 1.60 mm thickness. Measured: `intersection(){ cap(); top(); }` = **320.68 mm³**, z 23.00–24.60. **NO GATE CAN SEE THIS**: `fitcheck` intersects the *union* of `shells()` with the occupants, and `cap()` and `top()` are both in `shells()`, so shell-versus-shell interference is outside every gate this file has. Lifting the brim to `H` removes the interference and leaves the cap's underside **exactly on** the face plane — 0.00 mm of rest gap against 3.00 mm of Choc travel, i.e. the face plate is the travel stop and the switch never reaches its 1.50 mm actuation point. A top-hat cap needs brim standoff ≥ travel + margin ≈ 3.30 mm, so it would have to stand 4.50 mm proud instead of `cap_prd` 1.20, or stop being a top-hat. **FIXED 2026-08-29 BY THE OWNER'S RULING — the cap stops being a top hat.** *"plug is better, decided."* The cap is now the size of its aperture and slides inside it, so the aperture wall is the bearing and the 3.00 mm of travel happens inside the hole. §7.6.3. And **the gate that could not see this now exists**: `part="captravel"` intersects the cap **at rest and pushed all the way down** with the shells, carries a witness cube so "empty" cannot be confused with "did not build", and runs in `just gates` |
+| **39** | `case.scad` `cap()` | Choc stem socket = a 6.50 × 5.00 pocket with two crossing 3.10 × 1.30 slots | **that is an MX cruciform, and the switch is a Kailh Choc.** The Choc's keycap mount is **two posts, 1.20 × 3.00 each, on 5.70 mm centres** — and the pair spans 5.70 + 1.20 = **6.90 mm across a 6.50 mm pocket**, so the right mount does not even fit the hole the wrong one was cut in. **The keycap could not have been pushed onto the switch.** It is rev A's `PTS645SM43` fingerprint again, the same carry-forward as #29. **FIXED**: two blind pockets on 5.70 centres in a boss hung from the cap's top skin, ceiling on the stem tops at rest, gripping 2.20 of the post's 3.00. **One thing about it is not from a drawing and is flagged as such**: any engagement at all requires the sleeves to enter the switch's own stem well — the post retracts *into* the housing, so a socket that grips it must follow it in — and `docs/datasheets/` still holds no Choc drawing (#29). 2.20 mm of well is what this assumes |
 | **29** | `gen_occupants.py` `HEIGHTS["SW3"] = 3.5` | `SW3` body 3.50 mm above the board, top at model z 17.75 | **that is rev A's `PTS645SM43` tact switch** (`SPEC-revA.md` §"3.5 case, 4.3 plunger, 0.25 travel"), carried forward when the Choc replaced it. The Kailh Choc v1 housing stands **5.00 mm** above the PCB — top at **19.25** — with the stem 3.00 proud of that and 3.00 mm of travel, so the stem is flush with the housing at bottom-out (official drawing CPG135001D01 rev A0; there is no Choc datasheet in `docs/datasheets/` and no file in this repo cites one). The occupant is **1.50 mm short**, which is the false-PASS direction `gen_occupants.py`'s own header warns about, and every `fitcheck`/`internal` clearance over `SW3` is optimistic by that much. It also invalidates §7.6.2(c)/§11.1: "22.00 keeps 1.25 mm of clearance at full travel" is derived from the 17.75 top; against 19.25 a skirt at 22.00 reaches 19.00 at full travel, which is **0.25 mm of interference**. **NOT FIXED** — the occupant is generated, the fix belongs in the generator, and it re-opens every SW3 number in this file |
 | **30** | `case.scad` `face_cuts()` interior legend | `"NO METAL - ANTENNA"` on one line, Michroma 2.6, laid at −45° from model (75.20, 67.50), cut 0.40 deep into the face plate's **inner** surface | **the label left the part.** Set on one line that string is **53.8 mm** long; its bounding box runs to model **x 114.36**, which is **6.96 mm past the east wall** at W 107.40. Its last glyphs cut clean through the deck's **brim land** (x 106.20, z 22.80–23.20) and its 45° **face bevel** and came out on the outside of the object — three dark nicks in the deck margin north of the rocker, which is what the owner read as **"scratches" in `img/marketing/east.png"`**. Not the Greek, not z-fighting, not tessellation: an interior annotation with no boundary, breaching a 1.60 mm plate. Found by bisecting the render groups (it survives in `black-top.stl` alone, so it is geometry) and then by the STL's own vertices at z 22.99/23.40 against a brim at 22.80–23.20. **FIXED TWICE**: set on **two lines** (23.9 mm, same 2.60 cap, same −45° — the angle parallels the board's NE chamfer (70,0)→(96,26), which is the edge the antenna overhangs), **and clipped** to the face plate's interior footprint less 1.0 mm, so no future edit to the string, the size or the anchor can reach the outside again. The clip is the fix; the two lines are what stop it ever biting. New margin to the interior limit: **10.98 mm** |
 | **31** | `render_parts.scad` `cyan_all()` | `face_ink()`, handed to `tools/render.py` as group `"cyan"` and shaded Quantum Cyan | **the render has been showing branding the product does not have.** `face_ink()` is *both* ink layers: `type_cyan()` (a `cut_cyan` 0.60 deboss, floor **below** the Z 0.60 filament swap, prints cyan) **and** `type_dark()` — the Greek line — which is a `cut_dark` **0.25** deboss whose floor is **above** the swap and prints in **body colour**, reading by shadow alone. `case.scad` says so explicitly, `color("#0a0a0c")`, but **STL export drops `color()`**, so the near-black slab arrived in `cyan.stl` and took the cyan shader with everything else. Every marketing frame in `enclosure/img/marketing` has carried a **cyan `ΑΝΕΡΡΙΦΘΩ ΚΥΒΟΣ`** the printed part will not have, and the owner has been forming opinions about it. §7 and §7.4 were right all along; the picture was not. **FIXED**: `face_ink()` split into `face_ink_cyan()` and `face_ink_dark()`, and `cyan_all()` takes only the cyan half. **No "dark ink" group was added and none may be** — the physical truth of that line is a 0.25 mm shadow pocket in black PLA, `black-top.stl` already carries the pocket, and putting a near-black slab back would fill 0.17 of the 0.25 and flatter it again, more quietly. The honest render of body-colour type is the hole |
@@ -1709,7 +1813,17 @@ disconnects that remove a pinch hazard, and feet.
 
 **From the keycap ruling (§7.6), in the order they will bite:**
 
-1. **The cap's guide-skirt engagement is 0.40 mm** and `tight` has a 5.35 : 1
+1. **~~The cap's guide-skirt engagement is 0.40 mm~~ — SETTLED 2026-08-29
+   BY THE PLUG (§7.6.3), and settled together with the travel, which is why
+   it could never be settled alone.** The bore is now the guide collar plus
+   the face plate's own aperture wall — 4.00 mm of it — and the plug's flank
+   runs in it: **3.60 mm of engagement at rest, 1.40 mm at full press.**
+   That is the 1.40 this item asked for, reached without moving the skirt to
+   22.00 and without depending on the figure that blocked it. The rest is
+   kept because *why* it was blocked is the instructive part.
+
+   The cap's guide-skirt engagement is 0.40 mm and
+   `tight` has a 5.35 : 1
    lever on the Choc stem. Running the cap's skirt from 23.00 down to 22.00
    gives 1.40 mm. ~~One line, and it should land before the first print.~~
    **BLOCKED 2026-08-28, and do not make this change on the strength of the
@@ -1829,7 +1943,13 @@ disconnects that remove a pinch hazard, and feet.
    filament swap either way.
 7. Manufacturer legal name and full postal address for the regulatory block
    — currently placeholders, at real size, so the drawing proves they fit.
-8. **`cut_dark` = 0.25 mm on the Greek line — deepen it to 0.45?** The
+8. **`cut_dark` — DECIDED 2026-08-29: 0.45 mm, applied.** *"greek depth yes
+   too."* Body colour either way, no filament change, no new pause; it
+   simply reads with a fuller shadow core. One free follow-up if it is ever
+   reopened: at 0.10 mm layers **0.45 does not land on a layer boundary and
+   0.40 or 0.50 do.** That is cosmetic — `cut_dark` is not a swap height —
+   but 0.50 is the same decision for nothing. The question as it was put,
+   and its evidence, follow. *(as asked)* **`cut_dark` = 0.25 mm on the Greek line — deepen it to 0.45?** The
    Greek is the only thing in the whole file on `cut_dark`, and it is the
    only element on the face that reads by shadow alone: its floor is above
    the Z 0.60 filament swap, so it prints in body colour and no swap
@@ -1935,6 +2055,19 @@ disconnects that remove a pinch hazard, and feet.
     on its engraved rule and the wall's on the seam. A third cyan line is a
     brand decision, not a designer one. **Nothing is applied beyond the
     0.80 default.**
+
+    **STILL OPEN, AND IT IS THREE PICTURES NOW INSTEAD OF THREE NUMBERS.**
+    `just hairline` renders the face at all three heights — same camera,
+    same light, product scale — into
+    `img/decisions/decision-cyan-hairline.png`. This is the one item in the
+    document that genuinely cannot be judged from millimetres, and it was
+    put to the owner as millimetres once already; that is why the recipe
+    exists rather than a paragraph. The render is honest by construction:
+    `bevel_ink()` is derived from `cut_cyan` and `bevel_back`, so it cannot
+    show a line the swap does not lay down. It is also in `cyan_all()`
+    permanently now, because **the product has this line whatever he decides
+    about its height**, and a marketing set without it is the same class of
+    flattery as §9 #31.
 
 13. **`cut_dark` at 0.25 mm is a degenerate slice plane at 0.10 mm layers.**
     With a 0.20 first layer the boundaries are 0.20 / 0.30, and 0.25 is

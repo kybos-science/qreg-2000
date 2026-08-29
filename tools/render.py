@@ -116,6 +116,14 @@ VIEWS = {
     # switch rather than on the whole object, so it is the subject and the
     # seam runs out of frame both ways, instead of being 8 % of a wide shot.
     "east":          (88, 15, 100, 1.14, "studio", (104.0, 34.0, 13.5, 45.0)),
+    # THE KEY IN ITS CORNER. The keycap is a PLUG now -- the same size as
+    # its aperture, sliding inside it -- so what this frame has to show is
+    # the thing that decision costs: a 0.35 mm line all the way round it.
+    # Framed on a 26 mm sphere between the key and the case's SE corner,
+    # because the key's whole registration is that corner: square, on the
+    # diagonal, standing off the face edge by exactly what the face stands
+    # off the body edge.
+    "key":           (52, 38, 95, 1.18, "studio", (96.0, 10.0, 22.0, 26.0)),
     # straight down on the die alone. Used for the tile bleed pair below,
     # and it is the camera the print test's photograph should copy.
     "die":           (0, 89.5, 100, 1.20, "dark", (53.7, 39.7, 26.0, 20.0)),
