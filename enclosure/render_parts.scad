@@ -78,9 +78,11 @@ module pip_solids() {
 // into the render would fill 0.17 of the 0.25 and flatter it a second time,
 // more quietly. The honest render of body-colour type is the hole.
 // bevel_ink() is the hairline the swap BACK leaves round the face and the
-// keycap (SPEC 11.12). It is in here because it is REAL -- the product will
-// have it whatever the owner decides, only its height is open -- and a
-// render that leaves it out is the same class of flattery as #31.
+// keycap (SPEC 11.12). It is in here because it is REAL -- the product has
+// this line -- and a render that leaves it out is the same class of
+// flattery as #31. Its height stopped being open on 2026-08-29: the owner
+// took the middle of the three, bevel_back = 0.80, so every frame this
+// module lands in now shows the shipping line and not a study.
 module cyan_all() { face_ink_cyan(); seam_ink(); cap_ink(); bevel_ink(); }
 
 // THE ROCKER, because an empty switch hole is the most obviously wrong

@@ -528,6 +528,10 @@ marketing views="": render-parts
 # technicalities until the question is barely perceived amid a sea of words."
 #
 #   just hairline      the cyan ring on the deck bevel, 0.70 / 0.80 / 0.90
+#                      — ANSWERED 2026-08-29: the owner took the middle,
+#                      bevel_back = 0.80. The recipe stays because it is
+#                      what would reopen the question, and the board it
+#                      writes now says the decision is made.
 # One board of the finished keycap, from frames `just marketing` already
 # made. No new renders: face, the SE corner, and the hero, side by side at
 # product scale, which is how the decision was asked for and is how it
@@ -583,14 +587,14 @@ hairline:
     done
     uv run --with pillow python3 tools/contact_sheet.py \
       --out "$OUT/decision-cyan-hairline.png" \
-      --title "THE CYAN LINE ROUND THE FACE" \
-      --note "It comes free with the cyan lettering and cannot be removed - only made thinner or thicker. Same camera, same light, product scale." \
-      --caption "Thinnest. Almost invisible; the lettering's cyan is a little muted." \
-      --caption "Middle. The lettering is solid cyan." \
-      --caption "Thickest. The lettering is solid cyan and the line clearly reads as a line." \
-      "THINNEST::$OUT/hairline-0.70.png" \
-      "MIDDLE::$OUT/hairline-0.80.png" \
-      "THICKEST::$OUT/hairline-0.90.png"
+      --title "THE CYAN LINE ROUND THE FACE - DECIDED" \
+      --note "DECIDED 2026-08-29: the middle one ships. It comes free with the cyan lettering and cannot be removed - only made thinner or thicker. Same camera, same light, product scale." \
+      --caption "Not taken. Almost invisible; the lettering's cyan is a little muted." \
+      --caption "CHOSEN. The lettering is solid cyan and the line reads as deliberate." \
+      --caption "Not taken. Solid cyan lettering too, but the line clearly reads as a line." \
+      "NOT TAKEN - THINNEST::$OUT/hairline-0.70.png" \
+      "CHOSEN - MIDDLE::$OUT/hairline-0.80.png" \
+      "NOT TAKEN - THICKEST::$OUT/hairline-0.90.png"
 
 # Regenerate every image in docs/img from the current sources. Slow.
 render:

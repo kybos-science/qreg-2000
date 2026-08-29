@@ -1739,7 +1739,16 @@ module face_ink_dark()
 //
 // bevel_back is the print Z of the swap back. 0.70 / 0.80 / 0.90 are one,
 // two and three layers of cyan in the glyph floors and a 0.10 / 0.20 /
-// 0.30 mm ring on the bevel. Owner's call, SPEC 11.12.
+// 0.30 mm ring on the bevel.
+//
+// DECIDED BY THE OWNER 2026-08-29, off the three renders: "aah ok then the
+// middle one" -- 0.80, two layers of cyan, a 0.20 mm ring. Two layers is
+// what makes the lettering read as solid cyan rather than black showing
+// through a single pass, and the ring that comes with it reads as
+// deliberate. This is now the SHIPPING value, not a default: SPEC 11.12 is
+// closed and docs/print-profile.md 2 prints from it. 0.70 and 0.90 stay
+// named above because `just hairline` still renders all three if it is
+// ever reopened.
 bevel_back = 0.80;
 // inset of the deck's face bevel at model z, linear from ins_brim to ins_face
 function deck_bev_inset(z) = ins_brim + (z - (H - deck_bev));

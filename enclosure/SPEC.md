@@ -2035,9 +2035,37 @@ disconnects that remove a pinch hazard, and feet.
     resolved — whichever way it goes, the brief and the render should stop
     disagreeing." They now agree, at 0.021/0.020/0.020 and 0.60.
 
-12. **A 0.20 mm cyan hairline round the deck's face bevel — unavoidable,
-    and an owner call.** The swap back to body colour after `cut_cyan`
-    (§9 #36) has to happen at a print Z, and between 0.60 and 0.80 the top
+12. **~~A 0.20 mm cyan hairline round the deck's face bevel~~ — DECIDED BY
+    THE OWNER 2026-08-29, and this item is CLOSED.** He was shown the three
+    heights side by side at product scale and took the middle one: *"aah ok
+    then the middle one"*. **`bevel_back` = 0.80 mm — two layers of cyan in
+    the glyph floors, a 0.20 mm line on the bevel — and it is the shipping
+    value, not a default.** Two layers is the smallest number that makes the
+    lettering read as solid cyan (one layer risks black reading through a
+    single pass), and the line that necessarily comes with it is wide enough
+    to read as deliberate rather than as a print defect.
+    **This is an owner ruling, not a designer conclusion**, in the same class
+    as the east rocker seat and A1′: the geometry offered three legal
+    numbers and could not choose between them, because what separates them is
+    how the object looks and not what it measures. `case.scad`'s
+    `bevel_back`, `docs/print-profile.md` §2 and `enclosure/README.md` all
+    carry 0.80 and must move together if it is ever reopened; `just hairline`
+    is what reopens it, and it now renders a board captioned as a resolved
+    decision rather than a live question.
+
+    **A fourth option was offered and NOT taken — do not re-derive it.** Put
+    a **vertical lip at the face's edge**: roughly a millimetre of straight
+    wall before the 45° bevel begins, so the 0.60 → 0.80 band lands on a
+    deliberate flat edge detail at a constant width instead of running
+    across a slope. It would buy a crisper, more even line that reads as
+    intended trim rather than as a by-product — at the cost of a new edge
+    condition on the face, the most looked-at surface on the product, and a
+    change to the deck stack after the owner has already ruled on the face's
+    look. **He chose the 0.80 swap-back instead, so it is not built and no
+    geometry exists for it.**
+
+    *The item as it stood, for the record:* the swap back to body colour
+    after `cut_cyan` (§9 #36) has to happen at a print Z, and between 0.60 and 0.80 the top
     shell's outer boundary is on the deck's 45° **face bevel**, which runs
     print 0 → 1.40. So the swap band paints a **0.20 mm tall, 0.28 mm
     slant-width cyan line all round the face's perimeter**, and there is no
@@ -2047,27 +2075,26 @@ disconnects that remove a pinch hazard, and feet.
     its own bevel, which at least makes the two agree.
     **Three integer-layer options**, all valid: swap back at 0.70 (one layer
     of cyan, a 0.10 mm line, invisible, and a slightly muted cyan in the
-    glyphs); at **0.80** (two layers — the default in
-    `docs/print-profile.md` §2); or at 0.90 (three layers, a 0.30 mm line).
-    **It may well read as deliberate** — a cyan hairline tracing the deck's
-    top edge is not obviously worse than no line — but `brand/README.md`
-    allots one horizon per surface family and §7.4 already spent the face's
-    on its engraved rule and the wall's on the seam. A third cyan line is a
-    brand decision, not a designer one. **Nothing is applied beyond the
-    0.80 default.**
+    glyphs); at **0.80** (two layers); or at 0.90 (three layers, a 0.30 mm
+    line). **It may well read as deliberate** — a cyan hairline tracing the
+    deck's top edge is not obviously worse than no line — but
+    `brand/README.md` allots one horizon per surface family and §7.4 already
+    spent the face's on its engraved rule and the wall's on the seam. A
+    third cyan line is a brand decision, not a designer one.
 
-    **STILL OPEN, AND IT IS THREE PICTURES NOW INSTEAD OF THREE NUMBERS.**
-    `just hairline` renders the face at all three heights — same camera,
-    same light, product scale — into
+    **IT WAS THREE PICTURES IN THE END, NOT THREE NUMBERS**, and that is why
+    it could be answered. `just hairline` renders the face at all three
+    heights — same camera, same light, product scale — into
     `img/decisions/decision-cyan-hairline.png`. This is the one item in the
     document that genuinely cannot be judged from millimetres, and it was
     put to the owner as millimetres once already; that is why the recipe
     exists rather than a paragraph. The render is honest by construction:
     `bevel_ink()` is derived from `cut_cyan` and `bevel_back`, so it cannot
     show a line the swap does not lay down. It is also in `cyan_all()`
-    permanently now, because **the product has this line whatever he decides
-    about its height**, and a marketing set without it is the same class of
-    flattery as §9 #31.
+    permanently now, because **the product has this line**, and a marketing
+    set without it is the same class of flattery as §9 #31. The marketing
+    frames were re-rendered at 0.80 on 2026-08-29, so what they show is the
+    shipping line and not a study.
 
 13. **`cut_dark` at 0.25 mm is a degenerate slice plane at 0.10 mm layers.**
     With a 0.20 first layer the boundaries are 0.20 / 0.30, and 0.25 is

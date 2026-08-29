@@ -116,7 +116,7 @@ top face down) — same plate, they take the same swaps:
 |---|---|---|---|
 | 0.00 | 1 – 5 | **body black** | the face skin, and the Greek line's 0.25 floor |
 | **0.60** | **6** | **→ Quantum Cyan** | fills every `cut_cyan` glyph floor and the keycap's mark |
-| **0.80** | **8** | **→ body black** | two layers of cyan is enough to be opaque from below |
+| **0.80** | **8** | **→ body black** | **the shipping value, decided by the owner 2026-08-29.** Two layers of cyan is what makes the lettering solid; one layer risks black reading through |
 | **11.70** | **117** | **→ Quantum Cyan** | the horizon. No swap back — the rest is the registration plug, inside a closed case |
 
 **Base** (`qreg2000-base.stl`, floor down):
@@ -132,6 +132,11 @@ top face down) — same plate, they take the same swaps:
 
 ### The one cost, stated plainly: a 0.20 mm cyan hairline on the face bevel
 
+**Settled: the swap back is at 0.80, and the line is 0.20 mm.** The owner was
+shown the three heights rendered side by side at product scale and chose the
+middle one on 2026-08-29. Everything below is why, kept because the other two
+numbers are what a reprint would have to argue against.
+
 Between print Z 0.60 and 0.80 the top shell's outer boundary is on the
 deck's 45° face bevel (which runs print 0 → 1.40). So the swap band paints
 a **0.20 mm tall, 0.28 mm slant-width cyan line all round the face's
@@ -142,17 +147,24 @@ the same print Z, and there is no vertical facet to hide the swap on below
 This exists today at 0.15 mm too, at **0.30 mm**, and was never written
 down. 0.10 mm halves it. Three integer-layer options, all valid:
 
-| swap back at | cyan on the floors | line on the bevel | when |
+| swap back at | cyan on the floors | line on the bevel | verdict |
 |---|---|---|---|
-| 0.70 | 1 layer | 0.10 mm — invisible | if the line is unacceptable and a slightly muted cyan is not |
-| **0.80** | **2 layers** | **0.20 mm** | **default** |
-| 0.90 | 3 layers | 0.30 mm | if the first print's cyan reads grey |
+| 0.70 | 1 layer | 0.10 mm — invisible | not taken: the lettering risks reading washed out |
+| **0.80** | **2 layers** | **0.20 mm** | **CHOSEN — solid lettering, and a line that reads as deliberate** |
+| 0.90 | 3 layers | 0.30 mm | not taken: solid lettering too, but a heavier line |
 
 **It is not obviously a defect** — a cyan hairline tracing the deck's top
 edge may well read as deliberate — but it is a *second* cyan line on an
-object whose brand allots one horizon per surface family (§7.4), and that is
-an owner call, not a designer one. Logged in SPEC §11.12. The keycap gets the
-same 0.20 mm line on its own 45° bevel, which at least makes the two agree.
+object whose brand allots one horizon per surface family (§7.4), so it was
+an owner call and not a designer one. **Decided 2026-08-29, SPEC §11.12 is
+closed**, and `case.scad`'s `bevel_back` carries the same 0.80. The keycap
+gets the same 0.20 mm line on its own 45° bevel, which at least makes the two
+agree.
+
+A fourth option — a ~1 mm vertical lip at the face's edge before the bevel
+starts, so the band lands on a flat edge detail at constant width — was
+offered and **not** taken. It is recorded in SPEC §11.12 so nobody re-derives
+it; there is no geometry for it and none is to be added.
 
 ### Four plates, not one
 

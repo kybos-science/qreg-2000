@@ -55,7 +55,9 @@
 >   object, and it dies into the rocker crown. SPEC §7.4.
 > - **The 0.60 → 0.80 band also paints a 0.20 mm cyan hairline round the
 >   deck's 45° face bevel**, unavoidably — the deboss floor and the bevel
->   are at the same print Z. Owner call, SPEC §11.12.
+>   are at the same print Z. **The 0.80 is the owner's ruling of 2026-08-29
+>   and is the shipping value**: two layers of cyan, a 0.20 mm line. SPEC
+>   §11.12, closed.
 > - **Die, tile and gauge take no swaps at all**, and the die must not share
 >   a plate with either shell: its show face and bevel occupy print 0 → 2.00.
 > - Underside colour is cyan-on-black or white-face-black-text:
