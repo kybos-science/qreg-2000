@@ -1199,13 +1199,13 @@ at maximum current — measured against primary documents rather than habit:
 
 | load | current from `VBUS` | source |
 |---|---|---|
-| `U3` MCP73833 fast-charge current, `R43` = 4.02 kΩ on `PROG` | **249 mA** | **[UNVERIFIED — see the note below]** |
-| `U3` own supply | ~1.5 mA | ditto |
+| `U3` MCP73833 fast-charge current, `R43` = 4.02 kΩ on `PROG`, **worst case** | **276.4 mA** | Microchip **DS22005B** Eq. 5-1 and DC Characteristics **[VERIFIED — see below]** |
+| `U3` own supply, `ISS` max while charging | **3.0 mA** | Microchip DS22005B, DC Characteristics **[VERIFIED]** |
 | `U1` ESP32-C6-MINI-1, BLE TX peak at the firmware's own +9 dBm setting (`CONFIG_BT_LE_DFT_TX_POWER_LEVEL_P9`) | **189 mA** | Espressif *ESP32-C6-MINI-1 & MINI-1U Datasheet v1.5*, **Table 6-5** **[VERIFIED]** |
 | `U10` PCA9955B `VDD` | **21 mA** max | NXP *PCA9955B* Rev 2.3, **Table 33** **[VERIFIED]** |
 | five pips, `R54` = 3.0 kΩ, `IREFx` = FFh → `I_O = 255 × (0.9/4)/3.0` = **19.13 mA** each = 95.6 mA at 5 V, through `U11` (a 2× charge pump, so ≈ 2 × I_out + I_Q) | **~196 mA** | NXP §"maximum I_O(LEDn)" + TI *LM2775* **[VERIFIED]** |
 | analogue front end, pump drive, piezo | ~10 mA | estimate |
-| **total** | **≈ 665 mA** | |
+| **total** | **≈ 695 mA** | |
 
 Two peaks sit above that and are worth naming rather than burying: an
 802.11b Wi-Fi TX burst would be **382 mA** instead of 189 (Espressif Table 6-4
@@ -1213,21 +1213,39 @@ Two peaks sit above that and are worth naming rather than burying: an
 assessment anyway), and `U11`'s own **600 mA typical input current limit**
 (TI LM2775, `ICL`) can be reached briefly while it charges its output
 capacitance at start-up. The pathological sum of every peak at once is
-**~1.29 A**; the shipped configuration's worst case is **665 mA**.
+**~1.29 A**; the shipped configuration's worst case is **695 mA**.
 
-⚠ **The 249 mA is the one number here that is NOT from a primary document.**
-`docs/datasheets/` holds no MCP73833/4 datasheet and three attempts to fetch
-DS20002005 returned 403 or, once, **a completely different part** (Farnell
-served a LEM LV 25-P voltage transducer under an MCP73833 URL — the fetch
-"succeeded"). What *is* verified is `R43` = 4.02 kΩ on `PROG` (from
-`qreg.net` and the BOM) and the repo's own 249 mA claim; MCP73831/2
-(DS20001984G, a **different part**) gives `I_REG = 1000 V / R_PROG`, which
-would yield 248.8 mA. Consistent, and not evidence. **Buy or fetch
-DS20002005 and confirm before this table is cited anywhere external.**
+✅ **The charge current is now VERIFIED, and it is not 249 mA in a worst-case
+sum.** `docs/datasheets/MCP73833-4_Microchip_2009.pdf` (Microchip
+*MCP73833/4*, **DS22005B**, © 2009, SHA-256
+`e047b54a135360a95396e2f303a610ef761aea4c48b51e32de67b9c5a5071a75`) gives
+**Equation 5-1: `I_REG = 1000 V / R_PROG(kΩ)` in mA**, and the DC
+Characteristics table brackets it at **±10 %** (90 / 100 / 110 mA at
+`PROG` = 10 kΩ; 900 / 1000 / 1100 mA at `PROG` = 1.0 kΩ). `R43` = 4.02 kΩ 1 %
+therefore gives **248.8 mA nominal** — the repo's long-standing figure is
+right — and **276.4 mA worst case** (`1000 / 3.9798 × 1.10`), which is the
+number a worst-case sum has to use and the one in the table above.
+
+Three caveats on the document itself, stated rather than assumed. It is a
+**2009 printing of DS22005B**, so a later revision may differ — Microchip
+returns 403 to `curl` on every direct URL and this copy came from a
+third-party mirror. It was verified by **content and not by filename**: the
+title block reads *"MCP73833/4 Stand-Alone Linear Li-Ion / Li-Polymer Charge
+Management Controller"*, 32 pages, and it contains the electrical
+characteristics, Equation 5-1 and the Product Identification System, which is
+everything cited here. That check is not ceremony: an earlier attempt at this
+document "succeeded" and returned **a LEM LV 25-P voltage transducer** from a
+distributor mirror, and a fetch that returns the wrong part with a 200 is
+indistinguishable from one that works until somebody reads it. **Anything not
+in those pages is still unverified and must say so.** Note also that
+**DS20001984G is MCP73831/2 — a different part** — and must not be used for
+this one; it was deleted from `docs/datasheets/` for that reason.
 
 **b) The limit to set.** `TPS259531` with `R_ILM` = **1.78 kΩ** gives
 `I_LIMIT` = **1.09 / 1.17 / 1.24 A** min/typ/max (TI *TPS2595* SLVSE57C,
-Electrical Characteristics) — **1.6× above the shipped worst case**, so it
+Electrical Characteristics — tabulated at that exact resistor value, not
+interpolated off the equation) — **1.57× above the shipped worst case of
+695 mA**, so it
 cannot throttle charging-plus-radio-plus-pips. The delivered power is then
 bounded in **both** variables, which is what a PS classification wants: the
 `x3` option **clamps its own output at `V_CLAMP` ≤ 5.7 V** whatever the input
@@ -1241,7 +1259,7 @@ against the assumed 15 W line — **a 2.1× margin, from zero.** At the normal
 5.0 V it is 6.2 W.
 
 *The engineer's original advice of "~1 A / 5 W" is too tight and is
-withdrawn:* 1 A minus tolerance is ~0.9 A against a 665 mA worst case and a
+withdrawn:* 1 A minus tolerance is ~0.9 A against a 695 mA worst case and a
 1.29 A absolute peak, and the margin the extra 0.24 A buys on the compliance
 side is not worth a rail sag during a radio burst. If first-article
 measurement shows sustained draw above 0.9 A, `R_ILM` → **1.50 kΩ**
@@ -1264,17 +1282,40 @@ failure test is far more creditable than a PTC, whose trip time is a curve
 and not a limit. If item 2 nonetheless resolves against active devices, the
 answer is **both** (a 1206 PTC is €0.15 and one more pad), not the PTC alone.
 
-**d) Where it goes, and what it costs the layout.** There is a clear
-**5.7 × 10.1 mm** pocket on the top side at board **x 59.7–65.4, y 7.1–17.2**,
-bounded by `U8`, `H5`, `D3`, `U4` and `C17` — 2–4 mm east of `J2`'s `VBUS`
-pads, on the existing `VBUS` path, outside `AnalogCore` (east wall x 38) and
-25 mm from the antenna keep-out (which starts at x 68). `TPS259531DSG` is
-**WSON-8 2 × 2 mm — the same `Texas_DSG0008A` footprint the board already
-carries for `U11`**, so no new footprint and no new assembly process. With
-`R_ILM`, `C_IN` and `C_OUT` the block is ~15 mm² of the 57 available.
-**Proximity to `J2` is a requirement, not a preference**: the trace between
-the connector and the limiter is the one piece of copper the limiter cannot
-protect, so it must be millimetres, not centimetres.
+**d) Where it went, and the one thing that did not go to plan.**
+`TPS259531DSG` is **WSON-8 2 × 2 mm — the same `Texas_DSG0008A` footprint the
+board already carries for `U11`**, so no new footprint and no new assembly
+process. The block is `U12` plus five 0603s: `R64` 1.78 kΩ (ILM), `R65`
+100 kΩ / `R67` 43.2 kΩ (the EN/UVLO divider), `C48` 100 nF (IN bypass) and
+`C49` 1 µF (OUT).
+
+**It is NOT in the pocket east of `U8` that this section first named, and the
+correction is worth recording because the reasoning that picked that pocket
+was wrong in an instructive way.** A free-space scan over component
+*courtyards* showed 5.7 × 10.1 mm of clear board at x 59.7–65.4, y 7.1–17.2,
+and courtyards are not what a via has to clear. That pocket is crossed by the
+**`+3V3` F.Cu diagonal and its via stub** (x 63.4–63.8, y 13.1–14.2) on the
+north-west and the **`VSYS` F.Cu diagonal** on the south-east, leaving a band
+2–3 mm wide; `U12`'s pad columns have **no via escape through either, in any
+of the four rotations**, and two of the four put a pad on the `VSYS` diagonal
+outright. A courtyard scan cannot see any of that.
+
+The block sits at **board (45.2, 17.0)**, in the pocket west of `U3`, with the
+0603s **rotated 90°** in two columns flanking it — which is what makes them
+fit (a 0603 courtyard is 3.05 × 1.55 mm, so upright they are 1.55 mm wide and
+1.55 + 3.09 + 1.55 = 6.19 mm fits the 6.5 mm available, where three 3.05 mm
+parts would need 9.19). The flanking arrangement is TI's requirement, not
+tidiness: SLVSE57C §11.1 asks for `R_ILM` and the EN divider at their pins
+because the routing to `R_ILM` has *"parasitic effects on the current limit"*.
+
+**The cost, stated plainly: the unprotected `VBUS` copper between `J2` and the
+eFuse is now about 16 mm rather than the 3 mm the original site would have
+given.** It is all internal and none of it is accessible, but a short on that
+16 mm is still a short on an unlimited source, and this section previously
+said the distance "must be millimetres, not centimetres". That sentence is
+withdrawn and replaced by the measurement. Everything downstream — the
+charger, the system diode, the power-path gate and its pull-down — is behind
+the limiter.
 
 ⚠ **One schematic detail that is easy to get wrong and would be silent.**
 `Q1`'s **gate** currently sits on raw `VBUS` (`Q1.1 = VBUS`, `Q1.2 = VSYS`,
@@ -1304,17 +1345,25 @@ three grounds that are all about this board and none about the standard.**
    35 µm gives the 0.35 mm run **≈1.1 A at ΔT 10 °C, 1.8 A at 30 °C**, and
    **3 A implies a ≈94 °C rise**. The limiter's 1.24 A worst case lands
    inside the copper's own rating; today nothing does.
-3. **Inrush and contact wear.** Hot-plugging into the board's bulk
-   capacitance is currently an uncontrolled spike; the eFuse's `dVdt` pin
-   sets the output slew rate and removes it.
+3. **Inrush, partially.** `dVdt` is left floating, which gives
+   `SR_ON` = 21.9 V/ms at 5 V (TI SLVSE57C, Switching Characteristics); the
+   only capacitance the eFuse has to charge is `C49`'s 1 µF, so turn-on
+   inrush is **22 mA**. ⚠ **This does NOT soft-start `C15`.** Its 10 µF sits
+   *upstream*, on the connector node, which is where a USB sink's bulk
+   belongs — so the hot-plug spike into `C15` is unchanged. An earlier draft
+   of this section said the eFuse "removes" the inrush; it removes the
+   downstream half only.
 
 **Cost:** `TPS259531DSGR` €0.69 in singles (LCSC `C2155674`, 2005 in stock at
-the time of writing) plus three passives — **under €0.75 a unit**, against a
-schematic revision, a small reroute in a corner that has room, and one net
-split (`VBUS` → `VBUS` + a switched node). **[DEFENSIBLE — the part and every
-figure quoted for it come from TI *TPS2595* SLVSE57C, `docs/datasheets/TPS2595_TI.pdf`,
-SHA-256 `c640231b3bf5a5d9ff577c068b57360e6df4eed0186664ab5a0aeeb6f66bb2c1`.
-It has NOT been prototyped.]**
+the time of writing) plus five 0603 passives — **about €0.75 a unit**.
+**LANDED on `qreg.kicad_pcb` 2026-08-29** by `schematics/add_vbus_efuse.py`;
+ERC 0, DRC unchanged at the documented 17, netlist matches, both sanctuary
+audits clean, `just fab` at its documented exit 2. **[DEFENSIBLE — the part
+and every figure quoted for it come from TI *TPS2595* SLVSE57C,
+`docs/datasheets/TPS2595_TI.pdf`, SHA-256
+`c640231b3bf5a5d9ff577c068b57360e6df4eed0186664ab5a0aeeb6f66bb2c1`. It has
+NOT been prototyped, and the current limit has NOT been measured — the
+first-article measurement in (b) is the acceptance criterion.]**
 
 #### 4.7.8 Bottom line for the enclosure decision
 

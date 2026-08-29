@@ -44,6 +44,39 @@ COMPONENTS = {
     'U7':   ('Power_Protection', 'USBLC6-2SC6', 'USBLC6-2SC6',
              'Package_TO_SOT_SMD:SOT-23-6', 'C2687116'),
     'C15':  ('Device', 'C', '10uF', C0805, 'C15850'),
+    # --- VBUS eFuse, added 2026-08-29, owner-approved -----------------------
+    # J2 is an Rd-only sink (R41/R42, no PD controller), so an attached source
+    # may offer 5 V / 3 A = 15.0 W. That is EXACTLY the assumed PS1 line with
+    # zero margin (docs/EU-COMPLIANCE.md 4.7.7), and it is also well outside
+    # this board's own copper: VBUS is 0.35 mm on 35 um finished outer foil,
+    # which IPC-2221 puts at ~1.1 A for a 10 C rise.
+    #
+    # TPS259531 (the x1 suffix: AUTO-RETRY, ACTIVE-HIGH enable, 5.7 V clamp).
+    # R64 = 1.78 kohm sets I_LIMIT = 1.09 / 1.17 / 1.24 A (TI SLVSE57C
+    # Electrical Characteristics, tabulated at that exact value rather than
+    # interpolated off the equation). Worst-case delivered power is bounded in
+    # BOTH variables - 1.24 A x 5.7 V clamp = 7.1 W - which is what a PS
+    # classification needs and what a PTC cannot give.
+    #
+    # >>> R64's VALUE IS THE CURRENT LIMIT. Do not "round it to 1.8k" and do
+    # >>> not lower it. See production/README.md 5.1a item 6.
+    'U12':  ('Kybos', 'TPS259531', 'TPS259531',
+             'Package_SON:Texas_DSG0008A_WSON-8-1EP_2x2mm_P0.5mm_EP0.9x1.6mm',
+             'C2155674'),
+    'C48':  ('Device', 'C', '100nF', C0603, 'C14663'),   # IN, local decoupling
+    'C49':  ('Device', 'C', '1uF', C0603, 'C15849'),     # OUT
+    'R64':  ('Device', 'R', '1.78k', R, ''),             # ILM -> I_LIMIT
+    # EN/UVLO divider. It is NOT optional and it is not only a UVLO setting:
+    # VEN absolute maximum is 7 V while the part itself tolerates 20 V on IN,
+    # so EN tied straight to VBUS would be destroyed by exactly the
+    # over-voltage event the part is fitted to survive. 100k/43.2k gives
+    # VEN = 0.3017 x VIN: the eFuse enables at VIN 3.98 V typical (3.75-4.21 V
+    # over the threshold's own 1.13-1.27 V band), which is below USB's 4.75 V
+    # minimum and above U3's 3.55 V UVLO start, and VEN reaches only 6.03 V at
+    # a 20 V input. The divider draws 35 uA and only while USB is plugged in -
+    # it hangs off VBUS, not off the cell.
+    'R65':  ('Device', 'R', '100k', R, 'C25803'),
+    'R67':  ('Device', 'R', '43.2k', R, ''),
     # MCP73833-FCI/UN, NOT -AMI/UN. Both are 4.20 V MSOP-10, but the -AMI
     # option ships with the safety timer set to ZERO HOURS - disabled. On a
     # charger for a user-fitted cell of unknown provenance, a safety timer is
@@ -53,6 +86,20 @@ COMPONENTS = {
     # covers a cell up to ~2000 mAh. That is a manual-specified limit.
     'U3':   ('Battery_Management', 'MCP73833-xxx-UN', 'MCP73833-FCI',
              'Package_SO:MSOP-10_3x3mm_P0.5mm', ''),
+    # PROG sets the fast-charge current. [VERIFIED 2026-08-29 against the
+    # PRIMARY document at last: Microchip MCP73833/4, DS22005B, (c) 2009,
+    # docs/datasheets/MCP73833-4_Microchip_2009.pdf, SHA-256
+    # e047b54a135360a95396e2f303a610ef761aea4c48b51e32de67b9c5a5071a75.
+    # Equation 5-1: I_REG = 1000 V / R_PROG(kohm), mA. R43 = 4.02k -> 248.8 mA
+    # NOMINAL. The regulation spec is +/-10% (DC Characteristics: 90/100/110
+    # at PROG = 10k, 900/1000/1100 at PROG = 1.0k), so the WORST CASE is
+    # 273.6 mA, or 276.4 mA with R43 1% low. Any worst-case sum - the VBUS
+    # budget in docs/EU-COMPLIANCE.md 4.7.9 is one - must use 276.4, not 249.]
+    #
+    # The paragraph below was written for the TP4056 this design no longer
+    # has, and its formula (1200/R) and its resistor (4.7k) are both from that
+    # part. Kept as history, marked as history; the arithmetic that governs is
+    # above.
     # TP4056 PROG: I_chg = 1200/R(kohm) mA. 4.7k -> ~255 mA. NOT 2k/600 mA:
     # 600 mA is 2C into the 300 mAh cell a user may fit to J3, and 600 mA of
     # charge plus the system load exceeds the 500 mA USB-C default budget
@@ -476,6 +523,27 @@ SOURCING = {
     'U9':  ('S-8240ADQ-M6T1U', 'ABLIC', 'Digi-Key', '1662-S-8240ADQ-M6T1UCT-ND'),
     'U10': ('PCA9955BTW/Q900J', 'NXP', 'Digi-Key', '568-12501-1-ND'),
     'U11': ('LM2775DSGT', 'Texas Instruments', 'Digi-Key', '296-42149-1-ND'),
+    # THE ONE LINE ON THIS BOM SOURCED FROM LCSC RATHER THAN DIGI-KEY, and
+    # the reason is a discipline rather than a preference. C2155674 is
+    # VERIFIED - the jlcsearch record returns MPN TPS259531DSGR in
+    # WSON-8-EP(2x2) with "2.7V~18V" and "34mOhm", which match TI SLVSE57C
+    # exactly. Digi-Key's own catalogue number for this part could NOT be
+    # verified from any primary source in this session (Digi-Key product
+    # pages return a bot page to curl, and this project has already had one
+    # tool invent a complete part report from exactly that). An invented
+    # order code is a BOM line that looks orderable and is not, so the
+    # verified one is used and the gap is stated. production/README.md 5.2.
+    'U12': ('TPS259531DSGR', 'Texas Instruments', 'LCSC', 'C2155674'),
+    # R64/R65/R67 are in gen_production.CRITICAL - not because a generic is
+    # electrically wrong (a 1% thick-film 0603 is exactly right for all three)
+    # but because their VALUES are the current limit and the enable threshold,
+    # and a value substitution is the one thing no check on this board can
+    # see. CRITICAL demands a real order code, so they get the Eurocircuits
+    # generic they would have got anyway - the same number gen_production
+    # derives from the value - and keep the reason attached to the line.
+    'R64': ('GPR06031K78', 'Eurocircuits', 'Eurocircuits', 'GPR06031K78'),
+    'R65': ('GPR0603100K', 'Eurocircuits', 'Eurocircuits', 'GPR0603100K'),
+    'R67': ('GPR060343K2', 'Eurocircuits', 'Eurocircuits', 'GPR060343K2'),
 }
 
 
@@ -534,6 +602,29 @@ NETS = {
     ('U7', '3'): 'USB_DP_C', ('U7', '4'): 'USB_DP',
     ('U7', '5'): 'VBUS', ('U7', '2'): 'GND',
     ('C15', '1'): 'VBUS', ('C15', '2'): 'GND',
+    # VBUS eFuse. The net SPLITS here: everything above stays on the raw
+    # connector node (J2, C15's 10 uF bulk, and the two USBLC6 clamps, which
+    # MUST stay on the connector side - an ESD clamp behind a series switch
+    # protects nothing). Everything the eFuse feeds is VBUS_SW.
+    #
+    # Pin 6 (FLT, open drain) is deliberately left off this map and comes out
+    # as unconnected-(U12-FLT-Pad6), the same treatment as U3's /PG. It is a
+    # free fault-report signal if anyone ever wants it on a GPIO.
+    ('U12', '3'): 'VBUS', ('U12', '4'): 'VBUS',
+    ('U12', '5'): 'VBUS_SW',
+    ('U12', '2'): 'N_EFUSE_EN', ('U12', '7'): 'N_EFUSE_ILM',
+    ('U12', '8'): 'GND', ('U12', '9'): 'GND',
+    # dVdt left floating: SR_ON is then 21.9 V/ms at VIN 5 V (TI SLVSE57C
+    # Switching Characteristics), and the only capacitance the eFuse has to
+    # charge is C49's 1 uF, so turn-on inrush is 1 uF x 21.9 V/ms = 22 mA. A
+    # dVdt capacitor would be solving a problem this rail does not have.
+    # NOTE this does NOT soft-start C15: its 10 uF sits UPSTREAM, on the
+    # connector node, which is where a USB sink's bulk belongs.
+    ('C48', '1'): 'VBUS', ('C48', '2'): 'GND',
+    ('C49', '1'): 'VBUS_SW', ('C49', '2'): 'GND',
+    ('R64', '1'): 'N_EFUSE_ILM', ('R64', '2'): 'GND',
+    ('R65', '1'): 'VBUS', ('R65', '2'): 'N_EFUSE_EN',
+    ('R67', '1'): 'N_EFUSE_EN', ('R67', '2'): 'GND',
     # charger + status LEDs
     # MCP73833, MSOP-10. I_REG = 1000 / R_PROG -> 4.02k = 249 mA. Keep the
     # charge current at ~250 mA rather than dropping it: the mechanical rocker
@@ -544,7 +635,7 @@ NETS = {
     # open-drain that must only ever be pulled up to VIN - there is a diode
     # path back to the input - so it is left unconnected here rather than
     # given a pull-up to +3V3, which would be a fault.
-    ('U3', '1'): 'VBUS', ('U3', '2'): 'VBUS', ('U3', '3'): 'N_CHRG',
+    ('U3', '1'): 'VBUS_SW', ('U3', '2'): 'VBUS_SW', ('U3', '3'): 'N_CHRG',
     ('U3', '4'): 'N_STDBY', ('U3', '5'): 'GND', ('U3', '6'): 'PROG',
     ('U3', '8'): 'N_THERM', ('U3', '9'): 'VBAT_PROT', ('U3', '10'): 'VBAT_PROT',
     ('R43', '1'): 'PROG', ('R43', '2'): 'GND',
@@ -575,8 +666,15 @@ NETS = {
     ('TP1', '1'): 'N_AV', ('TP2', '1'): 'N_CMP', ('TP3', '1'): 'N_REF',
     ('TP4', '1'): 'BIT_A', ('TP5', '1'): 'BIT_B', ('TP6', '1'): '+18V',
     ('TP7', '1'): '+5VA', ('TP8', '1'): 'GND', ('TP9', '1'): 'GND',
-    # power path: battery->drain, load->source, gate high (VBUS) = FET off
-    ('Q1', '1'): 'VBUS', ('Q1', '2'): 'VSYS', ('Q1', '3'): 'VBAT_PROT',
+    # Power path: battery->drain, load->source, gate high = FET off.
+    #
+    # THE GATE IS ON VBUS_SW, NOT VBUS, AND THAT IS LOAD-BEARING. On the raw
+    # connector node an eFuse trip would collapse VSYS while VBUS was still
+    # present and still holding this p-FET OFF, so the cell could not take
+    # over and the product would die on exactly the protection event it is
+    # fitted to survive. On the switched node the gate falls with the rail and
+    # the power path hands over to the cell, which is what it exists for.
+    ('Q1', '1'): 'VBUS_SW', ('Q1', '2'): 'VSYS', ('Q1', '3'): 'VBAT_PROT',
     # J4 -> twisted pair -> panel rocker -> back. The rocker breaks the
     # POSITIVE line only, never ground, which is shared with the USB return.
     # Both conductors carry the same current in opposite directions, so a
@@ -605,8 +703,13 @@ NETS = {
     ('Q5', '4'): 'N_PROT_CO', ('Q5', '5'): 'N_PROT_D', ('Q5', '6'): 'N_PROT_DO',
     # Reverse-cell clamp: D_Schottky pin 1 = K, pin 2 = A (as D3 above).
     ('D14', '1'): 'N_PROT_VDD', ('D14', '2'): 'BATT_NEG',
-    ('R27', '1'): 'VBUS', ('R27', '2'): 'GND',
-    ('D3', '2'): 'VBUS', ('D3', '1'): 'VSYS',
+    # R27 FOLLOWS Q1'S GATE to VBUS_SW - it is that gate's pull-down, and on
+    # the raw node it would no longer be one: nothing else discharges VBUS_SW
+    # when the eFuse opens or when USB is unplugged, so the gate would float
+    # and the power path would not turn on. Its own comment above already
+    # says what it is for; the net had to move with it.
+    ('R27', '1'): 'VBUS_SW', ('R27', '2'): 'GND',
+    ('D3', '2'): 'VBUS_SW', ('D3', '1'): 'VSYS',
     # 3V3 LDO
     ('U4', '1'): 'VSYS', ('U4', '2'): 'GND', ('U4', '3'): 'VSYS', ('U4', '5'): '+3V3',
     ('C16', '1'): 'VSYS', ('C16', '2'): 'GND',
@@ -793,6 +896,11 @@ for _p in ['1', '2', '11', '14'] + [str(i) for i in range(36, 54)]:
 
 NO_CONNECTS = ([('J2', 'A8'), ('J2', 'B8'), ('U4', '4'), ('U8', '4'), ('U8', '6'),
                 ('U3', '7'),    # MCP73833 /PG - power-good, unused
+                ('U12', '1'),   # TPS259531 dVdt - left floating on purpose,
+                                # see the NETS comment: 21.9 V/ms into 1 uF is
+                                # 22 mA of inrush and needs no help
+                ('U12', '6'),   # TPS259531 /FLT - open drain, no pull-up, no
+                                # consumer. A free signal if anyone wants it
                 ('U9', '4')]    # S-8240A NC (datasheet: may be left open)
                # PCA9955B LED5..LED15: eleven spare constant-current channels.
                # Not waste - no 4-channel part exists with the per-channel
@@ -818,7 +926,8 @@ PWR_FLAG_NETS = ['GND', 'VBUS', 'VSYS', '+HV_RAW', '+5VA',
 
 SP = 22.86
 ROWS = {
-    38.1:  ['J2', 'R41', 'R42', 'U7', 'C15', 'U3', 'R43', 'R58', 'R59', 'RT1', 'U8',
+    38.1:  ['J2', 'R41', 'R42', 'U7', 'C15', 'U12', 'C48', 'C49', 'R64', 'R65',
+            'R67', 'U3', 'R43', 'R58', 'R59', 'RT1', 'U8',
              'J3', 'C25'],
     83.82: ['Q1', 'R27', 'D3', 'U4', 'C16', 'C17', 'FB2', 'C47'],
     # the Dickson ladder, in ladder order so the sheet reads as the circuit

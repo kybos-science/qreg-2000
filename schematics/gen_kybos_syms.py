@@ -13,6 +13,14 @@ Pin data is transcribed from the manufacturers' own datasheets:
               NOTE the SNT-6A and HSNT-6 packages have a DIFFERENT pin order
               (NC=1, CO=2, DO=3, VSS=4, VDD=5, VM=6) - this symbol is
               SOT-23-6 ONLY and must not be reused across packages.
+  TPS259531 - TI SLVSE57C (June 2017, rev April 2018), Pin Functions table
+              and the WSON-8 (DSG) package drawing. 1=dVdt 2=EN/UVLO 3,4=IN
+              5=OUT 6=FLT 7=ILM 8=GND, PAD=9. The x1 suffix is AUTO-RETRY
+              with an ACTIVE-HIGH enable and a 5.7 V output clamp; the x0
+              (latch-off), x3 (active-LOW enable, and pin 2 becomes OVLO)
+              and x5 (pin 6 becomes QOD, not FLT) variants are NOT drop-in
+              and two of them change what a pin does. This symbol is the
+              x1 only.
   DMG9926UDM - Diodes DS31770 Rev. 4-2, SOT-26 pin table: 1=S1 2=D 3=S2
               4=G2 5=D 6=G1. The library Q_Dual_NMOS_S1G1D2S2G2D1 symbol the
               old Q5 (DMG1024UV) used has a DIFFERENT order, which is why
@@ -65,6 +73,23 @@ SYMBOLS = {
          ('3', 'CO', 'output', 'r', 5.08),
          ('1', 'DO', 'output', 'r', 2.54),
          ('2', 'VM', 'input', 'r', -5.08)],
+    ),
+    'TPS259531': (
+        'TPS259531',
+        'https://www.ti.com/lit/ds/symlink/tps2595.pdf',
+        'eFuse, 2.7-18 V (20 V abs max), 34 mOhm, adjustable current limit '
+        '0.5-4 A via R_ILM, fixed 5.7 V output over-voltage clamp, adjustable '
+        'slew rate, OTP, auto-retry, active-high enable, WSON-8 2x2',
+        7.62, 10.16,
+        [('1', 'dVdt', 'passive', 'l', 7.62),
+         ('2', 'EN/UVLO', 'input', 'l', 2.54),
+         ('7', 'ILM', 'passive', 'l', -5.08),
+         ('3', 'IN', 'power_in', 't', -2.54),
+         ('4', 'IN', 'passive', 't', 2.54),
+         ('5', 'OUT', 'power_out', 'r', 5.08),
+         ('6', '~{FLT}', 'open_collector', 'r', -2.54),
+         ('8', 'GND', 'power_in', 'b', -2.54),
+         ('9', 'GND', 'passive', 'b', 2.54)],
     ),
     'DMG9926UDM': (
         'DMG9926UDM',

@@ -657,6 +657,38 @@ active owner, so **it is theirs and it is declared here so it cannot fall
 between us.** Nothing on the board side depends on it: the board owes the
 enclosure `SW3`'s centre and that is A1′, unchanged.
 
+**⑦ The `VBUS` eFuse landed the same day, owner-approved.** `U12`
+(`TPS259531DSGR`) plus `C48 C49 R64 R65 R67` at board **(45.2, 17.0)**, and
+`VBUS` is now two nets: the connector node (`J2`, `C15`, and both USBLC6
+clamps, which must stay on the connector side) and **`VBUS_SW`** behind the
+limiter (`U3`, `D3`, `R27` and **`Q1`'s gate**). The gate is the load-bearing
+detail: on the raw node an eFuse trip would collapse `VSYS` while `VBUS` still
+held the p-FET off, so the cell could not take over and the product would die
+on the protection event it exists to survive. `R27` moved with it, because it
+is that gate's pull-down and on the raw node it would no longer be one.
+
+Two things about the placement belong here rather than in the compliance file.
+**The obvious site was wrong**: a courtyard-based free-space scan showed
+5.7 × 10.1 mm clear east of `U8`, and courtyards are not what a via clears —
+that pocket is crossed by the `+3V3` F.Cu diagonal with its via stub and by
+the `VSYS` F.Cu diagonal, and `U12` has no via escape through either in any of
+the four rotations. **The cost of moving is 16 mm of unprotected `VBUS`
+copper** between `J2` and the eFuse instead of 3; it is internal and
+inaccessible, and it is written down in `docs/EU-COMPLIANCE.md` §4.7.9(d)
+rather than glossed.
+
+`schematics/add_vbus_efuse.py` places every new track and via with a
+breadth-first search over a 0.05 mm grid whose free-space test is exact
+geometry and layer-aware, and refuses to save anything it cannot prove. Four
+fault injections, all failing as they should: a 1.2 mm via (no seat), a 0.9 mm
+track (no route), a `DELETE` coordinate that matches nothing ("the board is
+not what this script was written against"), and a broken netlist parse
+("parsed 0 nodes"). The control run routes all 11 links. Two of those checks
+were written **because they caught me**: the exposed-pad GND vias were first
+placed by eye "inside the part's own pad" and DRC returned two
+`shorting_items` — one landed on `BIT_A` on In2.Cu, the other on a `VBUS`
+track on B.Cu.
+
 **⑥ Everything else re-run and green.** ERC 0. DRC 17, all shape-asserted.
 Netlist matches `qreg.net`, 0 findings. AnalogCore and HVPump hostile-net
 audits clean on all four copper layers. `In1.Cu` still a solid GND reference
@@ -668,9 +700,10 @@ the declared pair, every M2 insert outside the antenna's 15 mm metal circle
 keep-out — all three fail as they should. `just fab` rebuilds and
 `verify_fab_package.py` re-derives every claim from the board: **exit 2, the
 documented "built and verified, not orderable for assembly" state** (`SW3`
-remains the blocked designator). The plated-drill programme gains **exactly
-one hit** against `HEAD` — the `U7.2` via — and that is the only geometric
-change to the board in this pass.
+remains the blocked designator). The board now carries **179 plated drill
+hits**, up from 165: one is the `U7.2` via, two are `U12`'s exposed-pad
+stitches, two are re-stitches of pours the new copper fragmented, and the rest
+are the eFuse's own layer changes.
 
 **Critical-net quality:**
 

@@ -35,3 +35,4 @@ U8,USBLC6-2SC6,SOT-23-6,0,Top,USBLC6-2SC6 SOT-23-6.
 U9,S-8240ADQ,SOT-23-6,0,Top,S-8240ADQ SOT-23-6 cell protection.
 U10,PCA9955B,NXP_HTSSOP-28-1EP_4.4x9.7mm_P0.65mm_EP2.2x3.4mm,0,Top,PCA9955B HTSSOP-28 with exposed pad: pin 1 and pad wetting.
 U11,LM2775,Texas_DSG0008A_WSON-8-1EP_2x2mm_P0.5mm_EP0.9x1.6mm,0,Top,LM2775 WSON-8 2x2: pin 1 and exposed pad.
+U12,TPS259531,Texas_DSG0008A_WSON-8-1EP_2x2mm_P0.5mm_EP0.9x1.6mm,0,Top,"TPS259531 WSON-8 2x2 (DSG), same package as U11: pin 1 and exposed-pad wetting. The x1 SUFFIX IS NOT OPTIONAL - x0 latches instead of auto-retrying, x3 inverts the enable and turns pin 2 into an OVLO input, and x5 turns pin 6 into a discharge pin. Two of the three change what a pin does."

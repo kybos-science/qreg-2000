@@ -260,7 +260,7 @@ together through `schematics/route_pipeline.sh`, once.
 | 3 | **`Q5` symbol pin order → `S1 D S2 G2 D G1`**, five local traces | Every real SOT-26 common-drain dual puts drains on pins 2 and 5. **The SOT-23-6 land is unchanged.** Without this the board has no channel between `BATT_NEG` and `GND` and will not run from the battery at all |
 | 4 | ~~**Stackup defined in `qreg.kicad_pcb`, summing to 1.55 mm**~~ **DONE 2026-08-28** | Real Eurocircuits build-up `04-1550-018-035-STD-FR4` (0.36 / 0.71 / 0.36 mm, 18 µm outer base foil, 35 µm inner) written into the board and asserted in `fab-verify` — see §8 |
 | 5 | **Symbol *values* for `Q1`, `Q4`, `Q5`** | They still name the superseded parts, so the BOM shows Value/Part contradictions. Cosmetic, but it is the kind of contradiction an assembler stops the line over |
-| 6 | **`VBUS` current/over-voltage limiter: `TPS259531DSGR` + `R_ILM` 1.78 kΩ, in series with `VBUS` immediately after `J2`** | Two separate reasons, and only one of them is about a standard. **Compliance:** `J2` is an Rd-only sink with no PD controller, so an attached source may offer 5 V / 3 A = **15.0 W — exactly on the assumed PS1 line with zero margin**; the limiter bounds it at **7.1 W**. **Engineering:** the board has **no over-voltage protection on `VBUS` at all** today, and `U4` (TLV75533P) and `U11` (LM2775) are both 6 V-absolute-maximum parts one diode drop below it — the `x3` option clamps the downstream rail at ≤ 5.7 V in 5 µs up to a 20 V input. `VBUS` is also 0.35 mm copper with a 0.21 mm neck, which IPC-2221 puts at ~1.1 A for a 10 °C rise on this build-up, so 3 A is outside the board's own trace rating. WSON-8 2×2 — the **same `Texas_DSG0008A` footprint as `U11`**, ~€0.70, LCSC `C2155674`. ⚠ **`Q1`'s gate must move to the switched node**: left on raw `VBUS`, an eFuse trip kills the product instead of handing over to the cell. Full derivation and the load budget: `docs/EU-COMPLIANCE.md` §4.7.9 |
+| 6 | ~~**`VBUS` current/over-voltage limiter: `TPS259531DSGR` + `R_ILM` 1.78 kΩ**~~ **LANDED 2026-08-29** as `U12` + `C48 C49 R64 R65 R67` at board (45.2, 17.0); `Q1`'s gate moved to `VBUS_SW` with it | Two separate reasons, and only one of them is about a standard. **Compliance:** `J2` is an Rd-only sink with no PD controller, so an attached source may offer 5 V / 3 A = **15.0 W — exactly on the assumed PS1 line with zero margin**; the limiter bounds it at **7.1 W**. **Engineering:** the board has **no over-voltage protection on `VBUS` at all** today, and `U4` (TLV75533P) and `U11` (LM2775) are both 6 V-absolute-maximum parts one diode drop below it — the `x3` option clamps the downstream rail at ≤ 5.7 V in 5 µs up to a 20 V input. `VBUS` is also 0.35 mm copper with a 0.21 mm neck, which IPC-2221 puts at ~1.1 A for a 10 °C rise on this build-up, so 3 A is outside the board's own trace rating. WSON-8 2×2 — the **same `Texas_DSG0008A` footprint as `U11`**, ~€0.70, LCSC `C2155674`. ⚠ **`Q1`'s gate must move to the switched node**: left on raw `VBUS`, an eFuse trip kills the product instead of handing over to the cell. Full derivation and the load budget: `docs/EU-COMPLIANCE.md` §4.7.9 |
 | 7 | **`U10.24` and `U1.51` GND escapes** | Both are a redundant ground pad stranded in a pour island with no legal via seat (0.412 mm and 0.493 mm against the 0.450 mm a 0.6/0.3 via needs). Neither is a fault today and both are declared in `audit_gnd_continuity.py`. `U10.24`'s remedy is a **pin** change — move the `LED_NW` channel off `U10` pin 23 to a west-row output and the channel between the exposed pad and the east pad column empties. `U1.51`'s is a 0.15 mm shift of the `I2C_SDA` run at y 25.223. `docs/REVB-INTERFACE.md` §10.1 |
 
 **Declared operating range: 0 °C to +40 °C** (owner decision, 2026-08-27). `U9` and the clamp are the two parts that depend on it — see `docs/EU-COMPLIANCE.md` §1.1 and §4.3 for what breaks first, and at what temperature, if it is ever widened.
@@ -340,6 +340,28 @@ orderable `PCA9955BTW/Q900J` at `Tamb = -40 °C to +105 °C`. `PCA9955B`
 > invented number gets caught, a right one gets trusted and propagates."*
 > Which is the whole argument for citing the document rather than the
 > number.
+
+### 5.1d `U12` is the one line sourced from LCSC, and that is deliberate
+
+Every other MPN on this BOM carries a Digi-Key order code. `U12`
+(`TPS259531DSGR`) carries **LCSC `C2155674`** instead, because that is the
+number that could be **verified**: the LCSC record returns MPN
+`TPS259531DSGR` in `WSON-8-EP(2x2)` with "2.7V~18V" and "34mOhm", all three
+of which match TI SLVSE57C. Digi-Key's own catalogue number for the part
+could not be confirmed from any primary source — their product pages return a
+bot page to `curl`, and this project has already had one tool invent a
+complete part report from exactly that. **An invented order code is a BOM
+line that looks orderable and is not**, which is worse than a line that names
+a different distributor. Substitute the Digi-Key number when somebody reads
+it off the page; do not guess it.
+
+`R64`, `R65` and `R67` carry **Eurocircuits generics** (`GPR06031K78`,
+`GPR0603100K`, `GPR060343K2`) *and* appear in the CRITICAL table. That looks
+like a contradiction and is not: a 1 % thick-film 0603 is exactly the right
+part for all three, so there is nothing to upgrade to — but their **values**
+are the current limit and the enable threshold, and a value substitution is
+the one change no check on this board can see. The CRITICAL entry is there to
+put that reason on the BOM line.
 
 ### 5.2 Sourcing notes that are decisions, not defects
 

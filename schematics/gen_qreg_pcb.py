@@ -303,6 +303,19 @@ PLACE = {
     'R41': (47.5, 10, 0), 'R42': (47.5, 13, 0),     # CC1/CC2 pulldowns
     'C15': (52, 10.5, 0),                            # VBUS bulk
     'U7': (57.5, 10.5, 0), 'U8': (57.5, 14.5, 0),    # USBLC6 ESD pair
+    # VBUS eFuse block, landed 2026-08-29 by add_vbus_efuse.py (owner-approved;
+    # derivation docs/EU-COMPLIANCE.md 4.7.9). NOT in the pocket east of U8 at
+    # x 65.4, which is where it obviously belongs and where it cannot go: that
+    # pocket is pinched between the +3V3 F.Cu diagonal with its via stub and
+    # the VSYS F.Cu diagonal, and U12's pad columns have no via escape through
+    # either in any of the four rotations. The 0603s are ROTATED 90 so two
+    # columns fit either side of U12 in 6.5 mm; TI SLVSE57C section 11.1 wants
+    # R_ILM and the EN divider at their pins, so flanking columns are the
+    # datasheet's requirement rather than a preference.
+    'U12': (45.2, 17.0, 0),
+    'R65': (42.7, 12.2, 90), 'R67': (42.7, 15.6, 90),
+    'C48': (42.7, 19.0, 90),
+    'R64': (47.6, 15.6, 90), 'C49': (47.6, 19.0, 90),
     # Charger + power path, in the corridor between the sanctuary's east wall
     # and the module. Q1/D3/R27 sit here, NOT in the north-east wedge: Q1 is
     # the power-path PMOS and its drain is VBAT, which comes up from the cell

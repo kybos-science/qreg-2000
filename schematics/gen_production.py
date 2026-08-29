@@ -83,6 +83,19 @@ CRITICAL = {
     'C46': 'Charge-pump flying capacitor. C0G/NP0 required.',
     'C5':  'Crystal/comparator C0G. Same dielectric argument as the pump caps.',
     'C11': 'Crystal/comparator C0G. Same dielectric argument as the pump caps.',
+    'R64': 'VBUS eFuse current-limit set resistor. Its VALUE IS THE CURRENT '
+           'LIMIT: 1.78k gives I_LIMIT 1.09/1.17/1.24 A (TI SLVSE57C), and '
+           'that upper figure times the 5.7 V output clamp is the 7.1 W that '
+           'keeps the USB input inside PS1. Rounding it to 1.8k moves the '
+           'limit; lowering it moves the limit the wrong way. A 1% 0603 is '
+           'electrically fine - what is not fine is the value being treated '
+           'as a preference, which is why it is here rather than left '
+           'generic. docs/EU-COMPLIANCE.md 4.7.9.',
+    'R65': 'VBUS eFuse EN/UVLO divider, high leg. With R67 it sets both the '
+           'turn-on threshold AND the clamp that keeps VEN inside its 7 V '
+           'absolute maximum while the part itself survives 20 V on IN. '
+           'Substituting the ratio re-opens both.',
+    'R67': 'VBUS eFuse EN/UVLO divider, low leg. Same reason as R65.',
 }
 
 # Orientation-critical parts. Eurocircuits runs a DFM check and follows
@@ -119,6 +132,11 @@ ORIENT = {
     'U9':  'S-8240ADQ SOT-23-6 cell protection.',
     'U10': 'PCA9955B HTSSOP-28 with exposed pad: pin 1 and pad wetting.',
     'U11': 'LM2775 WSON-8 2x2: pin 1 and exposed pad.',
+    'U12': 'TPS259531 WSON-8 2x2 (DSG), same package as U11: pin 1 and '
+           'exposed-pad wetting. The x1 SUFFIX IS NOT OPTIONAL - x0 latches '
+           'instead of auto-retrying, x3 inverts the enable and turns pin 2 '
+           'into an OVLO input, and x5 turns pin 6 into a discharge pin. '
+           'Two of the three change what a pin does.',
     'J2':  'USB-C receptacle: mouth to the north board edge.',
     'J3':  'JST-PH cell connector: keying wall outward.',
     'J4':  'JST-PH rocker pigtail: keying wall outward.',
