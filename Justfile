@@ -613,6 +613,11 @@ render:
         --quality high --background opaque --zoom 1.05 qreg.kicad_pcb
     {{KICAD}} sch export svg -o /tmp/kybos-sch --exclude-drawing-sheet qreg.kicad_sch
     cp /tmp/kybos-sch/qreg.svg ../docs/img/schematic.svg
+    {{ KICAD }} pcb export svg --layers F.Cu,B.Cu,F.SilkS,B.SilkS,F.Fab,Edge.Cuts \
+        --page-size-mode 2 --exclude-drawing-sheet -o ../docs/img/revb-placement.svg qreg.kicad_pcb
+    # revb-floorplan.svg needs KiCad's OWN python -- pcbnew is not in .venv.
+    /Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/3.9/bin/python3 \
+        render_floorplan.py && cp /tmp/revb-floorplan.svg ../docs/img/revb-floorplan.svg
     echo "docs/img refreshed"
 
 # ------------------------------------------------------------ board bar --
