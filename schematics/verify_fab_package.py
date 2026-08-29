@@ -252,6 +252,44 @@ def main():
                 if want not in names:
                     bad('%s is missing from qreg_gerbers.zip' % want)
 
+            # THE ZIP IS THE ARTEFACT THAT IS ACTUALLY UPLOADED, and until
+            # 2026-08-29 nothing here looked inside it except for those four
+            # inner-layer names. Fault injection on that date, on a copy:
+            #
+            #   * delete qreg-F_Cu.gbr FROM THE ZIP ONLY  -> PASSED GREEN.
+            #     A truncated zip ships, and the fab gets a board with no
+            #     top copper layer to align to.
+            #   * edit a gerber on disk and do not re-zip -> PASSED GREEN.
+            #     `just fab` always rebuilds the zip so the normal path is
+            #     safe, but `just fab-verify` on its own could not tell, and
+            #     production/README.md tells a human to upload the zip.
+            #
+            # Both are the failure this file exists to prevent: a check that
+            # passes by not looking. The zip is now asserted against the
+            # directory in BOTH directions, by name AND by content, so
+            # neither a missing member nor a stale one can survive.
+            ondisk = set(n for n in os.listdir(GERB)
+                         if n.endswith(('.gbr', '.drl', '.gbrjob')))
+            missing = sorted(ondisk - names)
+            extra = sorted(names - ondisk)
+            if missing:
+                bad('qreg_gerbers.zip is missing %d file(s) that are in '
+                    'production/gerbers: %s. The zip is what gets uploaded; '
+                    'rebuild it with `just gerbers`.' % (len(missing), missing))
+            if extra:
+                bad('qreg_gerbers.zip holds %s, which is not in '
+                    'production/gerbers. The zip is stale.' % extra)
+            zf = zipfile.ZipFile(zp)
+            stale_content = []
+            for n in sorted(ondisk & names):
+                if zf.read(n) != open(os.path.join(GERB, n), 'rb').read():
+                    stale_content.append(n)
+            if stale_content:
+                bad('qreg_gerbers.zip disagrees with production/gerbers for '
+                    '%s. The zip is what gets uploaded and it is NOT the '
+                    'board that was verified; rebuild it with `just gerbers`.'
+                    % stale_content)
+
         # Board thickness. Nothing electrical depends on it -- no controlled
         # impedance is specified -- but the board file and the frozen
         # interface spec must not disagree, and prose in the order remarks is
