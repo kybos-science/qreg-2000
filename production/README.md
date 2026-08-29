@@ -15,7 +15,7 @@ nowhere else.
 | Fab house | **Eurocircuits**, PCB proto service |
 | Quantity | **5** — see [§2](#2-which-service-and-how-many) before changing this |
 | Source commit | `just pcb-verify` green — 0 ERC, 15 DRC all on U1 (the documented copper-to-edge exception), netlist matched, AnalogCore audit clean |
-| **Status** | bare board **ready to order**; **assembly BLOCKED on 2 designators** (Q5, SW3) and **4 distributor part numbers unresolved** — see [§5.1](#51-two-designators-are-blocked) |
+| **Status** | bare board **ready to order**; assembly **complete except `SW3`**, which is **consigned, not missing** — the Kailh Choc switch is bought in the EU and sent to the assembler rather than sourced by them. **No distributor part number is unresolved.** `just fab` exits **2**. See [§5.1](#51-sw3-is-the-one-blocked-designator) |
 
 Rebuild the whole package, verified, with:
 
@@ -28,16 +28,16 @@ just fab          # bom + gerbers + fab-verify
 | exit | meaning |
 |---|---|
 | 0 | complete |
-| **2** | built and self-consistent, but one or more designators are **BLOCKED** with a recorded reason — not orderable for assembly. The bare-board half of the order is unaffected |
-| **1** | a gap that nobody wrote down. A `TBD` distributor part number counts: nobody has recorded *which* part it is, so it is undeclared by definition and cannot enter the technical file. **This is the current state** — see [§5.1](#51-two-designators-are-blocked) |
+| **2** | built and self-consistent, but one or more designators are **BLOCKED** with a recorded reason — not orderable for assembly *by the assembler's own sourcing*. The bare-board half of the order is unaffected. **This is the current state**, and the one BLOCKED line is `SW3` — see [§5.1](#51-sw3-is-the-one-blocked-designator) |
+| **1** | a gap that nobody wrote down. A `TBD` distributor part number counts: nobody has recorded *which* part it is, so it is undeclared by definition and cannot enter the technical file. **Not the current state** — there are no `TBD` lines left |
 
-**Why exit 1 and not exit 2 right now.** Two designators are BLOCKED with
-reasons, which on its own is exit 2. But four lines — `FB1`, `FB2`, `Q1`, `Q4`
-— carry a resolved MPN with **no verified distributor part number behind it**,
-because Digi-Key returns HTTP 403 to every automated request from this machine
-and the figures could not be confirmed by hand. That is a real gap, it is
-checked before the BLOCKED check, and it is louder. Fill those four in from a
-browser and the package returns to exit 2.
+**Why exit 2 and not exit 1 right now.** Exit 1 is for an *undeclared* gap.
+There is no longer one: `qreg_bom_distributor.csv` carries a verified
+distributor part number on **every** populated line, with **zero `TBD`s**. The
+four that used to be open — `FB1`, `FB2`, `Q1`, `Q4` — were closed on
+2026-08-27 and after, and `Q5`'s replacement (`DMG9926UDM-7`) has a Digi-Key
+order code on the BOM. What remains is one **declared** blocker, `SW3`, with a
+written reason, which is exactly what exit 2 means.
 
 ---
 
@@ -211,20 +211,34 @@ the failure this project keeps having.
 | **C40–C46** | Charge-pump flying capacitors. C0G/NP0 required |
 | **C5, C11** | C0G, same argument |
 
-### 5.1 Two designators are BLOCKED
+### 5.1 `SW3` is the one blocked designator
 
 Sourcing the distributor BOM surfaced three problems that were **not** BOM
-choices. One is now resolved; two remain. They are recorded in `_BLOCKED` in
-`schematics/qreg_components.json`, appear in both BOMs marked
-`BLOCKED — DO NOT POPULATE`, and are what `just fab`'s exit 2 exists for.
+choices. **Two are now resolved and one remains.** The remaining one is
+recorded in `_BLOCKED` in `schematics/qreg_components.json`, appears in both
+BOMs marked `BLOCKED — DO NOT POPULATE`, and is what `just fab`'s exit 2
+exists for.
+
 `verify_fab_package.py` requires the BLOCKED lines in the BOM to match the
 `_BLOCKED` table exactly, in both directions, so a blocker cannot be quietly
 added or quietly dropped.
 
+> **`SW3` is not a dead end — read [`../docs/SW3-SOURCING.md`](../docs/SW3-SOURCING.md) before acting on the row below.**
+> That document (2026-08-29) re-checked this section's three claims and found
+> two of them wrong: LCSC *does* catalogue Choc v1 (listed, stock 0), and
+> **splitkb.com (NL) stocks it in the EU today**. The accepted plan is to buy
+> it there and **consign it to Eurocircuits for selective soldering** — Kailh
+> publish a wave-solder profile for the part, so machine soldering is
+> sanctioned, and the nearest bottom-side component is 37.97 mm away. **No
+> board, enclosure or keycap change.** The `_BLOCKED` entry and the table row
+> below still carry the old wording because `SW3-SOURCING.md` deliberately
+> changed nothing in the BOM; changing them is a BOM edit for the owner to
+> make, not a documentation edit.
+
 | Ref | Problem | Whose decision |
 |---|---|---|
-| **Q5** | **The named part was electrically wrong, not just the wrong package.** Diodes `DMG1024UV` is a *signal-level* dual — **450 mΩ @ V_GS = 4.5 V**, 1.38 A, 530 mW — sitting in the cell’s negative leg as the S-8240A’s protection FET pair. That is ~0.9 Ω round-trip, and because the protector senses over-current as the voltage across the pair, the trip lands at **56 mA against this board’s own 249 mA charge current** — a **4.5× false trip**, not a marginal one: it would have refused to charge at all. (V_DIOV / V_CIOV = ±0.050 V for the ordered `S-8240ADQ-M6T1U`, ABLIC Rev.3.3_00 Table 2. An earlier draft of this row said 0.2 A, which came from the 0.200 V *series maximum* on the datasheet front page rather than the ordered variant's row — right diagnosis, wrong arithmetic, and exactly the class of error this entry documents.) Separately, `DMG1024UV` is supplied only in SOT-563 / SC75-6 and the board draws SOT-23-6, so it could not be placed either | **Board, and approved.** Replacement is Diodes **DMG9926UDM-7** (SOT-26, 20 V, ±8 V V_GS, **32 mΩ max @ V_GS = 2.5 V**, 4.2 A, AEC-Q101). The **SOT-23-6 land is unchanged** — what changes is the symbol pin order and five local traces, because every real SOT-26 common-drain dual puts its drains on pins 2 and 5. Held for the batched re-spin |
-| **SW3** | Kailh **CPG135001** (Choc v1) is carried by no mainstream distributor — nothing on Digi-Key, Mouser, Farnell or LCSC | **Procurement.** Hand-fit part, bought through Kailh direct or a keyboard-parts vendor, with its own purchase record for the technical file. Leave unpopulated at assembly unless quoted separately |
+| ~~**Q5**~~ **RESOLVED on the BOM** — `DMG9926UDM-7`, Digi-Key `DMG9926UDMDICT-ND`, no longer `_BLOCKED`. The *board* change (pin order) is still queued as §5.1a item 3. Kept here for the diagnosis: | **The named part was electrically wrong, not just the wrong package.** Diodes `DMG1024UV` is a *signal-level* dual — **450 mΩ @ V_GS = 4.5 V**, 1.38 A, 530 mW — sitting in the cell’s negative leg as the S-8240A’s protection FET pair. That is ~0.9 Ω round-trip, and because the protector senses over-current as the voltage across the pair, the trip lands at **56 mA against this board’s own 249 mA charge current** — a **4.5× false trip**, not a marginal one: it would have refused to charge at all. (V_DIOV / V_CIOV = ±0.050 V for the ordered `S-8240ADQ-M6T1U`, ABLIC Rev.3.3_00 Table 2. An earlier draft of this row said 0.2 A, which came from the 0.200 V *series maximum* on the datasheet front page rather than the ordered variant's row — right diagnosis, wrong arithmetic, and exactly the class of error this entry documents.) Separately, `DMG1024UV` is supplied only in SOT-563 / SC75-6 and the board draws SOT-23-6, so it could not be placed either | **Board, and approved.** Replacement is Diodes **DMG9926UDM-7** (SOT-26, 20 V, ±8 V V_GS, **32 mΩ max @ V_GS = 2.5 V**, 4.2 A, AEC-Q101). The **SOT-23-6 land is unchanged** — what changes is the symbol pin order and five local traces, because every real SOT-26 common-drain dual puts its drains on pins 2 and 5. Held for the batched re-spin |
+| **SW3** | Kailh **CPG135001** (Choc v1) has no *distributor* path a fab house can quote from: Digi-Key, Mouser and Farnell do not carry it, and LCSC lists three variants at **stock 0**. It is stocked in the EU by specialist vendors | **Procurement — settled 2026-08-29, see [`../docs/SW3-SOURCING.md`](../docs/SW3-SOURCING.md).** Buy from **splitkb.com (NL)** and **consign it to Eurocircuits**, asking for **selective soldering** (Kailh publish a wave profile; nearest bottom-side part is 37.97 mm away). It keeps its own purchase record for the technical file. ⚠ The `_BLOCKED` note in `qreg_components.json` — and therefore both generated BOMs — still reads *"leave unpopulated"* and still says *"returns nothing on LCSC"*. **Do not follow that; it predates this decision.** Correcting it is a BOM edit for the owner |
 
 **FB1/FB2 — resolved 2026-08-27, and the trade on offer did not exist.**
 The value was right and the MPN was the typo. Both WE-CBF datasheets were read

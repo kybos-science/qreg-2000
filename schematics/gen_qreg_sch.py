@@ -1,8 +1,18 @@
 """Generate schematics/qreg.kicad_sch — Kybos QREG product board (rev G).
 
-Standalone SMT product: USB-C (data + charge), LiPo + TP4056 charger with
-Si2301/Schottky power path, TPS61040 boost -> ~17.7V avalanche rail,
-78L05 -> clean +5VA analog rail (one switching converter total), ME6211 3V3,
+!! WARNING - OVERWRITES THE SCHEMATIC AND THE COMPONENT TABLE, NO GUARD. !!
+
+Unlike gen_qreg_pcb.py, this file has no --force check. It unconditionally
+rewrites BOTH schematics/qreg.kicad_sch AND schematics/qreg_components.json,
+and qreg_components.json is what generates the production BOM. Any manual
+edit to either - including the _BLOCKED sourcing table - is lost silently.
+
+("rev G" is this design's old internal numbering; it means rev A. The board
+that ships is rev B.)
+
+Standalone SMT product: USB-C (data + charge), LiPo + MCP73833 charger with
+Si2301/Schottky power path, 7-stage Dickson charge pump -> ~19.87V avalanche
+rail, LM2775 charge pump -> clean +5VA analog rail, TLV75533P 3V3,
 ESP32-C6-MINI-1 (byte-identical firmware to the bench XIAO), and the
 battery-validated dual-channel avalanche front-end in SMT (MMBT2222A = B/E/C
 on SOT-23 — NOT the TO-92 pin order; MMSZ5240B zeners; LM393 SOIC).

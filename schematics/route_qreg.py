@@ -1,5 +1,12 @@
 """Post-route pass: import the SES, normalise track widths, refill, stitch.
 
+!! WARNING - REWRITES THE LIVE BOARD FROM A FILE IN /tmp. !!
+
+With no argument this imports /tmp/qreg.ses. If a stale .ses from an older
+routing session is sitting there, this will import THAT into the current
+board and save over it. Only run this as part of route_pipeline.sh, which
+has just produced the .ses it is about to import.
+
 Run with KiCad's bundled Python, AFTER freerouting has produced the .ses:
 
   gen_qreg_pcb.py --out qreg.kicad_pcb --force      # placement + zones

@@ -1,5 +1,10 @@
 """Generate schematics/kybos_bench.kicad_sch from the rev-F netlist.
 
+HISTORICAL - this generates the rev A BREADBOARD reference circuit
+(kybos_bench.*), not the product board. It is the schematic behind
+docs/bench-guide.html and docs/VALIDATION.md's early stages. It has nothing
+to do with rev B and does not touch qreg.*.
+
 Authoritative connectivity lives in NETS below (mirrors kybos_bench.net
 rev F). Symbol definitions are extracted verbatim from the installed KiCad 10
 system libraries, so pin numbers/positions are exactly the official ones.

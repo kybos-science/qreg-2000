@@ -1,5 +1,11 @@
 """Insert the VBUS eFuse (U12 + C48/C49/R64/R65/R67) into the routed board.
 
+ALREADY APPLIED - 2026-08-29, commit 66d3f4d. This is a HISTORICAL one-off
+record, not a step to run. It is safe to invoke only because step 1 matches
+track segments by exact endpoint and raises SystemExit if any of them is
+missing; since those cuts were made, a re-run aborts before writing. Kept so
+the surgery is auditable, not so it can be repeated.
+
 Owner-approved 2026-08-29. The derivation is docs/EU-COMPLIANCE.md 4.7.9; this
 file is the surgery.
 

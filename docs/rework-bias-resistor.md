@@ -1,5 +1,29 @@
 # Rework note: changing the zener bias resistor on rev A
 
+> ## ⛔ SUPERSEDED — REV A ONLY. **THE COORDINATES IN §3 ARE WRONG NOW.**
+>
+> This describes a bench experiment on the **assembled rev A board**
+> (2026-08-22). Rev A is a different, smaller PCB. §3 says its table is
+> *"taken from `qreg.kicad_pcb`"* — that file is now the **rev B** board, and
+> every row of that table disagrees with it:
+>
+> | part | this note says | rev B board actually |
+> |---|---|---|
+> | `R2` | 58.00, 55.00 | **64.98, 47.74** |
+> | `R14` | 58.00, 65.50 | **50.98, 47.74** |
+> | `TP1` | 58.00, 52.00 | **67.00, 43.50** |
+> | `TP6` | 73.00, 52.00 | **57.50, 44.20** |
+>
+> The worst line is *"R14 is 10.5 mm further down, directly below R2"*. On
+> rev B, **`R14` is 14 mm to the WEST of `R2`, at the same y** — not below it.
+> `R14` is the untouched control the whole experiment depends on. Follow this
+> note on a rev B board and you desolder the wrong resistor.
+>
+> **If this experiment is ever repeated on rev B, re-derive every coordinate
+> from the board file first.** Kept for the technique — the removal method,
+> the flux and leakage reasoning, and the verification table in §7 are all
+> still sound and still worth reading.
+
 Step-by-step for swapping **R2** (channel A's zener bias resistor) from 1 MΩ to a
 larger value, in order to test the bias-current result from the 2026-08-22 bench
 experiment on the real PCB. Written for someone who has not done surface-mount

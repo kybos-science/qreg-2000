@@ -1,6 +1,29 @@
 #!/usr/bin/env bash
 # Full rev B routing pipeline. Reproducible end to end from a placed board.
 #
+# ############################################################################
+# #  DANGER - THIS DESTROYS THE CURRENT BOARD. It is not a verification step. #
+# ############################################################################
+#
+# Step 1 below is `gen_qreg_pcb.py --force`, which THROWS AWAY the routed
+# board and rebuilds it unrouted. Everything applied to qreg.kicad_pcb since
+# the last pipeline run is lost, including:
+#
+#   * the VBUS eFuse surgery      (add_vbus_efuse.py, 2026-08-29)
+#   * the VBUS_SW hole-pair fix   (fix_vbus_sw_hole_pair.py, 2026-08-29)
+#   * every hand edit and every via placed by hand
+#
+# Freerouting is NOT deterministic, so you do not get the same board back -
+# you get a different one that must be re-verified from scratch, and the
+# production/ package must be regenerated and re-checked against it.
+#
+# qreg.kicad_pcb IS THE SOURCE OF TRUTH. This script is how the board was
+# first produced; it is not how the board is maintained. Do not run it to
+# "refresh" or "regenerate" anything. If you only want to CHECK the board,
+# run `just pcb-verify`, which is read-only.
+#
+# It also pkills any running openscad and freerouting process on this machine.
+#
 #   pass 1   router gets the whole board, sanctuary UNFENCED (fencing it here
 #            starves the front end of layers and it comes back unfinished)
 #   rip      every net with copper in AnalogCore that the .dru whitelist does

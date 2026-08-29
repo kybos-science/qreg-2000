@@ -1,5 +1,16 @@
 # Rev A enclosure — three divergent concepts (drawing-board pass)
 
+> ## 📜 HISTORICAL RECORD — REV A. Read for *why*, never as *what to build*.
+>
+> This is the drawing-board pass that produced rev A. The shipped design is
+> **[`../SPEC.md`](../SPEC.md)** (rev B). Everything in the "Shared facts"
+> block below is rev A and is now wrong: the board is **96 × 68 × 1.55 mm**
+> (not 70 × 50 × 1.6), the case is **24.60 mm** tall (not 22 / 18.5 / 13.2),
+> **no battery is supplied**, and the M2 hole coordinates are rev A's.
+>
+> Cite this file for a *reason a past decision was made* — never as a reason a
+> new one must follow.
+
 Response to the design review that sent the "faceted ingot" back: three
 **completely different** printed-enclosure directions, each answering the
 review's questions (height, CMF, marking, self-explanatory features) a

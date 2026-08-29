@@ -1,5 +1,10 @@
 """Lift any signal track off In1.Cu, the solid ground reference.
 
+UNREFERENCED - not called by route_pipeline.sh and not in the Justfile. It
+rewrites the live board (and clobbers qreg.kicad_pro on save), though it has
+--dry-run and reports collisions rather than forcing a move. `just pcb-verify`
+runs audit_plane.py, which is the read-only check for the same condition.
+
 WHY: qreg.kicad_dru rule 5 forbids non-GND copper on In1 because a track
 there cuts a slot in the return path under the analogue front end. The
 Specctra export can only discourage the router (export_qreg_dsn.py retypes

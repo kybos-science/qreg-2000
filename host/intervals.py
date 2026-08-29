@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Inter-transition interval histogram from a PulseView CSV export.
 
+UNREFERENCED - no Justfile recipe and no caller. A standalone analysis tool
+kept for the rev A pre-XOR investigation; host/prexor.py is the maintained
+one (`just prexor`). Read-only either way.
+
 usage:  python3 host/intervals.py capture.csv 24000000 1
         (csv file, sample rate in Hz, which column holds the channel)
 

@@ -1,5 +1,17 @@
 """The connections the autorouter cannot make, added by hand.
 
+!! WARNING - NOT IDEMPOTENT. DO NOT RE-RUN ON THE CURRENT BOARD. !!
+
+This is a finish step of route_pipeline.sh and it assumes it is running on a
+freshly-routed board that does not have these four links yet. It has NO
+guard: it adds the four tracks unconditionally at hard-coded coordinates and
+calls SaveBoard. Running it a second time stacks duplicate overlapping copper
+on the live board and clobbers qreg.kicad_pro's netclasses (run
+restore_qreg_pro.py afterwards if you ever do save the board).
+
+These four links are already present in the board on disk. There is no reason
+to run this file by hand.
+
 All four are on 0.5 mm-pitch packages, where the escape corridor is narrower
 than anything freerouting will attempt:
 

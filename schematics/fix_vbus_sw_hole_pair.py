@@ -1,5 +1,10 @@
 """Remove the VBUS_SW via that lands 0.018 mm from an existing one.
 
+ALREADY APPLIED - 2026-08-29, commit 7aad8fc. HISTORICAL one-off record, not
+a step to run. It requires all four targets to match to 1e-4 mm and exits 2
+with "REFUSING:" otherwise; the via it removes is already gone, so a re-run
+refuses. Note it hard-codes an absolute path to this checkout.
+
 WHAT IS WRONG. add_vbus_efuse.py routed Q1's gate onto VBUS_SW by dropping a
 NEW via at (104.600, 58.250) and hopping to it on F.Cu from the pre-existing
 autorouter via at (104.816, 58.0161). The two centres are 0.3184 mm apart and

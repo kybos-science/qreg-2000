@@ -203,6 +203,18 @@
 <header class="site">
   <span class="eyebrow">Bench guide · dual-channel avalanche REG · zero experience assumed</span>
   <h1>Build your quantum random number generator</h1>
+  <div class="note danger"><strong>This is the REV A BENCH BUILD.</strong>
+  It teaches the circuit on a breadboard, and for that it is still good — stages
+  1&ndash;7 do not depend on any board revision. But wherever it describes
+  <em>&ldquo;the product board&rdquo;</em>, it is describing <strong>rev A</strong>,
+  which is not the current design. Specifically: the product board no longer has
+  a boost converter (rev B uses a 7-stage charge pump at <strong>19.87&nbsp;V</strong>,
+  not 18&nbsp;V), its charger is an <strong>MCP73833</strong> and not a TP4056,
+  it is <strong>4-layer</strong> where stage&nbsp;10 implies rev A was, and
+  <strong>rev B ships no battery cell</strong>. The firmware profiles named here
+  (<code>KYBOS_REV_A</code>, <code>KYBOS_BENCH_PINS</code>) are the only ones that
+  exist, and neither targets rev B. For the current design see
+  <code>docs/REVB-INTERFACE.md</code> and <code>docs/EU-COMPLIANCE.md</code>.</div>
   <p class="lede">Eleven stages, each ending at a measurement that proves it works before you build
   on top of it. Stages 1–7 are a strict sequence — each one is the foundation of the next; 8–11 are
   independent modules, presented in the order that removes the most uncertainty earliest, and you

@@ -1,5 +1,22 @@
 # Kybos QREG-2000 rev B — brief
 
+> ## 📜 RECORD OF A PROPOSAL — the outcome lives elsewhere.
+>
+> This is the brief that *started* rev B, written 2026-08-25 out of the rev A
+> fit test. It is the argument, not the answer. The design it asked for has
+> since been made, and where this file and the built design disagree, **the
+> built design wins**:
+>
+> | for | read |
+> |---|---|
+> | what the board actually is | [`REVB-INTERFACE.md`](REVB-INTERFACE.md) |
+> | what the case actually is | [`../enclosure/SPEC.md`](../enclosure/SPEC.md) |
+> | how to print it | [`print-profile.md`](print-profile.md) |
+>
+> Its §2 **principles** — size inside-out, no clearance under 0.5 mm without a
+> written reason, wall thicknesses in multiples of 0.4 — are still canon and
+> are why this file is kept. Its dimensions and proposals are not.
+
 Written 2026-08-25, out of the first physical fit test of the rev A
 enclosure (`enclosure/FIT-TEST.md`). Everything below is a **proposal**
 except the sections marked *Established*, which are findings.

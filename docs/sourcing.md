@@ -1,5 +1,29 @@
 # Sourcing — everything that isn't the PCB
 
+> ## ⛔ SUPERSEDED — THIS IS A **REV A** DOCUMENT. DO NOT ORDER FROM IT.
+>
+> Written for **enclosure rev A and board rev G (= rev A)**. Rev B is a
+> different board and a different case, and three things here are now actively
+> wrong:
+>
+> - **It picks a production battery cell.** *"The chosen production cell
+>   (Jauch, 8.8 × 20.5 × 38) fits comfortably"* / *"Buy protected 25 × 40 cells
+>   for the actual units."* **Rev B ships no cell at all** — the JST-PH socket
+>   is fitted and the owner supplies their own. That is what keeps EU battery
+>   regulation, IEC 62133-2 and UN 38.3 off the product. See
+>   `docs/EU-COMPLIANCE.md` §3.7.
+> - **Every enclosure dimension is rev A.** The 40 × 25 mm pocket and the
+>   63.5 × 30.6 × 10.4 bay belong to a 76.6 × 57.4 × 20.7 mm case. Rev B is
+>   107.4 × 79.4 × 24.60 mm — `enclosure/SPEC.md`.
+> - **Its `SPEC §8` references point into rev A's numbering**, which now lives
+>   in `enclosure/SPEC-revA.md`. The section numbers do not line up with the
+>   current `enclosure/SPEC.md`.
+>
+> **Board parts are not in this file** — the BOM of record is generated:
+> `production/qreg_bom_distributor.csv`. What stays useful here is the
+> judgement: telling JST connector families apart, why every cell must be
+> metered before first plug-in, and what conductive-tape claims mean.
+
 For 5 units — enclosure rev A, board rev G. Quantities include sensible
 spares. The enclosure BOM comes from `enclosure/SPEC.md` and
 `enclosure/README.md`; check there first if a number here looks stale.
