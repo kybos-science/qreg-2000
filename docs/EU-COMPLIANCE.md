@@ -1206,6 +1206,274 @@ reversible one, and it is the same shape of mistake this file has recorded
 four times already: a number that was right, in a context that was never
 checked.
 
+#### 4.7.9 The three unknowns, answered — and the fourth one that was not asked
+
+Written 2026-08-29, immediately after §4.7.8. **§4.7.8 says "buy the standard
+before committing enclosure spend". That advice stands, but it is now cheap:
+30 minutes of lawful read-only access costs €2.48, not CHF 400.** More
+importantly, three of the four questions can be answered *now* from free
+first-party and CB-scheme sources, and the answers change the conclusion.
+
+##### The access question first
+
+- **EVS (Estonian standards body) sells timed browse access per document**:
+  €2 ex-VAT for 30 minutes, €3 ex-VAT for 24 hours, read-only in a browser,
+  no printing or saving. <https://www.evs.ee/en/browsing-a-standard>.
+  Registration is email+password; the Estonian eID options are alternatives,
+  not requirements. **[VERIFIED — page text.]** One caveat: the product page
+  carries an IP-gating error string, and it was not possible to test whether
+  a Spanish IP trips it. **[UNVERIFIED.]**
+- **Permanent PDF, cheapest lawful sources**: EVS-EN 62368-1:2014 **€57.04
+  incl. VAT**; EVS-EN IEC 62368-1:2020+A11 consolidated **€66.96**; LVS
+  (Latvia) EN IEC 62368-1:2024 **€43.72** + A11 €23.52. Compare IEC webstore
+  **CHF 475** (Ed. 3.0, 775 pp — verified directly) and NEN **€538.46**.
+  Same CENELEC text, same English. **The ~8–10× arbitrage is real and
+  legitimate.** **[VERIFIED — prices read on the vendors' pages.]** The EVS
+  PDF is FileOpen DRM, one device, two printouts, **no Linux support** —
+  check before paying.
+- **UNE (Spain) has no online reading room.** Free access is limited to the
+  index/scope online, plus full-text consultation *in person* at the UNE
+  library, C/ Génova 6, **Madrid**. No Barcelona consultation point found.
+  UNE's own price for this standard could not be read (headless commerce API
+  returns 404 unauthenticated) — **not estimated**. English only; there is no
+  castellano adoption. **[VERIFIED for the terms; price UNVERIFIED.]**
+- **The CJEU route is real but almost certainly shut for this document.**
+  *Public.Resource.Org and Right to Know v Commission*, C-588/21 P (Grand
+  Chamber, 5 Mar 2024): the operative part only **sets aside** the General
+  Court judgment and **annuls one Commission refusal decision** — it creates
+  no general publication duty. Its ratio (paras 70, 80–81, 85, 89) is that a
+  hEN *whose reference has been published in the OJEU* forms part of EU law,
+  so the Art. 4(2) commercial-interest exception is overridden. A
+  Reg. 1049/2001 request is free, electronic delivery is free (Art. 10(1)),
+  the deadline is 15 working days (Art. 7(1)), and any person with a
+  registered office in a Member State qualifies (Art. 2(1)) — portal:
+  <https://www.ec.europa.eu/transparency/documents-request>. **But** ISO and
+  IEC sued over exactly this practice (**T-631/24**, Dec 2024), and no
+  IEC-derived standard has been proposed for OJ citation since. NEN's free
+  harmonised-standards portal (~162–400 docs, open registration, read-only)
+  contains **zero EN IEC entries**; the CEN-CENELEC/DS/CEI portals still
+  carry only the four toy-safety standards from the case. **Fire the request
+  off in parallel — it costs nothing — but do not plan on it.**
+  **[VERIFIED — judgment text, Reg. 1049/2001, portal contents.]**
+
+##### Correction: which edition is actually harmonised
+
+Parsed directly from EUR-Lex, Annex I item 555 of Commission Implementing
+Decision (EU) 2023/2723, and every amendment through 2025/1488:
+
+- **Under the LVD, the only cited version is `EN 62368-1:2014` +
+  `EN 62368-1:2014/AC:2015`.** `A11:2017` is **not** cited — the widely
+  repeated "2014 + AC:2015 + A11:2017" (including in the ZVEI guideline) is
+  wrong against the current OJ list. It sits in Annex I, not Annex II/III,
+  so it still confers presumption of conformity. **[VERIFIED.]**
+- **`EN IEC 62368-1:2020` and `:2024` are not cited under the LVD at all**,
+  and will not be: the amendment work was suspended because the HAS
+  consultant's comments could not all be accommodated (SIQ, a notified body,
+  2021-10-11). **[VERIFIED.]**
+- **No 62368 standard is cited under the RED (2014/53/EU) at any point** —
+  checked against Implementing Decision (EU) 2022/2191 and all six
+  amendments to 2025/2499. **[VERIFIED.]**
+
+**Consequence for this product.** §1 and §6 of this file cite
+"EN IEC 62368-1:2020+A11" against RED Art. 3(1)(a). **There is no OJ route to
+presumption of conformity for safety under the RED — with or without that
+standard.** Using 62368-1 here is a *voluntary state-of-the-art* choice
+documented in the technical file, not a presumption. That is a defensible and
+normal position (see the ZVEI guideline's Option 2/3 and its "delta analysis"
+framing, free at zvei.org), but the file should stop implying otherwise. It
+also means **the exact edition matters much less than assumed** — nothing is
+lost by reading the cheaper 2014 text, which is where clause 6.2.2 and
+Annex M were introduced.
+
+##### Unknown 1 — the settling time. **Answered: 3 s. §4.7.0's assumption was right.**
+
+The IECEE CB-scheme Test Report Form for 62368-1 (forms `IEC62368_1B` and
+`IEC62368_1E`) contains an appended table 6.2.2 whose column headings are the
+answer. Verified verbatim in four independently published CB reports:
+
+> "6.2.2 Table: Electrical power sources (PS) measurements for classification
+> | … | **Max Power after 3 s** | **Max Power after 5 s\*)** | PS Classification
+> … Supplementary Information: **(\*) Measurement taken only when limits at
+> 3 seconds exceed PS1 limits**"
+
+and, in the `IEC62368_1E` variant, as a footnote: "**Measured after 3 s for
+PS1 and measured after 5 s for PS2 and PS3.**" UL Solutions' own Q&A quotes
+6.2.2.4 directly: "*power source measured according to 6.2.2 does not exceed
+15 W measured after 3 seconds*". **[VERIFIED — TRF text in
+manufacturer-published CB reports, plus an archived UL publication.]**
+
+**The ~25 W for 16 ms in §4.7.4 is irrelevant to the classification.** It is
+three orders of magnitude inside the measurement window. §4.7.4 can be
+downgraded from a live risk to a footnote.
+
+One conflict worth recording: a TÜV Rheinland report writes the class
+boundary as "**PS2: ≥15 W, <100 W**", i.e. PS1 strictly *below* 15 W, while
+UL quotes the clause as "does not exceed 15 W", i.e. PS1 *at or below*. At
+8.5 W the difference does not matter to us. **It matters enormously to the
+USB question below**, where the number is exactly 15.0 W.
+
+##### Unknown 2 — crediting the protective device. **Answered, and it is more work than assumed.**
+
+An electronic protective device **can** be credited — "only fuses and PTCs
+count" is false; Annex Q.1.1 lists four routes to a limited output, of which
+(d) is "IC current limiter complying with G.9". **But the route depends on
+the topology, and ours takes the harder one.** UL Solutions, answering this
+exact configuration:
+
+> "Sub-clause G.9, Integrated circuit (IC) current limiters, is **only
+> suitable for single semiconductor devices** … and **not for discrete
+> electronic components that may comprise of a circuit that also provides
+> current limiting**. … However, for other circuits consisting of discrete
+> electronic components, the reliability of whole circuit to perform a
+> safeguard function can be determined by **single fault testing**. …
+> compliance with sub-clause Q.1 in Annex Q is appropriate and not
+> sub-clause G.9."
+
+**`U9` (S-8240A) + `Q5` (DMG9926UDM) is a protection IC driving an external
+FET pair. That is a *regulating network*, not an IC current limiter.** We
+cannot point at a G.9 certificate. The route is Annex Q.1 with **simulated
+single faults inside the regulating network** — each component shorted and
+opened in turn, output re-measured. And 6.2.2.3 ("worst-case power source
+fault") shorts components in the source circuit one at a time, which means
+**`Q5` gets shorted** and the power available with `Q5` shorted is what
+classifies the source, unless another safeguard holds.
+
+**This is a test campaign, not a paper exercise, and §4.7.3's cell-independent
+result depends on a credit we have not yet earned.** Corroborating evidence
+against us: a published CB report for a 10 000 mAh power bank *with* a
+protection circuit (Annex M.3 marked Pass) records its **battery cell
+classified PS2 at 52.65 W / 26.0 A**, measured at 5 s. The protection did not
+pull the cell into PS1 there. Whether that is topology-specific or general,
+we do not know. **[VERIFIED for the UL statement and the CB report figures;
+the read-across to our board is INFERRED.]**
+
+##### Unknown 3 — does PS1 discharge the fire enclosure? **Answered: for Clause 6.4, largely yes. But Annex M.4.3 reaches the enclosure independently, and we contain a LiPo.**
+
+Two separate findings, and the second is the one that matters.
+
+**(a) Clause 6.4 — PS1 really is close to free.** Free evidence is strong:
+the HARDWARIO CHESTER (a battery-powered LoRaWAN device, the closest
+published analogue to this product) was certified with "All internal
+circuits/components — **PS1**", all of 6.4.2, 6.4.4, 6.4.5, 6.4.6, 6.4.7 and
+**every row of 6.4.8 marked N/A**, and no fire enclosure. A UL 62368-1 report
+records 6.4.2 with the remark "**No safeguards required**". UL's Ed. 4 impact
+analysis states "**a resistive PIS is considered not to exist in a PS1**
+because of the limits of the power source", flagged "reflects present
+practice" — i.e. already true in Ed. 3. And UL's answer on exactly our
+scenario: "**If the proper PIS separation distances are maintained, an HB
+rated casing may be fine.**" **[VERIFIED.]**
+
+Note the clause numbering §4.7.0 did not have: it is **6.4.4** that governs
+fire spread in PS1 circuits, **6.4.5** PS2, **6.4.6** PS3; **6.4.8** is the
+fire-enclosure *material and construction* clause. Anyone citing 6.4.8 as the
+PS-exemption clause has it wrong.
+
+**(b) Annex M.4.3 — this is the finding that should change the enclosure
+decision.** UL Solutions quotes M.4.3 verbatim:
+
+> "**Secondary lithium batteries shall be provided with a fire enclosure
+> according to 6.4.8.** The fire enclosure may be that of the secondary
+> lithium battery itself, of the cell or of a combination of cells or that of
+> the equipment containing the secondary lithium battery. **Equipment with
+> batteries are exempt from the above requirement if the equipment uses a
+> cell that complies with PS1.**"
+
+and rules out the obvious workaround — asked whether an HB enclosure plus a
+fire barrier satisfies M.4.3, UL's answer was "**We agree, the answer to your
+question is 'No'**", because a fire barrier blocks propagation in one
+direction, not all. Elsewhere UL states: "**Unless the cell is PS1, a fire
+enclosure, V-1 or better, is required for the cell or combination of cells.
+The product enclosure also can serve as the fire enclosure required by
+M.4.3.**" A published power-bank CB report records **"M.4.3 Fire Enclosure —
+V-0 plastic enclosure provided."** **[VERIFIED.]**
+
+**So the PS1 arithmetic in §4.7.3 is not sufficient on its own.** M.4.3 turns
+on whether **the cell** complies with PS1 — not whether the protected output
+does, and not whether the board's circuits do. The 52.65 W power-bank
+measurement above is precisely the shape of the risk: a bare 18650/LiPo cell
+into a short delivers far more than 15 W, and if the classification is taken
+at the cell rather than downstream of `U9`/`Q5`, **the exemption fails and we
+need a fire enclosure of at least V-1.**
+
+This is not decided here — it is exactly the question §4.7.0(2) flagged,
+re-appearing at the point where it costs money. But it inverts the burden:
+§4.7.8 assumed PS1 probably clears the enclosure, and the honest position is
+now **assume a V-1-or-better enclosure is required until the cell-level PS1
+argument is tested.** Also note that M.2 (a cell certified to IEC 62133) does
+**not** discharge Annex M: M.3 (protection circuits), M.4.4 (drop test), M.5,
+M.6 and M.10 are all host-product obligations.
+
+##### Unknown 4 (§4.7.7's USB question) — **Answered, and badly for us.**
+
+Power arriving from a separate product **does** count. A published Intertek CB
+report for a bus-powered product classifies the device on the external
+supply: "PS1: Power Circuit – **from the output of the** certified external
+Class II power supply or POE". Another lab measured an RJ45 PoE *inlet* at
+14.5 W after 3 s and classified it PS1. **[VERIFIED.]**
+
+Worse, UL addressed the generic-USB case directly:
+
+> "USB specifications are beginning to allow for power transfer up to 100 W …
+> and there is USB power sourcing equipment on the market that is not
+> designed per the USB.org specification protocol or are counterfeit.
+> Therefore, full confidence that all PSE with USB ports have PS2 outputs is
+> less assured. … IEC TC108 attempted to develop a formal Interpretation …
+> but were not able to achieve consensus. … **To our knowledge, at this time
+> most certifiers currently will continue to assume USB is a PS2 class
+> source.**"
+
+**`J2` with plain 5.1 kΩ `Rd` and no PD controller should be assumed PS2, not
+PS1.** 15.0 W is exactly on the boundary, and one lab's TRF writes PS2 as
+"≥15 W". §4.7.7's "zero margin" reading was right, and the resolution is
+adverse. The fix is architectural, not documentary: **put a current- or
+power-limiting element behind `J2` and classify downstream of it.** PS2 at
+the inlet does not by itself force a fire enclosure ("circuits / devices
+supplied by PS2 or LPS do not require a fire enclosure" — UL), but it
+re-opens the PIS-separation and 6.4.5.2 component questions that PS1 closed.
+
+##### Revised recommendation
+
+1. **Spend €2.48 at EVS and read it.** Specifically: 6.2.2.4, 6.4.4, 6.4.8,
+   Annex M.3 and **M.4.3**, and Annex Q.1. Read the **2014** text — it is the
+   LVD-harmonised one and it contains all of the above.
+   <https://www.evs.ee/en/evs-en-62368-1-2014>
+2. **Do not commit enclosure material on a PS1 argument that has not been
+   tested at the cell.** M.4.3 is the binding constraint for a product with a
+   LiPo in it, and V-1 is the floor if the cell-level PS1 exemption fails.
+3. **Fix `J2` in silicon, not in prose.** A limiting element behind the USB
+   connector converts an unresolvable classification argument into a
+   measurable one.
+4. **Correct §1 and §6**: 62368-1 confers no presumption of conformity under
+   the RED. Frame it as state of the art in the technical file.
+5. Optionally file the free Reg. 1049/2001 request for EN 62368-1:2014. It
+   costs nothing, and a grant would be useful precedent — but T-631/24 makes
+   a refusal likely for an IEC-derived standard.
+
+**Sources for this subsection.** Judgment: <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=celex:62021CJ0588>.
+OJ lists: <https://eur-lex.europa.eu/eli/dec_impl/2023/2723/oj> (LVD, Annex I
+item 555), <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32022D2191> (RED).
+Reg. 1049/2001: <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32001R1049>.
+IEC free preview (TOC + full Scope, 89 pp, no clause 6 body):
+<https://webstore.iec.ch/en/publication/27412>. CB reports quoted:
+HARDWARIO CHESTER <https://docs.hardwario.com/download/hio-chester-cert-chtse22060159-iec-en-62368-1.pdf>;
+Airtame/Northamber <https://www.northamber.com/storage/uploads/Product%20Safety/Airtame/EU%20Safety%20Test%20Report%20(LVD)%20PoE%20_P18-0060-1_IEC62368-1.pdf>;
+Inventus/DigiKey (TÜV Rheinland, "PS2: ≥15 W, <100 W");
+power bank <https://www.pfconcept.com/pub/media/complianceDocument/valid/12415090_Kano%2010000%20mAh%20wireless%20power%20bank%20with%203-in-1%20cable%20LVD%20Report_EN.pdf>;
+Advanced Energy <https://www.advancedenergy.com/getmedia/cd966910-186e-4c1f-9e62-d3682b175225/gb130q_ite_cb_report.pdf>.
+UL Solutions "Ask the Engineers" — **site is dead**, all quotations are from
+Internet Archive captures of `62368-ul-solutions.com` (2019–2022); cite with
+the wayback URL and capture date. UL Ed. 4 impact analysis:
+<https://collateral-library-production.s3.amazonaws.com/uploads/asset_file/attachment/61872/62368-1_Ed4_Impact_Analysis_Update_2024_05_10.pdf>.
+SIQ on harmonisation: <https://www.siq.si/en/news/harmonisation-of-en-iec-62368-12020/>.
+ZVEI DoC guideline: <https://www.zvei.org/fileadmin/user_upload/Presse_und_Medien/Publikationen/2021/Mai/Guideline_EN_IEC_62368-1_2020/Guideline-Declaration-with-62368-1-3rd-Edition.pdf>.
+
+**Standing caveat.** Everything above is from CB test report forms, archived
+test-house Q&A, and free previews — **not from the standard's normative text,
+which none of this replaces.** The TRF headings and the UL clause quotations
+are strong enough to plan against and weak enough that a notified body may
+read a clause differently. Nothing here is a substitute for a licensed
+attorney or an accredited lab on the M.4.3 determination.
+
 ---
 
 ## 5. Country strategy — the biggest cost driver
