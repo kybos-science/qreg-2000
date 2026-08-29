@@ -625,6 +625,46 @@ render:
 # exception - Espressif's land pattern leaves 0.30 mm between the last pad row
 # and the antenna keep-out, which cannot hold both a 0.30 mm edge clearance
 # and a 0.20 mm outline tolerance. Resolved at the fab with Eurocircuits'
+
+# --------------------------------------------------------- design tests --
+
+# Re-derive every safety-critical operating point from qreg.net, and simulate
+# the two circuits where a deck beats arithmetic. ~9 s, deterministic, no
+# vendor SPICE model of any kind.
+#
+# WHERE THIS SITS: BESIDE `just gates` and `just pcb-verify`, not inside
+# either. `gates` is the enclosure asking "does it fit"; `pcb-verify` is the
+# board asking "is it legal"; this is the schematic asking "are the values
+# right". They fail for unrelated reasons and a maintainer needs to know
+# which one went red, so they stay three recipes. All three should pass
+# before a fab order; `just design-tests` is the only one of the three that
+# does not need KiCad installed.
+#
+# It is NOT a substitute for `just validate` and the NIST battery. Nothing
+# here says anything about randomness - see docs/DESIGN-TESTS-REVIEW.md.
+design-tests:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd schematics
+    # No head, no tail, no grep in the pipeline: ngspice exits 0 on a
+    # non-convergent run and prints the failure to stdout, so the harness
+    # parses .meas output itself and treats a MISSING measurement as a
+    # failure rather than an absent value. Exit status is the result.
+    python3 test_thresholds.py
+    python3 sim_5va.py
+    python3 sim_pump.py
+
+# The primary deliverable: 30 deliberate corruptions of a COPY of qreg.net,
+# each of which must turn a NAMED assertion red - plus two that must leave
+# the suite GREEN, because a table made only of red rows proves the
+# assertions are tight without proving they are about the design.
+# ~35 s. Run this whenever an assertion or a threshold changes.
+design-tests-inject:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd schematics
+    python3 inject_design_tests.py
+
 # "copper up to board edge" option; reasoned in schematics/qreg.kicad_dru 2b.
 pcb-verify:
     #!/usr/bin/env bash

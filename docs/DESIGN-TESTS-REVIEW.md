@@ -625,3 +625,163 @@ pump deck is fabricated, exactly as in the document under review, and none of
 my absolute pump voltages is a design claim. Finding 7's numbers are a
 2-million-sample Monte Carlo of the comparator's own decision rule, not a
 circuit simulation, and they agree with the closed form to three digits.
+
+---
+
+# Part 2 — what was built
+
+**Owner approved the revised plan on 2026-08-29 ("do the 2.5 day version").
+This section records what exists, what was cut, and the injection results.**
+Where this suite and `docs/DESIGN-TESTS.md` disagree, this document wins, and
+every place they do is marked `REVIEW:` in the source so nobody re-derives the
+discarded version.
+
+## The files
+
+| file | what it does | runtime |
+|---|---|---|
+| `schematics/dt_lib.py` | netlist reader, datasheet pinning, assertion recorder | — |
+| `schematics/test_thresholds.py` | **27 assertions**, no simulator, no vendor model | 0.05 s |
+| `schematics/sim_5va.py` | 5 assertions, ngspice AC, network read from `qreg.net` | 0.4 s |
+| `schematics/sim_pump.py` | 6 assertions, ngspice transient, ladder walked out of `qreg.net` | 6.5 s |
+| `schematics/inject_design_tests.py` | **30 corruptions + 2 meta-checks** | 34 s |
+| `just design-tests` / `just design-tests-inject` | the gates | 7 s / 34 s |
+
+**38 assertions, all green on the board as built. 30 injections, every one
+executed, every one behaving as declared.**
+
+**Where it sits: beside `just gates` and `just pcb-verify`, not inside
+either.** `gates` is the enclosure asking *does it fit*; `pcb-verify` is the
+board asking *is it legal*; this is the schematic asking *are the values
+right*. They fail for unrelated reasons and a maintainer needs to know which
+one went red. All three should pass before a fab order. `just design-tests` is
+the only one of the three that does not need KiCad installed.
+
+## Three rules the suite is built on
+
+1. **Nothing compares two repo artefacts to each other.** Every threshold is
+   stated outright against a figure with a document behind it. A datasheet
+   constant whose PDF is missing or whose SHA-256 has moved makes the
+   assertion **RED**, never skipped — injection 21 proves it, and it *failed
+   the first time it was run*, because the hash result was cached across runs
+   and hiding the PDF silently changed nothing. That is the bug this whole
+   suite exists to catch, found in the suite itself, by the table.
+2. **A part or connection the test needs and cannot find is a FAILURE.** A
+   deleted `D14` must never read as "nothing to check".
+3. **Cheap checks must not shadow expensive ones.** `PUMP-PHASE` and
+   `PUMP-CFLY-EQUAL` are separate assertions rather than fatal errors,
+   because as fatal errors they marked `PUMP-LADDER` unevaluable and *no
+   injection would ever have exercised the ladder-uniformity assertion at
+   all*. Also found by running the table.
+
+## What was cut, and why
+
+- **The seeded-stimulus test (`sim_frontend.py`) and the 0.61 %/mV figure.**
+  The number is exactly `0.399/σ` where σ is the RMS signal at the
+  comparator — verified over 2 M samples, and it needs no simulator. σ is set
+  by an uncalibrated stimulus amplitude, so the figure scales 1:1 with an
+  invented constant. **It is not in the suite and it must not be quoted.** What
+  replaces it is a bring-up step: one scope reading at `TP2` converts the
+  LM393's ±5 mV offset spec into a bias figure with one line of arithmetic.
+  `test_thresholds.py` prints that instruction on every successful run.
+- **Any absolute pump voltage.** See finding 4 — it is a measurement of the
+  diode model. Injection 30 is the proof the remaining assertions are not:
+  they stay green across all four model cards.
+- **The vendor bead impedance curve** (half a day in the original scope).
+  Measured: FB1's *resistive* value moves the 2 MHz result by <0.05 dB, and
+  removing the bead entirely still leaves 94 dB — so no attenuation assertion
+  at these frequencies can guard it, and no pass condition needs the curve.
+  FB1 is guarded as a component instead. Its inductance is now *derived from
+  its own nameplate* in the netlist (600 R at 100 MHz → 0.955 µH), not
+  invented, and every threshold must survive a 0.7–1.5× box around it.
+- **The eFuse and protector transients.** Model-blocked or circular, exactly
+  as the original scope argued. That reasoning was right and is not reopened.
+
+## Two datasheets acquired
+
+`test_thresholds.py` fails rather than falling back, so the two documents the
+`R52`/`D14` and `LM393` assertions cite had to be on disk. Both were fetched
+with `curl` and verified by reading the PDF, not by trusting the URL:
+
+- `docs/datasheets/PMEG2010AEH_Nexperia.pdf` — **V_F 200 typ / 220 max at
+  I_F = 10 mA**, which is the figure §4.3 quotes. Confirmed.
+- `docs/datasheets/LM393_TI.pdf` — operating free-air **0 to +70 °C**, which is
+  the zero-headroom bottom end §4.3 records. Confirmed.
+
+## A correction to Part 1 of this review
+
+I wrote that the `R64` single-point failure was "covered nowhere". That is
+**too strong**. `EU-COMPLIANCE.md` §4.7.9(c) *cites* TI's single-point-failure
+characterisation as evidence — it is one of the reasons the eFuse was chosen
+over a PTC. What it never did was **multiply it out**: `I_CB` 3 A × `V_CLAMP`
+5.7 V = **17.1 W**, above the 15 W PS1 line. That arithmetic has now been added
+to §4.7.9(c), together with why it does not change the determination (the
+pre-eFuse exposure was 15.0 W with *no limit of any kind*; the faulted exposure
+is 17.1 W *with one*), and `test_thresholds.py` computes it on every run.
+
+Also done: `EU-COMPLIANCE.md`'s **two sections numbered 4.7.9** are resolved —
+the VBUS limiter keeps 4.7.9 (every existing cross-reference in the repo points
+at it) and "the three unknowns" becomes **4.7.10**.
+
+## The injection table, as executed
+
+Baseline first: all three tests green on the real netlist, or the rows below
+would be meaningless.
+
+| # | corruption | must turn red | result |
+|---|---|---|---|
+| 1 | `Q5` → `DMG1024UV` (the rev-B defect, 0.9 Ω) | `THR-Q5-TRIP-CHG`, `THR-Q5-TRIP-DIS` | PASS |
+| 2 | `Q5` → an MPN the R_DS(on) table does not know | `THR-Q5-*` unevaluable | PASS |
+| 3 | `Q5` → a "better" 6 mΩ pair | `THR-Q5-PS1-MARGIN` | PASS |
+| 4 | `R53` 470 → 100 | `THR-R53` | PASS |
+| 5 | `U9` → `S-8240ACS` (`V_DIOV` 0.200 V) | `THR-U9-VARIANT` | PASS |
+| 6 | `R52` 1 k → 330 (ABLIC's own typical) | `THR-R52-FAULT`, `THR-R52-C29` | PASS |
+| 7 | `R52` 1 k → 4.7 k ("safer") | `THR-R52-RANGE` | PASS |
+| 8 | `D14` deleted | `THR-D14-PRESENT` | PASS |
+| 9 | **`D14` → `1N4148W`, same land, same net** | `THR-D14-PART` | PASS |
+| 10 | `R64` → 4.42 k | `THR-EFUSE-ILIM-MIN` | PASS |
+| 11 | `R64` → 487 Ω | `THR-EFUSE-PS1` | PASS |
+| 12 | `R64` → 1.5 k (off TI's tabulated points) | `THR-EFUSE-RILM-TABULATED` | PASS |
+| 13 | `R65`/`R67` EN divider swapped | `THR-EN-ABSMAX` | PASS |
+| 14 | **`R54` 3.0 k → 1.2 k** | `THR-EFUSE-ILIM-MIN` | PASS |
+| 15 | `R43` 4.02 k → 2.0 k | `THR-CHG-IREG`, `THR-EFUSE-ILIM-MIN` | PASS |
+| 16 | `RT1` → `100k_B3380` | `THR-JEITA-COLD` | PASS |
+| 17 | `RT1` → `10k` (beta undeclared) | `THR-JEITA-NTC` | PASS |
+| 18 | `R59` 150 k → 15 k (window ceases to exist) | `THR-JEITA-*` | PASS |
+| 19 | **`R13` pull-up moved +3V3 → +5VA** | `THR-LOGIC-BIT_A` | PASS |
+| 20 | `U2` V+ moved +5VA → +3V3 | `THR-LOGIC-U2-RAIL` | PASS |
+| 21 | **the S-8240A datasheet removed from disk** | `THR-Q5-PS1`, `THR-VCU-VREG`, `THR-R52-FAULT` | PASS *(failed first run — see rule 1)* |
+| 22 | **`C2` 10 µF → 100 nF** — the row that used to go green | `FLT-648K` | PASS |
+| 23 | `C24` deleted | `FLT-2M` | PASS |
+| 24 | `R66` 47 → 1 Ω | `FLT-2M` | PASS |
+| 25 | `FB1` → a 0 Ω link | `FLT-FB1-PART` | PASS |
+| 26 | `C42` moved to the wrong clock phase | `PUMP-PHASE`, `PUMP-LADDER` | PASS |
+| 27 | `C42` 68 pF → 680 pF | `PUMP-CFLY-EQUAL`, `PUMP-LADDER` | PASS |
+| 28 | one Dickson stage removed (`D9`) | `PUMP-TOPOLOGY` | PASS |
+| 29 | `C14` 100 nF → 220 nF | **must stay GREEN** | PASS |
+| 30 | **the `1N4148` model card swapped** | **must stay GREEN** on all four cards | PASS |
+
+Plus two meta-checks: `DT-SETSEED` (no deck may use `trrandom` without
+`setseed` — ngspice's default seed is not fixed, verified by experiment) and
+`DT-SETSEED-INJECT`, which proves that guard fires on a deck without `setseed`
+and stays quiet on one with it. The seeded-stimulus test was cut, but the
+finding it produced is kept live so that if anyone ever adds a random source,
+it cannot be silently non-deterministic.
+
+**Every row above was executed. The original scope's table had a row that
+passes, which is how we know it never was.**
+
+## What this suite still cannot do
+
+Unchanged from Part 1, and worth restating where a reader will meet it:
+
+- **It says nothing about randomness.** `just validate`, the NIST battery and
+  `docs/HEALTH-TESTS.md` remain the only instruments there.
+- **It cannot see layout.** `audit_plane.py`, `audit_gnd_continuity.py` and
+  `audit_analog_core.py` remain the instruments there.
+- **It does not know `V_Z` of `MMSZ5240B` at 8 µA, or σ at the comparator.**
+  Both are five-minute bench readings on the first article, both are printed by
+  `test_thresholds.py` on every successful run, and neither is simulated
+  around.
+- **A green suite is a claim about the circuits it covers and no others.** The
+  radio, the LED driver, `Q4`, `U4` and the CC pulldowns are not in it.

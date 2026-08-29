@@ -1282,6 +1282,29 @@ failure test is far more creditable than a PTC, whose trip time is a curve
 and not a limit. If item 2 nonetheless resolves against active devices, the
 answer is **both** (a 1206 PTC is €0.15 and one more pad), not the PTC alone.
 
+**One arithmetic consequence of that single-point-failure characterisation,
+which this section cited as evidence without ever computing.** TI tabulate
+both outcomes: `R_ILM` **open** gives `I_LIMIT` = **0 A** — the safe failure,
+the input simply shuts down. `R_ILM` **shorted to ground** raises the device to
+its circuit-breaker threshold `I_CB` = **3 A**, and
+
+```
+I_CB x V_CLAMP(max) = 3.0 A x 5.7 V = 17.1 W  -  ABOVE the 15 W PS1 line
+```
+
+So a single solder defect on `R64` — a bridge to the adjacent ground pad — puts
+the USB input back outside PS1, at about 2.3x the fused figure. **This does not
+change the determination**, because 62368-1's single-fault reasoning asks what
+the fault *does*, and a 3 A breaker still bounds the current where an unfused
+input does not: the pre-eFuse exposure was 15.0 W **with no limit of any kind**,
+and the faulted exposure is 17.1 W **with one**. It is recorded because it is
+the one way the eFuse's own protection is undone, because it is cheap to guard
+in layout (keep `R64`'s ILM pad away from the ground pour and do not neck the
+clearance there), and because a number cited as evidence should have been
+multiplied out the first time. `test_thresholds.py` now computes and prints it
+on every run, and asserts that this paragraph still exists.
+
+
 **d) Where it went, and the one thing that did not go to plan.**
 `TPS259531DSG` is **WSON-8 2 × 2 mm — the same `Texas_DSG0008A` footprint the
 board already carries for `U11`**, so no new footprint and no new assembly
@@ -1386,7 +1409,7 @@ reversible one, and it is the same shape of mistake this file has recorded
 four times already: a number that was right, in a context that was never
 checked.
 
-#### 4.7.9 The three unknowns, answered — and the fourth one that was not asked
+#### 4.7.10 The three unknowns, answered — and the fourth one that was not asked
 
 Written 2026-08-29, immediately after §4.7.8. **§4.7.8 says "buy the standard
 before committing enclosure spend". That advice stands, but it is now cheap:

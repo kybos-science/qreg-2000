@@ -1,3 +1,26 @@
+> ## SUPERSEDED IN PART — read `DESIGN-TESTS-REVIEW.md` first
+>
+> **This document is the scoping study. It was reviewed on 2026-08-29, four of
+> its numbers did not survive, and what was actually built follows the review,
+> not this file.** It is kept unedited because the review is written against
+> it and the two are meant to be read together.
+>
+> Where they disagree, **the review wins**. The four that matter:
+>
+> | this file says | what was found |
+> |---|---|
+> | the `+5VA` filter asserts **≥ 70 dB at 2 MHz** | that floor is green on every single-element failure in the filter, **including this file's own fault-injection row** (`C2` 10 µF → 100 nF measures 84.7 dB and passes). Rebuilt around the 648 kHz assertion, which does work |
+> | the pump asserts the loaded rail at **18.0–21.0 V** | four published `1N4148` model cards give 22.5 / 25.9 / 27.4 / 28.0 V on one identical deck — a 24 % spread against a ±8 % band. §2's "identical across every SPICE distribution" is **false**. The pump test now asserts ladder uniformity and output impedance, which are model-independent by measurement |
+> | **0.61 % of raw-bit bias per mV** of comparator offset | this is exactly `0.399/σ`, i.e. a restatement of the injected stimulus amplitude, which is uncalibrated by this file's own §3.4. **Not built, and it must not be quoted.** See the review's §7 |
+> | the JEITA window asserts **0.0 °C / 45.0 °C ± 0.5 °C** | red on correct hardware: the MCP73833's own `V_T1`/`V_T2` tolerance spreads the trips by 1.3 °C and 3.9 °C, and 0.0 °C comes out only at `V_T1` **minimum** (typical gives −0.65 °C) |
+>
+> Also corrected: "run 2 is a check on run 1" for the capacitor-shrink trick
+> cannot see a 1 V priming error, and `695 mA` was a typed constant that had
+> stopped following `R43` and `R54`.
+>
+> Built: `schematics/test_thresholds.py`, `sim_5va.py`, `sim_pump.py`,
+> `inject_design_tests.py`; `just design-tests` and `just design-tests-inject`.
+
 # Design tests — can the circuits have a unit-test suite?
 
 **A scoping study. Nothing here has been implemented; no board file, netlist or
