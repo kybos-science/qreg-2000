@@ -884,6 +884,328 @@ The packaging and the Lectronz listing must both make the no-cell configuration 
 
 **Do not let this drift.** The moment marketing copy says "battery powered" without the qualifier, we have created the expectation that a cell is included, and both the safety argument and the Battery Regulation position start to erode.
 
+### 4.7 Is the protected cell output PS1 (≤ 15 W)? — the fire-enclosure determination
+
+**Answer: yes at steady state, with about 1.8× margin, and the result does not
+depend on which cell the user fits. It is *not* yes during the first ~16 ms of
+a fault, where up to ~25 W is momentarily available. Whether that matters turns
+entirely on the measurement window in the standard text, which we have not
+read.** Confidence: **high on the arithmetic and the circuit, low on the
+criterion.** Do not spend money on enclosure material on the strength of this
+alone — see "What would change the answer" at the end.
+
+Written 2026-08-29. Nobody had done this sum before; §4.3 characterised the
+protection qualitatively but never asked how much power gets through it.
+
+#### 4.7.0 The criterion, stated as the assumption it is
+
+The working criterion is: **EN IEC 62368-1 classifies a power source as PS1
+when the power available under normal and single-fault conditions does not
+exceed 15 W, measured after the source has been loaded for a defined settling
+time (understood to be 3 s); a PS1 source does not require a fire enclosure,
+and above PS1 the enclosure must meet UL94 V-1, rising to V-0 within 5 mm of
+an ignition source.**
+
+**[SECONDARY — the standard has not been read.]** This framing comes from IEEE
+PSES practitioner discussion and a test-lab summary. EN IEC 62368-1 is
+paywalled. **Every number below is ours and is verified; the 15 W line they
+are measured against is not.** Three things in the criterion are load-bearing
+and unconfirmed:
+
+1. **The settling time.** If power is measured after ~3 s, we pass
+   comfortably. If it is measured as a peak or instantaneous value, we fail —
+   §4.7.4.
+2. **Whether an electronic protective device may be credited.** Our entire
+   margin comes from crediting the S-8240A's cut-off. Some safety standards
+   require a protective device to be evaluated for reliability, or to be
+   redundant, before it may be credited.
+3. **Whether PS1 alone discharges the fire-enclosure requirement.** 62368-1
+   couples PS classes to material and enclosure requirements through clause 6
+   with conditions we have not seen.
+
+**Buy the standard (~CHF 400 via AENOR/CENELEC) before the enclosure spend is
+committed.** It is cheap relative to the spool-and-vendor decision it gates.
+
+#### 4.7.1 The circuit, verified against the netlist not the summary
+
+Checked against `schematics/gen_qreg_sch.py` and `schematics/qreg.net` on
+2026-08-29. The §4.2/§4.3 description is **correct**, and two details it does
+not state turn out to matter:
+
+| | |
+|---|---|
+| Protector | `U9` **S-8240ADQ-M6T1U** (ABLIC), SOT-23-6 |
+| Switch element | `Q5` **DMG9926UDM-7** (Diodes), dual N-ch common-drain, SOT-26 |
+| Position | **In the cell's NEGATIVE leg.** `J3.2` (cell −) = net `BATT_NEG`; `Q5.1` = S1; `Q5.3` = S2 = board `GND`; drains commoned on `N_PROT_D` |
+| Cell + | `J3.1` = net `VBAT`, whose *only* other nodes are `J4.1` (rocker) and `R52.1`. **No series element in the positive leg at all** |
+
+**Detail one — the protection is total, and that is what makes the sum
+tractable.** Because the FET pair sits in the negative leg between the cell
+and board ground, **every milliamp the board or an external fault draws
+returns through `Q5`**. There is exactly one bypass: `VBAT → R52 (1 k) → VDD
+→ U9's internal R_VMD (750 kΩ–3 MΩ, ABLIC Table 12) → VM → R53 (470 Ω) → GND`.
+That path is ≥ 750 kΩ, i.e. ≤ 6 µA, ≤ 25 µW. It is not a power source and
+cannot become one. **There is no unprotected output.**
+
+**Detail two — the sense element is the switch element.** The S-8240A does not
+use a sense resistor. It measures `V(GND) − V(BATT_NEG)`, the drop across
+`Q5`, on its VM pin. **The over-current threshold is therefore a *current*
+threshold set entirely by parts on our BOM — the protector's detection voltage
+and the FETs' R_DS(on) — and not at all by the cell.** This is the reason the
+answer in §4.7.3 is cell-independent, and it is the same property that made
+the old `DMG1024UV` a false-trip hazard (§4.3).
+
+#### 4.7.2 The governing figures — all read from primary documents
+
+Both datasheets are now **in the repository**, so these are citable rather
+than remembered:
+
+- `docs/datasheets/S-8240A_ABLIC_Rev3.3_00.pdf`
+  — ABLIC Inc., *S-8240A Series*, **Rev.3.3_00**, © 2015-2024.
+  SHA-256 `1ff76972d2cab2a8dfbeb6181fdc897519649abfa27b8994b78a9b7d205f0452`.
+  Fetched from `ablic.com/en/doc/datasheet/battery_protection/S8240A_E.pdf`
+  with `curl`, read with `pdftotext -layout`.
+- `docs/datasheets/DMG9926UDM_Diodes.pdf`
+  — Diodes Incorporated, *DMG9926UDM*, **DS31770 Rev. 4-2**.
+  SHA-256 `6d56a90ef03170194c4b2df9d632c6a97b3a34b62dbf0a7cbded8d01c2d503b8`.
+  Fetched from `diodes.com/datasheet/download/DMG9926UDM.pdf`.
+
+| Quantity | Value | Source | Status |
+|---|---|---|---|
+| `V_DIOV` discharge over-current detection, ADQ | **0.050 V** | ABLIC **Table 2 (1/2)**, row `S-8240ADQ-M6T1U` | **[VERIFIED]** |
+| `V_DIOV` tolerance | **± 0.005 V** → max **0.055 V** | ABLIC **Table 12** | **[VERIFIED]** |
+| `V_SHORT` load short-circuit detection, ADQ | **0.300 V** | ABLIC **Table 2 (1/2)** | **[VERIFIED]** |
+| `V_SHORT` tolerance | **± 0.040 V** → max **0.340 V** | ABLIC **Table 12** | **[VERIFIED]** |
+| Delay-time combination for ADQ | **(4)** | ABLIC **Table 2 (2/2)** | **[VERIFIED]** |
+| `t_DIOV` over-current delay, comb. (4) | **8 ms** typ | ABLIC **Table 5** | **[VERIFIED]** |
+| `t_SHORT` short-circuit delay, comb. (4) | **280 µs** typ | ABLIC **Table 5** | **[VERIFIED]** |
+| Delay tolerance, Ta = +25 °C | **×0.7 … ×1.3** | ABLIC **Table 12** | **[VERIFIED]** |
+| Delay tolerance, Ta = −10…+60 °C | **×0.55 … ×2.0** → `t_DIOV` **≤ 16 ms**, `t_SHORT` **≤ 560 µs** | ABLIC **Table 13** | **[VERIFIED]** — this is the band that covers the declared 0…+40 °C |
+| `R_VMS` (VM→VSS internal) | **10 / 20 / 30 kΩ** min/typ/max | ABLIC **Table 12** | **[VERIFIED]** |
+| `Q5` R_DS(on) per FET | **22 typ / 28 max mΩ** @ V_GS 4.5 V; **25 / 32 mΩ** @ 2.5 V | Diodes DS31770 **Electrical Characteristics** | **[VERIFIED]** |
+| `Q5` R_DS(on) **minimum** | **not specified** | — | **[UNVERIFIED — no min in the datasheet]** |
+| `V_CU` overcharge detection, ADQ | **4.280 V**, ±0.025 V over −10…+60 °C | ABLIC Tables 2, 13 | **[VERIFIED]** |
+
+One correction to the record while here: **§4.3 and the `gen_qreg_sch.py`
+comment both describe the trip as "0.050 V / 0.064 Ω ≈ 0.78 A" and stop
+there.** That uses the 2.5 V R_DS(on) figure and ignores tolerance in both
+directions. It is the right order of magnitude and it correctly settled the
+`DMG1024UV` question, but it is the *typical* trip, not a bound, and a bound
+is what a PS classification needs. Nothing below contradicts it; §4.7.3
+replaces it with worst-case limits.
+
+**One derived correction that is genuinely new: the VM sense divider.**
+`R53` (470 Ω) sits between the true sense node (`GND`) and the VM pin, and
+`U9` pulls VM toward VSS through its internal `R_VMS`. The protector therefore
+sees only `R_VMS/(R_VMS + 470)` of the actual drop across `Q5`, so the real
+trip current is **higher** than the naive `V_DIOV / R_pair`: +2.4 % at typical
+`R_VMS`, **+4.7 % at the 10 kΩ minimum**. Small, but it moves in the unsafe
+direction and it is included below. `R53` is there for VM-pin protection and
+should not be reduced without redoing this.
+
+#### 4.7.3 Steady state — the number that decides it
+
+At any current the FET pair is a resistor, and power delivered to an external
+fault is `P = I × (V_oc − I·R_s)`, with `R_s = R_cell + R_wiring + R_pair`.
+`P` rises monotonically with `I` until the impedance-matched point
+`I = V_oc/(2R_s)`, which for any real cell is several amps — far above the
+trip. So **the maximum sustainable power is the power at the highest current
+the protector tolerates indefinitely.**
+
+That current is reached when the drop across `Q5` hits `V_DIOV`:
+
+```
+I_trip  =  V_DIOV(max) / R_pair(min)  ×  (1 + 470 / R_VMS(min))
+        =  0.055 V / R_pair(min)      ×  1.047
+```
+
+and the power available at the terminals is strictly bounded by
+
+```
+P  =  I_trip × (V_oc − I_trip·R_s)   ≤   V_oc(max) × I_trip
+```
+
+Take `V_oc(max) = 4.40 V`. That is deliberately above our own overcharge trip
+(`V_CU` max 4.305 V) to cover a user who fits an **externally-charged 4.35 V
+or 4.4 V "high-voltage" cell** — our protector inhibits *charging* above
+4.28 V but does not prevent such a cell being connected already full.
+
+| `R_pair` (round trip) | `I_trip` | `V_oc × I_trip` upper bound |
+|---|---|---|
+| **56 mΩ** (2 × 28 mΩ datasheet max) | 1.03 A | **4.5 W** |
+| **44 mΩ** (2 × 22 mΩ typical) | 1.31 A | **5.8 W** |
+| **30 mΩ** (assumed low corner, below) | 1.92 A | **8.5 W** |
+
+**Worst case ≈ 8.5 W against a 15 W limit — PS1, with 43 % headroom.**
+
+**The low corner, and why the conclusion does not rest on it.** Diodes give no
+minimum R_DS(on). 30 mΩ round-trip is my assumption — 2 × 22 mΩ typical,
+×0.8 for a low part-to-part tail, ×0.9 for operation at the declared 0 °C
+minimum where silicon R_DS(on) falls (DS31770 Figs. 5-6 show the trend but
+the curve values cannot be read out of the text layer). **[ASSUMED — the
+0.8 and 0.9 factors are engineering judgement, not datasheet limits.]**
+
+**Rather than defend that guess, invert the question.** The R_DS(on) at which
+this becomes a 15 W source is:
+
+```
+R_pair(15 W)  =  0.055 V × 1.047 / (15 W / 4.40 V)  =  16.9 mΩ
+```
+
+i.e. **8.4 mΩ per FET, against a typical of 22 mΩ and a guaranteed maximum of
+28 mΩ.** The determination would only fail if the parts came in at **38 % of
+typical R_DS(on)**. MOSFET on-resistance does not distribute like that; the
+guaranteed max is only 1.27 × typical. **The PS1 result therefore holds on the
+part's specified behaviour, not on my estimate of its low tail.** That
+inequality — `R_pair ≥ 17 mΩ` — is the real requirement, and it belongs in the
+substitution rules (§4.7.6).
+
+#### 4.7.4 The transient — where this actually gets interesting
+
+Above `I_trip` the protector does cut off, but not instantly. Two detectors:
+
+| detector | threshold current (at 44 mΩ typ) | worst-case delay, 0…+40 °C |
+|---|---|---|
+| discharge over-current, `V_DIOV` 0.055 V max | **1.31 A** | `t_DIOV` × 2.0 = **16 ms** |
+| load short-circuit, `V_SHORT` 0.340 V max | **7.73 A** | `t_SHORT` × 2.0 = **560 µs** |
+
+So a fault drawing **just under 7.7 A** evades the fast detector and is
+carried by the slow one: **up to 16 ms of conduction.** Power in that window,
+`P = I(V_oc − I·R_s)` at `I = 7.7 A`:
+
+| `R_s` total (cell + wiring + FETs) | peak available power |
+|---|---|
+| 0.15 Ω | **25.0 W** |
+| 0.20 Ω | 22.1 W |
+| 0.244 Ω | 19.4 W |
+| 0.30 Ω | 16.1 W |
+| **0.323 Ω** | **15.0 W — the break-even** |
+| 0.35 Ω | 13.8 W |
+| 0.50 Ω | 9.7 W |
+
+**Between roughly 0.5 ms and 16 ms, this output can deliver about 15–25 W for
+a typical small pouch cell.** After 16 ms it is ≤ 8.5 W, and after cut-off it
+is zero until the load is removed (the ADQ variant's release condition is
+**load disconnection**, ABLIC Table 2 (2/2) — it latches, which is the
+favourable behaviour).
+
+**This is the whole exposure, and it is entirely a question about the
+standard.** Under the assumed "measured after ~3 s" reading, a 16 ms transient
+is not the measured quantity and **we are PS1**. Under a peak-power reading we
+are not. **[UNVERIFIED — this is the single item to resolve when the standard
+is bought.]** I am not going to guess which; a 3 s window is what the
+practitioner sources describe and is also the physically sensible criterion
+for an *ignition* hazard — 25 W for 16 ms is 0.4 J, which will not ignite
+anything — but "physically sensible" is not the same as "what the clause
+says", and this file has been bitten before by exactly that substitution.
+
+#### 4.7.5 Dependency on cell choice — the requirement to write down
+
+**The steady-state PS1 result is cell-independent.** `I_trip` is set by
+`V_DIOV` and `R_DS(on)`, both ours; `V_oc` is bounded by chemistry; and
+`R_cell` appears only in `−I·R_s`, which can only *reduce* the delivered
+power. **No cell capacity and no cell discharge rating changes the ≤ 8.5 W
+conclusion.** A user fitting a 3000 mAh 10C cell instead of a 500 mAh 1C cell
+gets the same answer.
+
+**The transient result is cell-dependent, and counter-intuitively so.** It is
+governed by DC internal resistance, and **a bigger, better cell has lower
+internal resistance and therefore a worse transient.** "Buy a larger cell" is
+not a safety improvement here.
+
+Two constraints for the cell-selection criteria, at different strengths:
+
+1. **[REQUIREMENT — unconditional]** *The cell's fully-charged open-circuit
+   voltage shall not exceed 4.40 V.* Excludes nothing normal; excludes
+   4.45 V+ "high-voltage" pouch chemistries, on which our own overcharge
+   protection is mis-set anyway (`V_CU` 4.280 V would hold such a cell in
+   permanent charge cut-off). **This belongs in the manual's compatible-cell
+   specification alongside the existing dimensional and connector limits.**
+
+2. **[CONDITIONAL — only bites if §4.7.0 item 1 resolves against us]** *The
+   cell's DC internal resistance, including its own protection circuit, shall
+   be ≥ 0.25 Ω at 25 °C* (giving `R_s ≥ 0.323 Ω` with wiring and `Q5`).
+   **Flag this honestly: it is a demanding number.** A 500 mAh protected
+   pouch is typically 100–250 mΩ including its PCM, so this constraint is at
+   the edge of what a normal cell provides and **cannot be relied on**. If the
+   standard turns out to measure peak power, the fix is **not** a cell
+   specification — it is hardware: a faster `t_DIOV` option (ABLIC Table 6
+   offers **4 ms**, a custom-order variant), a lower `V_SHORT` variant, or a
+   series PTC. Say that now rather than discovering it during a campaign.
+
+**One genuinely favourable interaction, stated because this file should record
+what is right and not only what is wrong.** §4.3 Step 3 already mandates
+**protected cells only**. A protected cell brings its own PCM FET pair in
+series with ours: it raises `R_s` (improving the transient), and it provides a
+**second, independent over-current cut-off** with no coordination problem —
+whichever threshold is tighter trips first, as §4.3 notes. The existing
+requirement was written for over-discharge; it happens also to be the best
+available mitigation for the one weakness this calculation found.
+
+#### 4.7.6 Consequences for parts substitution
+
+`Q5` and `U9` are now **PS-classification-critical**, not merely
+protection-critical. Add to `production/README.md` §5.1 alongside the existing
+range-limited annotations:
+
+- **`Q5` substitution rule: round-trip R_DS(on) must be ≥ 17 mΩ *and* ≤ 64 mΩ.**
+  Two-sided, and both sides are real. Too high and the over-current trip falls
+  toward the board's own 249 mA charge current (the `DMG1024UV` failure,
+  §4.3). **Too low and the trip current rises until the output leaves PS1.**
+  The lower bound is new and was not previously written anywhere. `DMG9926UDM`
+  at 44 mΩ typical / 56 mΩ max sits inside both, but note it is **closer to
+  the upper bound than the lower** — a "better", lower-R_DS(on) FET is the
+  substitution that breaks this, and it is exactly the kind that looks like an
+  upgrade.
+- **`U9` substitution: `V_DIOV` must not be raised.** A variant with
+  `V_DIOV` 0.200 V (`ACS`, `ACT`, `AGJ`) would put `I_trip` at ~4.8 A and
+  ~21 W steady state — **out of PS1 outright**. This adds a third reason to
+  the §4.3 do-not-substitute list, which previously ruled out `ADZ`/`AEA`/`AEH`
+  on `V_CU` grounds only.
+- **`R53` must not be reduced** — see §4.7.2.
+
+#### 4.7.7 Scope — what this section does *not* clear
+
+The fire-enclosure question is about the **product**, so PS1 must hold for
+every source in it, not just the cell. Two others exist:
+
+- **The +18 V avalanche rail.** 7-stage Dickson, 68 pF flying caps at
+  648.15 kHz. Available current is bounded by `C·f·ΔV` ≈ **150 µA**, so
+  ≈ **2.7 mW** at 18 V. **PS1 by three orders of magnitude, and it is the
+  highest voltage on the board** — worth stating explicitly, because a
+  reviewer will look at "18 V" first. **[DEFENSIBLE — arithmetic from the
+  schematic, not measured.]**
+- **USB `VBUS`, and this one is open.** `J2` presents 5.1 kΩ `Rd` on both CC
+  lines (`R41`, `R42`) with **no PD controller**, so the product advertises as
+  a plain sink and an attached source may offer up to **5 V / 3 A = 15.0 W —
+  exactly on the PS1 boundary, with zero margin.** This is an *input* from a
+  separate product rather than a source we build, and how 62368-1 treats that
+  is precisely the kind of thing the unread clause decides. **[UNRESOLVED —
+  do not present the product as all-PS1 until this is settled.]** It is
+  plausibly the harder half of the question, and it is not affected by
+  anything in §4.7.1–4.7.6.
+
+#### 4.7.8 Bottom line for the enclosure decision
+
+| | |
+|---|---|
+| Steady-state power at the protected cell output, worst case | **≤ 8.5 W** |
+| Against the assumed PS1 limit | **15 W — passes, 43 % headroom** |
+| Cell-dependent? | **No**, for the steady-state result |
+| Transient, ≤ 16 ms | **up to ~25 W — exceeds 15 W** |
+| Confidence in the arithmetic | **High.** Both datasheets in `docs/datasheets/`, circuit verified against `qreg.net` |
+| Confidence in the criterion | **Low.** EN IEC 62368-1 unread; three specific unknowns in §4.7.0 |
+
+**Recommendation: do not commit enclosure material spend on this yet.** The
+sum has been done and it points the right way, but it converts a
+€1,000-scale materials decision into a bet on an unread clause. **Buy
+EN IEC 62368-1 first** and check the three items in §4.7.0 — the settling
+time, whether an electronic protective device may be credited, and the USB
+input in §4.7.7. That is a ~CHF 400 purchase gating a larger and less
+reversible one, and it is the same shape of mistake this file has recorded
+four times already: a number that was right, in a context that was never
+checked.
+
 ---
 
 ## 5. Country strategy — the biggest cost driver
@@ -1138,6 +1460,8 @@ The two cheapest per-country additions, and Germany is the largest EU maker mark
 
 - **Espressif ESP-IDF security documentation** — Secure Boot v2, flash encryption, `CONFIG_BOOTLOADER_APP_ANTI_ROLLBACK`, secure download mode, `esp_https_ota`, eFuse key digest slots. **[SECONDARY — vendor documentation; verify the exact ESP-IDF configuration against the version we ship.]**
 - **Espressif ESP32-C6-MINI-1 integration guidance** — antenna keep-out requirements and the instruction to range-test final products after housing integration. **[SECONDARY]**
+- **ABLIC Inc., *S-8240A Series — Battery Protection IC for 1-Cell Pack*, Rev.3.3_00** (© 2015-2024). Archived at `docs/datasheets/S-8240A_ABLIC_Rev3.3_00.pdf`, SHA-256 `1ff76972…d205f0452`, fetched from `ablic.com` with `curl` and read with `pdftotext` on 2026-08-29. Load-bearing for §4.3 (V_CU, absolute maxima) and §4.7 (V_DIOV, V_SHORT, delay Tables 2, 5, 12, 13). **[VERIFIED — primary document, in-tree]**
+- **Diodes Incorporated, *DMG9926UDM*, DS31770 Rev. 4-2.** Archived at `docs/datasheets/DMG9926UDM_Diodes.pdf`, SHA-256 `6d56a90e…c2d503b8`, fetched 2026-08-29. Load-bearing for §4.7 (R_DS(on), and therefore the over-current trip current). **[VERIFIED — primary document, in-tree]**
 
 ### Lectronz (fetched directly 2026-08-25)
 
