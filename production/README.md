@@ -341,19 +341,26 @@ orderable `PCA9955BTW/Q900J` at `Tamb = -40 °C to +105 °C`. `PCA9955B`
 > Which is the whole argument for citing the document rather than the
 > number.
 
-### 5.1d `U12` is the one line sourced from LCSC, and that is deliberate
+### 5.1d `U12`'s order code was closed by a human, not by an agent
 
-Every other MPN on this BOM carries a Digi-Key order code. `U12`
-(`TPS259531DSGR`) carries **LCSC `C2155674`** instead, because that is the
-number that could be **verified**: the LCSC record returns MPN
-`TPS259531DSGR` in `WSON-8-EP(2x2)` with "2.7V~18V" and "34mOhm", all three
-of which match TI SLVSE57C. Digi-Key's own catalogue number for the part
-could not be confirmed from any primary source — their product pages return a
-bot page to `curl`, and this project has already had one tool invent a
-complete part report from exactly that. **An invented order code is a BOM
-line that looks orderable and is not**, which is worse than a line that names
-a different distributor. Substitute the Digi-Key number when somebody reads
-it off the page; do not guess it.
+`U12` (`TPS259531DSGR`) now carries Digi-Key **`296-51894-1-ND`** (cut tape),
+matching the house style used for every other TI part here — `U4` is
+`296-50411-1-ND`, `U11` is `296-42149-1-ND`. Tape-and-reel is
+`296-51894-2-ND` and Digi-Reel is `296-51894-6-ND`.
+
+**How it got here is the point worth keeping.** For a while this was the one
+line on the BOM sourced from LCSC, because `C2155674` was the number that
+could be *verified* — the LCSC record returns MPN `TPS259531DSGR` in
+`WSON-8-EP(2x2)` with "2.7V~18V" and "34mOhm", all matching TI SLVSE57C.
+Digi-Key's own catalogue number could not be confirmed from any primary
+source: their product pages return a bot page to `curl`, and this project has
+already had one tool invent a complete part report from exactly that failure.
+**An invented order code is a BOM line that looks orderable and is not.** So
+the gap was declared and left open rather than guessed, and the owner read
+the number off the page on 2026-08-29 and supplied it.
+
+LCSC `C2155674` is retained in `gen_qreg_sch.py`'s comment as the verified
+cross-check, and remains the second source.
 
 `R64`, `R65` and `R67` carry **Eurocircuits generics** (`GPR06031K78`,
 `GPR0603100K`, `GPR060343K2`) *and* appear in the CRITICAL table. That looks

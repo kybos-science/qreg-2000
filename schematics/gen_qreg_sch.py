@@ -523,17 +523,21 @@ SOURCING = {
     'U9':  ('S-8240ADQ-M6T1U', 'ABLIC', 'Digi-Key', '1662-S-8240ADQ-M6T1UCT-ND'),
     'U10': ('PCA9955BTW/Q900J', 'NXP', 'Digi-Key', '568-12501-1-ND'),
     'U11': ('LM2775DSGT', 'Texas Instruments', 'Digi-Key', '296-42149-1-ND'),
-    # THE ONE LINE ON THIS BOM SOURCED FROM LCSC RATHER THAN DIGI-KEY, and
-    # the reason is a discipline rather than a preference. C2155674 is
-    # VERIFIED - the jlcsearch record returns MPN TPS259531DSGR in
-    # WSON-8-EP(2x2) with "2.7V~18V" and "34mOhm", which match TI SLVSE57C
-    # exactly. Digi-Key's own catalogue number for this part could NOT be
-    # verified from any primary source in this session (Digi-Key product
-    # pages return a bot page to curl, and this project has already had one
-    # tool invent a complete part report from exactly that). An invented
-    # order code is a BOM line that looks orderable and is not, so the
-    # verified one is used and the gap is stated. production/README.md 5.2.
-    'U12': ('TPS259531DSGR', 'Texas Instruments', 'LCSC', 'C2155674'),
+    # U12's Digi-Key catalogue number was READ OFF THE PRODUCT PAGE BY THE
+    # OWNER on 2026-08-29 and supplied directly, which is why this line is no
+    # longer the LCSC exception it was when it landed. Digi-Key returns a bot
+    # page to curl, so no agent in this project could verify it - and this
+    # project has already had one tool invent a complete part report from
+    # exactly that failure, so an unverified order code was refused rather
+    # than guessed. A human with a browser closed it.
+    #   296-51894-1-ND  cut tape (CT)      <- USED, matches U4 and U11
+    #   296-51894-2-ND  tape and reel (TR)
+    #   296-51894-6-ND  Digi-Reel
+    # Cut tape is the house style for every other TI part on this BOM.
+    # LCSC C2155674 is retained in the comment as the VERIFIED cross-check:
+    # the jlcsearch record returns MPN TPS259531DSGR in WSON-8-EP(2x2) with
+    # "2.7V~18V" and "34mOhm", matching TI SLVSE57C exactly.
+    'U12': ('TPS259531DSGR', 'Texas Instruments', 'Digi-Key', '296-51894-1-ND'),
     # R64/R65/R67 are in gen_production.CRITICAL - not because a generic is
     # electrically wrong (a 1% thick-film 0603 is exactly right for all three)
     # but because their VALUES are the current limit and the enable threshold,
