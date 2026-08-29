@@ -30,13 +30,26 @@ WHAT IT DOES
     place it is still readable once SW3 is fitted. B.SilkS carries it beside
     the hole itself, where nothing covers it at all.
 
- 3. FIVE TEST PADS. TP10/11/12 put an exposed pad on each of channel B's
-    three sensitive nodes, which channel A already had and channel B did
-    not - see docs/CHANNEL-SYMMETRY.md; this is a symmetry repair, not an
-    addition. TP13 is EU-COMPLIANCE 4.7.9's own first-article acceptance
-    measurement (eFuse current limit, via the ILM monitor). TP14/TP15 bring
-    UART0 out: module pads 30/31 were entirely unrouted and USB-CDC was the
-    only console on the board.
+ 3. FIVE TEST PADS, AND THEY ARE TP10/11/12/14/15. TP10/11/12 put an
+    exposed pad on each of channel B's three sensitive nodes, which channel A
+    already had and channel B did not - see docs/CHANNEL-SYMMETRY.md; this is
+    a symmetry repair, not an addition. TP14/TP15 bring UART0 out: module
+    pads 30/31 were entirely unrouted and USB-CDC was the only console on
+    the board.
+
+    THERE IS NO TP13 ON THIS BOARD, and this comment named one until
+    2026-08-29 - six pads listed under the word "five". TP13 was planned as
+    EU-COMPLIANCE 4.7.9's first-article acceptance measurement (eFuse current
+    limit, via the ILM monitor) and was NOT PLACED: the board's reference
+    list is TP1-TP12, TP14, TP15. The only TP13 in this file is the
+    fault-injection row under --inject-2 below, which is deliberately a pad
+    on a net that does not exist.
+
+    The measurement is still available, and docs/BRING-UP.md 6.3 already
+    says how: measure ACROSS R64, the ILM resistor. ILM is a current monitor
+    and pins to its clamp in current limit, so the eFuse's state is readable
+    with a multimeter and no pad. docs/PRE-ORDER-INDEPENDENT-CHECK.md logged
+    this as "the TP13 ghost"; this is it being fixed rather than logged again.
 
     Seats and routes were checked BEFORE any copper was drawn, by a
     polygon-exact sweep against every foreign-net feature on the layer

@@ -49,9 +49,16 @@ die is a **raised, bevelled plateau** standing 1.40 mm proud of that deck
 with the five pips standing 0.40 mm proud of it again. Three levels of
 relief, one 45° chamfer used at every scale.
 
-Six printed parts, all support-free: **base**, **top**, **die plateau**,
-**keycap**, **quincunx tile** (the only translucent part), and a **go/no-go
-gauge** that is a tool rather than a part.
+Seven printed parts, all support-free: **base**, **top**, **die plateau**,
+**keycap**, **quincunx tile** (the only translucent part), and **two** tools
+rather than parts — the **go/no-go gauge** and the **keycap gap coupon**
+(`capgauge`, `qreg2000-capgauge.stl`, plated with the die in
+`docs/print-profile.md` §178).
+
+This said "six" and omitted the coupon until 2026-08-29, while
+`enclosure/README.md`, the root `README.md` ("5 printed parts + 2 gauges") and
+`docs/print-profile.md` all counted seven. `case.scad` had the same undercount
+in its own `PARTS` header, which is corrected there too.
 
 ## 2. Coordinates
 
@@ -59,7 +66,15 @@ gauge** that is a tool rather than a part.
   +y **north**; z = 0 bottom outer face, +z up.
 - **Board**: NW corner origin, +x east (0–96), +y **south** (0–68), NE
   corner chamfered 26 × 26.
-- Conversion: `model x = board x + 6.50`, `model y = 77.50 − board y`.
+- Conversion: `model x = board x + 3.20`, `model y = 77.50 − board y`.
+  (`3.20` is `x_off`, set by ask **A8** — see the banner at the top of this
+  file, §7's table and §8's statement of the ask.
+  This line said **6.50** until 2026-08-29, which was never the value: the
+  two figures this constant has ever had are 5.70, board-centred, and 3.20
+  since A8. Anyone hand-converting a board coordinate out of this section
+  landed 3.30 mm east of the part. Checked against the board: TP8 is at
+  board (30.00, 3.00) and §4.0 places its shield pillar at model
+  (33.20, 74.50); H1 at board (3,3) lands at model (6.20, 74.50).)
 
 **The y axis is flipped on purpose.** A pure translation (x east, y south,
 z up) is a **left-handed** frame — x × y points down — so every top view
@@ -350,7 +365,24 @@ frozen, J4 follows the rocker. What actually differs:
 | c | 53.7 | ~10 mm, J4 → board (43.2, 60.5) | no | centred on the case, which is the one thing on this face that is not a feature — it aligns with nothing |
 | se | 87.0 | ~10 mm, J4 → board (76.5, 60.5) | no | directly under the collapse key: a control column, and the one seat where a mis-reach costs you a session |
 
-Rendered in all three: `img/south-sw.png`, `south-c.png`, `south-se.png`.
+Rendered in the two that can still be built: `img/south-sw.png` and
+`south-c.png`.
+
+**`se` is gone, and A1′ is what took it.** A1′ has now LANDED on the board —
+`qreg.kicad_pcb` places SW3 at board (86.59, 60) — so the collapse key's Ø7.0
+reaction post reaches south to model y 14.00, which is 2.70 mm inside the
+16.70 mm the rocker's body and terminals need behind a south wall.
+`case.scad`:546 asserts on exactly that combination by name, so there is no
+`-D` that renders the seat any more and `img/south-se.png` was deleted rather
+than left standing as the last picture of a case that cannot be built (§6.5,
+§9 row 12).
+
+*This matters for a second reason.* Until 2026-08-29 `render_views.sh` threw
+away OpenSCAD's exit status (`... | grep ... || true`, no `set -e`), and
+**OpenSCAD writes the PNG anyway when an assert fails** — so running the
+documented regeneration overwrote `south-se.png` with a blank cream field,
+printed "done." and exited 0. The committed picture was only ever valid
+because it predated A1′. `r()` now deletes the output and fails on an error.
 
 **Rendering the three found a conflict that reasoning had not**: at `se`, a
 piezo vent fixed at board x 81.5 puts four holes straight through the rocker
@@ -523,20 +555,34 @@ arithmetic and would not survive a bad day.
 > in z. **In the new position the joints are nowhere near the terminals in
 > plan, so protrusion depth stops mattering and this requirement retires.**
 >
-> **It has not retired yet, and it stays on the relay list until it does.**
-> The board still has `SW3` at (82.5, 55); the requirement is load-bearing
-> for every unit built against the board as it stands. **Retire it only when
-> `schematics/qreg.kicad_pcb` actually shows (86.59, 60.00)** — not when the
-> ask is granted, and not on the strength of this paragraph. Note also that
+> **THE CONDITION IS MET — RETIRED 2026-08-28.** This paragraph set exactly
+> one test: *"Retire it only when `schematics/qreg.kicad_pcb` actually shows
+> (86.59, 60.00)"* — not when the ask is granted, and not on the strength of
+> the prose. The board shows exactly that, landed in `05b246c`, and
+> `case.scad` asserts the board against it. `docs/REVB-INTERFACE.md`'s `SW3`
+> row carries the retirement with the measurement behind it — the joints at
+> model x 88.690–95.890, y 20.200–24.500 against the blades at
+> x 90.700–97.200, y 28.800–39.200, i.e. 4.30 mm of clear y and +2.50 mm to
+> the southern terminal wire — and instructs "remove the requirement from
+> the assembly drawing". Nothing under `production/` ever carried it, so
+> there is nothing to withdraw from the order.
+>
+> *This block read "It has not retired yet ... The board still has `SW3` at
+> (82.5, 55); the requirement is load-bearing" until 2026-08-29, a day after
+> the move landed. It is corrected rather than deleted, because the test it
+> set is the reason the retirement can be trusted.*
+>
+> Note also that
 > it is the **south** component that buys the clearance; the east component
 > pushes both pads *into* the terminal path in x (pad 1 goes from 3.50 mm
 > clear to 2.19 mm of overlap) and makes the y separation the only thing
 > holding it. That is fine at 2.50 mm, and it is why the seat may not drift
 > south — see §6.3's window.
 
-> **REQUIRED WHILE THE BOARD HAS `SW3` AT (82.5, 55), and it is the cheapest
-> of the options considered:
-> `SW3`'s leads are trimmed to ≤ 1.5 mm protrusion before soldering.**
+> **WAS REQUIRED WHILE THE BOARD HAD `SW3` AT (82.5, 55)**, and it no longer
+> does — see the retirement immediately above. Kept as the record of a
+> decision, not as a live instruction. It was the cheapest option considered:
+> **`SW3`'s leads are trimmed to ≤ 1.5 mm protrusion before soldering.**
 > That single line takes the same stack to **+1.025 mm**. It is a standard
 > PCBA instruction, it costs nothing, it changes no geometry, and it is now
 > recorded on `SW3`'s own row in `REVB-INTERFACE.md` so the board side reads
@@ -720,10 +766,14 @@ at all (§7.6.1's three numbers). **A1′ is therefore no longer a cosmetic ask
 the board may decline at no cost. It is a dependency of the shipping face.**
 
 * `sw3_prop` now defaults **true** and `just gates` pins it true.
-* `case.scad` echoes a **standing warning on every run** while
-  `qreg.kicad_pcb` still has `SW3` at (82.5, 55), and `just stl` prints the
-  same warning in its banner. The enclosure is allowed to be ahead of the
-  board; it is not allowed to be quiet about it.
+* `case.scad` echoes a **standing warning on every run** for as long as
+  `qreg.kicad_pcb` disagrees with `sw3_a1`, and `just stl` prints the same
+  warning in its banner. The enclosure is allowed to be ahead of the board;
+  it is not allowed to be quiet about it. **It is silent now** — the board
+  landed A1′ on 2026-08-28, `a1_landed` is true, and the warning went quiet
+  on its own, which is the only kind worth writing. (This bullet said the
+  warning fires "while `qreg.kicad_pcb` still has `SW3` at (82.5, 55)" until
+  2026-08-29, describing a condition that had already ended.)
 * **The gate is real evidence, not a false pass.** A1′ is a rigid footprint
   translation at unchanged orientation, so `case.scad` [11] applies the same
   translation to every `SW3` body and solder joint in the generated occupant
@@ -1239,7 +1289,7 @@ The mechanism is not "the first 0.60 mm prints cyan". It is: **the shell
 prints face-down, the face skin prints in body colour, and the swap to cyan
 happens *at* Z 0.60 — so a deboss cut exactly `cut_cyan` deep has its FLOOR
 in the cyan layers and is seen through the recess from outside**, while a
-deboss cut `cut_dark` (0.25) has its floor below the swap and stays dark.
+deboss cut `cut_dark` (0.45) has its floor below the swap and stays dark.
 That is why this file carries two depths and not one.
 
 **The cap takes it unchanged**, and the argument is one line: the cap prints
@@ -1659,8 +1709,17 @@ stays 37 mm from `AnalogCore` instead of 24.3. The composition argument that
 motivated it — a left nameplate field against a right instrument field — is
 withdrawn with it. It was a good argument for a composition nobody asked for.
 
-**A1′ — Move SW3 5 mm south: board (82.5, 55) → (82.5, 60).** The only board
-change this design asks for, and what turns a south-east *region* button into
+**A1′ — LANDED ON THE BOARD 2026-08-28 (`05b246c`), at board (86.59, 60.00).**
+*This section described A1′ as an open ask until 2026-08-29, and stated its
+destination as (82.5, 60) — 4.09 mm west of where it actually went. The board
+was at (82.50, 55.00) before the move (`05b246c^`) and is at (86.59, 60.00)
+now; `case.scad` `sw3_a1`, `occupants.scad` and `qreg.kicad_pcb` all agree,
+and `case.scad` asserts the board against 86.59/60.00 outright. The commit
+that landed it says "the board-side ask list is now empty". Everything below
+is the argument that got it approved, kept as written.*
+
+Move SW3 south: board (82.5, 55) → (86.59, 60.00). The only board
+change this design asked for, and what turns a south-east *region* button into
 a south-east *corner* button (§6.3). **60.25 is the hard limit** — the Choc's
 F.Fab is +7.75 mm and the board edge is y 68. H4, the LEDs, J2 and the shield
 outline all stay put. The reaction post under SW3 is in the model either way,
@@ -1726,7 +1785,7 @@ BZ1). Still open, and these are the only two:
 
 | ask | what it is | status |
 |---|---|---|
-| **A1′** | Move SW3 5 mm south, board (82.5, 55) → **(82.5, 60)** | open, **cosmetic** — it turns a south-east *region* button into a south-east *corner* button (§6.3's composition argument). Nothing depends on it. 60.25 is the hard limit |
+| **A1′** | Move SW3 south, board (82.5, 55) → **(86.59, 60.00)** | **LANDED 2026-08-28 (`05b246c`)** — this row read "→ (82.5, 60)" and "open" until 2026-08-29; the destination is 4.09 mm further east than the row said, and it is no longer an ask. It turns a south-east *region* button into a south-east *corner* button (§6.3's composition argument), and the shipping `cap_style="tight"` now DEPENDS on it. 60.25 is the hard limit. Cost, all declared in the landing commit: the Choc's courtyard laps H4's clearance hole (legal only because nothing stands at H4 above the board), and FID3 moved 4.5 mm north |
 | **A4** | Move RT1 to board **(45, 37)**, back side | open, **functional** — the thermistor should press the middle of the cell rather than 3 mm from its corner. §3b explains why `RT1` is the charge-safety interlock and why what it reads matters |
 
 Of the two, **A4 is the one worth taking** — it improves a safety interlock's
@@ -1751,7 +1810,7 @@ given for the hardware side to reconcile.
 | # | where | claim | correction |
 |---|---|---|---|
 | 1 | `REVB-INTERFACE.md` §4 | rocker "8.8 mm tall", "~12 mm intrusion"; `FIT-TEST.md` "15.20 = body 10.20 + terminals 5.00" | **9.00 tall, 16.70 intrusion.** 5.00 is the terminal **pitch**; terminals are 6.50 long |
-| 2 | `REVB-INTERFACE.md` §4 | `bay = max(cell+0.5, rocker body reach)`, H ≈ 25.3 | conflates horizontal intrusion with vertical body height. **bay 9.75, H 21.75** |
+| 2 | `REVB-INTERFACE.md` §4 | `bay = max(cell+0.5, rocker body reach)`, H ≈ 25.3 | conflates horizontal intrusion with vertical body height. **bay 11.10, H 24.60** — §3, and `case.scad` `bay_h = 11.10` / `H = z_face_in + face_t` = 24.60. This row read **bay 9.75, H 21.75** until 2026-08-29: those were the real numbers at `1fa376a` ("split on the board plane, 21.75 mm tall") and the row was never re-derived when the stack grew. It also meant this file rebutted the same interface-doc claim TWICE with two different corrections, since §3 answers it as well. Every other statement of the height in the repo is 24.60 (`README.md` :13, :85; `enclosure/README.md` :5; `docs/sourcing.md` :17; `docs/print-brief-revA.md` :7) |
 | 3 | `REVB-INTERFACE.md` §6.4 | "no cell material north of board y = 34" | **not conservative.** Only the corner (96,34) was checked. At x ≈ 88 that latitude is **16.58 mm** from radiator vertex (87.91, 17.42), under the 17.6 requirement. **Correct formulation: no cell material within a 17.6 mm radius of the radiator quad** — a radius, not a latitude. Hardware side to reconcile |
 | 4 | `REVB-INTERFACE.md` §2 | quotes north (4.46) and east (8.66) wall clearances only | the **chamfer wall is unquoted and would bind**: the radiator is 5.90 mm outside the board's chamfer edge, so no case chamfer at the NE is possible (§4.1) |
 | 5 | `REVB-INTERFACE.md` §3 | shield foil outline to board x 48.5 | collided with the west pip apertures at 47.3. **SUPERSEDED twice over** — this document then asked for 37.5, and the board re-froze the outline at **39.50** on 2026-08-28. 39.50 is the number; the enclosure took it (§7.2) |
@@ -1759,8 +1818,8 @@ given for the hardware side to reconcile.
 | 7 | `SPEC-revA.md` §13.1 | "overall 19 ±0.2" (Jameco KCD11) | not this part; RS601HL is 11.70 to body bottom + 6.50 terminals |
 | 8 | `README.md` | `rocker_fit = 0.2` → 9.2 mm | over maximum, and the cut-out is **panel-thickness dependent** (§6) — thinning the panel does not widen the window |
 | 9 | **`gen_occupants.py`** | `X0, Y0 = 50.0, 50.0` | **`40.0, 40.0`. The Edge.Cuts origin moved when the board grew to 96 × 68 and the constant did not, so every occupant was 10 mm off in BOTH axes and all three gates were checking geometry that does not exist.** Verified against the Edge.Cuts vertices and against U1 at (79.288, 16.712). **Fixed** |
-| 11 | `gen_occupants.py` vs `REVB-INTERFACE.md` §4/§7 | mated JST height **5.00** in the generator ("measured by the owner"), **5.75** in the interface doc, which sizes the headroom on it | the repo disagrees with itself and **neither number has a datasheet on disk** — `docs/datasheets/` holds exactly one file, the rocker drawing. Taken as **5.75**: for a collision gate a too-tall occupant is a false failure and a too-short one is a false pass, and this project has already shipped one of those. **Needs a caliper reading or a JST drawing** |
-| 12 | relayed brief | SW3 at board (81, 53) | the board file says **(82.5, 55)** |
+| 11 | `gen_occupants.py` vs `REVB-INTERFACE.md` §4/§7 | mated JST height **5.00** in the generator ("measured by the owner"), **5.75** in the interface doc, which sizes the headroom on it | the repo disagrees with itself and **neither number has a datasheet on disk** — `docs/datasheets/` holds **eleven** PDFs and **not one of them is a JST drawing** (DMG9926UDM, ESP32-C6-MINI-1, LM2775, LM393, MCP73833-4, PCA9955B, PMEG2010AEH, RS601HL-rocker, S-8240A, TLV755P, TPS2595; ten of them landed 2026-08-29 and six are hash-pinned in `schematics/test_thresholds.py`). This row said "holds exactly one file, the rocker drawing" until 2026-08-29 — true when written, false since, and load-bearing in the wrong direction: it told the next reader not to bother looking in a directory that is now populated. The finding itself is unchanged, because the missing drawing is still missing. Taken as **5.75**: for a collision gate a too-tall occupant is a false failure and a too-short one is a false pass, and this project has already shipped one of those. **Needs a caliper reading or a JST drawing** |
+| 12 | relayed brief | SW3 at board (81, 53) | the board file says **(86.59, 60.00)** — `qreg.kicad_pcb` places SW3's footprint at kicad (126.59, 100.00) against an Edge.Cuts origin of (40,40). That is the figure the geometry uses: `case.scad` `sw3_a1 = [86.59, 60.00]`, `occupants.scad` `["SW3", 86.590, 60.000, "F"]`, and `case.scad` asserts the two against each other. This row said **(82.5, 55)** until 2026-08-29 — the pre-A1′ seat — so one row carried three different values for one position. A1′ has since LANDED on the board, which is why `sw3_prop` no longer changes anything (§6.5) |
 | 13 | `REVB-INTERFACE.md` §3 | "a 13 mm cap is available and moves nothing on the board", recommended against | not a taste question: at 10.5 mm from H4's insert, **~13 mm is the widest cap H4's lid pillar permits**. Moving the south-east screw off the board is what unlocks a bigger one |
 | **14** | **`case.scad` font ratios** | `fs_audio = 1/0.72`, `fs_michr = fs_jura = 1/0.70` | **all three wrong.** Measured off the TTFs (`openscad -o svg` of `"H"` at size 200): Audiowide **0.975**, Michroma **1.045**, Jura **0.900**. Every "cap height" in the file rendered 1.35× (Audiowide) or 1.49× (Michroma, Jura) larger than it claimed. It matters twice: the **underside regulatory text says cap 1.55 and prints at 2.31, and only prints at all because of the error** — Michroma's stem is 0.129 × cap, so a true 1.55 cap gives 0.40 mm after `type_fat` and misses the 0.45 mm floor; and the "descriptor does not fit" finding was computed in these units. **Fixed, and every cap number rescaled by the same factor, so the rendered geometry is unchanged and only the numbers became true millimetres** |
 | **15** | `case.scad` `face_furniture()` | clipped to `cav_2d(-0.3)`, a constant-inset prism | the shell necks in above `band_hi`, so three pillars stood **outside the object** — `se_post` by 2.00 mm, H1 by 0.50, TP8 by 0.20. This is the corner defect the owner found. **Fixed**: clipped to `body()` (§4.0) |
@@ -1780,7 +1839,7 @@ given for the hardware side to reconcile.
 | **39** | `case.scad` `cap()` | Choc stem socket = a 6.50 × 5.00 pocket with two crossing 3.10 × 1.30 slots | **that is an MX cruciform, and the switch is a Kailh Choc.** The Choc's keycap mount is **two posts, 1.20 × 3.00 each, on 5.70 mm centres** — and the pair spans 5.70 + 1.20 = **6.90 mm across a 6.50 mm pocket**, so the right mount does not even fit the hole the wrong one was cut in. **The keycap could not have been pushed onto the switch.** It is rev A's `PTS645SM43` fingerprint again, the same carry-forward as #29. **FIXED**: two blind pockets on 5.70 centres in a boss hung from the cap's top skin, ceiling on the stem tops at rest, gripping 2.20 of the post's 3.00. **One thing about it is not from a drawing and is flagged as such**: any engagement at all requires the sleeves to enter the switch's own stem well — the post retracts *into* the housing, so a socket that grips it must follow it in — and `docs/datasheets/` still holds no Choc drawing (#29). 2.20 mm of well is what this assumes |
 | **29** | `gen_occupants.py` `HEIGHTS["SW3"] = 3.5` | `SW3` body 3.50 mm above the board, top at model z 17.75 | **that is rev A's `PTS645SM43` tact switch** (`SPEC-revA.md` §"3.5 case, 4.3 plunger, 0.25 travel"), carried forward when the Choc replaced it. The Kailh Choc v1 housing stands **5.00 mm** above the PCB — top at **19.25** — with the stem 3.00 proud of that and 3.00 mm of travel, so the stem is flush with the housing at bottom-out (official drawing CPG135001D01 rev A0; there is no Choc datasheet in `docs/datasheets/` and no file in this repo cites one). The occupant is **1.50 mm short**, which is the false-PASS direction `gen_occupants.py`'s own header warns about, and every `fitcheck`/`internal` clearance over `SW3` is optimistic by that much. It also invalidates §7.6.2(c)/§11.1: "22.00 keeps 1.25 mm of clearance at full travel" is derived from the 17.75 top; against 19.25 a skirt at 22.00 reaches 19.00 at full travel, which is **0.25 mm of interference**. **NOT FIXED** — the occupant is generated, the fix belongs in the generator, and it re-opens every SW3 number in this file |
 | **30** | `case.scad` `face_cuts()` interior legend | `"NO METAL - ANTENNA"` on one line, Michroma 2.6, laid at −45° from model (75.20, 67.50), cut 0.40 deep into the face plate's **inner** surface | **the label left the part.** Set on one line that string is **53.8 mm** long; its bounding box runs to model **x 114.36**, which is **6.96 mm past the east wall** at W 107.40. Its last glyphs cut clean through the deck's **brim land** (x 106.20, z 22.80–23.20) and its 45° **face bevel** and came out on the outside of the object — three dark nicks in the deck margin north of the rocker, which is what the owner read as **"scratches" in `img/marketing/east.png"`**. Not the Greek, not z-fighting, not tessellation: an interior annotation with no boundary, breaching a 1.60 mm plate. Found by bisecting the render groups (it survives in `black-top.stl` alone, so it is geometry) and then by the STL's own vertices at z 22.99/23.40 against a brim at 22.80–23.20. **FIXED TWICE**: set on **two lines** (23.9 mm, same 2.60 cap, same −45° — the angle parallels the board's NE chamfer (70,0)→(96,26), which is the edge the antenna overhangs), **and clipped** to the face plate's interior footprint less 1.0 mm, so no future edit to the string, the size or the anchor can reach the outside again. The clip is the fix; the two lines are what stop it ever biting. New margin to the interior limit: **10.98 mm** |
-| **31** | `render_parts.scad` `cyan_all()` | `face_ink()`, handed to `tools/render.py` as group `"cyan"` and shaded Quantum Cyan | **the render has been showing branding the product does not have.** `face_ink()` is *both* ink layers: `type_cyan()` (a `cut_cyan` 0.60 deboss, floor **below** the Z 0.60 filament swap, prints cyan) **and** `type_dark()` — the Greek line — which is a `cut_dark` **0.25** deboss whose floor is **above** the swap and prints in **body colour**, reading by shadow alone. `case.scad` says so explicitly, `color("#0a0a0c")`, but **STL export drops `color()`**, so the near-black slab arrived in `cyan.stl` and took the cyan shader with everything else. Every marketing frame in `enclosure/img/marketing` has carried a **cyan `ΑΝΕΡΡΙΦΘΩ ΚΥΒΟΣ`** the printed part will not have, and the owner has been forming opinions about it. §7 and §7.4 were right all along; the picture was not. **FIXED**: `face_ink()` split into `face_ink_cyan()` and `face_ink_dark()`, and `cyan_all()` takes only the cyan half. **No "dark ink" group was added and none may be** — the physical truth of that line is a 0.25 mm shadow pocket in black PLA, `black-top.stl` already carries the pocket, and putting a near-black slab back would fill 0.17 of the 0.25 and flatter it again, more quietly. The honest render of body-colour type is the hole |
+| **31** | `render_parts.scad` `cyan_all()` | `face_ink()`, handed to `tools/render.py` as group `"cyan"` and shaded Quantum Cyan | **the render has been showing branding the product does not have.** `face_ink()` is *both* ink layers: `type_cyan()` (a `cut_cyan` 0.60 deboss, floor **below** the Z 0.60 filament swap, prints cyan) **and** `type_dark()` — the Greek line — which is a `cut_dark` deboss (**0.25** when this was found; **0.45** since 2026-08-29, item 8) whose floor is **above** the swap and prints in **body colour**, reading by shadow alone. `case.scad` says so explicitly, `color("#0a0a0c")`, but **STL export drops `color()`**, so the near-black slab arrived in `cyan.stl` and took the cyan shader with everything else. Every marketing frame in `enclosure/img/marketing` has carried a **cyan `ΑΝΕΡΡΙΦΘΩ ΚΥΒΟΣ`** the printed part will not have, and the owner has been forming opinions about it. §7 and §7.4 were right all along; the picture was not. **FIXED**: `face_ink()` split into `face_ink_cyan()` and `face_ink_dark()`, and `cyan_all()` takes only the cyan half. **No "dark ink" group was added and none may be** — the physical truth of that line is a shadow pocket in black PLA (0.25 mm when this was written, 0.45 now), `black-top.stl` already carries the pocket, and putting a near-black slab back would fill 0.17 of it and flatter it again, more quietly. The honest render of body-colour type is the hole |
 | **32** | `SPEC.md` §6.1 | the bezel "crosses the seam by ~0.3 mm" | **0.725 mm**, and the figure understates a real interface. The bezel is 10.50 tall centred on `rk_cz` 7.775, so it spans z **2.525–13.025** against a seam at 12.30. More to the point, **the wall behind it is not flat over that span**: the 1.2 mm V-reveal occupies z 11.70–12.90 (standoff up to **0.60 mm** at the seam) and the lower 45° bevel occupies z 2.06–3.16 (standoff **0.635 mm** at the bezel's bottom edge). **1.835 mm of the bezel's 10.50 mm height — 17.5 % — bridges non-planar wall**, which is the geometric content of the owner's "the bezel does not look like it is registering with the wall plane". `rocker_art()` itself is seated correctly: flange back face at model x **107.400**, exactly the wall plane, no tilt, insertion per the drawing. **DOCUMENTED, NOT FIXED** — the reveal dying into the rocker crown is §6.1's deliberate intent and moving either the seam or the seat is a design decision, not a typo. It is also worth a caliper on the first assembly: the RS601HL's panel spec assumes a flat panel |
 | **33** | `case.scad` `rka_pad_w` | paddle width **6.20**, i.e. the 6.40 window less **0.10 mm a side**, flagged as a guess | **the guess is inside the moulding tolerance of the two parts it separates.** The bezel window and the paddle are separate ABS mouldings; general commercial tolerance on a 6 mm feature in ABS is ≈±0.08 mm each, so a nominal 0.10 gap closes on a bad pair before the paddle has swung — and the part has to rock through it for its rated life. It is also the render defect the owner flagged **twice**: `east.png` resolves **21.4 px/mm**, so 0.10 mm is **2 px** of slot, below what Cycles puts a shadow into at 192 samples on a black-on-black subject, and the paddle met the bezel with **no dark line anywhere along it** and read as moulded *into* the bezel — painted on. **FIXED**: **5.90, 0.25 a side**, the smallest gap that survives both tolerances plus the swing, giving a 5 px slot. Still a guess (the drawing dimensions the window, never the paddle) but an argued one. §6.0b. `rocker_art()` is render-only, so nothing gated moved: the printed STLs' facet sets are byte-identical as multisets before and after |
 | **34** | `tools/render.py` rocker shader | one material for the whole switch — "RS601HL", 0.035 base, roughness 0.52 — differing from the printed shell only in a roughness number | **one shader was doing two jobs and the read was the cost.** The RS601HL's bezel and paddle are **two mouldings off two tool finishes**: a textured bezel (nobody ships a gloss bezel on a panel switch — it is a fingerprint collector) and a **polished** paddle cavity, which is the touched face. Shading them identically left the eye nothing but a silhouette to separate the paddle from the bezel with, on top of a slot it could not see (#33), and the switch read as an **extrusion of the case** rather than a bought part in a hole. **FIXED**: three render groups — `rocker_body()`, `rocker_pad()`, `rocker_ink()` — whose union is `rocker_art()` exactly, off one placement chain (`rka_at()`), all four still render-only. Bezel 0.030/0.62, paddle 0.036/0.46 **plus a clearcoat at 0.50 / 0.22**. The coat is the substantive part: a **single** GGX lobe at low roughness answers the rig's big area lights with a specular **sheet shaped like the lamp** (the 0.34 this shader started at), and raising roughness to kill the sheet left the paddle with no highlight at all — black diffuse on black diffuse, which is where *"the lighting of the rocker is still off"* came from. A coat is **Fresnel-weighted**: ~0.04 × weight face-on, the full weight at grazing, so it lights the crest rolling over and the far flank falling away and leaves the centre alone. A highlight shaped by the **paddle** instead of by the lamp, which no single-lobe roughness could give. 0.22 rather than a mirror 0.12 because the paddle profile is **hand-traced at ±0.06 mm** and a tight lobe renders that tracing noise as a visible wobble along the highlight's edge; SPI B-2 polish, not A-1 |
@@ -1955,9 +2014,24 @@ disconnects that remove a pinch hazard, and feet.
    the Z 0.60 filament swap, so it prints in body colour and no swap
    touches it (§7, §9 #31). At 0.25 mm the shadow core is thin, and it went
    unexamined for as long as the render was wrongly shading it cyan.
-   **Rendered both ways at the same camera and the same light**, the
-   two-panel study `img/greek-depth-study.png` — 0.25 as built on top, 0.45
-   below. The verdict: deepening is a **real but modest** gain and it is
+   **Rendered both ways at the same camera and the same light**, as
+   `img/greek-depth-045.png` (as built) and `img/greek-depth-025.png` (the
+   superseded value), each named after the depth it shows.
+
+   *These replaced `img/greek-depth-study.png` on 2026-08-29.* That file was
+   an unlabelled two-panel composite with **no generator anywhere in this
+   repo or its history** — the one file in `enclosure/img` that
+   `render_views.sh` did not produce, mentioned by nothing but this document,
+   rebuildable by no recipe, script or `.scad`. Because it carried no labels,
+   the only thing telling a reader which panel was the product was the
+   caption here — *"0.25 as built on top, 0.45 below"* — and that caption
+   **inverted the day after the picture was made**, when `cut_dark` went
+   0.25 → 0.45 (`dd3c3c9`). An unlabelled picture, a caption that had become
+   the opposite of the truth, and no command that could correct either. The
+   two renders that replace it are produced by `./render_views.sh greek` and
+   say their own depth in their own filenames.
+
+   The verdict: deepening is a **real but modest** gain and it is
    **free** — body colour either way, no filament change, no new pause, and
    FDM prints a 0.45 deboss floor as readily as a 0.25 one. What it does
    *not* do is make the line bold: at Jura 3.06 the limit is the **stroke**,
@@ -2096,16 +2170,18 @@ disconnects that remove a pinch hazard, and feet.
     frames were re-rendered at 0.80 on 2026-08-29, so what they show is the
     shipping line and not a study.
 
-13. **`cut_dark` at 0.25 mm is a degenerate slice plane at 0.10 mm layers.**
-    With a 0.20 first layer the boundaries are 0.20 / 0.30, and 0.25 is
-    exactly mid-layer — the plane most slicers sample at. It is **safe
-    either way**, because `cut_dark` is not a swap height: both 0.20 and
-    0.30 are far below the 0.60 swap and the Greek line stays body colour
-    whichever way it rounds. But it is a coin flip in the geometry, and
-    **0.25 → 0.30 removes it for nothing.** Folded into item 8 above, which
-    already has the Greek's depth open with the owner — and if he takes
-    item 8's deepening, note that **0.45 is not on a boundary either**
-    (`0.20 + n × 0.10` gives 0.40 and 0.50, not 0.45), so the deepened
-    value should be **0.40 or 0.50**. **NOT APPLIED**, for the same reason
-    item 8 is not: it changes the face's type while he is mid-review of it.
+13. **CLOSED BY ITEM 8 — `cut_dark` is 0.45 mm and applied.** *(This item
+    described `cut_dark` at 0.25 and read **NOT APPLIED** until 2026-08-29,
+    four screens after item 8 had already recorded* **DECIDED 2026-08-29:
+    0.45 mm, applied** *— so this one file said both that the change had
+    shipped and that it had not, and item 13's advice was aimed at a decision
+    already taken.)*
+
+    What survives of it is one free observation, and it is cosmetic: at
+    0.10 mm layers with a 0.20 first layer the boundaries are
+    `0.20 + n × 0.10`, so **0.45 does not land on one** — 0.40 and 0.50 do.
+    It is **safe either way**, because `cut_dark` is not a swap height: 0.40
+    and 0.50 are both far below the 0.60 swap and the Greek line prints in
+    body colour whichever way the slicer rounds. Nothing is blocked on it.
+    If the depth is ever reopened, 0.50 is the same decision for nothing.
 

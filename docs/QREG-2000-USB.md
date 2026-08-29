@@ -66,7 +66,9 @@ keeping every element that makes the instrument worth owning.
 
 Everything else is unchanged: `D1`/`D2` MMSZ5240B avalanche sources, the two
 `MMBT2222A` band-pass stages, the `LM393` comparator pair with self-tracking
-references, the nine test points, the shield zone and its `TP8`/`TP9` ground
+references, the fourteen test points (`TP1`–`TP12`, `TP14`, `TP15`; this said
+"nine" until 2026-08-29 — see `BRING-UP.md` §4), the shield zone and its
+`TP8`/`TP9` ground
 pads, the Birth-Byte serial panel, the enclosure.
 
 ## 2. Corrections to the brief, from the actual board

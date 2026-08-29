@@ -349,7 +349,7 @@ Both files are uploaded. An operator gets one instruction from each.
 Underneath that is a worse problem. `docs/SW3-SOURCING.md` §4 quotes the Kailh
 datasheet — *"After switches were soldered, please be careful not to clean
 switches with solvent"* — and correctly identifies that this collides head-on
-with `ORDER-REMARKS` item 5, which asks for a post-assembly wash because the
+with `ORDER-REMARKS` item 6 (item 6 since 2026-08-29; the wash was item 5 until the chamfered-outline remark was inserted ahead of it), which asks for a post-assembly wash because the
 front end runs 1 MΩ-class bias nodes. Its resolution is right and free: **fit
 `SW3` after the wash.** But that section sits under a heading that reads
 **"What to change (proposed — not done)"**, and the instruction appears
@@ -555,11 +555,16 @@ The two noise channels are exact mirrors — `D1`/`D2`, `R2`/`R14` both 1.24 MΩ
 `C3`/`C9`, `Q2`/`Q3`, `R7`/`R17`, `R10`/`R20`, `R11`/`R21`, `R12`/`R22` — with
 **one difference**:
 
-| | channel A | channel B |
-|---|---|---|
-| avalanche node | `N_AV` + **`TP1`** | `N_AV2`, no pad |
-| comparator − | `N_CMP` + **`TP2`** | `N_CMP2`, no pad |
-| comparator + | `N_REF` + **`TP3`** | `N_REF2`, no pad |
+| | channel A | channel B (at review) | channel B (now) |
+|---|---|---|---|
+| avalanche node | `N_AV` + **`TP1`** | `N_AV2`, no pad | **`TP10`** |
+| comparator − | `N_CMP` + **`TP2`** | `N_CMP2`, no pad | **`TP11`** |
+| comparator + | `N_REF` + **`TP3`** | `N_REF2`, no pad | **`TP12`** |
+
+**RESOLVED.** The three pads landed (`schematics/add_prefab_pads.py`,
+`docs/CHANNEL-SYMMETRY.md`); the "now" column is the board that ships. The
+rest of this section is the argument that got them added and is left as
+written.
 
 Channel A's three sensitive nodes each carry a 1.5 mm exposed ENIG test pad.
 Channel B's do not. On the megohm node that is not nothing: roughly 0.2 pF of
@@ -567,7 +572,7 @@ extra capacitance to the plane 0.36 mm below, and — the one that matters — a
 **exposed surface that collects contamination on a node biased at ~6 µA**,
 present on one channel and absent on the other.
 
-That is the same physics `ORDER-REMARKS` item 5 invokes to demand a wash: an
+That is the same physics `ORDER-REMARKS` item 6 invokes to demand a wash: an
 8 V drop across a 100 MΩ residue film is 80 nA, about 4 % of the bias. Here it
 is applied to one channel only. For an instrument whose output is built from
 two channels that are supposed to be statistically equivalent, **a systematic
@@ -583,10 +588,10 @@ than an accident of which channel got the test points.
 
 **Worth adding now** (in priority order):
 
-1. **`TP` on `N_AV2`, `N_CMP2`, `N_REF2`.** Two arguments in one: it makes
-   channel B diagnosable at all, and it removes §5.2's asymmetry. Today if
-   channel B is dead you can see it at `TP5` (`BIT_B`) and you cannot localise
-   it anywhere. Three 1.5 mm pads.
+1. **`TP` on `N_AV2`, `N_CMP2`, `N_REF2` — DONE, these are `TP10`/`TP11`/`TP12`.**
+   Two arguments in one: it makes channel B diagnosable at all, and it removes
+   §5.2's asymmetry. At review, if channel B was dead you could see it at `TP5`
+   (`BIT_B`) and could not localise it anywhere. Three 1.5 mm pads, now placed.
 2. **`TP` on `N_COLL` and `N_COLL2`.** `TP2` sits *after* the AC coupling, so it
    shows you the signal but not the transistor's DC operating point. If `Q2` is
    saturated or cut off, `TP2` is silent and you cannot tell which. `N_COLL` is
@@ -663,7 +668,7 @@ The full claim-by-claim audit is below; the load-bearing corrections first.
 | `ORDER-REMARKS` item 2 **(pasted into the order form)** | "144 x 0.30 mm vias" | **172** on the current board (173 before the hole-pair fix) |
 | README §3 | "144 × 0.30 mm vias" | same |
 | README header | "**130 designators**" populated | **137** (`qreg_cpl.csv` has 137 rows) |
-| `ORDER-REMARKS` item 8 | "2 of the **130** populated" | 2 of **137**. `RT1`/`BZ1` themselves are right |
+| `ORDER-REMARKS` item 9 | "2 of the **130** populated" | 2 of **137**. `RT1`/`BZ1` themselves are right. **FIXED** — the remark now says 137. (This row cited "item 8"; the remark is item 9. Every remark from 5 on shifted by one when the chamfered-outline remark was inserted, and this review shifted with it in one place only.) |
 | README header | "**430 solder joints**" | **453** pads excluding NPTH |
 | README header | "61.90 cm² **copper**" | 61.90 cm² is the **outline area**; filled copper is ~157 cm² across four layers. Right number, wrong label |
 | README header + §6 | "0 ERC, **15 DRC all on U1**" / "the **only** DRC error class" | 0 ERC is right. DRC at error severity is **17**: 15 on `U1` **plus** `courtyards_overlap` and `npth_inside_courtyard` on {`SW3`,`H4`}. The Justfile's own header already says this |
@@ -775,7 +780,7 @@ phrased so it can be pasted into an email.
 
 Q6 deserves a note: **their proto page really does say the finish is their
 choice** — *"Surface Finish Any Lead-free (our choice of ENIG or HAL)"* — while
-also listing ENIG separately. `ORDER-REMARKS` item 6 already demands ENIG with
+also listing ENIG separately. `ORDER-REMARKS` item **7** already demands ENIG with
 two good reasons. Make sure it is an ordered line item and not only a remark.
 
 ---
@@ -813,7 +818,7 @@ right. These were checked properly and hold:
 - **The board outline is right**: 5 segments, vertices (0,0) (70,0) (96,26)
   (96,68) (0,68) relative to origin, both chamfer vertices convex at 135°, so
   the 1.00 mm internal-radius rule genuinely does not apply anywhere.
-- **`ORDER-REMARKS` item 5 (the wash) is the best thing in the package.** It
+- **`ORDER-REMARKS` item 6 (the wash) is the best thing in the package.** It
   identifies a failure mode that shows up as product drift rather than as a
   functional failure, quantifies it, and says so. That is exactly the right
   instinct.

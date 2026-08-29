@@ -128,9 +128,35 @@ revision "rev B". Those are the same article; there is no other revision.
    press against the cell face, and BZ1, a piezo). All other parts are top
    side. Three fiducials are provided on F.Cu: FID1-3.
    QUESTION: what fiducial keep-out radius does your placement process
-   need? FID3's nearest silkscreen ink is 1.840 mm and its courtyard is
-   0.4 mm from SW3's. That clears a 2x and 3x keep-out but not a 4x
-   (r = 2.0 mm) one. We could not find the figure published. Note SW3 is
+   need? WE MAY BE TIGHT, so this is a real question and not a formality.
+   Measured off qreg-F_Silkscreen.gbr itself (dark-polarity geometry, ink
+   edge = segment centreline minus half the aperture width), the nearest
+   printed silkscreen ink to each fiducial centre is:
+
+     FID1   1.000 mm   its own 2.00 mm mask opening is the limit. The
+                       "SHIELD ZONE - FIT FOIL LID" legend runs to 0.534 mm
+                       of the centre and is clipped back to the opening's
+                       edge by the mask subtraction. FID1 IS THE TIGHTEST
+                       OF THE THREE.
+     FID2   1.420 mm   its own "FID2" designator, 1.0 mm text, 0.15 stroke
+     FID3   1.420 mm   its own "FID3" designator, same
+
+   The fiducial is a 1.0 mm pad in a 2.0 mm opening, so on the usual
+   convention (keep-out radius = N x the fiducial radius) 2x is r = 1.0 mm,
+   3x is r = 1.5 mm and 4x is r = 2.0 mm. On those numbers NONE OF THE THREE
+   CLEARS A 3x KEEP-OUT, and FID1 sits exactly ON the 2x boundary with no
+   margin at all. If your process needs 3x or more, tell us and we will move
+   the designators - they are legend, they cost nothing to move, and we would
+   rather change them now than have the order stop.
+
+   *(This remark said "FID3's nearest silkscreen ink is 1.840 mm ... clears a
+   2x and 3x keep-out but not a 4x" until 2026-08-29. 1.840 was derived from
+   the text ANCHOR at 1.95 mm rather than from the plotted glyph, it named
+   FID3 when FID1 is the limiting one, and its conclusion was the opposite of
+   what the gerber says. The numbers above are measured from the file that
+   ships.)*
+
+   FID3's courtyard is also 0.4 mm from SW3's. Note SW3 is
    through-hole and is not on the board during the SMT run (item 11).
    There are NO bottom-side fiducials; if your process needs them for the
    two bottom parts, tell us and we will add them.

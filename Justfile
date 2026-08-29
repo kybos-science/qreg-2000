@@ -289,6 +289,24 @@ stl:
 occupants:
     uv run python3 enclosure/gen_occupants.py
 
+# Re-export schematics/qreg.net from qreg.kicad_sch.
+#
+# THIS RECIPE DID NOT EXIST UNTIL 2026-08-29 and that was the whole problem.
+# qreg.net is what audit_netlist.py diffs the board against, and what
+# dt_lib.py and sim_pump.py feed the design tests from - three consumers of
+# a file that nothing regenerated. It was hand-carried, so its agreement
+# with the schematic was asserted by nobody: a schematic defect that ERC
+# filed as a warning (see the ERC gate in pcb-verify) never reached the
+# netlist, and every downstream gate stayed green against a schematic that
+# no longer existed. audit_netlist.py now re-exports and compares on every
+# run; this is the command it tells you to run when they differ.
+netlist:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd schematics
+    {{KICAD}} sch export netlist --format kicadsexpr -o qreg.net qreg.kicad_sch
+    echo "schematics/qreg.net"
+
 # THE MECHANICAL GATES. All three, with a real exit code. Slow (minutes).
 #
 # Until the 2026-08-25 fit test there was one gate, and it passed a case
@@ -678,11 +696,87 @@ pcb-verify:
     fail=0
     echo "== netclasses survived the last SaveBoard =="
     {{KPY}} restore_qreg_pro.py --check 2>&1 | grep -v stdpbase || fail=1
-    echo "== ERC =="
-    {{KICAD}} sch erc --severity-error --exit-code-violations \
-        --format json -o /tmp/kybos-erc.json qreg.kicad_sch 2>&1 \
-        | grep -E "^Found" || fail=1
+    echo "== ERC at ALL severities: the SHAPE of every violation, asserted =="
+    # THE HOLE THIS CLOSES, and it is the ERC twin of the DRC one below.
+    # This gate used to be one line:
+    #
+    #   kicad-cli sch erc --severity-error ... | grep -E "^Found" || fail=1
+    #
+    # which asserted NOTHING. `grep "^Found"` matches "Found 0 violations" and
+    # "Found 99 violations" alike, `--exit-code-violations` was thrown away by
+    # the pipe, and /tmp/kybos-erc.json was written and never opened by
+    # anybody. The whole ERC bar was the word "Found".
+    #
+    # It was also filtered. KiCad files most connectivity faults at WARNING
+    # severity by default and qreg.kicad_pro carries NO erc severity overrides
+    # at all, so `--severity-error` cannot see them. Proof, on this board:
+    # changing ONE CHARACTER at qreg.kicad_sch:6811 - global label
+    # "N_EFUSE_EN" -> "N_EFUSE_En" - splits the eFuse enable net so U12's
+    # enable pin is no longer driven. At --severity-error that is "Found 0
+    # violations" and `just pcb-verify` prints BAR GREEN. At --severity-all it
+    # is 18: two similar_labels and one isolated_pin_label. A board that can
+    # never turn its input protection on, and a green bar.
+    #
+    # So: ONE pass, at --severity-all, and the assertion is the exact multiset.
+    # Deliberately NOT a MUST_BE_ZERO list of type names - a list like that
+    # fails open on any class it forgot to name, and forgetting is the whole
+    # failure mode here. Anything not in ALLOWED fails, by construction.
+    # Delete first: if kicad-cli fails, a leftover JSON from a previous run
+    # would be read instead and the gate would pass on stale evidence.
+    rm -f /tmp/kybos-erc.json
+    {{KICAD}} sch erc --severity-all --format json \
+        -o /tmp/kybos-erc.json qreg.kicad_sch 2>&1 | grep -E "^Found"
+    {{KPY}} - <<'PY' || fail=1
+    import collections, json, sys
+    d = json.load(open('/tmp/kybos-erc.json'))
+    v = [x for s in d.get('sheets', []) for x in s.get('violations', [])]
+    byt = collections.Counter(x['type'] for x in v)
+
+    # THE ONE ACCEPTED CLASS, at its exact count. The 15 off-grid endpoints
+    # are the Dickson ladder: C40-C46 and D6-D13, whose pin 1 sits on the
+    # 0.2159/0.4826 mm sub-grid the pump's hand placement put it on. They are
+    # connected - every one is a real wire endpoint on the pin - and KiCad
+    # calls them out only because they are not on the 1.27 mm connection grid.
+    ALLOWED = {'endpoint_off_grid': 15}
+    # ...and the exact 15, by name, so a NEW off-grid pin cannot hide inside
+    # the allowance of an old one. This is the same discipline as the DRC
+    # block's EDGE_SILK set.
+    NAMED = {'Symbol %s Pin 1 [%s]' % (r, k) for r, k in
+             [('C%d' % n, 'Passive, Line') for n in range(40, 47)] +
+             [('D%d' % n, 'K, Passive, Line') for n in range(6, 14)]}
+
+    shape = []
+    # 1. no ERRORS at all. Asserted on severity, not on a type list.
+    errs = [x for x in v if x['severity'] == 'error']
+    shape.append(('no error-severity violation (%d)' % len(errs), not errs))
+    # 2. NOTHING outside the accounted set. This is the clause that makes the
+    #    gate closed rather than open: a class nobody anticipated fails here.
+    stray = sorted(t for t in byt if t not in ALLOWED)
+    shape.append(('no violation class outside %s (stray: %s)'
+                  % (sorted(ALLOWED), stray or 'none'), not stray))
+    # 3. the allowed class at its exact count, in BOTH directions - fixing
+    #    these is allowed, fixing them and not saying so is not.
+    for t, n in sorted(ALLOWED.items()):
+        shape.append(('%s == %d (got %d)' % (t, n, byt.get(t, 0)),
+                      byt.get(t, 0) == n))
+    # 4. and by name
+    got = {i.get('description', '?') for x in v
+           if x['type'] == 'endpoint_off_grid' for i in x['items']}
+    shape.append(('endpoint_off_grid names exactly the C40-C46 / D6-D13 '
+                  'ladder (%s)' % (sorted(got ^ NAMED) or 'exact'),
+                  got == NAMED))
+
+    print('  %d violations at ALL severities: %s'
+          % (len(v), dict(sorted(byt.items()))))
+    for name, good in shape:
+        print('    %s  %s' % ('ok ' if good else 'BAD', name))
+    ok = all(g for _, g in shape)
+    print('  ERC %s' % ('OK - only the documented off-grid set' if ok
+                        else 'FAILED'))
+    sys.exit(0 if ok else 1)
+    PY
     echo "== DRC (15 U1 pad-to-edge + 2 SW3/H4 courtyard: the documented set) =="
+    rm -f /tmp/kybos-drc.json          # never read a stale report
     {{KICAD}} pcb drc --severity-error --format json \
         -o /tmp/kybos-drc.json qreg.kicad_pcb 2>&1 | grep -E "^Found"
     {{KPY}} - <<'PY' || fail=1
@@ -807,6 +901,7 @@ pcb-verify:
     # So: run DRC again with NO severity filter and assert the SHAPE of what
     # comes back. Errors are re-checked here too, by exclusion, so a new error
     # class cannot slip through the gap between the two passes.
+    rm -f /tmp/kybos-drc-all.json      # never read a stale report
     {{KICAD}} pcb drc --severity-all --format json \
         -o /tmp/kybos-drc-all.json qreg.kicad_pcb 2>&1 | grep -E "^Found"
     {{KPY}} - <<'PY' || fail=1

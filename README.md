@@ -32,7 +32,8 @@ algorithm behind it.
 
 Being precise about which quantum effect, because this class of device attracts
 the "everything is quantum at the bottom" criticism and it deserves a real
-answer. The diode is an MMSZ5240B, 10 V, biased from a 17.7 V rail. Breakdown
+answer. The diode is an MMSZ5240B, 10 V, biased from the **19.87 V** rail
+(§ below; 17.7 V was rev A's deleted boost rail). Breakdown
 below about 5 V is Zener tunnelling; above about 7 V it is avalanche
 multiplication by impact ionisation. **At 10 V this is an avalanche source, and
 tunnelling contributes essentially nothing.** The randomness is quantum in the
@@ -122,10 +123,12 @@ comparator; `U1` is the radio module, deliberately overhanging the east edge so
 its antenna radiates into free air instead of over the ground pour. The shield
 zone is silkscreened because a copper-foil lid grounds to `TP8`/`TP9`.
 
-Nine test points bring out every stage — `TP1` the avalanche node itself, `TP4`
-and `TP5` the two raw channel bits, `TP6` the avalanche rail (18 V on rev A,
-**19.87 V on rev B**). The pre-XOR measurement above is just a logic analyser on
-`TP4` and `TP5`.
+Fourteen test points bring out every stage on **both** channels — `TP1`/`TP10`
+the two avalanche nodes, `TP4` and `TP5` the two raw channel bits, `TP6` the
+avalanche rail (18 V on rev A, **19.87 V on rev B**), and `TP14`/`TP15` the
+serial console. The pre-XOR measurement above is just a logic analyser on `TP4`
+and `TP5`. They are `TP1`–`TP12`, `TP14`, `TP15`; there is no `TP13`. Full map
+in [`docs/BRING-UP.md`](docs/BRING-UP.md) §4.
 
 Full schematic: [`docs/img/schematic.svg`](docs/img/schematic.svg) · KiCad 10
 sources in [`schematics/`](schematics/)

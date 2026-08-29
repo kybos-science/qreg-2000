@@ -72,8 +72,10 @@ def _bead_box(nl):
 
 MODEL_BOX = {
     # C2's retention under DC bias. Class-II ceramics lose capacitance with
-    # applied volts; the repo's HV-rail doctrine is ~half at 17.7 V, and at
-    # 5 V a 10 uF X5R typically keeps 50-80 %.
+    # applied volts; the repo's HV-rail doctrine is ~half at the HV rail's
+    # 19.87 V (the comment said 17.7 V until 2026-08-29 - rev A's deleted
+    # boost rail), and at 5 V a 10 uF X5R typically keeps 50-80 %. Only the
+    # 5 V figure is used here; the HV number is cited for context.
     'c2eff': (0.70, [0.50, 0.70, 1.00]),
     'rfb':   (600.0, [300.0, 600.0, 1200.0]),   # measured irrelevant, swept anyway
 }

@@ -30,6 +30,7 @@ RT1,10k_B3380,R_0603_1608Metric,180,Bottom,"Charger thermistor, BACK side, must 
 U1,ESP32-C6-MINI-1,ESP32-C6-MINI-1,315,Top,"315 deg rotation, the only non-cardinal placement on the board. Radiator must point NORTH-EAST over the chamfer, off the board. FIRST-ARTICLE OPTICAL CHECK, before the run is released."
 U2,LM393,SOIC-8_3.9x4.9mm_P1.27mm,0,Top,LM393 SOIC-8: pin 1 marker.
 U3,MCP73833-FCI,MSOP-10_3x3mm_P0.5mm,0,Top,MCP73833 MSOP-10: pin 1 marker.
+U4,TLV75533P,SOT-23-5,0,Top,TLV75533P SOT-23-5 LDO: pin 1 marker. A 5-pin regulator fitted reversed puts VIN on the GND pin.
 U7,USBLC6-2SC6,SOT-23-6,0,Top,USBLC6-2SC6 SOT-23-6.
 U8,USBLC6-2SC6,SOT-23-6,0,Top,USBLC6-2SC6 SOT-23-6.
 U9,S-8240ADQ,SOT-23-6,0,Top,S-8240ADQ SOT-23-6 cell protection.

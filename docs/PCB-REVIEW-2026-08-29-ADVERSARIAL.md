@@ -456,8 +456,13 @@ Two things I will not sign off, both already flagged in the repo and both worth
 putting in the order remarks rather than assuming:
 
 1. **`FID3`'s courtyard is 0.4 mm from `SW3`'s** and its nearest silkscreen ink is
-   1.840 mm — which clears a 2× and 3× fiducial keep-out but **not a 4× (r = 2.0 mm)**
-   one. No Eurocircuits assembly spec is checked into this repo. **Ask them for the
+   **1.420 mm** — which clears a 2× keep-out (r = 1.0 mm) but **not a 3×
+   (r = 1.5 mm)**. *(This item said 1.840 mm, "clears a 2× and 3× but not a 4×",
+   until 2026-08-29. 1.840 was taken from the designator's text ANCHOR at
+   1.95 mm rather than from the plotted glyph; measured off
+   `qreg-F_Silkscreen.gbr` the real figures are FID1 **1.000**, FID2 **1.420**,
+   FID3 **1.420**, so the conclusion inverts and **`FID1`, not `FID3`, is the
+   tightest**. `verify_fab_package.py` now re-measures all three on every run.)* No Eurocircuits assembly spec is checked into this repo. **Ask them for the
    number.** Mitigating: `SW3` is through-hole, so it is not on the board during the
    SMT run that reads the fiducials — but that depends on assembly order, which is
    also worth stating in the order.

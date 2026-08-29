@@ -216,7 +216,7 @@ the failure this project keeps having.
 
 | Parts | Why not generic |
 |---|---|
-| **C1, C19, C23** | HV-rail decoupling at ~17.7 V bias. A 25 V X5R loses roughly half its capacitance at that bias; the voltage rating and the dielectric *are* the part |
+| **C1, C19, C23** | HV-rail decoupling at ~19.87 V bias. A 25 V X5R loses roughly half its capacitance at that bias; the voltage rating and the dielectric *are* the part. (This table said 17.7 V until 2026-08-29 — rev A's TPS61040 boost rail, deleted on 2026-08-27. The rev B Dickson pump settles at 19.87 V, so the derating argument was understating its own bias by 2.2 V. The 50 V part choice is unchanged and is now better justified, not worse.) |
 | **R2, R14** | Avalanche bias resistors, ~1.8 µA. They set the noise source's operating point — tolerance and long-term stability are error terms in the entropy, not margins in a datasheet |
 | **C40–C46** | Charge-pump flying capacitors. C0G/NP0 required |
 | **C5, C11** | C0G, same argument |
@@ -579,7 +579,7 @@ put that reason on the BOM line.
   obsolete; the 100 V siblings in the same 0603 X7R family are over-specified
   on voltage, which helps. Recorded as a deviation.
 - **DC-bias derating is reasoned, not measured.** The 50 V X7R choice for
-  C1/C19 follows from the ~17.7 V rail, but nobody has pulled the Samsung
+  C1/C19 follows from the ~19.87 V rail, but nobody has pulled the Samsung
   `CL31B475KBHNFNE` bias curve. If the HV-rail capacitance turns out to be
   load-bearing rather than generous, check the curve rather than the rating.
 - **White pip LEDs are a different family** from the red/green/blue. Würth
@@ -657,12 +657,12 @@ self-contradictory, not merely unfound.
 | 3 | **Does your CAM read a KiCad 10 `.kicad_pcb` natively, and does native upload auto-extract the CPL?** | They name KiCad as a supported native CAD format but publish **no supported-version statement at all** — KiCad 10 appears nowhere. Native upload is what auto-extracts placement; if it does not read our file we are on gerbers + our own CPL, which changes what has to be right in this package |
 | 4 | **Is post-assembly aqueous cleaning available, and at what cost?** | Not one of their 19 assembly guideline pages mentions cleaning. This is a documentation gap, not an unfound page |
 | 5 | **Is a 315° component rotation supported by your assembly line and CPL import?** | Their pin-1/zero-point guideline cites IEC 61188-7 and gives only cardinal examples ("90° rotation is CCW"). Nothing confirms *or* rules out arbitrary angles |
-| 6 | **Do the GPR/GPC generic ranges stock the E96 values we need** — 249 Ω, 4.02 kΩ, and 1.24 MΩ if it were not MPN'd — **and do they cover C0G/NP0 dielectric?** | The generic-part guideline documents X5R and X7R suffixes and gives no E96 or C0G examples. If they do not, those lines need MPNs |
+| 6 | **Do the GPR/GPC generic ranges stock the E96 values we need** — **`R58` 249 Ω** (`GPR0603249R`), **`R43` 4.02 kΩ** (`GPR06034K02`), **`R64` 1.78 kΩ** (`GPR06031K78`) and **`R67` 43.2 kΩ** (`GPR060343K2`), plus 1.24 MΩ if it were not MPN'd — **and do they cover C0G/NP0 dielectric?** | The generic-part guideline documents X5R and X7R suffixes and gives no E96 or C0G examples. If they do not, those lines need MPNs. **`R64` and `R67` are the two that matter**: both are flagged CIRCUIT-CRITICAL in the BOM — `R64` sets the eFuse current limit (1.09/1.17/1.24 A) and `R67` is the UVLO divider's low leg, which also clamps `VEN` inside its 7 V absolute maximum. If the answer to this question is "no", those are the two lines that break, and this question listed only 249 Ω and 4.02 kΩ until 2026-08-29 — i.e. it omitted both of them |
 | 7 | **Does a chamfered (convex) outline pool without surcharge?** | Their mechanical-layer guideline does not mention chamfered outlines at all. The only chamfer-adjacent pooled item is edge-connector bevelling, which is a different thing |
 | 8 | ~~**Confirm 1.55 mm, and ignore the 1.6 mm in the gerber job file**~~ **RESOLVED 2026-08-28** | The board now carries a real stackup summing to exactly 1.55 mm; the gbrjob agrees. See §8 |
 | 9 | **What does "via filling with resin" cost, for a 16-hole subset and for all 164 vias?** | The option is on the PCB proto parameter table (*"Via Fill with resin (optional)"*, *"Extra options: Via Filling with resin"*) and the technical guideline gives the full envelope and names the material (TAIYO THP-100 DX1) — but **no price appears on any static page**, including the downloads index, which carries no price list at all. Only the configurator quotes it. This is the single biggest yield decision on the assembled boards: see [ORDER-REMARKS item 3](ORDER-REMARKS.md) |
 | 10 | **What exactly do you want in the "up to the board edge" mechanical layer?** | Their copper-and-the-board-edge page states the exemption in one sentence and specifies **nothing** about the artefact — no required graphic, no layer name, no marking style. The only named layers anywhere in their documentation are "panel plan" and "Via Filling". We have supplied `qreg-EdgePads.gbr` with each pad's true outline and a note; if they want something else, it is a five-minute change |
-| 11 | **What fiducial keep-out radius does your placement process need?** | The fiducials page gives fiducial *geometry* (1.5 mm dot, 2.75 mm cross) and no clearance figure at all. `FID3` clears a 3× keep-out and not a 4×. See [ORDER-REMARKS item 9](ORDER-REMARKS.md) |
+| 11 | **What fiducial keep-out radius does your placement process need?** | The fiducials page gives fiducial *geometry* (1.5 mm dot, 2.75 mm cross) and no clearance figure at all. **Measured off the shipped silkscreen: `FID1` 1.000 mm, `FID2` and `FID3` 1.420 mm — so none of the three clears a 3× keep-out (r = 1.5 mm) and `FID1` sits exactly on the 2×.** (This row said "`FID3` clears a 3× keep-out and not a 4×" until 2026-08-29, from the same bad 1.840 mm figure item 9 carried; `verify_fab_package.py` now re-measures all three from the gerber on every run.) See [ORDER-REMARKS item 9](ORDER-REMARKS.md) |
 | 12 | **Can you produce a 0.60 mm finished plated slot on PCB proto?** | The published minimum is *"0.50mm finished size (ENDSIZE)"* and the proto tool list is *"0.5mm, 1.2mm and 2.0mm"*; plated TOOLSIZE = ENDSIZE + 0.100 mm implies a 0.70 mm tool that is not on the list. Nothing published says 0.60 mm is or is not producible. These four slots are `J2`'s only through-hole retention |
 | 13 | **Can you fit and solder one consigned through-hole part AFTER the wash?** | `SW3`. See §5.1. Either answer is usable; we need to know which |
 
@@ -681,7 +681,8 @@ than offering a plausible number.
 `schematics/qreg.kicad_pcb` now carries an explicit `(stackup …)` block, and
 `qreg-job.gbrjob` reports `BoardThickness: 1.55` matching
 `docs/REVB-INTERFACE.md` §1 (FROZEN), with `Finish: ENIG` matching order
-remark 6. It sums to **exactly** 1.550 mm:
+remark **7** (this said remark 6 until 2026-08-29; 6 is the post-assembly
+wash, 7 is the surface finish). It sums to **exactly** 1.550 mm:
 
 | layer | mm | source |
 |---|---|---|

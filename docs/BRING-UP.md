@@ -226,11 +226,12 @@ consistent with the design, and anything approaching half an amp is not.**
 
 ## 4. Where the test points are
 
-There are **nine** test points, and as this was written **every one of them is
-on the analogue chain** — there are none on any power rail
+There are **fourteen** test points — `TP1`–`TP12`, `TP14`, `TP15`. **There is
+no `TP13`**; it was planned for `N_EFUSE_ILM` and never placed (§6.3 tells you
+to measure across `R64` instead). Every one of the fourteen is on the analogue
+chain or the console — there are still none on any power rail
 (`docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md` §7 item 5, which recommends adding
-them). Check the board you have in your hand: pads may have been added to this
-order.
+them).
 
 | Pad | Net | What it is |
 |---|---|---|
@@ -242,16 +243,37 @@ order.
 | `TP6` | `+18V` | The avalanche rail |
 | `TP7` | `+5VA` | The filtered analogue supply |
 | `TP8`, `TP9` | `GND` | Ground |
+| `TP10` | `N_AV2` | **Channel B** avalanche node — `D2`'s cathode |
+| `TP11` | `N_CMP2` | **Channel B** comparator − input, after the AC coupling |
+| `TP12` | `N_REF2` | **Channel B** comparator + input, its tracking reference |
+| `TP14` | `UART0_RX` | Console receive (module pad 30) |
+| `TP15` | `UART0_TX` | Console transmit (module pad 31) |
 
-Source: `schematics/gen_qreg_sch.py`, `TP1`–`TP9` entries.
+Source: the board itself — the `Reference` fields of `schematics/qreg.kicad_pcb`,
+cross-checked against `schematics/qreg.net`. `TP10`–`TP12` and `TP14`/`TP15` are
+placed by `schematics/add_prefab_pads.py`, not by `gen_qreg_sch.py`, which is
+why reading the schematic generator alone undercounts them.
+
+**This section said "nine" and listed `TP1`–`TP9` until 2026-08-29**, and it
+was wrong in the way that costs bench time: it told you channel B had no pads
+when it has three, and §9.4 was written around a channel B that could not be
+localised when it can. (The rail fallbacks below are unaffected — `C49`, `R64`
+and the rest really do have no pads.) `README.md`'s "Nine test points bring out
+every stage" and `docs/QREG-2000-USB.md`'s "the nine test points" carried the
+same count and are corrected too.
 
 **`TP2` and `TP3` are no longer on the north edge.** They moved next to their own
 nodes. Any older instruction that says "the probe row along the top" is stale
 (`docs/VALIDATION.md`, final section).
 
-**Channel B has no test pads at all.** `N_AV2`, `N_CMP2` and `N_REF2` are bare
-nets. If channel B is dead you can see that at `TP5` and you cannot localise it
-anywhere (`docs/PRE-FAB-REVIEW.md` §5.2, §5.3). Plan for that in §9.4.
+**Channel B is now fully instrumented.** `N_AV2`, `N_CMP2` and `N_REF2` were bare
+nets and are not any more — `TP10`, `TP11` and `TP12` bring out exactly the three
+nodes channel A had and channel B did not, which is the symmetry repair
+`docs/CHANNEL-SYMMETRY.md` describes. If channel B is dead you can localise it
+the same way you localise channel A: `TP10` for the avalanche node, `TP11`/`TP12`
+for the comparator's two inputs, `TP5` for its output. The old warning here —
+that a dead channel B could be seen at `TP5` and nowhere else
+(`docs/PRE-FAB-REVIEW.md` §5.2, §5.3) — no longer applies to this board.
 
 For the rails with no test point, probe here instead:
 
@@ -452,10 +474,16 @@ measured — the first-article measurement is the acceptance criterion"
 
 **Where to probe.** As this was written there is **no test pad on
 `N_EFUSE_ILM`** — it was recommended as the highest-value single pad on the
-board and had not landed (`docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md` §7 item
-4; confirmed against `schematics/qreg.net`, which has `TP1`–`TP9` only). Check
-your actual boards. If there is no pad, measure **across `R64`**, the 1.78 kΩ
-0603 beside `U12`.
+board and did not land (`docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md` §7 item 4).
+**There is no `TP13`.** The board carries `TP1`–`TP12`, `TP14`, `TP15`, and the
+five pads that were added are `TP10`/`TP11`/`TP12` (channel B) and
+`TP14`/`TP15` (UART0) — the ILM pad was proposed alongside them and was the one
+that did not make it. Measure **across `R64`** instead, the 1.78 kΩ 0603 beside
+`U12`.
+
+*(This paragraph said the pad list was "confirmed against `schematics/qreg.net`,
+which has `TP1`–`TP9` only" until 2026-08-29. `qreg.net` has all fourteen; §4
+now reads them off the board.)*
 
 **What it tells you.** The ILM pin is a **current monitor as well as the
 limit-setting pin**: the review gives its gain as **276 µA/A**. Measuring the
@@ -661,13 +689,19 @@ You will see it at `TP4` (`BIT_A`) or `TP5` (`BIT_B`) — one of them stuck.
 **If channel A is dead**, you can localise it: `TP1` (avalanche node), `TP2`
 (comparator −), `TP3` (comparator +).
 
-**If channel B is dead, you cannot** — `N_AV2`, `N_CMP2` and `N_REF2` have no
-pads. You will be probing component pads: `D2` (the second MMSZ5240B zener),
-`R14` (its 1.24 MΩ bias resistor), `Q3` (the second MMBT2222A amplifier), and
-`U2`'s second comparator. This asymmetry is recorded as a known gap in
-`docs/PRE-FAB-REVIEW.md` §5.2–5.3, along with the observation that the three
-exposed pads on channel A are themselves a small systematic difference between
-two channels that are supposed to be statistically equivalent.
+**If channel B is dead, localise it the same way**: `TP10` (avalanche node),
+`TP11` (comparator −), `TP12` (comparator +). Those three pads landed with the
+channel-symmetry repair (`docs/CHANNEL-SYMMETRY.md`), and they are deliberately
+the same three nodes channel A exposes, so the two channels are probed
+identically.
+
+*(This paragraph said "**If channel B is dead, you cannot**" and sent you to
+`D2`, `R14`, `Q3` and `U2`'s second comparator until 2026-08-29. That was true
+before `TP10`–`TP12` landed and stopped being true when they did. The
+asymmetry it described — three exposed pads on channel A and none on B, itself
+a systematic difference between two channels that are supposed to be
+statistically equivalent — is the thing the repair removed;
+`docs/PRE-FAB-REVIEW.md` §5.2–5.3 records the original gap.)*
 
 **Do not conclude "dead channel" until `+5VA` and `+18V` have been confirmed
 present** — both channels share both rails, but a marginal rail will take out

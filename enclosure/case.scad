@@ -22,19 +22,37 @@
 //   argument is inverted. Rev A flipped y for the same reason. The flip
 //   costs one function and buys a right-handed model.
 //
-// PARTS, all printed support-free:
-//   base   part="base"   floor down on the plate
-//   top    part="top"    FACE down on the plate  (part="top_print")
-//   cap    part="cap"    collapse keycap, TOP FACE down (part="cap_print")
-//   tile   part="tile"   translucent quincunx, pip faces down
-//   die    part="die"    the raised die plateau, TOP FACE DOWN
-//   gauge  part="gauge"  rocker go/no-go plug gauge (a tool, not a part)
+// PARTS, all printed support-free. SEVEN, not six -- this list said six and
+// omitted the keycap gap coupon until 2026-08-29, while enclosure/README.md,
+// the root README.md ("5 printed parts + 2 gauges") and docs/print-profile.md
+// all counted seven and the coupon was on a plate in the print document:
+//   base     part="base"      floor down on the plate
+//   top      part="top"       FACE down on the plate  (part="top_print")
+//   cap      part="cap"       collapse keycap, TOP FACE down (part="cap_print")
+//   tile     part="tile"      translucent quincunx, pip faces down
+//                             (part="tile_print")
+//   die      part="die"       the raised die plateau, TOP FACE DOWN
+//                             (part="die_print" -- what print-profile.md plates)
+//   gauge    part="gauge"     rocker go/no-go plug gauge (a tool, not a part)
+//   capgauge part="capgauge"  keycap gap coupon, qreg2000-capgauge.stl
+//                             (a tool, not a part; plated with the die)
 //
 // Fonts: OPENSCAD_FONT_PATH=../brand/fonts
 // =====================================================================
 
-part = "assembly";   // base|top|top_print|cap|cap_print|tile|gauge|plate|assembly
-                     // |exploded|fitcheck|internal|minclear|section
+// EVERY TARGET THE DISPATCHER ACCEPTS, and it is derived from the dispatcher
+// at the foot of this file rather than remembered. The old legend named
+// fourteen and the dispatcher accepted twenty-two: `die_print` and `capgauge`
+// -- both REQUIRED by docs/print-profile.md -- and `captravel`, which SPEC.md
+// says runs in `just gates`, were all missing from it, so a reader following
+// this line could not print the die or the coupon and did not know the travel
+// gate existed. Corrected 2026-08-29; keep it in step with the `if` chain.
+part = "assembly";   // PRINTABLE : base|top|top_print|cap|cap_print|tile
+                     //             |tile_print|die|die_print|gauge|capgauge
+                     // VIEWS     : assembly|exploded|section|plate|base_lit
+                     // GATES     : fitcheck|internal|minclear|captravel
+                     //             |probes|manifest
+                     // INCLUDE   : none  (suppresses the dispatch entirely)
 
 $fa = 3; $fs = 0.4;
 eps = 0.01;
@@ -78,8 +96,13 @@ under_scheme = "cyan";   // "cyan" (cyan floors on black) | "white"
 // and the fallback if the board refuses is cap_style="baseline" (SPEC 7.6).
 sw3_prop     = true;     // true  = SW3 at board (86.59,60), ask A1' <- SHIPPING
                          //         REQUIRED by cap_style="tight".
-                         // false = SW3 wherever the BOARD file has it,
-                         //         which is (82.5,55) until it moves
+                         // false = SW3 wherever the BOARD file has it.
+                         //         AS OF 2026-08-28 THAT IS ALSO (86.59,60):
+                         //         A1' LANDED (commit 05b246c), so both
+                         //         branches now select the same point and
+                         //         this flag changes nothing. Exactly what
+                         //         the note at sw3_board below predicted.
+                         //         It was (82.5,55) before the move.
 // ONE RULE FOR EVERY FLAG IN THIS BLOCK, adopted 2026-08-28 and AMENDED
 // the same day. It used to read:
 //
@@ -1708,9 +1731,10 @@ module seam_ink() color("#4FC3E0") {
 // SPLIT IN TWO, AND THE SPLIT IS THE POINT. The two ink layers on this face
 // are not the same material and must not travel together: type_cyan() sits
 // in a cut_cyan 0.60 mm deboss, which is BELOW the Z 0.60 filament swap and
-// therefore prints Quantum Cyan; type_dark() sits in a cut_dark 0.25 mm
+// therefore prints Quantum Cyan; type_dark() sits in a cut_dark 0.45 mm
 // deboss, which is ABOVE it and prints in BODY COLOUR, reading by shadow
-// alone. The Greek line is the only thing on cut_dark.
+// alone. (0.45 since the owner approved it on 2026-08-29, up from 0.25 --
+// this comment still said 0.25 for a day after the constant moved.) The Greek line is the only thing on cut_dark.
 //
 // They were one module, and render_parts.scad handed the whole of it to the
 // render as group "cyan" — one STL, one Quantum Cyan shader. STL export

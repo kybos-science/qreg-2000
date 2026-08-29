@@ -62,11 +62,25 @@ NOT_POPULATED = re.compile(r'^(TP\d+|H\d+|FID\d+|G\d+)$')
 # the same package and value. Each entry is the electrical reason, and each
 # reason is why a substitution would not be caught by any test we run.
 CRITICAL = {
-    'C1':  'HV rail decoupling at ~17.7 V bias. A 25 V X5R loses roughly half '
+    # THE BIAS IS 19.87 V, NOT 17.7. 17.7 was rev A's TPS61040 BOOST rail;
+    # that circuit (U5, L1, D4, R28-R30, C18) was deleted on 2026-08-27 and
+    # replaced by the 7-stage Dickson charge pump, whose rail settles at
+    # 19.87 V - open-circuit 8 x (3.3 - 0.5) = 22.4 V less 159k of Dickson
+    # output impedance, solved against the zener at 10 V (gen_qreg_sch.py,
+    # the R2 comment). Every rev B document says 19.87: README.md, BRING-UP
+    # 5.6 ("Expect 19.87 V, not 18 V"), VALIDATION, EU-COMPLIANCE 1.
+    # These three strings said 17.7 until 2026-08-29 and went out in the
+    # DISTRIBUTOR BOM - the RoHS/REACH technical-file BOM, whose whole point
+    # is that every line has a declaration behind it - so the order package
+    # understated the bias of the very argument it was making, by 2.2 V.
+    # The part choice does not move: 50 V was right at 17.7 and is righter
+    # at 19.87. C1 sits across +18V/GND and C19/C23 across +HV_RAW/GND, with
+    # only R1's 1k at ~8 uA between them, so all three see the full rail.
+    'C1':  'HV rail decoupling at ~19.87 V bias. A 25 V X5R loses roughly half '
            'its capacitance at this bias; the dielectric and voltage rating are '
            'the part, not a preference.',
-    'C19': 'HV rail decoupling at ~17.7 V bias. Same reason as C1.',
-    'C23': 'HV rail 100nF at ~17.7 V bias. 50 V X7R required.',
+    'C19': 'HV rail decoupling at ~19.87 V bias. Same reason as C1.',
+    'C23': 'HV rail 100nF at ~19.87 V bias. 50 V X7R required.',
     'R2':  'Avalanche bias resistor, ~1.8 uA. Sets the noise source operating '
            'point; tolerance and long-term stability are error terms in the '
            'entropy, not in a datasheet margin.',
@@ -137,12 +151,52 @@ ORIENT = {
            'instead of auto-retrying, x3 inverts the enable and turns pin 2 '
            'into an OVLO input, and x5 turns pin 6 into a discharge pin. '
            'Two of the three change what a pin does.',
+    # U4 was ABSENT from this table until 2026-08-29 - the only populated IC
+    # with no entry, and therefore the only one missing from the first-article
+    # optical checklist. It sits at 0 deg, so the rotation fallback below never
+    # picked it up. assert_every_ic_is_orientation_checked() now makes that
+    # class of omission impossible; this note is what the operator reads.
+    'U4':  'TLV75533P SOT-23-5 LDO: pin 1 marker. A 5-pin regulator fitted '
+           'reversed puts VIN on the GND pin.',
     'J2':  'USB-C receptacle: mouth to the north board edge.',
     'J3':  'JST-PH cell connector: keying wall outward.',
     'J4':  'JST-PH rocker pigtail: keying wall outward.',
     'RT1': 'Charger thermistor, BACK side, must press the cell face.',
     'BZ1': 'Piezo, BACK side, vents south.',
 }
+
+# EVERY POPULATED IC MUST BE IN THAT TABLE, and this is what makes it so.
+#
+# placement_check.csv is described in production/README.md 1 as "the
+# first-article optical checklist", and it is written from ORIENT plus one
+# fallback: a part is auto-added only when `rotation % 90 != 0`. That fallback
+# catches U1's 315 deg and nothing else, so an IC sitting at a cardinal angle
+# appears in the checklist ONLY if a human remembered to type it in here.
+#
+# One did not. U4 - TLV75533PDBVR, the 3.3 V LDO, SOT-23-5, 0 deg - was the
+# only populated IC absent from the checklist, for as long as the checklist
+# has existed. Every other U had an entry; U4 had none, and nothing noticed,
+# because the table is hand-maintained and hand-maintained tables are checked
+# by whoever is looking.
+#
+# So it is not hand-checked any more. An IC has a pin 1 by construction, so
+# "every populated U is orientation-critical" is a rule and not a judgement,
+# and it can be asserted. This refuses rather than warns: a first-article
+# checklist that silently omits a part is worse than no checklist, because the
+# operator reads it as complete.
+def assert_every_ic_is_orientation_checked(populated_refs):
+    missing = sorted((r for r in populated_refs
+                      if re.match(r'^U\d+$', r) and r not in ORIENT),
+                     key=refkey)
+    if missing:
+        raise SystemExit(
+            'gen_production.py: %d populated IC(s) have no ORIENT entry and '
+            'would be silently absent from the first-article optical '
+            'checklist: %s.\nplacement_check.csv only auto-adds a part when '
+            'its rotation is non-cardinal, so a 0/90/180/270 deg IC that is '
+            'not named in ORIENT is never checked by anyone. Add it, with '
+            'the pin-1 instruction an operator can act on.'
+            % (len(missing), ', '.join(missing)))
 
 # ---------------------------------------------------------------------------
 # Eurocircuits generic part numbers.
@@ -248,6 +302,55 @@ def refkey(r):
     return (m.group(1), int(m.group(2))) if m else (r, 0)
 
 
+
+# THE DISTRIBUTOR PART NUMBER MUST LOOK LIKE THE DISTRIBUTOR IT NAMES.
+#
+# qreg_bom_distributor.csv is the RoHS/REACH technical-file BOM: its whole
+# purpose is that every line has a declaration behind it, and a declaration
+# needs an order code somebody can actually order against.
+#
+# D3 and D14 carried "1157670" against distributor "Digi-Key" for as long as
+# the file has existed. That is not an orderable Digi-Key part number - it is
+# Digi-Key's internal PRODUCT-DETAIL ID, the trailing digits of the
+# /products/detail/ URL. You cannot put it in a cart or on a purchase order.
+# It was the ONLY row of 53 whose code did not match its distributor's format,
+# and nothing looked, because nothing had ever been asked to.
+#
+# So the shape is asserted per distributor. This is deliberately a FORMAT
+# check and not a lookup: it cannot tell you the number is for the right part,
+# only that it is the right KIND of number - which is exactly the failure that
+# happened, and is the part that can be checked offline.
+DPN_SHAPE = {
+    # Digi-Key order codes end -ND (CT/TR/DKR variants included). A bare run
+    # of digits is the product-detail ID and is rejected by name.
+    'Digi-Key':     (re.compile(r'-ND$'),
+                     "Digi-Key order codes end in '-ND'. A bare numeric code "
+                     "is the product-detail ID from the URL, not an orderable "
+                     "part number."),
+    # Eurocircuits generics are their own house codes, GPR/GPC.
+    'Eurocircuits': (re.compile(r'^GP[RC]'),
+                     "Eurocircuits house codes start GPR (resistor) or GPC "
+                     "(capacitor)."),
+}
+
+
+def assert_distributor_pn_format(rows):
+    bad = []
+    for r in sorted(rows, key=lambda r: refkey(r['ref'])):
+        dist, dpn = r.get('dist'), r.get('dpn')
+        if not dist or not dpn or dpn == 'TBD':
+            continue
+        rule = DPN_SHAPE.get(dist)
+        if rule and not rule[0].search(dpn):
+            bad.append((r['ref'], dist, dpn, rule[1]))
+    if bad:
+        for ref, dist, dpn, why in bad:
+            print('FATAL: %s has distributor %s but part number %r. %s'
+                  % (ref, dist, dpn, why), file=sys.stderr)
+        sys.exit('refusing to write a technical-file BOM with %d '
+                 'unorderable distributor part number(s)' % len(bad))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--allow-tbd', action='store_true',
@@ -342,6 +445,8 @@ def main():
         sys.exit('refusing to write a package with %d unresolved item(s)'
                  % len(fatal))
 
+    assert_distributor_pn_format(rows)
+
     # ---- assembly BOM: grouped by part number ----------------------------
     groups = {}
     for r in rows:
@@ -367,8 +472,16 @@ def main():
             # reason is a process-order one: fit it before the wash and the
             # switch is ruined in a way no electrical test detects.
             note = ('DO NOT POPULATE ON THE LINE - FIT AFTER THE WASH. '
+                    # ITEM 6, NOT ITEM 5. The wash was item 5 until fa32638
+                    # inserted "THE CHAMFERED OUTLINE IS INTENTIONAL" ahead of
+                    # it and pushed it to 6; production/README.md was updated
+                    # and this generator was not, so the two files that are
+                    # actually UPLOADED pointed the assembler at the wrong
+                    # remark while the prose beside them was right. Item 5 is
+                    # the outline; item 6 is POST-ASSEMBLY CLEAN; item 11 is
+                    # SW3 DO NOT POPULATE. Corrected 2026-08-29.
                     'Kailh datasheet forbids solvent cleaning; ORDER-REMARKS '
-                    'items 5 and 11'
+                    'items 6 and 11'
                     if g[0] == 'BLOCKED' else
                     'CIRCUIT-CRITICAL' if rs[0]['crit'] else '')
             w.writerow([','.join(r['ref'] for r in rs), len(rs),
@@ -418,6 +531,7 @@ def main():
                         '%.4f' % r['rot'], r['side']])
 
     # ---- first-article placement checklist --------------------------------
+    assert_every_ic_is_orientation_checked([r['ref'] for r in rows])
     with open(os.path.join(OUT, 'placement_check.csv'), 'w', newline='') as f:
         w = csv.writer(f)
         w.writerow(['Designator', 'Value', 'Package', 'Rotation', 'Side',

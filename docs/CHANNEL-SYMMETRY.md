@@ -36,7 +36,7 @@ the plane 0.36 mm below, and — the one that matters — **a surface that colle
 contamination, on a node biased at ~6 µA**.
 
 That second mechanism is not speculative here. It is the same one
-`production/ORDER-REMARKS.md` item 5 uses to *demand* a post-assembly wash: an
+`production/ORDER-REMARKS.md` item 6 (item 6 since 2026-08-29; the wash was item 5 until the chamfered-outline remark was inserted ahead of it) uses to *demand* a post-assembly wash: an
 8 V drop across a 100 MΩ residue film is 80 nA. Applied to the three nodes:
 
 | node | its own impedance | 80 nA of leakage becomes |
@@ -125,7 +125,7 @@ remains is second order and is on the two nodes where it was already smallest.**
 ## 6. What this is not
 
 **It is not a measurement.** Nothing here has been on a bench. The 80 nA
-figure is `ORDER-REMARKS` item 5's own arithmetic, the 0.2 pF is a
+figure is `ORDER-REMARKS` item 6's own arithmetic, the 0.2 pF is a
 plate-capacitor estimate, and whether either is detectable in the output is a
 first-article question. What is asserted is narrower and, I think, sound: a
 *systematic physical difference between two channels that are supposed to be

@@ -34,9 +34,18 @@ JST_MATED = 5.75    # RE-DERIVED 2026-08-27. THE REPO DISAGREED WITH
                     # ITSELF: this constant said 5.0 ("measured by the
                     # owner on the real mated pair, 2026-08-25") while
                     # docs/REVB-INTERFACE.md 4 and 7 both budget 5.75 and
-                    # size the case headroom on it. Neither has a
-                    # datasheet on disk -- docs/datasheets/ holds exactly
-                    # one file, the rocker drawing. For a COLLISION gate
+                    # size the case headroom on it. NEITHER HAS A JST
+                    # DRAWING ON DISK: docs/datasheets/ holds eleven PDFs
+                    # (DMG9926UDM, ESP32-C6-MINI-1, LM2775, LM393,
+                    # MCP73833-4, PCA9955B, PMEG2010AEH, RS601HL-rocker,
+                    # S-8240A, TLV755P, TPS2595) and not one of them is a
+                    # connector drawing. This comment said "holds exactly
+                    # one file, the rocker drawing" until 2026-08-29 -- true
+                    # when written, false since ten PDFs landed, and wrong
+                    # in the direction that matters: it told the next reader
+                    # not to bother looking in a directory that is now
+                    # populated. The finding is unchanged; the reason given
+                    # for it was not. For a COLLISION gate
                     # the larger number is the safe one: an occupant that
                     # is too tall reports a false failure, an occupant
                     # that is too short reports a false PASS, and this
@@ -74,8 +83,11 @@ THT_DROP   = 1.8    # THE SPECIFIED MAXIMUM, not the unspecified one.
                     #   protrusion 2.5 mm  +  0.3 mm for a solder bead at
                     #   the lead tip                        = 2.8
                     # UNVERIFIED against a copy of the standard -- docs/
-                    # datasheets/ holds exactly one file, the rocker
-                    # drawing -- so this is cited, not confirmed, and is
+                    # datasheets/ holds eleven component PDFs and NO COPY OF
+                    # IPC-A-610 (it is a paid standard; see the JST note
+                    # above for the file list, and note that this comment
+                    # also claimed "exactly one file" until 2026-08-29)
+                    # -- so this is cited, not confirmed, and is
                     # flagged like every other height here. It is the
                     # conservative direction: if the real limit is tighter,
                     # the gate is merely stricter than it needs to be.

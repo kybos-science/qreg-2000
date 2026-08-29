@@ -234,13 +234,13 @@ not a capability the board lacks. Not worth tonight.
 
 ## 7. Residual findings — none in the shipped package
 
-1. **The TP13 ghost.** `add_prefab_pads.py`'s docstring ("FIVE TEST PADS …
-   TP13 is EU-COMPLIANCE 4.7.9's own first-article acceptance measurement")
-   and `gen_qreg_sch.py`'s NO_CONNECTS comment ("TP13 on N_EFUSE_ILM covers
-   the diagnostic case instead") both describe a pad that was **refused and
-   does not exist**. A future reader sent to TP13 will not find it.
-   BRING-UP.md has the correct instruction (across R64). Two comment edits,
-   any time; nothing Eurocircuits sees.
+1. **The TP13 ghost — FIXED 2026-08-29.** `add_prefab_pads.py`'s docstring
+   ("FIVE TEST PADS … TP13 is EU-COMPLIANCE 4.7.9's own first-article
+   acceptance measurement") and `gen_qreg_sch.py`'s NO_CONNECTS comment
+   ("TP13 on N_EFUSE_ILM covers the diagnostic case instead") both described
+   a pad that was **refused and does not exist** — six pads named under the
+   word "five". Both comments now say so and point at the real instruction
+   (measure across `R64`, BRING-UP.md §6.3). Nothing Eurocircuits sees.
 2. **The schematic title still says "rev G"** (`qreg.kicad_sch` line 5, and
    therefore `qreg.net`'s title block). The fab package is pinned to rev B in
    all three places that matter and injection-tested, so this is prose drift
@@ -251,10 +251,18 @@ not a capability the board lacks. Not worth tonight.
    instead pinned in the gate as cosmetic. Since the instruction's audience
    is the owner, who knows it, I accept it — but it is a choice, now written
    down here.
-4. **BRING-UP.md §6.3 says qreg.net "has TP1–TP9 only"** — stale since
-   TP10–15 landed, and self-hedged ("check your actual boards"). Harmless.
+4. **BRING-UP.md said the board has nine test points — FIXED 2026-08-29.**
+   It was worse than the "TP1–TP9 only" line in §6.3 that this entry noticed:
+   §4 stated **nine** outright, tabulated `TP1`–`TP9`, and asserted "Channel
+   B has no test pads at all. `N_AV2`, `N_CMP2` and `N_REF2` are bare nets" —
+   the three nets `TP10`/`TP11`/`TP12` had already been added to. So the
+   fallback list sent the operator to probe `C49` and `R64` for things that
+   have their own pads, and §9.4 planned around a channel B that cannot be
+   localised when it can. §4 now reads the pad list off the board and lists
+   all fourteen; `README.md` and `docs/QREG-2000-USB.md` carried the same
+   count and are corrected too.
 
-I changed nothing. All four are post-order cleanups.
+Items 1 and 4 are fixed. Items 2 and 3 stand as written.
 
 ---
 

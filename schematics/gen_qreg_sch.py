@@ -156,8 +156,9 @@ COMPONENTS = {
     # sensitive nodes (N_AV via TP1, N_CMP via TP2, N_REF via TP3) and
     # channel B carried none. The two channels are meant to be statistically
     # equivalent; an exposed pad on a 1.24 MOhm node biased at ~6 uA is a
-    # contamination site, and ORDER-REMARKS item 5 quantifies exactly that
-    # mechanism (80 nA through a 100 MOhm residue film). Applied to ONE
+    # contamination site, and ORDER-REMARKS item 6 quantifies exactly that
+    # mechanism (80 nA through a 100 MOhm residue film). (Item SIX: the wash
+    # was item 5 until the chamfered-outline remark was inserted ahead of it.) Applied to ONE
     # channel it is a differential error - i.e. channel bias, the defect
     # class that presents as a statistical property rather than a failure.
     # Applied to both it is common mode. See docs/CHANNEL-SYMMETRY.md.
@@ -546,7 +547,20 @@ SOURCING = {
     'C46': ('C0603C680J5GACTU', 'Kemet', 'Digi-Key', '399-C0603C680J5GACTUCT-ND'),
     'D1':  ('MMSZ5240BT1G', 'onsemi', 'Digi-Key', 'MMSZ5240BT1GOSCT-ND'),
     'D2':  ('MMSZ5240BT1G', 'onsemi', 'Digi-Key', 'MMSZ5240BT1GOSCT-ND'),
-    'D3':  ('PMEG2010AEH,115', 'Nexperia', 'Digi-Key', '1157670'),
+    # 1727-PMEG2010AEH,115CT-ND, NOT '1157670'. Until 2026-08-29 both these
+    # rows carried the bare 7-digit code 1157670, which is Digi-Key's internal
+    # PRODUCT-DETAIL ID (the trailing number in the /products/detail/ URL) and
+    # is NOT orderable - you cannot put it in a cart or on a purchase order.
+    # It was the only row in the file whose distributor part number did not
+    # match its named distributor's format; every other Digi-Key line ends
+    # -ND. This file is the RoHS/REACH technical-file BOM, whose whole purpose
+    # is that every line has a declaration behind it, so an unorderable code
+    # is a hole in the declaration rather than a typo. Verified against
+    # digikey.com's own part page 2026-08-29; CT is cut tape, matching the
+    # other CT-ND rows here. assert_distributor_pn_format() below now refuses
+    # the bare-ID shape outright.
+    'D3':  ('PMEG2010AEH,115', 'Nexperia', 'Digi-Key',
+            '1727-PMEG2010AEH,115CT-ND'),
     'D5':  ('CDSOD323-T03SC', 'Bourns', 'Digi-Key', 'CDSOD323-T03SCCT-ND'),
     'D6':  ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', '1N4148W-FDICT-ND'),
     'D7':  ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', '1N4148W-FDICT-ND'),
@@ -556,7 +570,8 @@ SOURCING = {
     'D11': ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', '1N4148W-FDICT-ND'),
     'D12': ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', '1N4148W-FDICT-ND'),
     'D13': ('1N4148W-7-F', 'Diodes Incorporated', 'Digi-Key', '1N4148W-FDICT-ND'),
-    'D14': ('PMEG2010AEH,115', 'Nexperia', 'Digi-Key', '1157670'),
+    'D14': ('PMEG2010AEH,115', 'Nexperia', 'Digi-Key',
+            '1727-PMEG2010AEH,115CT-ND'),   # see D3
     'FB1': ('742792040', 'Wurth Elektronik', 'Digi-Key', '732-1620-1-ND'),
     'FB2': ('742792040', 'Wurth Elektronik', 'Digi-Key', '732-1620-1-ND'),
     'J2':  ('USB4105-GF-A', 'GCT', 'Digi-Key', '2073-USB4105-GF-ACT-ND'),
@@ -639,7 +654,9 @@ BLOCKED = {
             '0.82, and Kailh publish a wave-solder profile for it. It is '
             'excluded because its datasheet section 4 precaution 1 says '
             '"After switches were soldered, please be careful not to clean '
-            'switches with solvent", and ORDER-REMARKS item 5 requires an '
+            # item 6, not 5 - see the note in gen_production.py's BLOCKED
+            # note. This string ships in qreg_bom_distributor.csv.
+            'switches with solvent", and ORDER-REMARKS item 6 requires an '
             'aqueous post-assembly wash for the 1 MOhm-class analogue bias '
             'nodes. The two cannot both happen to one board in the usual '
             'order. SW3 IS THEREFORE FITTED AND SOLDERED AFTER THE WASH, '
@@ -652,9 +669,10 @@ BLOCKED = {
 
 # Capacitor dielectric + voltage by (footprint, value). Rev A recorded neither,
 # which is exactly the gap that makes a BOM un-orderable from a Western
-# distributor. HV-rail parts are 50V 1206: a 25V X5R at 17.7V bias loses about
+# distributor. HV-rail parts are 50V 1206: a 25V X5R at 19.87V bias loses about
 # half its capacitance, so the voltage rating here is a circuit parameter and
-# not paperwork.
+# not paperwork. (19.87, not the 17.7 this said until 2026-08-29 - 17.7 was
+# rev A's deleted TPS61040 boost rail; rev B's Dickson pump settles at 19.87.)
 CAP_SPEC = {
     (C0603, '100nF'): ('X7R', '50V'),
     (C0603, '1uF'):   ('X7R', '25V'),
@@ -1025,9 +1043,14 @@ NO_CONNECTS = ([('J2', 'A8'), ('J2', 'B8'), ('U4', '4'), ('U8', '4'), ('U8', '6'
                 # through the densest region of the board, hand-placed, on a
                 # board whose router must not be re-run. That is how a good
                 # board becomes a bad one.
-                # TP13 on N_EFUSE_ILM covers the diagnostic case instead: ILM
-                # is a current monitor and pins to its clamp in current limit,
-                # so the eFuse's state IS readable, with a multimeter.
+                # The diagnostic case is covered WITHOUT A PAD: ILM is a
+                # current monitor and pins to its clamp in current limit, so
+                # the eFuse's state IS readable with a multimeter -- measured
+                # ACROSS R64, the ILM resistor (docs/BRING-UP.md 6.3).
+                # THIS COMMENT SAID "TP13 on N_EFUSE_ILM" UNTIL 2026-08-29.
+                # There is no TP13: the board carries TP1-TP12, TP14, TP15,
+                # and the only TP13 in the repo is add_prefab_pads.py's
+                # --inject-2 fault row, a pad on a net that does not exist.
                 ('U12', '6'),
                 ('U9', '4')]    # S-8240A NC (datasheet: may be left open)
                # PCA9955B LED5..LED15: eleven spare constant-current channels.

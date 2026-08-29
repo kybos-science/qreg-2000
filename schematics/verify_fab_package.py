@@ -265,6 +265,237 @@ def mech_layer_polygons():
     return out
 
 
+# ---------------------------------------------------------------------------
+# THE PLOT ITSELF, RE-DERIVED. This is the check this module's own docstring
+# always claimed to be making and was not.
+#
+# Until 2026-08-29 every copper layer was verified by three questions:
+#   (a) is it named in the gbrjob's FilesAttributes?
+#   (b) does the file exist?
+#   (c) does the string 'TF.FileFunction,<fn>*' appear somewhere inside it?
+# Nothing counted an aperture, a flash or a draw; nothing was re-derived from
+# the board for ANY copper layer. Proven by injection: truncating F_Cu,
+# In1_Cu, In2_Cu, B_Cu, Edge_Cuts, F_Mask and F_Paste to their headers plus
+# `M02*` -- zero copper, no board outline -- and re-zipping gave "fab package
+# VERIFIED against qreg.kicad_pcb", exit 0. The reverse injection passed too:
+# deleting 300 (segment ...) blocks from qreg.kicad_pcb and re-running
+# against the UNCHANGED gerbers was also green, so the verifier could not
+# tell that the shipped plot came from a different board.
+#
+# The only honest answer to "does this plot match that board" is to plot the
+# board again and compare, so that is what happens here. KiCad's gerber
+# output is deterministic: re-plotting today's board reproduces all twelve
+# shipped layers EXACTLY, byte for byte, once G04 comment lines and the
+# TF.CreationDate timestamp are dropped -- verified on 2026-08-29. So the
+# comparison needs no tolerance and no heuristic, and it catches both
+# injections above plus every case neither of them covers.
+#
+# The inner layers are plotted under their USER names (GND/PWR) and renamed
+# by the `gerbers` recipe, so the same mapping is applied here.
+REPLOT_LAYERS = ('F.Cu,In1.Cu,In2.Cu,B.Cu,F.SilkS,B.SilkS,F.Mask,B.Mask,'
+                 'F.Paste,B.Paste,Edge.Cuts,User.1')
+REPLOT_RENAME = {'qreg-GND.gbr': 'qreg-In1_Cu.gbr',
+                 'qreg-PWR.gbr': 'qreg-In2_Cu.gbr'}
+KICAD_CLI = os.environ.get(
+    'KICAD_CLI', '/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli')
+
+
+def _plot_geometry(path):
+    """Every line of a gerber that is not a comment or a creation timestamp.
+
+    G04 lines are comments; TF.CreationDate is a wall clock. Everything else
+    -- format specs, apertures, polarity, regions, D01/D02/D03 -- is geometry
+    or is a declaration the fab acts on, and all of it is compared.
+    """
+    out = []
+    for ln in open(path, encoding='utf-8', errors='replace'):
+        ln = ln.rstrip('\n')
+        if ln.startswith('G04 ') or 'TF.CreationDate' in ln:
+            continue
+        out.append(ln)
+    return out
+
+
+def check_plot_matches_board(bad, notes):
+    """Re-plot qreg.kicad_pcb and compare every shipped gerber against it."""
+    import shutil
+    import subprocess
+    import tempfile
+
+    if not os.path.isfile(KICAD_CLI):
+        bad('kicad-cli is not at %s, so the shipped gerbers CANNOT BE '
+            'CHECKED AGAINST THE BOARD. Set $KICAD_CLI. This is a failure '
+            'and not a skip: the whole point of this check is that the '
+            'package is never taken on trust.' % KICAD_CLI)
+        return
+
+    tmp = tempfile.mkdtemp(prefix='kybos-replot-')
+    try:
+        p = subprocess.run(
+            [KICAD_CLI, 'pcb', 'export', 'gerbers', '--output', tmp,
+             '--layers', REPLOT_LAYERS, '--no-protel-ext',
+             '--subtract-soldermask', PCB],
+            capture_output=True, text=True)
+        if p.returncode != 0:
+            bad('re-plotting qreg.kicad_pcb failed (%d): %s'
+                % (p.returncode, (p.stderr or p.stdout).strip()[-400:]))
+            return
+        fresh = {}
+        for n in os.listdir(tmp):
+            if n.endswith('.gbr'):
+                fresh[REPLOT_RENAME.get(n, n)] = os.path.join(tmp, n)
+
+        shipped = set(n for n in os.listdir(GERB) if n.endswith('.gbr'))
+        # Drill maps are plotted by `export drill`, not `export gerbers`, and
+        # are checked against the drill programmes elsewhere in this file.
+        shipped -= {'qreg-NPTH-drl_map.gbr', 'qreg-PTH-drl_map.gbr'}
+
+        missing = sorted(set(fresh) - shipped)
+        extra = sorted(shipped - set(fresh))
+        if missing:
+            bad('the board plots %s, and production/gerbers has no such '
+                'file(s). The package is missing a layer the board has.'
+                % missing)
+        if extra:
+            bad('production/gerbers holds %s, which re-plotting the board '
+                'does not produce. The package carries a layer the board '
+                'does not.' % extra)
+
+        differ = []
+        for n in sorted(set(fresh) & shipped):
+            want = _plot_geometry(fresh[n])
+            got = _plot_geometry(os.path.join(GERB, n))
+            if want != got:
+                first = next((i for i, (a, b) in
+                              enumerate(zip(got, want)) if a != b),
+                             min(len(got), len(want)))
+                differ.append('%s (%d lines shipped vs %d re-plotted; first '
+                              'difference at line %d)'
+                              % (n, len(got), len(want), first + 1))
+        if differ:
+            bad('THE SHIPPED PLOT IS NOT THIS BOARD. Re-plotting '
+                'qreg.kicad_pcb does not reproduce %d of the %d gerbers in '
+                'production/gerbers:\n         %s\n       Either the board '
+                'moved since `just gerbers` last ran, or a gerber was '
+                'edited or truncated after it was plotted. Re-run '
+                '`just gerbers`.'
+                % (len(differ), len(set(fresh) & shipped), '\n         '.join(differ)))
+        else:
+            notes.append('all %d plotted layers re-derived from '
+                         'qreg.kicad_pcb and identical' % len(set(fresh) & shipped))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+# ---------------------------------------------------------------------------
+# THE FIDUCIAL KEEP-OUT FIGURE, MEASURED RATHER THAN ASSERTED IN PROSE.
+#
+# ORDER-REMARKS item 9 puts a number to Eurocircuits and asks a question that
+# depends on it. It said "FID3's nearest silkscreen ink is 1.840 mm ... clears
+# a 2x and 3x keep-out but not a 4x" until 2026-08-29, and all three parts of
+# that were wrong: 1.840 was derived from the designator's text ANCHOR (1.95)
+# rather than from the plotted glyph, the limiting fiducial is FID1 and not
+# FID3, and the real figures reverse the conclusion - nothing clears 3x.
+#
+# A number in a remark that nothing measures goes stale the first time anyone
+# nudges the silkscreen, and it goes stale silently, because the remark reads
+# exactly the same. So it is measured here, off the gerber that ships, and the
+# declared values below have to keep matching it.
+# The CENTRES ARE READ FROM THE BOARD, not typed here. FID3 moved 4.5 mm on
+# 2026-08-28 as a consequence of A1'; a hard-coded centre would have gone on
+# measuring the old point and passing, which is the same failure this whole
+# check exists to stop. Only the EXPECTED CLEARANCES are declared.
+# ref -> (nearest printed ink in mm, what limits it). Measured 2026-08-29.
+FIDUCIAL_CLEARANCE_MM = {
+    'FID1': (1.000, "its own 2.00 mm mask opening; the SHIELD ZONE legend "
+                    "reaches 0.534 mm and is clipped back to it"),
+    'FID2': (1.420, "its own FID2 designator"),
+    'FID3': (1.420, "its own FID3 designator"),
+}
+FIDUCIAL_TOL_MM = 0.010
+FIDUCIAL_MASK_R_MM = 1.000      # 2.00 mm opening on a 1.00 mm pad
+
+
+def silkscreen_ink_clearances():
+    """{ref: mm} nearest PRINTED front-silkscreen ink to each fiducial centre.
+
+    Parses qreg-F_Silkscreen.gbr directly. Dark (%LPD) geometry is ink; the
+    %LPC block is the solder-mask knockout that `--subtract-soldermask`
+    writes, and ink inside a fiducial's own mask opening is not printed, so
+    the opening's edge is the floor for that fiducial.
+    """
+    fps = board_footprints()
+    missing = sorted(r for r in FIDUCIAL_CLEARANCE_MM if r not in fps)
+    if missing:
+        raise SystemExit('verify_fab_package.py: %s named in '
+                         'FIDUCIAL_CLEARANCE_MM but not on the board' % missing)
+    centres = {r: (fps[r]['x'], fps[r]['y']) for r in FIDUCIAL_CLEARANCE_MM}
+
+    path = os.path.join(GERB, 'qreg-F_Silkscreen.gbr')
+    aps, cur, pol, x, y = {}, None, 'D', 0.0, 0.0
+    segs = []
+    for ln in open(path).read().splitlines():
+        m = re.match(r'%ADD(\d+)([A-Z]+),([^*]*)\*%', ln)
+        if m:
+            aps[int(m.group(1))] = (m.group(2),
+                                    [float(t) for t in m.group(3).split('X') if t])
+            continue
+        if ln.startswith('%LP'):
+            pol = ln[3]
+            continue
+        m = re.match(r'D(\d+)\*$', ln)
+        if m:
+            cur = int(m.group(1))
+            continue
+        m = re.match(r'^X(-?\d+)Y(-?\d+)D0([123])\*$', ln)
+        if not m:
+            continue
+        nx, ny, op = float(m.group(1)) / 1e6, -float(m.group(2)) / 1e6, m.group(3)
+        k, p = aps.get(cur, ('C', [0.0]))
+        w = max(p[:2]) if p else 0.0
+        if op == '1' and pol == 'D':
+            segs.append((x, y, nx, ny, w))
+        x, y = nx, ny
+
+    def seg_dist(px, py, x1, y1, x2, y2):
+        dx, dy = x2 - x1, y2 - y1
+        l2 = dx * dx + dy * dy
+        t = 0.0 if l2 == 0 else max(0.0, min(1.0,
+                                             ((px - x1) * dx + (py - y1) * dy) / l2))
+        return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
+
+    out = {}
+    for ref, (fx, fy) in centres.items():
+        best = None
+        for (x1, y1, x2, y2, w) in segs:
+            d = seg_dist(fx, fy, x1, y1, x2, y2) - w / 2.0
+            if best is None or d < best:
+                best = d
+        # ink inside the fiducial's own mask opening is not printed
+        out[ref] = max(best, FIDUCIAL_MASK_R_MM)
+    return out
+
+
+def check_fiducial_clearances(bad, notes):
+    got = silkscreen_ink_clearances()
+    off = []
+    for ref, (want, why) in sorted(FIDUCIAL_CLEARANCE_MM.items()):
+        have = got.get(ref)
+        if have is None or abs(have - want) > FIDUCIAL_TOL_MM:
+            off.append('%s: gerber says %.3f mm, ORDER-REMARKS item 9 and '
+                       'FIDUCIAL_CLEARANCE_MM say %.3f (%s)'
+                       % (ref, -1 if have is None else have, want, why))
+    if off:
+        bad('the fiducial keep-out figures in ORDER-REMARKS item 9 no longer '
+            'match the silkscreen that ships:\n         %s\n       Item 9 '
+            'asks Eurocircuits a question that depends on these numbers. '
+            'Re-measure, update both the remark and FIDUCIAL_CLEARANCE_MM.'
+            % '\n         '.join(off))
+    else:
+        notes.append('fiducial silkscreen clearances match item 9: %s'
+                     % ', '.join('%s %.3f' % (r, got[r]) for r in sorted(got)))
+
+
 def main():
     fails = []
     notes = []
@@ -678,6 +909,11 @@ def main():
             if stray:
                 bad('%s names %d hole(s) that are not in qreg-PTH.drl: %s'
                     % (VIA_FILL_DRL, len(stray), stray[:4]))
+
+    # The plot, re-derived from the board. See check_plot_matches_board().
+    check_plot_matches_board(bad, notes)
+    # ORDER-REMARKS item 9's numbers, re-measured from the shipped gerber.
+    check_fiducial_clearances(bad, notes)
 
     mp = os.path.join(GERB, MECH_GERBER)
     if not os.path.isfile(mp):
