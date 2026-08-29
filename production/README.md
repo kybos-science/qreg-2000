@@ -260,6 +260,8 @@ together through `schematics/route_pipeline.sh`, once.
 | 3 | **`Q5` symbol pin order → `S1 D S2 G2 D G1`**, five local traces | Every real SOT-26 common-drain dual puts drains on pins 2 and 5. **The SOT-23-6 land is unchanged.** Without this the board has no channel between `BATT_NEG` and `GND` and will not run from the battery at all |
 | 4 | ~~**Stackup defined in `qreg.kicad_pcb`, summing to 1.55 mm**~~ **DONE 2026-08-28** | Real Eurocircuits build-up `04-1550-018-035-STD-FR4` (0.36 / 0.71 / 0.36 mm, 18 µm outer base foil, 35 µm inner) written into the board and asserted in `fab-verify` — see §8 |
 | 5 | **Symbol *values* for `Q1`, `Q4`, `Q5`** | They still name the superseded parts, so the BOM shows Value/Part contradictions. Cosmetic, but it is the kind of contradiction an assembler stops the line over |
+| 6 | **`VBUS` current/over-voltage limiter: `TPS259531DSGR` + `R_ILM` 1.78 kΩ, in series with `VBUS` immediately after `J2`** | Two separate reasons, and only one of them is about a standard. **Compliance:** `J2` is an Rd-only sink with no PD controller, so an attached source may offer 5 V / 3 A = **15.0 W — exactly on the assumed PS1 line with zero margin**; the limiter bounds it at **7.1 W**. **Engineering:** the board has **no over-voltage protection on `VBUS` at all** today, and `U4` (TLV75533P) and `U11` (LM2775) are both 6 V-absolute-maximum parts one diode drop below it — the `x3` option clamps the downstream rail at ≤ 5.7 V in 5 µs up to a 20 V input. `VBUS` is also 0.35 mm copper with a 0.21 mm neck, which IPC-2221 puts at ~1.1 A for a 10 °C rise on this build-up, so 3 A is outside the board's own trace rating. WSON-8 2×2 — the **same `Texas_DSG0008A` footprint as `U11`**, ~€0.70, LCSC `C2155674`. ⚠ **`Q1`'s gate must move to the switched node**: left on raw `VBUS`, an eFuse trip kills the product instead of handing over to the cell. Full derivation and the load budget: `docs/EU-COMPLIANCE.md` §4.7.9 |
+| 7 | **`U10.24` and `U1.51` GND escapes** | Both are a redundant ground pad stranded in a pour island with no legal via seat (0.412 mm and 0.493 mm against the 0.450 mm a 0.6/0.3 via needs). Neither is a fault today and both are declared in `audit_gnd_continuity.py`. `U10.24`'s remedy is a **pin** change — move the `LED_NW` channel off `U10` pin 23 to a west-row output and the channel between the exposed pad and the east pad column empties. `U1.51`'s is a 0.15 mm shift of the `I2C_SDA` run at y 25.223. `docs/REVB-INTERFACE.md` §10.1 |
 
 **Declared operating range: 0 °C to +40 °C** (owner decision, 2026-08-27). `U9` and the clamp are the two parts that depend on it — see `docs/EU-COMPLIANCE.md` §1.1 and §4.3 for what breaks first, and at what temperature, if it is ever widened.
 
@@ -445,6 +447,22 @@ orderable `PCA9955BTW/Q900J` at `Tamb = -40 °C to +105 °C`. `PCA9955B`
   optics, not to the electronics.
 
 ---
+
+### 5.1c One via-in-pad, added 2026-08-29 — worth a question to the assembler
+
+`U7` pad 2 (`USBLC6-2SC6`, `GND`) now carries a **0.6 / 0.3 mm through via in
+the pad**, at board (56.362, 10.500). It is not a convenience: pin 2 is the
+**only** ground on the USB ESD array, its pour fragment had no via, no track
+and no other pad, and the protection was therefore electrically absent. There
+is no legal seat for the via anywhere else in that island — the whole island
+was scanned on a 25 µm grid against all four layers — and via-in-pad is in any
+case the correct layout for an ESD protector's ground pin.
+
+**The via is not filled or plugged.** On a 1.32 × 0.60 mm pad a 0.30 mm drill
+will take some paste. **Ask Eurocircuits whether they want it via-plugged**
+(and at what cost) rather than assuming either way; the joint is mechanically
+carried by the other five pins, so the answer is likely "leave it", but that
+should be their answer and not ours.
 
 ## 6. Fabrication conditions
 

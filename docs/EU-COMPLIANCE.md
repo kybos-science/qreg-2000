@@ -1183,7 +1183,138 @@ every source in it, not just the cell. Two others exist:
   is precisely the kind of thing the unread clause decides. **[UNRESOLVED —
   do not present the product as all-PS1 until this is settled.]** It is
   plausibly the harder half of the question, and it is not affected by
-  anything in §4.7.1–4.7.6.
+  anything in §4.7.1–4.7.6. **§4.7.9 sizes the fix.**
+
+#### 4.7.9 The `VBUS` limiter — what to fit, and why it is worth fitting either way
+
+Written 2026-08-29, in answer to §4.7.7's second bullet. **The short version:
+fit a `TPS259531DSGR` eFuse in series with `VBUS` immediately after `J2`, set
+to ~1.2 A. It bounds the USB input to ≤ 7.1 W where today it is 15.0 W,
+it costs about €0.70, and it fixes three board-level exposures that have
+nothing to do with the standard.**
+
+**a) What the board actually draws on `VBUS`.** Worst realistic concurrent
+case — charging at the full programmed rate, BLE transmitting, all five pips
+at maximum current — measured against primary documents rather than habit:
+
+| load | current from `VBUS` | source |
+|---|---|---|
+| `U3` MCP73833 fast-charge current, `R43` = 4.02 kΩ on `PROG` | **249 mA** | **[UNVERIFIED — see the note below]** |
+| `U3` own supply | ~1.5 mA | ditto |
+| `U1` ESP32-C6-MINI-1, BLE TX peak at the firmware's own +9 dBm setting (`CONFIG_BT_LE_DFT_TX_POWER_LEVEL_P9`) | **189 mA** | Espressif *ESP32-C6-MINI-1 & MINI-1U Datasheet v1.5*, **Table 6-5** **[VERIFIED]** |
+| `U10` PCA9955B `VDD` | **21 mA** max | NXP *PCA9955B* Rev 2.3, **Table 33** **[VERIFIED]** |
+| five pips, `R54` = 3.0 kΩ, `IREFx` = FFh → `I_O = 255 × (0.9/4)/3.0` = **19.13 mA** each = 95.6 mA at 5 V, through `U11` (a 2× charge pump, so ≈ 2 × I_out + I_Q) | **~196 mA** | NXP §"maximum I_O(LEDn)" + TI *LM2775* **[VERIFIED]** |
+| analogue front end, pump drive, piezo | ~10 mA | estimate |
+| **total** | **≈ 665 mA** | |
+
+Two peaks sit above that and are worth naming rather than burying: an
+802.11b Wi-Fi TX burst would be **382 mA** instead of 189 (Espressif Table 6-4
+— the product does not use Wi-Fi, and enabling it would need a new RED
+assessment anyway), and `U11`'s own **600 mA typical input current limit**
+(TI LM2775, `ICL`) can be reached briefly while it charges its output
+capacitance at start-up. The pathological sum of every peak at once is
+**~1.29 A**; the shipped configuration's worst case is **665 mA**.
+
+⚠ **The 249 mA is the one number here that is NOT from a primary document.**
+`docs/datasheets/` holds no MCP73833/4 datasheet and three attempts to fetch
+DS20002005 returned 403 or, once, **a completely different part** (Farnell
+served a LEM LV 25-P voltage transducer under an MCP73833 URL — the fetch
+"succeeded"). What *is* verified is `R43` = 4.02 kΩ on `PROG` (from
+`qreg.net` and the BOM) and the repo's own 249 mA claim; MCP73831/2
+(DS20001984G, a **different part**) gives `I_REG = 1000 V / R_PROG`, which
+would yield 248.8 mA. Consistent, and not evidence. **Buy or fetch
+DS20002005 and confirm before this table is cited anywhere external.**
+
+**b) The limit to set.** `TPS259531` with `R_ILM` = **1.78 kΩ** gives
+`I_LIMIT` = **1.09 / 1.17 / 1.24 A** min/typ/max (TI *TPS2595* SLVSE57C,
+Electrical Characteristics) — **1.6× above the shipped worst case**, so it
+cannot throttle charging-plus-radio-plus-pips. The delivered power is then
+bounded in **both** variables, which is what a PS classification wants: the
+`x3` option **clamps its own output at `V_CLAMP` ≤ 5.7 V** whatever the input
+does, so
+
+```
+P(max) = I_LIMIT(max) × V_CLAMP(max) = 1.24 A × 5.7 V = 7.1 W
+```
+
+against the assumed 15 W line — **a 2.1× margin, from zero.** At the normal
+5.0 V it is 6.2 W.
+
+*The engineer's original advice of "~1 A / 5 W" is too tight and is
+withdrawn:* 1 A minus tolerance is ~0.9 A against a 665 mA worst case and a
+1.29 A absolute peak, and the margin the extra 0.24 A buys on the compliance
+side is not worth a rail sag during a radio burst. If first-article
+measurement shows sustained draw above 0.9 A, `R_ILM` → **1.50 kΩ**
+(≈1.38 A typ, 8.5 W) is a single 0603 value change with no layout impact.
+**That measurement is the acceptance criterion; write it into bring-up.**
+
+**c) eFuse or PTC.** **eFuse, and it is not close.** A PTC does not limit
+current — it passes several amps for 0.1–10 s before it trips, and its hold
+current derates ~25 % at 40 °C, so a PTC sized to hold 665 mA of normal load
+would trip at ~2.5 A and would not bound the *available* power at all during
+the window that matters. It is a wire-and-connector protector, not a power
+limiter. **On §4.7.0's item 2 — whether an electronic protective device may
+be credited — the TPS2595 is the strongest evidence obtainable without
+buying the standard: TI state UL 2367 recognition (Solid State Overcurrent
+Protectors, file E169910), "IEC 62368-1 Certified", and "Safe During Single
+Point Failure Test (IEC 62368-1)", and the datasheet specifies the device's
+behaviour with `R_ILM` open and `R_ILM` shorted to ground under exactly that
+single-point-failure test.** A part characterised against 62368-1's own
+failure test is far more creditable than a PTC, whose trip time is a curve
+and not a limit. If item 2 nonetheless resolves against active devices, the
+answer is **both** (a 1206 PTC is €0.15 and one more pad), not the PTC alone.
+
+**d) Where it goes, and what it costs the layout.** There is a clear
+**5.7 × 10.1 mm** pocket on the top side at board **x 59.7–65.4, y 7.1–17.2**,
+bounded by `U8`, `H5`, `D3`, `U4` and `C17` — 2–4 mm east of `J2`'s `VBUS`
+pads, on the existing `VBUS` path, outside `AnalogCore` (east wall x 38) and
+25 mm from the antenna keep-out (which starts at x 68). `TPS259531DSG` is
+**WSON-8 2 × 2 mm — the same `Texas_DSG0008A` footprint the board already
+carries for `U11`**, so no new footprint and no new assembly process. With
+`R_ILM`, `C_IN` and `C_OUT` the block is ~15 mm² of the 57 available.
+**Proximity to `J2` is a requirement, not a preference**: the trace between
+the connector and the limiter is the one piece of copper the limiter cannot
+protect, so it must be millimetres, not centimetres.
+
+⚠ **One schematic detail that is easy to get wrong and would be silent.**
+`Q1`'s **gate** currently sits on raw `VBUS` (`Q1.1 = VBUS`, `Q1.2 = VSYS`,
+`Q1.3 = VBAT_PROT`). The gate must move to the **switched** node, downstream
+of the eFuse. Left on the raw node, an eFuse trip collapses `VSYS` while
+`VBUS` is still present and still holding the p-FET off — so the battery
+cannot take over and **the product dies on a protection event that it was
+designed to survive**. On the switched node it hands over to the cell, which
+is the behaviour the power path exists for.
+
+**e) Is it worth doing if the standard turns out not to care?** **Yes, on
+three grounds that are all about this board and none about the standard.**
+
+1. **There is no over-voltage protection on `VBUS` at all today.** `U4`
+   (TLV75533P) and `U11` (LM2775) are both **6 V absolute-maximum** parts
+   sitting on `VSYS`, one Schottky drop below `VBUS`. A non-compliant
+   charger, a broken A-to-C adapter or a car charger that puts 9 V or 12 V on
+   `VBUS` destroys both. The `x3` clamp holds the downstream rail at
+   ≤ 5.7 V within **5 µs** (TI, `t_OVC`) up to a 20 V absolute-maximum input.
+   This is the "protects the board against a bad cable or charger" claim, and
+   with this part it is **true rather than merely persuasive** — the clamp is
+   a specified parameter with a number and a response time.
+2. **3 A is outside this board's own copper.** `VBUS` is routed at 0.35 mm on
+   the outer layers, with a 0.58 mm-long neck at 0.21 mm. Eurocircuits build
+   `04-1550-018-035-STD-FR4`: 18 µm outer **start** foil plated to ~35 µm
+   finished (`production/ORDER-REMARKS.md` §7). IPC-2221 external-layer at
+   35 µm gives the 0.35 mm run **≈1.1 A at ΔT 10 °C, 1.8 A at 30 °C**, and
+   **3 A implies a ≈94 °C rise**. The limiter's 1.24 A worst case lands
+   inside the copper's own rating; today nothing does.
+3. **Inrush and contact wear.** Hot-plugging into the board's bulk
+   capacitance is currently an uncontrolled spike; the eFuse's `dVdt` pin
+   sets the output slew rate and removes it.
+
+**Cost:** `TPS259531DSGR` €0.69 in singles (LCSC `C2155674`, 2005 in stock at
+the time of writing) plus three passives — **under €0.75 a unit**, against a
+schematic revision, a small reroute in a corner that has room, and one net
+split (`VBUS` → `VBUS` + a switched node). **[DEFENSIBLE — the part and every
+figure quoted for it come from TI *TPS2595* SLVSE57C, `docs/datasheets/TPS2595_TI.pdf`,
+SHA-256 `c640231b3bf5a5d9ff577c068b57360e6df4eed0186664ab5a0aeeb6f66bb2c1`.
+It has NOT been prototyped.]**
 
 #### 4.7.8 Bottom line for the enclosure decision
 

@@ -516,13 +516,161 @@ layers before it is allowed to look at the board.
 | ERC | **0 errors** |
 | DRC (non-silk) | **17 errors: 15 U1 pad-to-edge + `SW3`↔`H4` `courtyards_overlap` + `npth_inside_courtyard`** — two documented exception classes, both asserted by SHAPE (every edge violation must be a U1 pad against the outline; each courtyard violation must name exactly the pair {SW3, H4}), so a new fault landing on the same counts cannot hide inside the allowance. See the `SW3` row in §3 |
 | custom rules (now live) | **0 violations** — the 21 hv-rail-clearance and 15 sanctuary-guard violations the corrected rules found on the old board were cleared by this re-floorplan and re-route |
-| unconnected | **0 signal nets.** 3 GND zone-to-zone ratsnest lines remain — pad-fed slivers with no legal via seat (measured by `stitch_qreg.py`), connected through their pads, not floating |
-| GND continuity | **PROVEN** — In1.Cu is ONE unbroken fill region |
+| unconnected | **0 signal nets. 2** GND zone-to-zone ratsnest lines remain, `U10.24` and `U1.51`, and they ARE floating — see §10.1. Was 3; the third was `U7.2` and it was a real defect |
+| GND continuity | **PROVEN** — In1.Cu is ONE unbroken fill region, and every other GND fill region either holds a through-hole feature or holds a pad **whose route out is verified through the board's connectivity engine**. The two that hold neither are named in `audit_gnd_continuity.py` `DECLARED_ORPHANS` and asserted in both directions |
 | In1.Cu purity | **PASS** — zero foreign copper on the reference plane |
 | netlist ↔ `qreg.net` | **matches**, 0 findings |
 | AnalogCore / HVPump hostile nets | **CLEAN on all four copper layers**, both areas, *including* the new per-layer guard standoffs (+1.0 mm F.Cu, +2.0 mm In2.Cu) |
 | courtyard collisions / off-outline | 0 / 0 **after the two declared, value-asserted exceptions** (`audit_floorplan.py` `EDGE_EXC {'SW3': 0.25}`, `OVERLAP_EXC {SW3,H4}`) — each fails if the geometry moves off the declared value in EITHER direction, and each fails if the condition it describes stops occurring |
 | routing | 4 layers; 919+ segments; every via **THROUGH** |
+
+### 10.1 Board audit, 2026-08-29 — what it found
+
+Run against `qreg.kicad_pcb` at `28a7e65` after A1′, A4 and the FID3 move,
+because "several previous reports agree" is not a measurement.
+
+**① `U7.2` — the USB ESD array had no ground, and three checks said it did.**
+`U7` is the `USBLC6-2SC6` on the connector side of `J2`, and **pin 2 is its
+only ground pin.** It sat in a 7.8 mm² `F.Cu` pour fragment with no via, no
+track and no other pad — the board's own connectivity engine reports
+`GetConnectedTracks` = 0 and `GetConnectedPads` = 0. **The USB port's ESD
+protection was electrically absent**, and so was `VBUS`'s transient clamp,
+which is the thing that answers a hot-plug inductive kick.
+
+Three separate places called this fine:
+
+- `audit_gnd_continuity.py` printed *"on a GND pad … weaker return, **not
+  floating**"* and passed. It never checked that the pad had a route out;
+  the comment asserting that it did was the whole of the evidence.
+- `just pcb-verify` classified all three as *"GND zone-to-zone ratsnest"* and
+  excluded them from the failure count, on the reasoning — correct in
+  general — that KiCad draws such lines between regions joined through the
+  plane.
+- `stitch_qreg.py` reported *"no via seat, no pad fallback"* and left them.
+  **Both of its reasons were artefacts of its own model**: it modelled every
+  pad as its **circumscribed circle**, which turns `U7`'s 1.32 × 0.60 mm pad
+  into an r = 0.66 disc and reads the 0.95 mm pad pitch as 0.29 mm of
+  clearance where the true figure is **0.650 mm**; and it refused via-in-pad
+  on any pad narrower than **0.7 mm**, a number with no derivation, against a
+  0.60 mm pad and a 0.60 mm via.
+
+**Fixed.** `stitch_qreg.py` now models pads as rotated rectangles and takes
+its via-in-pad threshold from `VIA_D` itself. One 0.6/0.3 through via now
+sits at `U7.2`'s centre, board **(56.362, 10.500)**, with **0.650 mm** to the
+nearest foreign copper against the 0.450 mm a 0.6 mm via needs — **0.200 mm
+of slack**. Fault-injected in both directions: at a required clearance of
+0.64 mm it still places the via, at 0.66 mm it refuses, which brackets the
+measured 0.650 from both sides. Via-in-pad on a GND pad is this project's
+documented fallback, and for an ESD protector's ground pin it is also simply
+the right layout — the shortest possible path to the reference plane.
+
+⚠ **For the assembler:** `U7.2` is now a **via-in-pad, unfilled**, 0.30 mm
+drill in a 1.32 × 0.60 mm pad. Ask Eurocircuits whether they want it plugged;
+`production/README.md` carries the note.
+
+**② `U10.24` and `U1.51` — declared, with the proof and the remedy.**
+Both are a **redundant** ground pad on a part grounded several other ways:
+`U10` (PCA9955B) has `VSS` 10, 19, 24 and exposed pad 29 with a 12-subpad
+via field; `U1` has twenty module ground pads and the other nineteen are
+connected. Neither island has a legal seat for a 0.6/0.3 via, and that is
+measured, not assumed — every point of each island scanned on a **25 µm
+grid** against every copper feature on all four layers, pads as rotated
+rectangles:
+
+| | best clearance in the island | needed | verdict |
+|---|---|---|---|
+| `U10.24`, 2.7 mm² | **0.412 mm**, limited by the `LED_NW` track | 0.450 mm | no seat |
+| `U1.51`, 1.8 mm² | **0.493 mm**, limited by the `I2C_SDA` track | 0.450 mm | legal by **43 µm** — refused, that is inside drill-to-copper registration |
+
+`U10.24` has no track escape either, and the reason is structural rather
+than tight: `LED_NW` enters `U10` pad 23 from the west and must cross the
+1.275 mm channel between the exposed pad and the east pad column somewhere
+between y 35.7 and 36.8, which is exactly where pad 24 sits. **The remedy is
+a pin question, not a copper one** — move the `LED_NW` channel off pin 23 to
+a west-row output and the channel empties. That is the third time on this
+board that a routing problem was really a pin assignment (see
+`hand_routes.py`). `U1.51`'s remedy is a 0.15 mm shift of the `I2C_SDA` run
+at y 25.223. **Both are next-revision items; neither is a fault today.**
+
+They are now recorded in `audit_gnd_continuity.py` `DECLARED_ORPHANS` with
+the measured numbers, and asserted in **both** directions: an undeclared
+orphan fails, and a declaration that stops describing the board fails as a
+stale claim. Both directions fault-injected, plus a third injection that
+restores the old *"the pad carries its own route out"* assumption and
+confirms it reproduces the original false pass — the flag is load-bearing.
+
+**③ `SW3` ↔ `H4` — the two DRC exceptions are sound, and here is what
+invalidates them.** The previous engineer's argument was *"nothing stands at
+`H4` above the board"*. That is true but it is only half the question,
+because `H4`'s boss and `SW3`'s through-hole joints are **both below the
+board**. Measured out of `case.scad` and `qreg.kicad_pcb` rather than from
+the argument:
+
+- `bay_furniture()` runs the `holes4` bosses from `bay_z0 = floor_t − eps`
+  for `bay_h + eps`, i.e. to model z **12.70**, and `z_board_bot = floor_t +
+  bay_h = 12.70`. **The boss top is exactly the board's underside.** It does
+  not enter the Ø2.2 hole and cannot reach the Choc, whose housing starts at
+  the board's top face.
+- Below the board, the nearest `SW3` feature to `H4` is the **east locating
+  hole at board (92.090, 60.000)**, 5.082 mm away. Boss Ø6.6 (r 3.30) against
+  hole Ø1.9 (r 0.95) leaves **0.832 mm**. The nearest soldered joint,
+  `SW3` pad 2 at (91.590, 56.200), is **8.912 mm** away — 4.51 mm of clear.
+  Both electrical pads are *north* of the switch centre; `H4` is south-east.
+
+**ACCEPTED.** Four things invalidate it, and any one of them is enough:
+**(a)** a screw, pillar or heat-set insert restored at `H4`; **(b)** the
+`holes4` boss top rising above `z_board_bot` (today it is exactly on it —
+change `bay_h`, `floor_t` or `board_t` and re-derive); **(c)** `boss_od`
+growing beyond **8.26 mm**, which closes the 0.832 mm to the locating hole;
+**(d)** `SW3` moving, or the Choc footprint gaining an underside feature
+within 3.30 mm + its own radius of `H4`. The DRC pair itself is already
+asserted by shape in `just pcb-verify` and `audit_floorplan.py`.
+
+**④ The generator's placement tables — the doctrine was true and useless.**
+"`gen_qreg_pcb.py`'s PLACE table is stale, treat it as non-authoritative" is
+a standing rule, and *"assume it is all wrong"* is not a rule anybody can
+act on. Measured: it was stale in **three entries out of 140** — `SW3` at the
+pre-A1′ (82.5, 55.0), `RT1` at the pre-A4 (50, 45), and `FIDUCIALS` still
+carrying FID3 at (93, 55), the exact position whose 0.2515 mm to `SW3` pad 2
+and shared mask aperture is why it moved. The other 137 matched the board
+exactly. A generator nobody runs is precisely where a stale coordinate is
+dangerous: it still reads as authoritative, and regenerating restores the
+defect silently.
+
+All four corrected, and **`schematics/test_place_matches_board.py`** now
+asserts `PLACE ∪ MOUNTING_HOLES ∪ FIDUCIALS` against the board — 148 refs,
+0.005 mm tolerance — in `just pcb-verify`. `J2` is the one exception and it
+is declared by name with its reason (the generator anchors its north face to
+`Edge.Cuts` after placement, so its entry is a seed) and still bounded at
+2.0 mm. Fault-injected on all four. The loader `exec`s the source text
+rather than importing it, because the importlib version was caught reading a
+stale `__pycache__` during its own injection run.
+
+**⑤ Handed to the enclosure owner, not fixed here:
+`gen_occupants.py` `HEIGHTS["SW3"] = 3.5`.** That is rev A's `PTS645SM43`
+tact switch; the Kailh Choc v1 housing stands **5.00 mm** above the PCB, so
+**every enclosure clearance measured over `SW3` is 1.50 mm optimistic — the
+false-pass direction.** `enclosure/SPEC.md` §9 #29 already records it as NOT
+FIXED. It is a one-line change in a generator whose output re-opens every
+`SW3` number in `SPEC.md` §6.5, §7.6.2(c) and §11.1, and `enclosure/` has an
+active owner, so **it is theirs and it is declared here so it cannot fall
+between us.** Nothing on the board side depends on it: the board owes the
+enclosure `SW3`'s centre and that is A1′, unchanged.
+
+**⑥ Everything else re-run and green.** ERC 0. DRC 17, all shape-asserted.
+Netlist matches `qreg.net`, 0 findings. AnalogCore and HVPump hostile-net
+audits clean on all four copper layers. `In1.Cu` still a solid GND reference
+with zero foreign copper. Floorplan: 0 courtyard faults, 0 overlaps outside
+the declared pair, every M2 insert outside the antenna's 15 mm metal circle
+(`H3` 15.44 mm and `H5` 15.99 mm are the two that matter), and
+`audit_floorplan.py` re-fault-injected in three directions — a wrong
+`EDGE_EXC` value, an emptied `OVERLAP_EXC`, and a fastener inside the
+keep-out — all three fail as they should. `just fab` rebuilds and
+`verify_fab_package.py` re-derives every claim from the board: **exit 2, the
+documented "built and verified, not orderable for assembly" state** (`SW3`
+remains the blocked designator). The plated-drill programme gains **exactly
+one hit** against `HEAD` — the `U7.2` via — and that is the only geometric
+change to the board in this pass.
 
 **Critical-net quality:**
 

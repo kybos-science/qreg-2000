@@ -712,11 +712,24 @@ pcb-verify:
     # checked properly by audit_gnd_continuity.py below, which is a stronger
     # test than the ratsnest count - it fails on floating copper, which the
     # ratsnest does not distinguish.
+    #
+    # The zone-to-zone count is now ALSO asserted, at 2. KiCad gives these
+    # items no owner - both descriptions are the bare string
+    # 'Zone [GND] on F.Cu' - so the SHAPE of the exception cannot be stated
+    # here; it is stated in audit_gnd_continuity.py's DECLARED_ORPHANS, which
+    # names the pad in each floating region and fails in both directions.
+    # This number is the cross-check on that: a THIRD island appearing, or one
+    # of the two being fixed, changes it and has to be looked at. Before
+    # 2026-08-29 there were three, and the third was U7.2 - the only ground
+    # pin of the USB ESD array - which nothing here or in the audit noticed.
     unc = d.get('unconnected_items', [])
     zone_zone = [u for u in unc
                  if all('Zone [GND]' in i.get('description', '')
                         for i in u.get('items', []))]
     sig = len(unc) - len(zone_zone)
+    shape.append(('exactly 2 GND zone-to-zone ratsnest (U10.24, U1.51 - see '
+                  'audit_gnd_continuity.py DECLARED_ORPHANS)',
+                  len(zone_zone) == 2))
     ok = all(g for _, g in shape) and sig == 0
     print('  %d unconnected: %d signal, %d GND zone-to-zone ratsnest'
           % (len(unc), sig, len(zone_zone)))
@@ -725,6 +738,13 @@ pcb-verify:
                         'FAILED'))
     sys.exit(0 if ok else 1)
     PY
+    echo "== the generator's placement tables still describe the board =="
+    # The board is TRUTH and the generator is not run - which is exactly why a
+    # stale coordinate in it is dangerous rather than untidy. FID3 sat at
+    # (93,55) in FIDUCIALS for a day after the board moved it to (93,50.5) to
+    # escape SW3's pad; PLACE carried SW3 and RT1 at their pre-A1'/pre-A4
+    # seats. All four are corrected and this is what keeps them corrected.
+    {{KPY}} test_place_matches_board.py 2>&1 | grep -v stdpbase || fail=1
     echo "== netlist vs qreg.net =="
     {{KPY}} audit_netlist.py 2>&1 | grep -v stdpbase | tail -3 || fail=1
     echo "== AnalogCore / HVPump hostile-net audit, per layer =="

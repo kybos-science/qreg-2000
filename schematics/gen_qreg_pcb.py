@@ -349,7 +349,12 @@ PLACE = {
     # eye actually reads - lands 5.5 mm from the east inner wall and 6.0 mm
     # from the south inner wall, at the ordinary 1.5 mm board-to-wall gaps the
     # antenna no longer forbids.
-    'SW3': (82.5, 55.0, 0),
+    # A1', LANDED ON THE BOARD 2026-08-28 AND OWNER-APPROVED. Was
+    # (82.5, 55.0). The coordinate is DERIVED and may not be rounded: the
+    # keycap's proportion to the face's south-east corner, 8.10 : 9.90 =
+    # 0.8182, is held by sliding the key along that corner's diagonal at
+    # 50.71 deg - 5.000 south AND 4.091 east. enclosure/SPEC.md 6.5, 7.6.
+    'SW3': (86.59, 60.0, 0),
 
     # -- ZONE G: HV generator, ground-fenced. The output RC (R1/C1) sits INSIDE
     # the fence so what leaves the compartment is already filtered.
@@ -419,7 +424,12 @@ PLACE = {
     # RT1 must be pressed to the CELL, and the cell may not come north of
     # y = 30 (radiator clearance, see the interface table), so the thermistor
     # goes south with it rather than staying beside the charger.
-    'RT1': (50, 45, 0),
+    # A4, LANDED ON THE BOARD 2026-08-28 AND OWNER-GRANTED. Was (50, 45).
+    # The 2026-08-28 bay re-layout moved the cell pocket 8 mm west and 3
+    # north, which left the gap pad's south margin inside the pocket at
+    # 1.00 mm; at (45, 37) it is 9.00 mm and the pad presses well inside the
+    # cell face. REVB-INTERFACE.md 3.
+    'RT1': (45.0, 37.0, 0),
 
     # Piezo: BOTTOM SIDE, south-centre, venting through the south wall beside
     # the rocker aperture.
@@ -446,13 +456,25 @@ BACK_SIDE = {'RT1', 'BZ1'}
 # 15 mm of the radiator and an M2 brass insert is METAL. The two that flank the
 # corner are placed on the 15 mm circle deliberately:
 #   H5 (63, 4.5)  -> 15.99 mm from the nearest radiator vertex
-#   H3 (93, 30)   -> 16.55 mm
+#   H3 (93, 32)   -> 15.44 mm
+# (Both re-measured out of qreg.kicad_pcb by audit_floorplan.py on 2026-08-29.
+#  This comment used to say "H3 (93, 30) -> 16.55", which is neither the
+#  coordinate three lines below nor the distance the audit reports.)
 # Between them the board perimeter carries NO fastener for 42.7 mm, which is
 # the span the lid must bridge with a NON-METALLIC rib or snap.
 # None is aimed at the cell, and none passes through the rocker's under-board
 # volume (board x 45.2-58.8, y 57.1-72.3).
 MOUNTING_HOLES = [(3, 3), (3, 65), (93, 32), (93, 65), (63, 4.5)]
-FIDUCIALS = [(3, 45), (46, 3), (93, 55)]
+# FID3 MOVED (93,55) -> (93,50.5) ON THE BOARD, 2026-08-28, as a consequence
+# of A1'. At (93,55) the 1 mm target sat 0.2515 mm from SW3's pad 2 against a
+# 0.60 mm rule and shared its solder-mask aperture with it. This table is NOT
+# what the board is built from - qreg.kicad_pcb is - but a stale coordinate in
+# a generator is a loaded gun, not a documentation defect: anyone who runs
+# this file gets the DRC violation back, and gets it silently, because the
+# board would be regenerated and the old number would look authoritative.
+# Corrected here, and the whole table is now cross-checked against the
+# board by test_place_matches_board.py, which runs in `just pcb-verify`.
+FIDUCIALS = [(3, 45), (46, 3), (93, 50.5)]
 
 # Reserved, both sides: a NON-METALLIC support post for the unfastened corner.
 # Plastic, so the 15 mm metal rule does not apply; it is 16.6 mm out anyway.

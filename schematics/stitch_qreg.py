@@ -14,6 +14,7 @@ stitching via at their centre of area, nudged if that point is unusable.
 LAW 1 applies: snapshot list(board.Tracks()) and list(board.GetFootprints())
 BEFORE any Remove(); proxies break after mutation.
 """
+import math
 import os
 import sys
 
@@ -63,7 +64,16 @@ def main():
     # rejected and a 42 mm2 island went unstitched.
     # A via is a THROUGH feature, so this deliberately collects foreign copper
     # from EVERY layer, not just the island's own.
-    obs_segs, obs_pts = [], []
+    # PADS ARE RECTANGLES, AND MODELLING THEM AS CIRCLES IS A FALSE-NEGATIVE
+    # GENERATOR. This used to be obs_pts.append((centre, max(sz.x, sz.y)/2)),
+    # i.e. the pad's CIRCUMSCRIBED circle. On a SOT-23-6 that turns a
+    # 1.32 x 0.60 pad into a r = 0.66 disc, so the 0.95 mm neighbour pitch
+    # reads as 0.29 mm of clearance where the real figure is 0.65 mm. That is
+    # what hid the only legal seat in U7's island for two commits, and it is
+    # the same shape of fault as the bounding-box version above: a model
+    # coarser than the geometry it is deciding about, failing SILENTLY and in
+    # the direction that looks safe. Rotated rectangles now, exactly.
+    obs_segs, obs_pts, obs_rects = [], [], []
     for t in tracks:
         if t.GetNetname() == 'GND':
             continue
@@ -79,13 +89,23 @@ def main():
                 continue
             p = pad.GetPosition()
             sz = pad.GetSize()
-            obs_pts.append(((p.x, p.y), max(sz.x, sz.y) / 2.0))
+            ang = math.radians(-pad.GetOrientationDegrees())
+            obs_rects.append(((p.x, p.y), (sz.x / 2.0, sz.y / 2.0), ang))
 
     def d_pt_seg(px, py, ax, ay, bx, by):
         dx, dy = bx - ax, by - ay
         L = float(dx * dx + dy * dy)
         t_ = 0.0 if L == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / L))
         return ((px - (ax + t_ * dx)) ** 2 + (py - (ay + t_ * dy)) ** 2) ** 0.5
+
+    def d_pt_rect(px, py, c, half, ang):
+        dx, dy = px - c[0], py - c[1]
+        ca, sa = math.cos(ang), math.sin(ang)
+        lx = dx * ca + dy * sa
+        ly = -dx * sa + dy * ca
+        ox = max(abs(lx) - half[0], 0.0)
+        oy = max(abs(ly) - half[1], 0.0)
+        return (ox * ox + oy * oy) ** 0.5
 
     def clear_of_obstacles(pt, margin):
         x, y = pt
@@ -94,6 +114,9 @@ def main():
                 return False
         for (p, r) in obs_pts:
             if ((x - p[0]) ** 2 + (y - p[1]) ** 2) ** 0.5 < margin + r:
+                return False
+        for (c, half, ang) in obs_rects:
+            if d_pt_rect(x, y, c, half, ang) < margin:
                 return False
         return True
 
@@ -192,8 +215,17 @@ def main():
                             if not inside((pp.x, pp.y), pts):
                                 continue
                             sz = pad.GetSize()
-                            if min(pcbnew.ToMM(sz.x), pcbnew.ToMM(sz.y)) < 0.7:
-                                continue        # pad too small to drill
+                            # The threshold is the VIA PAD's own diameter, not
+                            # a round number. Below it the via's copper
+                            # overhangs the SMD pad - which is electrically
+                            # fine (same net) but makes the neighbours' problem,
+                            # and clear_of_obstacles below is what decides that.
+                            # It used to be 0.7, which is nothing's dimension
+                            # and rejected U7.2's 0.60 mm pad - the only GND
+                            # connection the USB ESD array has - on a number
+                            # with no derivation behind it.
+                            if min(pcbnew.ToMM(sz.x), pcbnew.ToMM(sz.y)) < VIA_D:
+                                continue        # pad narrower than the via pad
                             cand2 = pcbnew.VECTOR2I(pp.x, pp.y)
                             # The first version of this fallback skipped the
                             # obstacle check and drilled a via straight through
