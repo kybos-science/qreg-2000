@@ -339,6 +339,20 @@ PLACE = {
     'R13': (87, 24.5, 0), 'R23': (91, 28, 0),       # tucked under the chamfer
     'C20': (86, 34, 0), 'R32': (86, 41, 0), 'R33': (90, 41, 0),
     'TP4': (93.5, 41, 0), 'TP5': (92, 36, 0),
+    # Added 2026-08-29, pre-fab. TP10/11/12 are channel B's copies of channel
+    # A's TP1/TP2/TP3 - a symmetry repair, see docs/CHANNEL-SYMMETRY.md.
+    # TP10 is the EXACT -14.000 mm mirror of TP1, because the two channels are
+    # a pure translation of each other by that vector. TP11 and TP12 are NOT
+    # at their mirror points and that is recorded rather than glossed: TP2's
+    # mirror is x = 0.600, which is off the west edge, and TP3's mirror sits
+    # on the far side of an N_CMP2 diagonal that an F.Cu stub cannot cross.
+    'TP10': (13.000, 3.500, 0),
+    'TP11': (1.700, 29.500, 0),
+    'TP12': (10.344, 41.925, 0),
+    # UART0 out of the module. Pads 30/31 (RXD0/TXD0) were unrouted and
+    # USB-CDC was the only console on the board.
+    'TP14': (86.750, 22.350, 0),
+    'TP15': (89.500, 21.950, 0),
 
     # -- ZONE D: radio, rotated 45 deg into the chamfered NE corner. Position
     # and rotation are DERIVED (U1_POS / U1_ROT above), not typed: the module

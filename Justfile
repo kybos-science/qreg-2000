@@ -782,6 +782,107 @@ pcb-verify:
                         'FAILED'))
     sys.exit(0 if ok else 1)
     PY
+    echo "== DRC at WARNING severity: the 29 classes the bar could not see =="
+    # THE HOLE THIS CLOSES. The block above runs `--severity-error`, and
+    # qreg.kicad_pro demotes 29 rule classes below error - hole_to_hole,
+    # copper_sliver, isolated_copper, connection_width, via_dangling,
+    # track_dangling, padstack, starved_thermal's neighbours and all three
+    # silk classes among them. Those violations never enter the JSON the
+    # block above reads, so its final clause, "no other violation type", was
+    # a claim it was STRUCTURALLY INCAPABLE OF CHECKING.
+    #
+    # That is not hypothetical. On 2026-08-29 two VBUS_SW vias sat 0.3184 mm
+    # centre to centre - 0.0184 mm of laminate between two 0.30 mm drills,
+    # 13x inside this board's own declared minimum. Both vias were on the
+    # SAME NET, so every net-scoped clearance test was correctly satisfied;
+    # hole_to_hole is the one constraint that is not net-scoped, and KiCad 10
+    # files it as a warning. The bar was GREEN with a defect on the board that
+    # the fab would have rejected.
+    #
+    # So: run DRC again with NO severity filter and assert the SHAPE of what
+    # comes back. Errors are re-checked here too, by exclusion, so a new error
+    # class cannot slip through the gap between the two passes.
+    {{KICAD}} pcb drc --severity-all --format json \
+        -o /tmp/kybos-drc-all.json qreg.kicad_pcb 2>&1 | grep -E "^Found"
+    {{KPY}} - <<'PY' || fail=1
+    import collections, json, sys
+    d = json.load(open('/tmp/kybos-drc-all.json'))
+    v = d['violations']
+    byt = collections.Counter(x['type'] for x in v)
+
+    # 1. THE CLASSES THAT MUST BE EMPTY. Every one of these is demoted below
+    #    error in qreg.kicad_pro and every one of them can describe a board
+    #    the fab will not build or will build wrong. Zero, asserted outright -
+    #    not "no unexpected type", which passes when the type is expected for
+    #    the wrong reason.
+    MUST_BE_ZERO = (
+        'hole_to_hole',          # the 0.0184 mm pair. THIS is why this exists
+        'holes_co_located',
+        'via_dangling', 'track_dangling',   # dead copper, cleared 2026-08-29
+        'copper_sliver', 'isolated_copper',
+        'connection_width', 'padstack',
+        'net_conflict', 'shorting_items',
+        'duplicate_footprints', 'extra_footprint', 'missing_footprint',
+        'footprint_symbol_mismatch', 'footprint_symbol_field_mismatch',
+        'lib_footprint_mismatch', 'lib_footprint_issues',
+        'mirrored_text_on_front_layer', 'nonmirrored_text_on_back_layer',
+        'solder_mask_bridge', 'starved_thermal', 'drill_out_of_range',
+        'annular_width', 'clearance', 'hole_clearance', 'creepage',
+        'invalid_outline', 'malformed_courtyard', 'items_not_allowed',
+        'item_on_disabled_layer', 'pth_inside_courtyard', 'text_height',
+        'text_thickness', 'track_width', 'via_diameter', 'zones_intersect',
+        'unresolved_variable', 'assertion_failure',
+    )
+    shape = [('%s: 0' % t, byt.get(t, 0) == 0) for t in MUST_BE_ZERO
+             if byt.get(t, 0)]
+    if not shape:
+        shape = [('all %d must-be-zero classes are empty' % len(MUST_BE_ZERO), True)]
+
+    # 2. THE COSMETIC SILK CLASSES, held at the numbers measured today.
+    #    199 + 199 footprint outlines touching their own pads, which
+    #    Eurocircuits clip; 4 silk features inside the edge exclusion. These
+    #    are counts and they are DELIBERATELY counts: enumerating 402 items
+    #    by shape is not readable, and what matters is that the number cannot
+    #    GROW without somebody looking at why. Moving silkscreen is allowed;
+    #    moving it and not noticing is not.
+    SILK = {'silk_overlap': 199, 'silk_over_copper': 199,
+            'silk_edge_clearance': 4}
+    for t, n in sorted(SILK.items()):
+        shape.append(('%s == %d (cosmetic, clipped by the fab)' % (t, n),
+                      byt.get(t, 0) == n))
+    # and the four edge-clearance items are named, so a NEW one cannot hide
+    # inside the allowance of an old one
+    EDGE_SILK = {
+        "PCB text 'SHIELD ZONE - FIT FOIL LID  TP8+TP9 = GND' on F.Silkscreen",
+        'Segment of U1 on F.Silkscreen',
+        'Reference field of H1',
+    }
+    got = set()
+    for x in v:
+        if x['type'] == 'silk_edge_clearance':
+            for i in x['items']:
+                dsc = i.get('description', '?')
+                if 'Edge.Cuts' not in dsc:
+                    got.add(dsc)
+    shape.append(('silk_edge_clearance names exactly %s' % sorted(EDGE_SILK),
+                  got == EDGE_SILK))
+
+    # 3. THE DOCUMENTED ERRORS, re-asserted here by exclusion so that the two
+    #    passes together account for EVERY violation the board produces.
+    ACCOUNTED = set(MUST_BE_ZERO) | set(SILK) | {
+        'copper_edge_clearance', 'courtyards_overlap', 'npth_inside_courtyard'}
+    stray = sorted(t for t in byt if t not in ACCOUNTED)
+    shape.append(('no violation class outside the accounted set (%s)'
+                  % (stray or 'none'), not stray))
+
+    print('  %d violations at ALL severities: %s'
+          % (len(v), dict(sorted(byt.items()))))
+    for name, good in shape:
+        print('    %s  %s' % ('ok ' if good else 'BAD', name))
+    ok = all(g for _, g in shape)
+    print('  warning-severity DRC %s' % ('OK' if ok else 'FAILED'))
+    sys.exit(0 if ok else 1)
+    PY
     echo "== the generator's placement tables still describe the board =="
     # The board is TRUTH and the generator is not run - which is exactly why a
     # stale coordinate in it is dangerous rather than untidy. FID3 sat at
@@ -831,13 +932,24 @@ bom:
 # Re-export the 4-layer gerbers and the two drill programmes, then zip.
 # PTH and NPTH are SEPARATE Excellon files: the three Kailh Choc mounting
 # holes must come back unplated (see production/README.md).
+#
+# User.1 is in the layer list and is NOT optional. It is named "EdgePads" in
+# the board, so it plots as qreg-EdgePads.gbr, and it carries the true
+# polygon of each of U1's 15 overhanging GND pads plus a legend. Eurocircuits
+# clip pads inside the board-edge exclusion zone "unless ... the pads are
+# marked as 'up to the board edge' in a separate mechanical layer"
+# (copper-and-the-board-edge, fetched 2026-08-29). The clip here would be
+# 37-43%, over their 25% threshold, so without this layer their published
+# action is to stop the order and email. verify_fab_package.py asserts the
+# file exists, is in the zip, and contains 15 closed regions - so this layer
+# cannot go missing quietly the way the In1/In2 rename once could.
 gerbers:
     #!/usr/bin/env bash
     set -euo pipefail
     cd schematics
     rm -rf ../production/gerbers && mkdir -p ../production/gerbers
     {{KICAD}} pcb export gerbers --output ../production/gerbers \
-        --layers "F.Cu,In1.Cu,In2.Cu,B.Cu,F.SilkS,B.SilkS,F.Mask,B.Mask,F.Paste,B.Paste,Edge.Cuts" \
+        --layers "F.Cu,In1.Cu,In2.Cu,B.Cu,F.SilkS,B.SilkS,F.Mask,B.Mask,F.Paste,B.Paste,Edge.Cuts,User.1" \
         --no-protel-ext --subtract-soldermask qreg.kicad_pcb
     {{KICAD}} pcb export drill --output ../production/gerbers/ --format excellon \
         --drill-origin absolute --excellon-zeros-format decimal \
@@ -878,6 +990,15 @@ gerbers:
         f['Path'] = ren.get(f['Path'], f['Path'])
     json.dump(j, open(p, 'w'), indent=1)
     PY
+    # The via-filling subset. Eurocircuits' preferred way to fill a SUBSET of
+    # vias is "a specific data file that contains only the vias holes that are
+    # to be filled". 16 of this board's vias sit inside SMD pads, including
+    # the thermal fields under U10/U11/U12, and Eurocircuits open the mask
+    # over every hole regardless of the board's tenting - so those 16 are
+    # open barrels under solder paste unless they are filled. The generator
+    # REFUSES rather than writing a partial file, and asserts every hole it
+    # names against qreg-PTH.drl, so this step cannot no-op quietly.
+    {{KPY}} gen_via_fill_drl.py
     cd ../production/gerbers && rm -f ../qreg_gerbers.zip && zip -j ../qreg_gerbers.zip *.gbr *.drl *.gbrjob >/dev/null
     echo "production/qreg_gerbers.zip"
 

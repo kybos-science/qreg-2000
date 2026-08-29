@@ -260,24 +260,45 @@ part that is easy to protect.
 
 ---
 
-## 5. What to change (proposed — not done)
+## 5. What to change — **ALL THREE DONE, 2026-08-29**
 
-Nothing in the artwork. Three text edits, whenever someone next touches
-sourcing:
+Nothing in the artwork, then or now. Three text edits, and every one of them
+has landed. Recorded here rather than deleted, because the *heading* is the
+thing that was dangerous: §4 identified a failure mode that no electrical test
+catches, and it sat for a day under a heading that read "proposed — not done",
+which is a licence for the next reader to skip it.
 
-1. **`schematics/gen_qreg_sch.py`, the `SW3` `BLOCKED` string** — "NO
-   DISTRIBUTOR PATH … returns nothing on LCSC" is factually wrong on two
-   counts. Replace with: listed on LCSC as `C400229/30/31` but **0 stock**;
-   in stock at splitkb.com (EU) at €0.82; consigned to the assembler.
-2. **`production/README.md` §5.1** — `SW3` stops being a *blocker* and becomes
-   a *consigned part with a process note*. Whether `just fab` should still
-   exit 2 for it is a call for whoever owns the gate; my view is that a
-   consigned part is a normal BOM state and the exit-2 signal should be
-   reserved for `Q5`, which is a real electrical defect. **Do not weaken the
-   `_BLOCKED` ↔ BOM two-way check to do it** — remove the row from both sides
-   or from neither.
-3. **`production/README.md` §6** — add the four questions in §2 above,
-   especially the cleaning-sequence one.
+1. ✅ **`schematics/gen_qreg_sch.py`, the `SW3` `BLOCKED` string.** Rewritten.
+   It no longer says "NO DISTRIBUTOR PATH … returns nothing on LCSC". It now
+   says the part IS available (LCSC `C400229/30/31` at 0 stock, splitkb EU
+   stock at €0.82, Kailh's own wave-solder profile) and that what blocks it is
+   the **wash order**, with the datasheet quote attached.
+2. ✅ **`production/README.md` §5.1.** Rewritten as "blocked for a PROCESS
+   reason, not a sourcing one", with the fit-after-wash instruction stated
+   outright.
+   **On the question this section raised — should `just fab` still exit 2?**
+   Decided: **yes**, and the two-way `_BLOCKED` ↔ BOM check was left exactly
+   as it was. Exit 2's stated meaning is "built and self-consistent, but not
+   orderable as a complete turnkey assembly", and that is precisely the state:
+   the assembler cannot fit this part in the normal flow. The bare-board half
+   of the order is unaffected, which is what the exit code exists to say.
+3. ✅ **The questions.** The cleaning-sequence question is now
+   `production/ORDER-REMARKS.md` **item 11**, in the block that gets pasted
+   into the order, phrased so either answer ("yes we can sequence it" / "no,
+   fit it yourself") is usable.
+
+**And one thing this section did not ask for, which was also wrong.** `SW3`
+was in `qreg_cpl.csv` *and* marked DO NOT POPULATE in `qreg_bom_assembly.csv`.
+Both files get uploaded, so an operator got one instruction from each.
+`gen_production.py` now excludes every `_BLOCKED` designator from the CPL and
+keeps it in the BOM; `verify_fab_package.py` asserts that split in both
+directions.
+
+**Still open, and it is the one real gap in this document:** the Kailh
+datasheet is **not archived in `docs/datasheets/`**. The no-solvent quote that
+all of the above rests on cannot be checked from inside the repo. Given this
+project's history with citations, that is worth closing before the assembly
+order — not before the bare-board order, which does not depend on it.
 
 ## 6. What I could not check
 

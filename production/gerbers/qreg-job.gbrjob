@@ -5,13 +5,13 @@
    "Application": "Pcbnew",
    "Version": "10.0.5"
   },
-  "CreationDate": "2026-08-29T17:42:31+02:00"
+  "CreationDate": "2026-08-29T19:32:07+02:00"
  },
  "GeneralSpecs": {
   "ProjectId": {
    "Name": "qreg",
    "GUID": "71726567-2e6b-4696-9361-645f70636258",
-   "Revision": "rev?"
+   "Revision": "rev B"
   },
   "Size": {
    "X": 96.1,
@@ -95,6 +95,11 @@
   {
    "Path": "qreg-Edge_Cuts.gbr",
    "FileFunction": "Profile",
+   "FilePolarity": "Positive"
+  },
+  {
+   "Path": "qreg-EdgePads.gbr",
+   "FileFunction": "Other,User",
    "FilePolarity": "Positive"
   }
  ],

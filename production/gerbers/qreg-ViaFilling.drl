@@ -1,0 +1,49 @@
+M48
+; Kybos QREG-2000 rev B - VIA FILLING SUBSET
+; 16 via holes to be filled with resin (IPC-4761 type VII,
+; filled and capped). These and ONLY these.
+; They are the vias that sit inside an SMD pad, where an
+; open barrel under solder paste is a yield problem:
+;   C13.2    GND       X48.4757 Y-80.4182  0.30 mm finished
+;   D1.2     GND       X64.5727 Y-44.0755  0.30 mm finished
+;   U10.EP   GND       X82.2000 Y-76.8000  0.30 mm finished
+;   U10.29   GND       X82.2000 Y-77.8000  0.30 mm finished
+;   U10.EP   GND       X82.2000 Y-78.8000  0.30 mm finished
+;   R67.2    GND       X82.7000 Y-54.7750  0.30 mm finished
+;   C48.2    GND       X82.7000 Y-58.2250  0.30 mm finished
+;   U10.EP   GND       X83.2000 Y-76.8000  0.30 mm finished
+;   U10.29   GND       X83.2000 Y-77.8000  0.30 mm finished
+;   U10.EP   GND       X83.2000 Y-78.8000  0.30 mm finished
+;   U12.9    GND       X85.0000 Y-57.0500  0.30 mm finished
+;   C49.1    VBUS_SW   X87.6000 Y-59.7500  0.30 mm finished
+;   U11.EP   GND       X94.0000 Y-81.6000  0.30 mm finished
+;   U11.EP   GND       X94.0000 Y-82.4000  0.30 mm finished
+;   U7.2     GND       X96.3625 Y-50.5000  0.30 mm finished
+;   Q1.1     VBUS_SW   X99.0500 Y-57.5500  0.30 mm finished
+; Every coordinate below also appears in qreg-PTH.drl, which
+; remains the drill programme. This file adds no holes.
+FMAT,2
+METRIC
+T1C0.300
+%
+G90
+G05
+T1
+X48.476Y-80.418
+X64.573Y-44.075
+X82.2Y-76.8
+X82.2Y-77.8
+X82.2Y-78.8
+X82.7Y-54.775
+X82.7Y-58.225
+X83.2Y-76.8
+X83.2Y-77.8
+X83.2Y-78.8
+X85.0Y-57.05
+X87.6Y-59.75
+X94.0Y-81.6
+X94.0Y-82.4
+X96.362Y-50.5
+X99.05Y-57.55
+T0
+M30

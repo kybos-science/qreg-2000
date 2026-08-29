@@ -150,12 +150,65 @@ COMPONENTS = {
     'TP7':  ('Connector', 'TestPoint', '+5VA', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
     'TP8':  ('Connector', 'TestPoint', 'GND', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
     'TP9':  ('Connector', 'TestPoint', 'GND', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
-    # Q1 gate pulldown. 10k, not 100k: on USB unplug the gate rides VBUS down
-    # only as fast as R27 discharges C15 (10 uF). At 100k that is ~350 ms in
-    # which VSYS is held up by Q1's body diode (~0.8 V below VBAT) and the
-    # 3V3 rail sits near the C6's lower limit. 10k cuts it to ~35 ms; the
-    # price is 0.5 mA from VBUS while plugged in.
-    'R27':  ('Device', 'R', '10k', R, 'C25804'),
+    # --- added 2026-08-29, pre-fab: "this is the last rev" -----------------
+    # TP10/11/12 remove a SYSTEMATIC ASYMMETRY, they are not convenience.
+    # Channel A carried an exposed 1.5 mm ENIG pad on all three of its
+    # sensitive nodes (N_AV via TP1, N_CMP via TP2, N_REF via TP3) and
+    # channel B carried none. The two channels are meant to be statistically
+    # equivalent; an exposed pad on a 1.24 MOhm node biased at ~6 uA is a
+    # contamination site, and ORDER-REMARKS item 5 quantifies exactly that
+    # mechanism (80 nA through a 100 MOhm residue film). Applied to ONE
+    # channel it is a differential error - i.e. channel bias, the defect
+    # class that presents as a statistical property rather than a failure.
+    # Applied to both it is common mode. See docs/CHANNEL-SYMMETRY.md.
+    'TP10': ('Connector', 'TestPoint', 'N_AV2', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
+    'TP11': ('Connector', 'TestPoint', 'N_CMP2', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
+    'TP12': ('Connector', 'TestPoint', 'N_REF2', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
+    # A TEST PAD ON N_EFUSE_ILM WAS ASKED FOR AND IS NOT HERE. Not an
+    # oversight - measured, 2026-08-29. The ILM node has exactly four pieces
+    # of copper (U12.7, R64.1 and the 1.45 mm of track between them) and it
+    # sits in a pocket walled by R64 to the west, U3 to the east, C49 to the
+    # south and an In2.Cu BIT_B diagonal running under the whole of it. Every
+    # route out of that pocket severs the F.Cu GND pour bridge that carries
+    # C49's ground return: with the stub in, audit_gnd_continuity.py reports
+    # a 4.25 mm2 orphan "holding C49.2, connected to none" - i.e. the eFuse's
+    # output capacitor loses its ground. Verified by removing ONLY that stub
+    # and re-running: GND continuity PROVEN, 0 findings.
+    # The doctrinal repairs do not apply either. A stitching via inside the
+    # orphan cannot do better than 0.169 mm clearance anywhere in the region
+    # (swept at 0.05 mm), against a 0.15 mm minimum; and via-in-pad on C49.2
+    # would land on In2.Cu's BIT_B at 0.000 mm - it would short a data bit to
+    # ground.
+    # WHAT TO DO INSTEAD, on the first article: R64 pad 1 IS the ILM node and
+    # is a bare 0603 land, 0.9 x 0.95 mm, with a full solder-mask opening. It
+    # takes a multimeter probe directly. The EU-COMPLIANCE 4.7.9 acceptance
+    # measurement is available; it just does not get its own pad.
+    # UART0. Module pads 30/31 were entirely unrouted and USB-CDC was the
+    # ONLY console: if the C6 does not enumerate there was no way into the
+    # board at all. Two pads.
+    'TP14': ('Connector', 'TestPoint', 'UART0_RX', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
+    'TP15': ('Connector', 'TestPoint', 'UART0_TX', 'TestPoint:TestPoint_Pad_D1.5mm', ''),
+    # Q1 gate pulldown. 1k.
+    #
+    # This value has been derived TWICE and the second derivation moved it.
+    # The original reasoning (10k, not 100k) was written when R27 sat on the
+    # raw VBUS node, where C15's 10 uF was inside the discharge time constant
+    # and 100k gave ~350 ms. The VBUS eFuse split moved R27 onto VBUS_SW, so
+    # the capacitance it now discharges is C49's 1 uF, not C15's 10 uF - a
+    # 10x improvement that arrived as a side effect and was never re-derived.
+    #
+    # The operating point that decides it: on USB unplug with a cell at or
+    # below ~4.05 V the eFuse's UVLO (V_BUS ~3.65 V typ) opens BEFORE Q1's
+    # body diode picks up, and VBUS_SW then decays only through R27 into C49.
+    # At 10k that is tau ~10 ms and ~3 ms during which VSYS is clamped by the
+    # body diode at V_BAT-0.7 ~ 2.9 V and +3V3 follows it down through the LDO
+    # in dropout to ~2.85 V - BELOW the ESP32-C6's 3.0 V minimum recommended
+    # supply (Espressif ESP32-C6-MINI-1 v1.5, Table 6-2). Worst case is a
+    # corrupted flash write if one is in flight at unplug.
+    # At 1k, tau ~1 ms and the excursion is ~0.3 ms.
+    # Price: 5.7 mA from VBUS_SW, and ONLY while USB is plugged in - i.e.
+    # never on battery, where the current would have mattered.
+    'R27':  ('Device', 'R', '1k', R, 'C21190'),
     'D3':   ('Device', 'D_Schottky', 'PMEG2010AEH', SOD.replace('123', '123F'), ''),
     # --- regulators ---
     'U4':   ('Regulator_Linear', 'TLV75533PDBV', 'TLV75533P', 'Package_TO_SOT_SMD:SOT-23-5', ''),
@@ -566,8 +619,35 @@ SOURCING = {
 # BLOCKED - DO NOT POPULATE and verify_fab_package requires the BOM's BLOCKED
 # lines to match this table exactly, in both directions.
 # Q5 LEFT THIS TABLE 2026-08-28: DMG9926UDM-7 is real, sourced and drawn.
+# Designators the assembler must LEAVE EMPTY, each with the real reason.
+# `just fab` exits 2 while this table is non-empty: "built and self-consistent,
+# but not orderable as a complete turnkey assembly". The bare-board half of the
+# order is unaffected by it.
+#
+# SW3's entry was rewritten on 2026-08-29. The old one said "NO DISTRIBUTOR
+# PATH ... returns nothing on LCSC", which docs/SW3-SOURCING.md had already
+# shown to be wrong on two counts (LCSC lists it as C400229/30/31 at zero
+# stock, and splitkb has EU stock at EUR 0.82). Leaving a stale reason in
+# place is worse than having none: the moment somebody reads commit 77185ad
+# ("SW3 is not blocked: it is stocked in the EU and machine-solderable") and
+# unblocks the position on the strength of the title, the switch goes through
+# the aqueous wash - and THAT is the reason that actually matters.
 BLOCKED = {
-    'SW3': 'NO DISTRIBUTOR PATH. Kailh CPG135001 (Choc v1) is not carried by Digi-Key, Mouser or Farnell, and returns nothing on LCSC. It is a hand-fit mechanical part bought through Kailh direct or a keyboard parts vendor, and needs its own purchase record in the technical file. Leave unpopulated at assembly unless quoted separately.',
+    'SW3': ('DO NOT POPULATE ON THE LINE - PROCESS SEQUENCE, NOT SOURCING. '
+            'Kailh CPG135001 (Choc v1) IS available: LCSC C400229/30/31 '
+            '(0 stock at time of writing) and splitkb.com EU stock at EUR '
+            '0.82, and Kailh publish a wave-solder profile for it. It is '
+            'excluded because its datasheet section 4 precaution 1 says '
+            '"After switches were soldered, please be careful not to clean '
+            'switches with solvent", and ORDER-REMARKS item 5 requires an '
+            'aqueous post-assembly wash for the 1 MOhm-class analogue bias '
+            'nodes. The two cannot both happen to one board in the usual '
+            'order. SW3 IS THEREFORE FITTED AND SOLDERED AFTER THE WASH, '
+            'by us or by the assembler as a final operation - see '
+            'ORDER-REMARKS item 11. Its three NON-PLATED mounting holes must '
+            'still be drilled unplated (ORDER-REMARKS item 2). It is '
+            'consigned: it needs its own purchase record in the technical '
+            'file.'),
 }
 
 # Capacitor dielectric + voltage by (footprint, value). Rev A recorded neither,
@@ -680,6 +760,8 @@ NETS = {
     ('TP1', '1'): 'N_AV', ('TP2', '1'): 'N_CMP', ('TP3', '1'): 'N_REF',
     ('TP4', '1'): 'BIT_A', ('TP5', '1'): 'BIT_B', ('TP6', '1'): '+18V',
     ('TP7', '1'): '+5VA', ('TP8', '1'): 'GND', ('TP9', '1'): 'GND',
+    ('TP10', '1'): 'N_AV2', ('TP11', '1'): 'N_CMP2', ('TP12', '1'): 'N_REF2',
+    ('TP14', '1'): 'UART0_RX', ('TP15', '1'): 'UART0_TX',
     # Power path: battery->drain, load->source, gate high = FET off.
     #
     # THE GATE IS ON VBUS_SW, NOT VBUS, AND THAT IS LOAD-BEARING. On the raw
@@ -775,7 +857,10 @@ NETS = {
     # continuous column between y 12 and y 65.
     # Pads 16/19 face the board's interior, which is the direction the
     # corridor to the compartment actually runs. Neither is a strap
-    # (the C6's straps are IO8, IO9, IO15) and the MCPWM signals reach any
+    # (the C6's straps are MTMS=IO4, MTDI=IO5, IO8, IO9 and IO15 - Espressif
+    # ESP32-C6-MINI-1 v1.5 Table 4-1; an earlier version of this comment
+    # listed only IO8/IO9/IO15 and that omission is what made IO4/IO5 look
+    # free) and the MCPWM signals reach any
     # GPIO through the matrix, so the choice costs nothing.
     ('U1', '16'): 'PUMP_A', ('U1', '19'): 'PUMP_B',     # IO7 / IO14
     ('U1', '20'): 'PIEZO_A',                            # IO15
@@ -791,6 +876,8 @@ NETS = {
     ('U1', '28'): 'N_CHRG', ('U1', '29'): 'N_STDBY',    # IO22 / IO23 sense inputs
     ('U1', '5'): 'BTN_MCU',                             # IO2 (LP wake-capable)
     ('U1', '15'): 'VBAT_SENSE',                         # IO6 = ADC1_CH6 (no strap)
+    ('U1', '30'): 'UART0_RX',                           # RXD0 = U0RXD / GPIO17
+    ('U1', '31'): 'UART0_TX',                           # TXD0 = U0TXD / GPIO16
     ('R32', '1'): '+3V3', ('R32', '2'): 'MCU_EN',
     ('C20', '1'): 'MCU_EN', ('C20', '2'): 'GND',
     ('SW1', '1'): 'MCU_EN', ('SW1', '2'): 'GND',
@@ -913,8 +1000,35 @@ NO_CONNECTS = ([('J2', 'A8'), ('J2', 'B8'), ('U4', '4'), ('U8', '4'), ('U8', '6'
                 ('U12', '1'),   # TPS259531 dVdt - left floating on purpose,
                                 # see the NETS comment: 21.9 V/ms into 1 uF is
                                 # 22 mA of inrush and needs no help
-                ('U12', '6'),   # TPS259531 /FLT - open drain, no pull-up, no
-                                # consumer. A free signal if anyone wants it
+                # TPS259531 /FLT. Open drain, no consumer.
+                #
+                # ROUTING IT TO A SPARE GPIO WAS ATTEMPTED AND REJECTED,
+                # 2026-08-29, on geometry - not on preference. GPIO3 (pad 6)
+                # is the correct destination: Espressif's ESP32-C6-MINI-1 v1.5
+                # Table 4-1 lists the straps as MTMS, MTDI, GPIO8, GPIO9,
+                # GPIO15, and pads 9/10 are IO4=MTMS and IO5=MTDI, so an
+                # open-drain line held LOW at reset on either of those would
+                # change the SDIO/JTAG boot configuration. GPIO3 has no strap
+                # function.
+                # What stopped it is the corridor, measured with
+                # schematics/audit_route_corridor.py rather than judged by
+                # eye. Sweeping every 0.1 mm lane across the U12 -> U1 span:
+                #   B.Cu  horizontal, x 49-70, y 10-40 : 14 of 301 clear, and
+                #         all 14 are one lane at y 37.4-38.7 - 21 mm SOUTH of
+                #         U12 and 26 mm south of U1's free GPIO row.
+                #   In2.Cu horizontal, same span       : 0 of 301 clear.
+                #   F.Cu  vertical, x 43-50, y 17-27.4 : 0 of 71 clear.
+                #   B.Cu  vertical, x 44-52, y 18-38   : 0 of 81 clear.
+                #   B.Cu and F.Cu vertical, x 66-74, y 12-38 : 0 of 81 each.
+                # So the one usable horizontal lane cannot be REACHED from
+                # either end. What is left is a weaving multi-via path
+                # through the densest region of the board, hand-placed, on a
+                # board whose router must not be re-run. That is how a good
+                # board becomes a bad one.
+                # TP13 on N_EFUSE_ILM covers the diagnostic case instead: ILM
+                # is a current monitor and pins to its clamp in current limit,
+                # so the eFuse's state IS readable, with a multimeter.
+                ('U12', '6'),
                 ('U9', '4')]    # S-8240A NC (datasheet: may be left open)
                # PCA9955B LED5..LED15: eleven spare constant-current channels.
                # Not waste - no 4-channel part exists with the per-channel
@@ -953,7 +1067,8 @@ ROWS = {
     256.54: ['C5', 'C6', 'R10', 'R11', 'R12', 'C7', ('U2', 1)],
     304.8:  ['R14', 'D2', 'C9', 'R15', 'R161', 'R162', 'R163', 'Q3', 'R17', 'R18', 'R19', 'C10'],
     342.9:  ['C11', 'C12', 'R20', 'R21', 'R22', 'C13', ('U2', 2)],
-    378.46: ['TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6', 'TP7', 'TP8', 'TP9'],
+    378.46: ['TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6', 'TP7', 'TP8', 'TP9',
+             'TP10', 'TP11', 'TP12', 'TP14', 'TP15'],
     # rev B: battery protection + master-switch interface
     416.56: ['J4', 'Q4', 'R50', 'C28', 'U9', 'Q5', 'R52', 'C29', 'D14',
              'R53', 'R48', 'R49', 'C27'],

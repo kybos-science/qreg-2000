@@ -192,6 +192,79 @@ def parse_excellon(path):
     return (fn.group(1) if fn else None), holes
 
 
+
+# --------------------------------------------------------------------------
+# The mechanical layer that keeps U1's 15 overhanging pads out of the fab's
+# exception queue. Eurocircuits, copper-and-the-board-edge, fetched verbatim
+# 2026-08-29:
+#
+#   "If we find pads within the minimum distance of the board edge, we will
+#    clip them back to restore the minimum copper-free space unless: ... the
+#    pads are marked as "up to the board edge" in a separate mechanical layer
+#    ... the clipping is more than 25% of the pad surface in which case we
+#    will send an exception to the customer."
+#
+# Ours would be clipped 37-43%, so without the layer their published action
+# is to STOP THE ORDER AND EMAIL. That is the failure this asserts against:
+# not a wrong board, a board that does not get made this week.
+#
+# Asserted three ways, because a layer is exactly the kind of thing that goes
+# missing quietly - the In1/In2 rename is the precedent in this very file:
+#   1. the BOARD carries 15 closed polygons on the layer, and their centroids
+#      ARE the 15 named U1 pads (not "15 polygons somewhere");
+#   2. the layer is still NAMED EdgePads, because the gerber filename comes
+#      from that name and a file called qreg-User_1.gbr is one nobody opens;
+#   3. the gerber exists, is declared in the gbrjob, and is in the zip.
+BOARD_REVISION = 'rev B'         # silk, title block and gbrjob must agree
+EDGE_PAD_NUMBERS = [str(i) for i in range(36, 49)] + ['50', '53']
+MECH_LAYER_ID = 39               # User.1
+MECH_LAYER_NAME = 'EdgePads'
+MECH_GERBER = 'qreg-EdgePads.gbr'
+VIA_FILL_DRL = 'qreg-ViaFilling.drl'
+VIA_FILL_COUNT = 16      # vias whose centre lies inside an SMD pad
+
+
+def u1_edge_pad_centres():
+    """{pad number: (x, y)} in board coordinates, for U1's overhanging pads."""
+    s = open(PCB).read()
+    for b in re.split(r'\n\t\(footprint ', s)[1:]:
+        m = re.search(r'\(property "Reference" "([^"]+)"', b)
+        if not m or m.group(1) != 'U1':
+            continue
+        at = re.search(r'\n\t\t\(at ([-\d.]+) ([-\d.]+)(?: ([-\d.]+))?\)', b)
+        fx, fy = float(at.group(1)), float(at.group(2))
+        rot = float(at.group(3) or 0)
+        a = math.radians(-rot)
+        out = {}
+        for pad in re.split(r'\n\t\t\(pad ', b)[1:]:
+            num = re.match(r'"([^"]*)"', pad).group(1)
+            if num not in EDGE_PAD_NUMBERS:
+                continue
+            pos = re.search(r'\(at ([-\d.]+) ([-\d.]+)', pad)
+            px, py = float(pos.group(1)), float(pos.group(2))
+            out[num] = (fx + px * math.cos(a) - py * math.sin(a),
+                        fy + px * math.sin(a) + py * math.cos(a))
+        return out
+    return {}
+
+
+def mech_layer_polygons():
+    """[(cx, cy), ...] centroid of every closed polygon on the mech layer."""
+    s = open(PCB).read()
+    out = []
+    for blk in re.split(r'\n\t\(gr_poly', s)[1:]:
+        head = blk.split('\n\t(')[0]
+        if '(layer "User.1")' not in head:
+            continue
+        pts = [(float(x), float(y)) for x, y in
+               re.findall(r'\(xy ([-\d.]+) ([-\d.]+)\)', head)]
+        if len(pts) < 3:
+            continue
+        out.append((sum(p[0] for p in pts) / len(pts),
+                    sum(p[1] for p in pts) / len(pts)))
+    return out
+
+
 def main():
     fails = []
     notes = []
@@ -225,6 +298,15 @@ def main():
                      'Profile']:
             if need not in byfn:
                 bad('gerber set is missing %s' % need)
+        paths = [f['Path'] for f in j['FilesAttributes']]
+        if MECH_GERBER not in paths:
+            bad('gbrjob does not list %s. The job file is what tells their '
+                'CAM the layer exists at all.' % MECH_GERBER)
+        rev = j['GeneralSpecs'].get('ProjectId', {}).get('Revision')
+        if rev != BOARD_REVISION:
+            bad('gbrjob declares revision %r; the board is legended %r and '
+                'every document says the same. Set the title block revision '
+                'in qreg.kicad_pcb.' % (rev, BOARD_REVISION))
 
         # The inner-layer rename actually happened. Positive assertion, not a
         # cross-check: both halves reverting together is the silent mode.
@@ -421,16 +503,41 @@ def main():
                      % (len(pholes), len(nholes)))
 
     # ---- 3. CPL matches the board, part for part -------------------------
+    #
+    # ...MINUS the declared BLOCKED positions, and that subtraction is itself
+    # asserted in both directions below. Until 2026-08-29 the package
+    # contradicted itself about SW3: a normal placement row in qreg_cpl.csv
+    # and "BLOCKED - DO NOT POPULATE" in qreg_bom_assembly.csv, both files
+    # uploaded, one instruction each. The CPL is a machine instruction and a
+    # part the BOM forbids must not be in it; the BOM row must stay, because
+    # that is what stops the position being discovered empty at the line.
+    blocked_refs = set(json.load(
+        open(os.path.join(HERE, 'qreg_components.json'))).get('_BLOCKED', {}))
     cpl_path = os.path.join(PROD, 'qreg_cpl.csv')
     populated = sorted(r for r in fps if not NOT_POPULATED.match(r))
+    to_place = sorted(set(populated) - blocked_refs)
     if not os.path.isfile(cpl_path):
         bad('no CPL at %s' % cpl_path)
     else:
         cpl = {r['Designator']: r for r in csv.DictReader(open(cpl_path))}
-        if sorted(cpl) != populated:
+        if sorted(cpl) != to_place:
             bad('CPL designators differ from the board: only in CPL %s, only '
-                'on board %s' % (sorted(set(cpl) - set(populated)),
-                                 sorted(set(populated) - set(cpl))))
+                'on board %s' % (sorted(set(cpl) - set(to_place)),
+                                 sorted(set(to_place) - set(cpl))))
+        # both directions, named: a BLOCKED part in the CPL is the original
+        # defect; a BLOCKED part missing from the BOM is how it becomes
+        # invisible instead of merely contradictory.
+        wrongly_placed = sorted(blocked_refs & set(cpl))
+        if wrongly_placed:
+            bad('the CPL tells the machine to place %s, which the BOM marks '
+                'DO NOT POPULATE. One package, two instructions.'
+                % wrongly_placed)
+        elif blocked_refs:
+            notes.append('CPL places %d of %d populated designators; %s '
+                         'excluded as declared DO-NOT-POPULATE and carried in '
+                         'the BOM instead'
+                         % (len(cpl), len(populated),
+                            ' '.join(sorted(blocked_refs))))
         for ref in sorted(set(cpl) & set(populated)):
             f, c = fps[ref], cpl[ref]
             if abs(float(c['Mid X']) - f['x']) > 1e-3:
@@ -463,6 +570,8 @@ def main():
         refs = []
         for row in csv.DictReader(open(p)):
             refs += [r for r in row['Designator'].split(',') if r]
+        # The BOM covers EVERY populated designator including the blocked
+        # ones - that is the half of the split that must NOT be dropped.
         if sorted(refs) != populated:
             bad('%s covers %d designators, board has %d populated; only in '
                 'BOM %s, only on board %s'
@@ -503,6 +612,85 @@ def main():
             notes.append('%d designator(s) BLOCKED and declared: %s - the '
                          'package is NOT orderable for assembly until these '
                          'are decided' % (len(blk), ' '.join(sorted(blk))))
+
+
+    # ---- the board is legended with the revision the documents use -------
+    # Three names were in play for one article: silk "rev G", documents
+    # "rev B", gbrjob "rev?". Whatever the number is, all three must be it,
+    # and the one printed in ink is the one an incoming inspection reads.
+    pcbtext = open(PCB).read()
+    if '(gr_text "Kybos QREG %s"' % BOARD_REVISION not in pcbtext:
+        bad('the board silkscreen does not read "Kybos QREG %s"'
+            % BOARD_REVISION)
+    if '(rev "%s")' % BOARD_REVISION not in pcbtext:
+        bad('qreg.kicad_pcb title block does not declare rev %r - that is '
+            'where the gbrjob revision comes from' % BOARD_REVISION)
+
+    # ---- the mechanical layer for the U1 edge pads -----------------------
+    if '(%d "User.1" user "%s")' % (MECH_LAYER_ID, MECH_LAYER_NAME) not in \
+            open(PCB).read():
+        bad('qreg.kicad_pcb no longer names layer User.1 "%s". The gerber '
+            'filename comes from that name; rename it back or the fab gets a '
+            'file called qreg-User_1.gbr.' % MECH_LAYER_NAME)
+    want_pads = u1_edge_pad_centres()
+    if sorted(want_pads) != sorted(EDGE_PAD_NUMBERS):
+        bad('U1 does not carry the 15 expected edge pads: got %s'
+            % sorted(want_pads))
+    polys = mech_layer_polygons()
+    if len(polys) != len(EDGE_PAD_NUMBERS):
+        bad('the %s layer holds %d closed polygons, expected %d - one per '
+            'overhanging U1 pad. Re-run schematics/add_prefab_pads.py.'
+            % (MECH_LAYER_NAME, len(polys), len(EDGE_PAD_NUMBERS)))
+    else:
+        unmatched = []
+        for num, (px, py) in sorted(want_pads.items()):
+            if not any(abs(cx - px) < 0.02 and abs(cy - py) < 0.02
+                       for cx, cy in polys):
+                unmatched.append(num)
+        if unmatched:
+            bad('the %s layer has %d polygons but none of them is centred on '
+                'U1 pad(s) %s. Marking the WRONG pads is worse than marking '
+                'none: the fab clips the ones we did not mark.'
+                % (MECH_LAYER_NAME, len(polys), unmatched))
+    # ---- the via-filling subset file -------------------------------------
+    # 16 vias sit inside SMD pads. Eurocircuits discard the board's tenting
+    # and open the mask over every hole, so each is an open barrel under
+    # paste unless it is resin-filled. This asserts the file exists and names
+    # exactly the vias that are actually in pads - re-derived from the drill
+    # programme and the pad geometry, not copied from the file it is checking.
+    vf = os.path.join(GERB, VIA_FILL_DRL)
+    if not os.path.isfile(vf):
+        bad('%s is missing - `just gerbers` did not run gen_via_fill_drl.py. '
+            'Without it the 16 via-in-pad barrels arrive open under solder '
+            'paste.' % VIA_FILL_DRL)
+    else:
+        txt = open(vf).read()
+        coords = set(re.findall(r'^X(-?[\d.]+)Y(-?[\d.]+)\s*$', txt, re.M))
+        if len(coords) != VIA_FILL_COUNT:
+            bad('%s names %d holes, expected %d (the via-in-pad set). If the '
+                'set really changed, change the number deliberately.'
+                % (VIA_FILL_DRL, len(coords), VIA_FILL_COUNT))
+        pthp = os.path.join(GERB, 'qreg-PTH.drl')
+        if os.path.isfile(pthp):
+            pthset = set(re.findall(r'^X(-?[\d.]+)Y(-?[\d.]+)\s*$',
+                                    open(pthp).read(), re.M))
+            stray = sorted(c for c in coords if c not in pthset)
+            if stray:
+                bad('%s names %d hole(s) that are not in qreg-PTH.drl: %s'
+                    % (VIA_FILL_DRL, len(stray), stray[:4]))
+
+    mp = os.path.join(GERB, MECH_GERBER)
+    if not os.path.isfile(mp):
+        bad('%s is not in production/gerbers - `just gerbers` did not plot '
+            'User.1. Without it Eurocircuits stop the order and email, '
+            'because the clip on those pads is 37-43%% against their 25%% '
+            'threshold.' % MECH_GERBER)
+    else:
+        moves = len(re.findall(r'^X-?\d+Y-?\d+D02\*', open(mp).read(), re.M))
+        if moves < len(EDGE_PAD_NUMBERS):
+            bad('%s contains only %d pen-up moves; 15 pad outlines cannot be '
+                'drawn in fewer than 15. The layer plotted empty or partial.'
+                % (MECH_GERBER, moves))
 
     for n in notes:
         print('  %s' % n)

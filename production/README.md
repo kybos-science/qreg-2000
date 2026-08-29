@@ -8,20 +8,28 @@ nowhere else.
 
 | | |
 |---|---|
-| Board | **96.00 × 68.00 mm**, chamfered north-east corner, 61.90 cm² copper |
+| Board | **96.00 × 68.00 mm**, chamfered north-east corner, **61.90 cm² outline area** (that is the profile, not the copper — filled copper is ≈157 cm² across four layers) |
 | Stack | **4 layers**, 1.55 mm: F.Cu / In1.Cu (solid GND plane) / In2.Cu (PWR) / B.Cu |
 | Finish | **ENIG** |
-| Populated | **130 designators**, 51 distinct part numbers, 430 solder joints (6 through-hole + 4 plated slots) |
+| Populated | **137 designators**, 53 distinct part numbers, **470 solderable pads** excluding the 10 NPTH (6 through-hole + 4 plated slots) |
+| Vias | **164**, all 0.30 mm finished, all through F.Cu→B.Cu. **16 of them sit inside SMD pads and are ordered resin-filled** — `qreg-ViaFilling.drl`, [ORDER-REMARKS item 3](ORDER-REMARKS.md) |
 | Fab house | **Eurocircuits**, PCB proto service |
 | Quantity | **5** — see [§2](#2-which-service-and-how-many) before changing this |
-| Source commit | `just pcb-verify` green — 0 ERC, 15 DRC all on U1 (the documented copper-to-edge exception), netlist matched, AnalogCore audit clean |
-| **Status** | bare board **ready to order**; assembly **complete except `SW3`**, which is **consigned, not missing** — the Kailh Choc switch is bought in the EU and sent to the assembler rather than sourced by them. **No distributor part number is unresolved.** `just fab` exits **2**. See [§5.1](#51-sw3-is-the-one-blocked-designator) |
+| Verification | `just pcb-verify` **green**: 0 ERC; DRC at error severity **17** — 15 `copper_edge_clearance` all on `U1` **plus** one `courtyards_overlap` and one `npth_inside_courtyard`, both naming exactly {`SW3`,`H4`}; **DRC at *all* severities now checked too** (0 hole-to-hole, 0 dangling vias, 0 dangling tracks, the rest silkscreen); netlist matched; AnalogCore and GND audits clean |
+| **Status** | bare board **ready to order**; assembly **complete except `SW3`**, which is **consigned and must be fitted after the wash** — see [§5.1](#51-sw3-is-the-one-blocked-designator) and [ORDER-REMARKS item 11](ORDER-REMARKS.md). **No distributor part number is unresolved.** `just fab` exits **2** |
 
 Rebuild the whole package, verified, with:
 
 ```
 just fab          # bom + gerbers + fab-verify
 ```
+
+**`SW3` in one line, because it is the thing most likely to be got wrong:**
+it is in the **BOM** marked DO NOT POPULATE, it is **deliberately absent from
+the CPL**, and the reason is **process order, not sourcing** — Kailh's
+datasheet forbids solvent cleaning and [ORDER-REMARKS item 6](ORDER-REMARKS.md)
+asks for a wash, so **`SW3` is fitted and soldered after the wash**, by the
+assembler as a final operation or by us.
 
 `just fab` has three outcomes and they mean different things:
 
@@ -45,10 +53,12 @@ written reason, which is exactly what exit 2 means.
 
 | File | Where |
 |---|---|
-| `qreg_gerbers.zip` | PCB Configurator → upload. 11 gerbers + 2 Excellon drill programmes + `.gbrjob` |
+| `qreg_gerbers.zip` | PCB Configurator → upload. **18 files**: 14 `.gbr` (12 layers incl. the `EdgePads` mechanical layer, + 2 drill maps), 3 `.drl` (PTH, NPTH and the via-filling subset) and the `.gbrjob` |
 | `qreg_bom_assembly.csv` | Assembly → Upload BOM |
 | `qreg_cpl.csv` | Assembly → Upload CPL / pick-and-place |
-| [`ORDER-REMARKS.md`](ORDER-REMARKS.md) | paste the fenced block into the order remarks field, **and** repeat items 1, 2 and 5 in the covering email |
+| [`ORDER-REMARKS.md`](ORDER-REMARKS.md) | paste the fenced block into the order remarks field, **and** repeat items 1, 2, 3, 6 and 11 in the covering email |
+| **Tick "via filling with resin"** | it is a paid extra option on the configurator, not a remark. The remark tells them *which* vias; the option tells them to do it at all |
+| **Tick "copper to board edge"** | free, and required — see ORDER-REMARKS item 1 |
 
 Not uploaded, but part of the package:
 
@@ -84,7 +94,7 @@ Two consequences:
   therefore whole-panel pricing. That is almost certainly a website error,
   because PCB proto's *only* 4-layer offering is 1.55 mm and the Buildup Editor
   contradicts it — but "almost certainly" is not a basis for a price
-  expectation. It is question 2 in [§7](#7-questions-that-need-an-answer-before-ordering).
+  expectation. It is question 1 in [§7](#7-questions-that-need-an-answer-before-ordering).
 
 At quantity 5 the question is moot: PCB proto's 4-layer build is 1.55 mm by
 definition. **This is the reason to hold the first order at 5**, beyond the
@@ -119,7 +129,7 @@ the three holes are present in the NPTH programme at SW3's coordinates, **and**
 those diameters do not appear in the plated programme near SW3. Run by
 `just fab-verify`.
 
-`qreg-PTH.drl` is plated throughout: 144 × 0.30 mm vias, 2 × 1.20 mm (SW3's
+`qreg-PTH.drl` is plated throughout: 164 × 0.30 mm vias, 2 × 1.20 mm (SW3's
 switch contacts, which *are* plated), and 4 routed 0.60 mm plated slots (J2's
 shield legs). **Drill diameters in both files are finished hole sizes.**
 
@@ -198,7 +208,7 @@ Digi-Key and Farnell, not LCSC, for the reason above.
 
 ### The parts that are not allowed to be generic
 
-Sixteen designators are pulled back out of the generic range by the `CRITICAL`
+Nineteen designators are pulled back out of the generic range by the `CRITICAL`
 table in `gen_production.py`, each with the electrical reason written next to
 it. If one of these loses its MPN entry, the generator **refuses to write the
 package** rather than falling back to a generic — that fallback is precisely
@@ -223,17 +233,44 @@ exists for.
 `_BLOCKED` table exactly, in both directions, so a blocker cannot be quietly
 added or quietly dropped.
 
-> **`SW3` is not a dead end — read [`../docs/SW3-SOURCING.md`](../docs/SW3-SOURCING.md) before acting on the row below.**
-> That document (2026-08-29) re-checked this section's three claims and found
-> two of them wrong: LCSC *does* catalogue Choc v1 (listed, stock 0), and
-> **splitkb.com (NL) stocks it in the EU today**. The accepted plan is to buy
-> it there and **consign it to Eurocircuits for selective soldering** — Kailh
+> ### RESOLVED 2026-08-29. `SW3` is blocked for a PROCESS reason, not a sourcing one.
+>
+> **The switch is available.** LCSC catalogues Choc v1 as `C400229/30/31`
+> (listed, stock 0) and **splitkb.com (NL) has EU stock at €0.82**. Kailh
 > publish a wave-solder profile for the part, so machine soldering is
-> sanctioned, and the nearest bottom-side component is 37.97 mm away. **No
-> board, enclosure or keycap change.** The `_BLOCKED` entry and the table row
-> below still carry the old wording because `SW3-SOURCING.md` deliberately
-> changed nothing in the BOM; changing them is a BOM edit for the owner to
-> make, not a documentation edit.
+> sanctioned. The old `_BLOCKED` string said "NO DISTRIBUTOR PATH … returns
+> nothing on LCSC"; that was wrong on two counts and has been rewritten.
+>
+> **What actually blocks it is the wash.** Kailh's datasheet, §4 precaution 1:
+> *"After switches were soldered, please be careful **not to clean switches
+> with solvent**."* [ORDER-REMARKS item 6](ORDER-REMARKS.md) requires an
+> aqueous post-assembly clean, because the front end has 1.24 MΩ bias nodes at
+> ~8 µA. Both cannot happen to one board in the usual order, and a switch that
+> has been washed fails as a *feel* problem that no electrical test detects.
+>
+> **THE INSTRUCTION, and it now appears in three places because an assembler
+> will only read one of them:** `SW3` is **fitted and soldered after the
+> wash**, as the final operation — by the assembler if they can sequence it,
+> otherwise by us. It is in [ORDER-REMARKS item 11](ORDER-REMARKS.md), in the
+> `Notes` column of the `SW3` row in `qreg_bom_assembly.csv`, and here.
+>
+> **The package no longer contradicts itself.** `SW3` used to be in
+> `qreg_cpl.csv` *and* marked DO NOT POPULATE in the BOM — two uploaded files,
+> one instruction each. `gen_production.py` now excludes every `_BLOCKED`
+> designator from the CPL and keeps it in the BOM, and
+> `verify_fab_package.py` asserts that split in both directions: a blocked
+> part appearing in the CPL fails, and a blocked part missing from the BOM
+> fails.
+>
+> **Why it is still `_BLOCKED` and `just fab` still exits 2.** Exit 2 means
+> "built and self-consistent, but not orderable as a complete turnkey
+> assembly", and that is exactly true — the assembler cannot fit this part in
+> the normal flow. The bare-board half of the order, which is what is being
+> placed, is unaffected. The two-way `_BLOCKED` ↔ BOM check was **not**
+> weakened to make the bar green; a green bar bought that way is the failure
+> this repository keeps finding.
+>
+> Background and the price/lead-time work: [`../docs/SW3-SOURCING.md`](../docs/SW3-SOURCING.md).
 
 | Ref | Problem | Whose decision |
 |---|---|---|
@@ -259,12 +296,71 @@ land pattern, body, current rating (1500 mA at ΔT = 20 K) and derating curve,
 so at 0.2% of rated current there is no bias correction to apply to either.
 **`742792040` it is — a BOM edit, board unaffected.**
 
-### 5.1a Board changes queued for the rev B re-spin
+### 5.1-pre Board changes made on 2026-08-29, before this order
 
-Nothing below is in the artwork yet. They are batched deliberately: each one
-would otherwise cost a separate re-route and a separate full verification
-pass, and the design side has outstanding placement requests. They land
-together through `schematics/route_pipeline.sh`, once.
+This board was going to fab and **there is no rev C**, so a short list of
+things that are free now and impossible later was taken. All of it is in
+`schematics/add_prefab_pads.py`, which matches every target exactly and exits
+2 leaving the board byte-identical if any one of them does not — fault-injected
+five ways before it was run.
+
+| change | what and why |
+|---|---|
+| **Revision** | The board was legended **rev G**, every document said rev B, and `qreg-job.gbrjob` said `rev?` because the board file had no title block. All three now say **rev B**. `verify_fab_package.py` asserts all three |
+| **`NO SCREW` at `H4`** | Four identical corner M2 clearance holes and one of them can never take a screw — `SW3`'s 15 mm Choc body sits over it and `H4` is a plain support boss in the base. That invariant lived only in prose. It is now ink, on **both** faces: `F.SilkS` up the east margin (the only strip near `H4` not under the switch body, so it stays readable once `SW3` is fitted) and `B.SilkS` beside the hole itself |
+| **`TP10`/`TP11`/`TP12`** | Exposed pads on channel B's `N_AV2`, `N_CMP2`, `N_REF2`. **This is a symmetry repair, not an addition** — channel A had a pad on all three of its sensitive nodes and channel B had none, on an instrument whose two channels are supposed to be statistically equivalent. Full reasoning, including the residual that could *not* be removed: [`../docs/CHANNEL-SYMMETRY.md`](../docs/CHANNEL-SYMMETRY.md) |
+| **`TP14`/`TP15`** | UART0 out of the module. Pads 30/31 (`RXD0`/`TXD0`) were **entirely unrouted** and USB-CDC was the only console on the board — precisely the bring-up failure where you need a UART and cannot have one |
+| **Dead copper removed** | 8 dangling vias and 2 dangling tracks, all warning-severity and all invisible to the old `just pcb-verify`. Removed by UUID taken from the DRC report itself |
+| **`EdgePads` mechanical layer** | `User.1`, plotted as `qreg-EdgePads.gbr`: the true polygon of each of `U1`'s 15 overhanging GND pads plus a legend. See [ORDER-REMARKS item 1](ORDER-REMARKS.md) |
+| **`qreg-ViaFilling.drl`** | The 16 vias that sit inside SMD pads, as a subset file. See [ORDER-REMARKS item 3](ORDER-REMARKS.md) |
+| **`R27` 10 kΩ → 1 kΩ** | BOM-only, no layout impact. On USB unplug with a cell at or below ~4.05 V the eFuse's UVLO opens before `Q1`'s body diode picks up, and `+3V3` dips to ≈2.85 V — below the ESP32-C6's 3.0 V minimum recommended supply — for ≈3 ms. At 1 kΩ that is ≈0.3 ms. Costs 5.7 mA, and only while USB is plugged in. Derivation in `gen_qreg_sch.py` beside the value |
+
+**Two things were asked for and are NOT here.** Both are recorded as
+measurements rather than as opinions:
+
+* **`U12`'s `/FLT` to a spare GPIO.** `GPIO3` (module pad 6) is the correct
+  destination — Espressif's own datasheet lists the straps as MTMS, MTDI,
+  `GPIO8`, `GPIO9`, `GPIO15`, and pads 9/10 are `IO4`=MTMS and `IO5`=MTDI, so
+  an open-drain fault line held low at reset on either would change the boot
+  configuration. What stopped it was the corridor, swept every 0.1 mm with
+  `schematics/audit_route_corridor.py`: across x 49–70 mm, `In2.Cu` has **no**
+  clear horizontal lane at any y from 10 to 40 mm and `B.Cu` has exactly one
+  (y 37.4–38.7), which sits 21 mm south of `U12` and cannot be reached —
+  0 of 81 clear vertical lanes at either end on either layer. What remains is
+  a weaving multi-via hand route through the densest part of the board, on a
+  board whose router must not be re-run.
+* **A test pad on `N_EFUSE_ILM`.** It provably orphans `C49`'s ground return:
+  with the stub in, `audit_gnd_continuity.py` reports a 4.25 mm² island
+  *"holding C49.2, connected to none"*, and removing only that stub restores
+  `GND continuity PROVEN`. Neither doctrinal repair applies — no stitching via
+  seat in the island beats 0.169 mm against a 0.15 mm minimum, and via-in-pad
+  on `C49.2` lands on `In2.Cu`'s `BIT_B` at 0.000 mm, i.e. it would short a
+  data bit to ground. **The measurement is still available:** `R64` pad 1 *is*
+  the ILM node and is a bare 0603 land with a full mask opening — put a
+  multimeter probe on it.
+
+### 5.1a Board changes that were queued for the rev B re-spin — status
+
+**Corrected 2026-08-29. This section used to open "Nothing below is in the
+artwork yet", and by then that was false for five of the seven rows.** A queue
+that says everything is outstanding when most of it has landed is worse than
+no queue: it stops being read.
+
+Current state, re-derived from `schematics/gen_qreg_sch.py` and the board:
+
+| # | state |
+|---|---|
+| 1 `R52` 330 Ω → 1 kΩ | **LANDED.** `R52` is `1k` |
+| 1a range annotations | **NOT DONE.** Documentation-only; carried |
+| 2 clamp `BATT_NEG` → `N_PROT_VDD` | **LANDED** as `D14` (PMEG2010AEH) |
+| 3 `Q5` pin order | **LANDED.** `Q5` is `DMG9926UDM`, pin mapping verified pin-by-pin against the Diodes datasheet |
+| 4 stackup | **LANDED 2026-08-28** |
+| 5 symbol values for `Q1`, `Q4`, `Q5` | **LANDED.** `Q1`/`Q4` are `DMP2045U`, `Q5` is `DMG9926UDM`. The old "Value `SI2301/DMP2035U` vs Part `DMP2045U-7`" note below is stale and has been struck |
+| 6 `VBUS` limiter | **LANDED 2026-08-29** |
+| 7 `U10.24` / `U1.51` GND escapes | **NOT DONE — and there is no rev C.** See §5.1d |
+
+The rows below are kept for their reasoning, which is still the record of why
+each change was made.
 
 | # | change | why it is not optional |
 |---|---|---|
@@ -454,13 +550,15 @@ put that reason on the BOM line.
   58 mΩ is 29 mV and 14.5 mW, against a 0.8 W package — about 2% of rating,
   ΔT_j ≈ 2 °C.
 
-  **One loose end, visible on the BOM.** The assembly BOM's Q1/Q4 line reads
-  Value `SI2301/DMP2035U` against Part `DMP2045U-7`, because the *schematic
-  symbol values* still name the superseded parts. Changing a symbol value is
-  a schematic edit and therefore a board edit, so it is held for the batched
-  re-spin along with Q5 and the stackup. Until then, **expect the assembler to
-  query it**, and answer that the `Part` column governs. The same will apply
-  to Q5 (`DMG1024UV` → `DMG9926UDM-7`) when it is unblocked. FB1/FB2 do not
+  **~~One loose end, visible on the BOM.~~ CLOSED 2026-08-29.** This used to
+  say the assembly BOM's Q1/Q4 line read Value `SI2301/DMP2035U` against Part
+  `DMP2045U-7`. It does not, and had not for some time: the symbol values are
+  `DMP2045U` and there is no contradiction for the assembler to query. The
+  paragraph is kept struck rather than deleted because "expect the assembler
+  to query it" is exactly the kind of instruction that outlives its cause.
+  ~~The same will apply
+  to Q5 (`DMG1024UV` → `DMG9926UDM-7`) when it is unblocked.~~ Also closed:
+  `Q5` is on the board as `DMG9926UDM`. FB1/FB2 do not
   have this problem: their value was always `FB_600R@100MHz` and the new MPN
   is the part that matches it — which was the whole point.
 
@@ -516,11 +614,14 @@ Reasoned in full in [`ORDER-REMARKS.md`](ORDER-REMARKS.md). In short:
 not quoted. It is deliberate: Espressif's land pattern leaves 0.30 mm between
 the last pad row and the antenna keep-out, which cannot hold both a 0.30 mm
 copper-to-edge clearance and a ±0.20 mm outline tolerance. Reasoned in
-`schematics/qreg.kicad_dru` rule 2b. It is the only DRC error class on the
+`schematics/qreg.kicad_dru` rule 2b. It is **not** the only DRC error class on the
 board, and `just pcb-verify` asserts its *shape* — 15 errors, all on U1 — so a
 new fault landing on 15 pads elsewhere cannot hide inside the allowance.
 Eurocircuits sells this as an Extra Copper Features tick-box. **Whether it
-carries a surcharge or costs us the pool is not published** — question 3 in §7.
+carries a surcharge or costs us the pool is not published** — question 2 in §7.
+Eurocircuits' own page says of "Copper to board edge": *"There is no extra
+charge for this but it alerts our engineers to set up a different cutter
+speed."* Re-fetched 2026-08-29.
 
 **The chamfer is intentional and has no inside corner.** Profile vertices
 (0,0) (70,0) (96,26) (96,68) (0,68); both chamfer vertices are convex, 135°
@@ -559,6 +660,19 @@ self-contradictory, not merely unfound.
 | 6 | **Do the GPR/GPC generic ranges stock the E96 values we need** — 249 Ω, 4.02 kΩ, and 1.24 MΩ if it were not MPN'd — **and do they cover C0G/NP0 dielectric?** | The generic-part guideline documents X5R and X7R suffixes and gives no E96 or C0G examples. If they do not, those lines need MPNs |
 | 7 | **Does a chamfered (convex) outline pool without surcharge?** | Their mechanical-layer guideline does not mention chamfered outlines at all. The only chamfer-adjacent pooled item is edge-connector bevelling, which is a different thing |
 | 8 | ~~**Confirm 1.55 mm, and ignore the 1.6 mm in the gerber job file**~~ **RESOLVED 2026-08-28** | The board now carries a real stackup summing to exactly 1.55 mm; the gbrjob agrees. See §8 |
+| 9 | **What does "via filling with resin" cost, for a 16-hole subset and for all 164 vias?** | The option is on the PCB proto parameter table (*"Via Fill with resin (optional)"*, *"Extra options: Via Filling with resin"*) and the technical guideline gives the full envelope and names the material (TAIYO THP-100 DX1) — but **no price appears on any static page**, including the downloads index, which carries no price list at all. Only the configurator quotes it. This is the single biggest yield decision on the assembled boards: see [ORDER-REMARKS item 3](ORDER-REMARKS.md) |
+| 10 | **What exactly do you want in the "up to the board edge" mechanical layer?** | Their copper-and-the-board-edge page states the exemption in one sentence and specifies **nothing** about the artefact — no required graphic, no layer name, no marking style. The only named layers anywhere in their documentation are "panel plan" and "Via Filling". We have supplied `qreg-EdgePads.gbr` with each pad's true outline and a note; if they want something else, it is a five-minute change |
+| 11 | **What fiducial keep-out radius does your placement process need?** | The fiducials page gives fiducial *geometry* (1.5 mm dot, 2.75 mm cross) and no clearance figure at all. `FID3` clears a 3× keep-out and not a 4×. See [ORDER-REMARKS item 9](ORDER-REMARKS.md) |
+| 12 | **Can you produce a 0.60 mm finished plated slot on PCB proto?** | The published minimum is *"0.50mm finished size (ENDSIZE)"* and the proto tool list is *"0.5mm, 1.2mm and 2.0mm"*; plated TOOLSIZE = ENDSIZE + 0.100 mm implies a 0.70 mm tool that is not on the list. Nothing published says 0.60 mm is or is not producible. These four slots are `J2`'s only through-hole retention |
+| 13 | **Can you fit and solder one consigned through-hole part AFTER the wash?** | `SW3`. See §5.1. Either answer is usable; we need to know which |
+
+**A note on how these were checked, because "not published" is a claim too.**
+Every page named above was fetched with `curl` on 2026-08-29 and the quotes are
+verbatim from the fetched HTML, saved off-tree. `WebFetch` was **not** used:
+on 2026-08-28 it returned a completely invented part report for a Digi-Key URL
+that was really a 403 bot page, and this repository does not spend that
+mistake twice. Where a figure could not be found, the entry says so rather
+than offering a plausible number.
 
 ---
 

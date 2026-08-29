@@ -361,7 +361,14 @@ def main():
                 if r['value'] not in vals:
                     vals.append(r['value'])
             sides = sorted(set(r['side'] for r in rs))
-            note = ('BLOCKED - DO NOT POPULATE, see production/README.md'
+            # The assembly BOM is the file an operator reads at the line, so
+            # the note has to carry the ACTION and the WHY, not a pointer to a
+            # document they do not have open. SW3's whole hazard is that the
+            # reason is a process-order one: fit it before the wash and the
+            # switch is ruined in a way no electrical test detects.
+            note = ('DO NOT POPULATE ON THE LINE - FIT AFTER THE WASH. '
+                    'Kailh datasheet forbids solvent cleaning; ORDER-REMARKS '
+                    'items 5 and 11'
                     if g[0] == 'BLOCKED' else
                     'CIRCUIT-CRITICAL' if rs[0]['crit'] else '')
             w.writerow([','.join(r['ref'] for r in rs), len(rs),
@@ -390,10 +397,23 @@ def main():
     # north). Absolute origin, no auxiliary origin is set on the board, so the
     # CPL and the gerbers share one frame. Board NW corner sits at (40, -40).
     # Rotation is the raw KiCad value: CCW-positive, IEC 61188-7, NO delta.
+    #
+    # BLOCKED designators are NOT in the CPL. Until 2026-08-29 they were, and
+    # the package contradicted itself: qreg_cpl.csv carried a normal placement
+    # row for SW3 while qreg_bom_assembly.csv carried "BLOCKED - DO NOT
+    # POPULATE" for the same part. Both files are uploaded, so the operator
+    # got one instruction from each and had to guess.
+    # The CPL is an instruction to a machine: "place this part, here". A part
+    # the BOM forbids has no business in it. The BOM still carries the row,
+    # marked, so nobody discovers the position empty at the assembler - that
+    # is what the BOM row is FOR, and it is why the two files differ here on
+    # purpose rather than by accident.
     with open(os.path.join(OUT, 'qreg_cpl.csv'), 'w', newline='') as f:
         w = csv.writer(f)
         w.writerow(['Designator', 'Mid X', 'Mid Y', 'Rotation', 'Layer'])
         for r in sorted(rows, key=lambda r: refkey(r['ref'])):
+            if r['kind'] == 'BLOCKED':
+                continue
             w.writerow([r['ref'], '%.4f' % r['x'], '%.4f' % -r['y'],
                         '%.4f' % r['rot'], r['side']])
 

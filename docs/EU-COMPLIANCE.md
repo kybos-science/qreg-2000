@@ -1361,13 +1361,41 @@ three grounds that are all about this board and none about the standard.**
    This is the "protects the board against a bad cable or charger" claim, and
    with this part it is **true rather than merely persuasive** — the clamp is
    a specified parameter with a number and a response time.
-2. **3 A is outside this board's own copper.** `VBUS` is routed at 0.35 mm on
-   the outer layers, with a 0.58 mm-long neck at 0.21 mm. Eurocircuits build
-   `04-1550-018-035-STD-FR4`: 18 µm outer **start** foil plated to ~35 µm
-   finished (`production/ORDER-REMARKS.md` §7). IPC-2221 external-layer at
-   35 µm gives the 0.35 mm run **≈1.1 A at ΔT 10 °C, 1.8 A at 30 °C**, and
-   **3 A implies a ≈94 °C rise**. The limiter's 1.24 A worst case lands
-   inside the copper's own rating; today nothing does.
+2. **3 A is outside this board's own copper — and so, at ΔT 10 °C, is the
+   limiter's own worst case.** *(Corrected 2026-08-29. The original wording
+   said "the limiter's 1.24 A worst case lands inside the copper's own
+   rating". For the copper the same commit laid, that is not true, and the
+   next reader would have sized something against it.)*
+
+   Measured off `qreg.kicad_pcb` rather than assumed, by total length at each
+   width: `VBUS` is **25.48 mm at 0.35 mm, 19.29 mm at 0.25 mm**, plus a
+   0.58 mm neck at 0.21 mm on the `U7` stub, which carries no current.
+   `VBUS_SW` is **7.83 mm at 0.35 mm and 23.02 mm at 0.25 mm**. The eFuse
+   feed itself — the tap to `U12`'s IN pins, ≈11.7 mm — is **0.25 mm**, not
+   0.35 mm. The 0.35 mm figure quoted before belongs to the pre-existing
+   `J2` trunk.
+
+   Eurocircuits build `04-1550-018-035-STD-FR4`: 18 µm outer **start** foil
+   plated to ~35 µm finished (`production/ORDER-REMARKS.md` item 8).
+   IPC-2221 external-layer at 35 µm gives:
+
+   | width | ΔT 10 °C | ΔT 30 °C |
+   |---|---|---|
+   | 0.35 mm (trunk, `D3`/`R27` branch) | ≈1.12 A | ≈1.8 A |
+   | **0.25 mm (the eFuse feed, and `U12` OUT → `C49` → `U3`)** | **≈0.88 A** | ≈1.4 A |
+
+   So the eFuse's **1.09 A minimum** current limit is already above the
+   0.25 mm run's ΔT 10 °C rating, and at the 1.24 A maximum that run sits at
+   **ΔT ≈ 22 °C**. 3 A on the same copper implies a ≈94 °C rise, which is the
+   point that stands unchanged.
+
+   **This is not a defect, and it is worth being exact about why.** 22 °C on
+   an 11.7 mm internal run, reached only during a fault the eFuse is actively
+   regulating and that its 157 °C thermal shutdown truncates within
+   milliseconds, is fine. What was wrong was the *sentence*, not the copper:
+   an acceptance criterion stated as "inside the rating" when it is really
+   "outside the ΔT 10 °C rating and acceptable for a stated reason" is the
+   kind of claim that gets reused.
 3. **Inrush, partially.** `dVdt` is left floating, which gives
    `SR_ON` = 21.9 V/ms at 5 V (TI SLVSE57C, Switching Characteristics); the
    only capacitance the eFuse has to charge is `C49`'s 1 µF, so turn-on
