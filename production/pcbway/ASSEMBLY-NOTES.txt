@@ -1,0 +1,47 @@
+KYBOS QREG-2000 rev B - assembly notes
+=======================================
+Board: 96 x 68 mm, 4 layer, 1.6 mm, ENIG. 136 placements, 53 unique parts.
+Assembly: BOTH SIDES - 134 top, 2 bottom (BZ1 piezo, RT1 thermistor).
+
+FILES
+  qreg_gerbers.zip          gerbers + drill. Includes qreg-ViaFilling.drl
+                            and qreg-EdgePads.gbr - see below.
+  qreg_bom_pcbway.csv       BOM. MPN + manufacturer on every line.
+  qreg_cpl_pcbway.csv       centroid. Same origin as the gerbers.
+
+PLEASE NOTE
+1. U1 (ESP32-C6-MINI-1) is placed at 315 degrees. This is INTENTIONAL -
+   the module is rotated 45 deg into the board's corner chamfer to keep
+   the antenna clear. It is the only non-cardinal placement. Not an error.
+
+2. 15 pads on U1 intentionally reach the board edge. Please do NOT clip
+   them back. qreg-EdgePads.gbr marks exactly which pads.
+
+3. 16 vias sit inside SMD pads and need resin fill + cap.
+   qreg-ViaFilling.drl gives their exact coordinates.
+
+4. 1 oz INNER copper. The inner layers are a ground reference plane for
+   an analogue measurement circuit - please do not substitute 0.5 oz.
+
+5. U1 is MSL 3. Please observe dry-pack handling / bake before reflow.
+
+6. Three parts have exposed thermal pads underneath:
+   U10 HTSSOP-28-EP, U11 and U12 WSON-8-EP.
+
+7. SW3 (Kailh Choc keyswitch, through-hole) MUST be fitted AFTER any
+   post-assembly cleaning. Its datasheet forbids solvent contact.
+   Hand-placed; selective soldering preferred.
+
+DO NOT SUBSTITUTE - these set safety thresholds
+   U9  S-8240ADQ-M6T1U   cell protector. R52 and Q5 are derived against
+                         this exact factory-programmed threshold set.
+   Q5  DMG9926UDM-7      protection FET. Rds(on) must stay within
+                         17-64 mOhm round trip.
+   R43 4.02k 1%          charge current
+   R53 470   1%          protector sense divider
+   R58 249   1%          LED driver current reference
+   R64 1.78k 1%          eFuse current limit
+   R67 43.2k 1%          eFuse enable threshold
+   R52 1k                protector bias - do not reduce
+
+All other 0603 passives: any 1% thick-film equivalent is acceptable.
