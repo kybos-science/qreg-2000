@@ -1,85 +1,57 @@
-"""Pre-fab board surgery, 2026-08-29. One script, six edits, all-or-nothing.
+"""Pre-fab board surgery: one script, six edits, all-or-nothing.
+
+APPLIED. This is a record, not a step: it is not in route_pipeline.sh and a
+re-route discards its copper. Every target is matched exactly and the script
+exits 2 with "REFUSING:" if any one does not match, leaving the board
+byte-identical.
 
 Run with KiCad's bundled python:
     <kicad python> schematics/add_prefab_pads.py [--dry-run] [--inject-N]
 then schematics/restore_qreg_pro.py (SaveBoard clobbers the netclasses), then
 `just pcb-verify`.
 
-EVERY target is matched exactly and the script exits 2 with "REFUSING:" if any
-one of them does not match, leaving the board byte-identical. A half-applied
-edit here would leave a net broken or a mechanical layer half-drawn, and this
-repository's whole failure history is steps that did part of their job quietly.
-
 WHAT IT DOES
 
- 1. REVISION. Three names were in play for one article: the silkscreen
-    said "rev G", every document said rev B, and qreg-job.gbrjob declared
-    "rev?" because the board file carried no title block at all. One of
-    those is printed in ink on the thing that arrives and another is what
-    the fab files the job under. All three now say rev B: the silk text is
-    rewritten and the board's title block gains Title and Revision, which
-    is where KiCad takes the gbrjob's ProjectId.Revision from.
+ 1. REVISION. Rewrites the "rev G" silk text to rev B and gives the board a
+    title block with Title and Revision, which is where KiCad takes the
+    gbrjob's ProjectId.Revision from.
 
- 2. "NO SCREW" AT H4, on BOTH sides. Four identical corner M2 clearance
-    holes and one of them can never take a screw: SW3's Kailh Choc body sits
-    over H4 and H4 is a plain support boss in the base (case.scad holes3 =
-    H1,H2,H3). That invariant lived only in prose in REVB-INTERFACE.md,
-    which is not present at the moment someone is holding a screwdriver.
-    F.SilkS carries it rotated 90 deg up the east margin - the ONLY strip
-    near H4 that is not under the 15 mm switch body, and therefore the only
-    place it is still readable once SW3 is fitted. B.SilkS carries it beside
-    the hole itself, where nothing covers it at all.
+ 2. "NO SCREW" AT H4, on both sides. H4 can never take a screw: SW3's Kailh
+    Choc body sits over it and it is a plain support boss in the base
+    (case.scad holes3 = H1,H2,H3). F.SilkS carries the legend rotated 90 deg
+    up the east margin, the only strip near H4 not under the 15 mm switch
+    body; B.SilkS carries it beside the hole.
 
- 3. FIVE TEST PADS, AND THEY ARE TP10/11/12/14/15. TP10/11/12 put an
-    exposed pad on each of channel B's three sensitive nodes, which channel A
-    already had and channel B did not - see docs/CHANNEL-SYMMETRY.md; this is
-    a symmetry repair, not an addition. TP14/TP15 bring UART0 out: module
-    pads 30/31 were entirely unrouted and USB-CDC was the only console on
-    the board.
+ 3. FIVE TEST PADS: TP10/11/12/14/15. TP10/11/12 expose channel B's three
+    sensitive nodes, which channel A already had (docs/CHANNEL-SYMMETRY.md).
+    TP14/TP15 bring UART0 out; module pads 30/31 were unrouted and USB-CDC
+    was the only console. THERE IS NO TP13 ON THIS BOARD - the reference list
+    is TP1-TP12, TP14, TP15. The only TP13 here is the --inject-2
+    fault-injection row, deliberately a pad on a net that does not exist.
+    The eFuse current-limit measurement TP13 would have carried is taken
+    across R64, the ILM resistor (docs/BRING-UP.md 6.3).
 
-    THERE IS NO TP13 ON THIS BOARD, and this comment named one until
-    2026-08-29 - six pads listed under the word "five". TP13 was planned as
-    EU-COMPLIANCE 4.7.9's first-article acceptance measurement (eFuse current
-    limit, via the ILM monitor) and was NOT PLACED: the board's reference
-    list is TP1-TP12, TP14, TP15. The only TP13 in this file is the
-    fault-injection row under --inject-2 below, which is deliberately a pad
-    on a net that does not exist.
-
-    The measurement is still available, and docs/BRING-UP.md 6.3 already
-    says how: measure ACROSS R64, the ILM resistor. ILM is a current monitor
-    and pins to its clamp in current limit, so the eFuse's state is readable
-    with a multimeter and no pad. docs/PRE-ORDER-INDEPENDENT-CHECK.md logged
-    this as "the TP13 ghost"; this is it being fixed rather than logged again.
-
-    Seats and routes were checked BEFORE any copper was drawn, by a
+    Seats and routes are checked before any copper is drawn by a
     polygon-exact sweep against every foreign-net feature on the layer
-    (schematics/audit_route_corridor.py). Worst clearance in the whole set
-    is 0.278 mm against a 0.15 mm minimum, and every seat clears
-    every COURTYARD too - the first attempt did not, because the sweep used
-    the 1.5 mm pad radius where TestPoint_Pad_D1.5mm's courtyard is actually
-    2.593 mm square. DRC found all four overlaps; the sweep was corrected
-    until it found the same four independently. DRC is the second, independent
-    statement of the same thing.
+    (schematics/audit_route_corridor.py). Worst clearance in the set is
+    0.278 mm against a 0.15 mm minimum, and every seat clears every
+    courtyard - TestPoint_Pad_D1.5mm's courtyard is 2.593 mm square, not the
+    1.5 mm pad radius. DRC is the second, independent statement of the same.
 
- 4. DEAD COPPER. 8 dangling vias and 2 dangling tracks, all warning-severity
-    and all invisible to the old `just pcb-verify`. Removed BY UUID, taken
-    from the DRC report itself, so the script cannot remove the wrong one.
+ 4. DEAD COPPER. Removes 8 dangling vias and 2 dangling tracks BY UUID,
+    taken from the DRC report itself, so the wrong one cannot be removed.
 
- 5. THE MECHANICAL LAYER. Eurocircuits clip pads that sit inside the
+ 5. THE MECHANICAL LAYER. Emits each of U1's 15 overhanging GND pads as its
+    true polygon on User.1, plus a legend. Eurocircuits clip pads inside the
     board-edge exclusion zone "unless ... the pads are marked as 'up to the
-    board edge' in a separate mechanical layer" (copper-and-the-board-edge,
-    fetched 2026-08-29). U1's 15 GND pads overhang by 0.05 mm and the clip
-    would be 37-43%, over their 25% threshold, so their published action is
-    to stop and email. ORDER-REMARKS item 1 answers the question in prose;
-    this draws the artefact their process actually keys off. Each pad's TRUE
-    polygon is emitted on User.1, plus a legend.
+    board edge' in a separate mechanical layer"; the clip here would be
+    37-43% against their 25% threshold.
 
 WHAT IT DELIBERATELY DOES NOT DO
 
-    U12's /FLT to a spare GPIO. Assessed and rejected on measured geometry,
-    not on preference - see the NO_CONNECTS comment in gen_qreg_sch.py and
-    the docstring of audit_route_corridor.py, which names the sweeps that
-    reproduce the finding.
+    U12's /FLT to a spare GPIO. Rejected on measured geometry - see the
+    NO_CONNECTS comment in gen_qreg_sch.py and the docstring of
+    audit_route_corridor.py, which names the sweeps that reproduce it.
 """
 import os
 import sys

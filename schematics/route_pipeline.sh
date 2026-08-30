@@ -1,26 +1,24 @@
 #!/usr/bin/env bash
-# Full rev B routing pipeline. Reproducible end to end from a placed board.
+# Routes rev B from a placed board: place, route, rip, re-route, finish.
 #
 # ############################################################################
 # #  DANGER - THIS DESTROYS THE CURRENT BOARD. It is not a verification step. #
 # ############################################################################
 #
-# Step 1 below is `gen_qreg_pcb.py --force`, which THROWS AWAY the routed
-# board and rebuilds it unrouted. Everything applied to qreg.kicad_pcb since
-# the last pipeline run is lost, including:
+# THE BOARD IS NOT REBUILDABLE FROM SOURCE, and this script is why.
+# qreg.kicad_pcb IS THE SOURCE OF TRUTH; this is how the board was first
+# produced, not how it is maintained. Step 1 is `gen_qreg_pcb.py --force`,
+# which throws the routed board away, and freerouting is not deterministic,
+# so a run returns a DIFFERENT board that must be re-verified from scratch
+# and have production/ regenerated against it. These edits are not replayed
+# by any step below and are lost with it:
 #
-#   * the VBUS eFuse surgery      (add_vbus_efuse.py, 2026-08-29)
-#   * the VBUS_SW hole-pair fix   (fix_vbus_sw_hole_pair.py, 2026-08-29)
+#   * the VBUS eFuse           (add_vbus_efuse.py)
+#   * the VBUS_SW hole-pair fix (fix_vbus_sw_hole_pair.py)
+#   * the pre-fab pads and legends (add_prefab_pads.py)
 #   * every hand edit and every via placed by hand
 #
-# Freerouting is NOT deterministic, so you do not get the same board back -
-# you get a different one that must be re-verified from scratch, and the
-# production/ package must be regenerated and re-checked against it.
-#
-# qreg.kicad_pcb IS THE SOURCE OF TRUTH. This script is how the board was
-# first produced; it is not how the board is maintained. Do not run it to
-# "refresh" or "regenerate" anything. If you only want to CHECK the board,
-# run `just pcb-verify`, which is read-only.
+# To CHECK the board instead, run `just pcb-verify`, which is read-only.
 #
 # It also pkills any running openscad and freerouting process on this machine.
 #
@@ -45,10 +43,9 @@ CFG=/var/folders/m4/jb03rn2j78j3q_l7byh2y0d40000gn/T/freerouting/freerouting.jso
 MP=${MP:-10}
 
 force_cfg() {
-  # A fresh jar has never written its config. Hand-writing a minimal one
-  # does NOT work: v2.3.0 NPEs on the missing profile.userId and exits with
-  # code 0 having routed nothing. Let the jar write its own complete default
-  # (any invocation does it, --help included), then mutate that.
+  # Lets the jar write its own complete default config (--help does it), then
+  # mutates that. A hand-written minimal config NPEs on profile.userId and
+  # exits 0 having routed nothing.
   if [ ! -f "$CFG" ]; then
     "${TIMEOUT_BIN:-timeout}" 30 "$JAVA" -Djava.awt.headless=true \
       -jar "$JAR" --help >/dev/null 2>&1 || true
@@ -65,15 +62,11 @@ d.setdefault('profile',{})['allow_telemetry']=False
 json.dump(d,open(p,'w'),indent=2)
 PY
 }
-# Kill any router or renderer left behind by an earlier run BEFORE starting a new
-# one. Freerouting has hung twice in this project and left a JVM spinning a core
-# for hours afterwards; two concurrent OpenSCAD renders froze the desktop for 15
-# seconds. Overlapping instances are the failure, so sweep first.
+# Kills any router or renderer left behind by an earlier run. Overlapping
+# instances are the failure mode.
 sweep_stale() {
-  # NOTE for anyone watching a run: pgrep/pkill -f MATCH THEIR OWN CALLING
-  # SHELL and any monitoring shell whose command line quotes the jar name.
-  # A '3 MB, 0% CPU freerouting process' in your process table is probably
-  # your own grep - the real router runs at ~100% CPU and ~1 GB RSS.
+  # pgrep/pkill -f match their own calling shell and any monitoring shell whose
+  # command line quotes the jar name. The real router runs at ~100% CPU, ~1 GB.
   pkill -f 'freerouting-.*\.jar' 2>/dev/null || true
   pkill -x openscad 2>/dev/null || true
 }
@@ -85,15 +78,9 @@ ROUTE_TIMEOUT="${ROUTE_TIMEOUT:-900}"
 route() {  # route <dsn> <ses>
   force_cfg; rm -f "$2"
   sweep_stale
-  # -Xmx4g, not 12g. On a 16 GB machine a 12 GB heap reserves three quarters of
-  # RAM for one process, and this pipeline invokes the router repeatedly. 4 GB is
-  # ample for a board this size.
-  #
-  # The timeout is not belt-and-braces, it is the actual defect: freerouting
-  # blocks forever on a confirmation dialog it cannot draw even under
-  # -Djava.awt.headless=true, and the `|| true` below then swallows the failure
-  # so the script reports success while the JVM lives on burning a core. -dct 1
-  # is meant to prevent that and does not always.
+  # The timeout is load-bearing, not belt-and-braces: freerouting can block
+  # forever on a confirmation dialog it cannot draw even headless, and the
+  # `|| true` below would swallow that.
   if [ -n "$TIMEOUT_BIN" ]; then
     "$TIMEOUT_BIN" -k 10 "$ROUTE_TIMEOUT" \
       "$JAVA" -Xmx4g -Djava.awt.headless=true -jar "$JAR" \
@@ -124,12 +111,10 @@ echo "== pass 1 =="       ; $K export_qreg_dsn.py /tmp/p1.dsn 2>/dev/null | grep
                             $K route_qreg.py /tmp/p1.ses 2>/dev/null | grep imported; q
                             through_vias; q
 echo "== rip =="          ; RIP=$($K rip_sanctuary_trespassers.py 2>/dev/null | grep -E 'trespassing|ripping|no trespassers'); echo "$RIP"; q
-# Pass 2 ONLY when the rip actually removed something. Running it on a clean
-# pass-1 board is not a no-op: the fenced DSN marks the sanctuary's OWN
-# routed tracks as keepout violations, freerouting rips them out of the
-# fixed wiring, and the SES import then hands back a board with the entire
-# front end unrouted - 60 connections lost, measured 2026-08-28. The fence
-# exists to constrain a RE-route of ripped nets, never a finished board.
+# Pass 2 runs ONLY when the rip removed something. On a clean pass-1 board the
+# fenced DSN marks the sanctuary's own routed tracks as keepout violations and
+# the SES import hands back the front end unrouted. The fence constrains a
+# RE-route of ripped nets, never a finished board.
 if echo "$RIP" | grep -q 'no trespassers'; then
 echo "== pass 2 skipped: pass 1 came back clean =="
 else
@@ -141,6 +126,6 @@ fi
 echo "== finish =="       ; $K trim_edge_gnd.py 2>/dev/null | grep '^GND stubs'; q
                             $K fix_finepitch_shorts.py 2>/dev/null | grep -c linked; q
                             $K hand_routes.py 2>/dev/null | grep -E 'worst|placed|BLOCKED|saved|no such net' \
-                              || { echo 'hand_routes: EMPTY PATHS is valid but it must still SAVE - no output at all means it died'; exit 1; }; q
+                              || { echo 'hand_routes: no output at all means it died'; exit 1; }; q
                             $K stitch_qreg.py 2>/dev/null | grep '^stitching'; q
 echo "== done. run: just pcb-verify =="

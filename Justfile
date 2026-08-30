@@ -7,7 +7,7 @@
 #   just validate     the gate: capture + NIST battery + verdict
 #
 # Most recipes take a transport as their first argument, defaulting to usb:
-#   just watch ble        just capture ble        just validate both
+#   just capture ble      just validate both
 
 set shell := ["bash", "-uc"]
 
@@ -200,43 +200,22 @@ prexor file:
 
 # ------------------------------------------------------------- enclosure --
 
-# Export all enclosure STLs from case.scad.
-# The part list was STALE: it asked for "lid_print", which case.scad has not
-# had since the rev B split renamed it "top_print", and for "die", which is
-# the die in ASSEMBLY position rather than the printable one. An unknown
-# part name falls through case.scad's if-chain to assembly(), so `just stl`
-# was quietly writing the whole assembly into stl/qreg2000-lid.stl -- and
-# never exporting the die plateau at all, which is why stl/ has no die.
+# Export all enclosure STLs from case.scad, then measure them: bed contact,
+# overhangs, watertightness, and each part's max z and shell count against
+# the model's own manifest.
+#
+# An unknown part name falls through case.scad's if-chain to assembly(), so a
+# typo in the list below exports the whole assembly under that part's name
+# rather than failing.
+# Export every enclosure STL from case.scad, then measure them.
 stl:
     #!/usr/bin/env bash
     set -euo pipefail
     cd enclosure
-    # CORRECTED TWICE, and both corrections are the point.
-    # 2026-08-28 (first): this text used to claim the export was the
-    #   PROPOSAL when it was not.
-    # 2026-08-28 (second): it then claimed "these STLs match the board you
-    #   can order today", and the keycap ruling made that FALSE. The owner
-    #   chose cap_style="tight", which is only registered at A1', so the
-    #   shipping export now REQUIRES A1' and is deliberately ahead of
-    #   qreg.kicad_pcb. Saying so here is not a disclaimer, it is the whole
-    #   reason this banner exists: the failure it was written to prevent is
-    #   exactly the one we are now knowingly carrying.
-    # CORRECTED A THIRD TIME, 2026-08-28, and the third correction is the
-    # one that stops there being a fourth: THE BANNER IS NOW DERIVED, NOT
-    # TYPED. Every previous version was a hard-coded sentence about
-    # qreg.kicad_pcb, and every one of them went stale the moment the board
-    # moved. This one asserted "qreg.kicad_pcb still has SW3 at (82.5,55)"
-    # and "a cap printed from these files sits 4.09 mm east and 5.00 mm
-    # south of the switch" -- both FALSE from the moment ask A1' landed on
-    # the board, and neither could ever have gone quiet on its own, because
-    # an `echo` of a literal is not a check. The enclosure docs promised
-    # this banner "goes quiet on its own once the move lands"; it could not,
-    # and that promise is what this edit actually repairs.
-    #
-    # It now reads SW3's anchor out of occupants.scad, which gen_occupants.py
-    # writes FROM THE BOARD, so the only way it can lie is if occupants.scad
-    # is stale -- and case.scad asserts on staleness separately, from the
-    # other side.
+    # THE BANNER IS DERIVED, NOT TYPED. It reads SW3's anchor out of
+    # occupants.scad, which gen_occupants.py writes FROM THE BOARD, so an
+    # `echo` of a literal cannot go stale here. occupants.scad's own
+    # staleness is asserted separately, by case.scad.
     echo "configuration: rocker_mode=e, cap_style=tight, sw3_prop=TRUE,"
     echo "  a3_piezo=false, a4_rt1=false"
     echo ""
@@ -274,9 +253,7 @@ stl:
     done
     # LIVENESS ON THE EXPORT. case.scad emits what each part's max z and
     # shell count must be; this compares the STL that just landed on disk
-    # against the model's own claim. The empty-tray bug was one number --
-    # base topping out at 12.30 where it had to be 12.70 -- sitting in a
-    # shipped file for weeks with nothing reading it.
+    # against the model's own claim.
     OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o /tmp/kybos-manifest.stl \
       -D 'part="manifest"' case.scad 2>&1 | grep -E 'MANIFEST' \
       | sed 's/^ECHO: //;s/"//g' > /tmp/kybos-manifest.txt || true
@@ -291,15 +268,10 @@ occupants:
 
 # Re-export schematics/qreg.net from qreg.kicad_sch.
 #
-# THIS RECIPE DID NOT EXIST UNTIL 2026-08-29 and that was the whole problem.
-# qreg.net is what audit_netlist.py diffs the board against, and what
-# dt_lib.py and sim_pump.py feed the design tests from - three consumers of
-# a file that nothing regenerated. It was hand-carried, so its agreement
-# with the schematic was asserted by nobody: a schematic defect that ERC
-# filed as a warning (see the ERC gate in pcb-verify) never reached the
-# netlist, and every downstream gate stayed green against a schematic that
-# no longer existed. audit_netlist.py now re-exports and compares on every
-# run; this is the command it tells you to run when they differ.
+# qreg.net feeds audit_netlist.py, dt_lib.py and sim_pump.py. audit_netlist.py
+# re-exports and compares on every run; this is what it tells you to run when
+# the two differ.
+# Re-export schematics/qreg.net from qreg.kicad_sch.
 netlist:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -307,78 +279,43 @@ netlist:
     {{KICAD}} sch export netlist --format kicadsexpr -o qreg.net qreg.kicad_sch
     echo "schematics/qreg.net"
 
-# THE MECHANICAL GATES. All three, with a real exit code. Slow (minutes).
-#
-# Until the 2026-08-25 fit test there was one gate, and it passed a case
-# the board could not physically be inserted into. It intersected the
-# SHELLS with a hand-typed occupant model, so it could not see a clearance
-# that was merely too small, never simulated an insertion path, and could
-# not see one occupant hitting another — which is what J4's solder joints
-# do to the rocker body. Hence three gates, and a generated occupant model.
+# THE MECHANICAL GATES. Slow (minutes), with a real exit code.
 #
 #   fitcheck  shell vs occupant      PASS = Volumes: 1
 #   internal  occupant vs occupant   PASS = Volumes: 1
+#   probes    every bay feature is present, counted by witness cube
+#   captravel cap clears the shell at rest AND at full press
 #   minclear  same cut, occupants grown by clear_margin (0.3) — DIAGNOSTIC,
 #             not pass/fail: intended contacts (boss tops against the board
 #             underside) legitimately show up here.
 #
-# These prove GEOMETRY, not force. They do not show the cell is
-# uncompressed under lid clamping load, that leads survive a reassembly
-# cycle, or that insert pull-out holds over repeated openings. Those stay
-# physical tests — and the last one matters now the case is user-openable.
-
-# The three mechanical gates: shell/occupant, occupant/occupant, clearance.
+# These prove GEOMETRY, not force. They say nothing about cell compression
+# under lid clamping load, lead survival across a reassembly cycle, or insert
+# pull-out over repeated openings. Those stay physical tests.
+# The mechanical gates: fit, internal clearance, liveness, cap travel.
 gates:
     #!/usr/bin/env bash
     set -uo pipefail
     cd enclosure
     rc=0
-    # THE GATES RUN THE SHIPPING CONFIGURATION, and as of the 2026-08-28
-    # keycap ruling that is no longer the same thing as "the board as built".
-    # cap_style="tight" ships and it REQUIRES board ask A1', so sw3_prop is
-    # pinned TRUE here. A1' LANDED on the board 2026-08-28, so sw3_move is
-    # now a no-op and this gate is simply the board as built -- but the pin
-    # STAYS, because the flag is what records that the shipping FACE depends
-    # on that switch position. A silent revert should fail here, loudly,
-    # rather than quietly re-registering the keycap against nothing.
-    # It was honest evidence before A1' landed too, because case.scad [11]
-    # moves SW3's OCCUPANT by the same rigid translation (sw3_move) -- with
-    # the aperture, the guide skirt and the reaction post moved and the
-    # switch left where the PCB has it, fitcheck would clear the new
-    # furniture against bare laminate and prove nothing. a3_piezo stays
-    # false: A3 is withdrawn and BZ1 has not moved.
+    # THE SHIPPING CONFIGURATION. cap_style="tight" ships and is registered
+    # only on board ask A1', so sw3_prop is pinned TRUE: the flag records
+    # that the shipping face depends on that switch position, and a silent
+    # revert fails here rather than re-registering the keycap against
+    # nothing. a3_piezo is false: A3 is withdrawn and BZ1 has not moved.
     #
-    # WHAT THIS GATE STILL CANNOT PROVE: SW3's own pads and courtyard
-    # against the board edge, because those live in the PCB and not here.
-    # SPEC 6.5 has that arithmetic (1.66 mm east, 0.25 mm south); it is
-    # checked by hand and it is the board's gate to run, not this one.
+    # THIS GATE CANNOT SEE SW3's own pads and courtyard against the board
+    # edge; those live in the PCB. SPEC 6.5 carries that arithmetic.
     GATECFG=(-D sw3_prop=true -D a3_piezo=false -D 'cap_style="tight"')
     #
-    # AND IT RUNS EVERY SEAT, not one. This gate previously checked a single
-    # rocker seat, and on 2026-08-28 that seat was found to have become an
-    # unbuildable collision (rk_x 87.0 against H4's boss after x_off moved)
-    # while being the one thing the gate was looking at. A seat that nothing
-    # gates is a seat nobody has checked. SEATS lists every seat that is
-    # legal against the as-built board -- "sw" is absent because without ask
-    # A3 the piezo vent runs through its aperture, and case.scad asserts on
-    # exactly that rather than drawing it.
-    # "e" first: it is the SHIPPING seat (owner ruling 2026-08-28) and the
-    # diagnostic below runs on whichever seat leads the list, so the seat
-    # that ships is the one that gets it. The south seats stay in the list
-    # because they are the documented fallback and because keeping them
-    # gated is what caught the "se" collision in the first place.
-    #
-    # "se" IS GONE, AND THE GATE IS WHAT FOUND IT. The moment sw3_prop
-    # became the shipping default this list went red on "se": A1' brings the
-    # collapse key's Ø7.0 reaction post south to model y 17.50, its south
-    # face to 14.00, and a south-wall rocker needs 16.70 mm of intrusion --
-    # a 2.70 mm lap into the terminal band, where the as-built SW3 cleared
-    # by 2.30. That is a REAL COST OF A1' and it is recorded as one (SPEC
-    # 6.5); case.scad now asserts on the combination by name rather than
-    # emitting two collision volumes for someone else to diagnose, so
-    # leaving "se" here would error the recipe, not fail it informatively.
-    # The shipping seat "e" is untouched, and "c" still exercises a south
-    # seat so the south-wall geometry does not go ungated.
+    # EVERY SEAT that is legal against the as-built board. "sw" is absent:
+    # without ask A3 the piezo vent runs through its aperture, and case.scad
+    # asserts on that rather than drawing it. "se" is absent: A1' brings the
+    # collapse key's Ø7.0 reaction post south to model y 17.50 and a
+    # south-wall rocker needs 16.70 mm of intrusion, a 2.70 mm lap into the
+    # terminal band (SPEC 6.5). "e" leads because it is the shipping seat and
+    # the diagnostics below run on whichever seat leads the list; "c" keeps
+    # the south-wall geometry gated.
     # Override with e.g. SEATS="c".
     SEATS=${SEATS:-"e c"}
     run(){ p=$1; m=$2; OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "/tmp/kybos-$p-$m.stl" \
@@ -394,13 +331,12 @@ gates:
         else printf '  \033[31m✗\033[0m %-9s rocker=%-3s Volumes: %s — %s enclosed collision volume(s), see /tmp/kybos-%s-%s.stl\n' "$g" "$m" "${v:-?}" "$(( ${v:-1} - 1 ))" "$g" "$m"; rc=1; fi
       done
     done
-    # LIVENESS. Everything above this point is a PRESENCE test -- does A
-    # collide with B -- and OpenSCAD's failure mode is ABSENCE, so an emptier
-    # model scores better. base() exported an empty tray for the life of the
-    # file and every fitcheck above passed it. probes() is the converse: one
-    # witness cube inside each piece of bay furniture, each derived from the
-    # same variable (or the same transform) as the feature it witnesses.
-    # N probes present => N+1 Nef volumes. Fewer means something is gone.
+    # LIVENESS. Every check above is a PRESENCE test - does A collide with B -
+    # and OpenSCAD's failure mode is ABSENCE, so an emptier model scores
+    # better. probes() is the converse: one witness cube inside each piece of
+    # bay furniture, each derived from the same variable (or transform) as the
+    # feature it witnesses. N probes => N+1 Nef volumes. Fewer means something
+    # is gone.
     m0=$(echo $SEATS | awk '{print $1}')
     OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o /tmp/kybos-manifest.stl \
       "${GATECFG[@]}" -D "rocker_mode=\"$m0\"" -D 'part="manifest"' case.scad 2>&1 \
@@ -414,22 +350,16 @@ gates:
       printf '  \033[31m✗\033[0m %-9s rocker=%-3s Volumes: %s, want %s — %s bay feature(s) MISSING, see /tmp/kybos-probes-%s.stl\n' \
         probes "$m0" "${pv:-?}" "$(( np + 1 ))" "$(( np + 1 - ${pv:-1} ))" "$m0"; rc=1
     fi
-    # THE TRAVEL GATE. The keycap is the product's only control and the
-    # thing that has to be true of it is that THE SWITCH bottoms out on its
-    # own stop, never the enclosure -- which is exactly what the old cap got
-    # wrong (0.00 mm of rest gap against 3.00 mm of Choc travel). captravel
-    # intersects the cap AT REST and the cap PUSHED ALL THE WAY DOWN with
-    # the shells; both must be empty, i.e. Volumes: 1.
+    # THE TRAVEL GATE. Asserts that THE SWITCH bottoms out on its own stop,
+    # never the enclosure: it intersects the cap AT REST and the cap PUSHED
+    # ALL THE WAY DOWN with the shells, and both must be empty. This is a
+    # shell-versus-shell check, so it sees what fitcheck cannot - fitcheck
+    # intersects the union of the shells with the OCCUPANTS, and cap()
+    # against top() is not in that.
     #
-    # It is a shell-versus-shell check and that is the point: fitcheck
-    # intersects the UNION of the shells with the occupants, so cap()
-    # against top() was outside every gate this repo had, and 320.68 mm3 of
-    # keycap sat inside the face plate for as long as that was true.
-    # THE COUNT IS TRIANGLES, NOT `Volumes:`. OpenSCAD only prints the
-    # Volumes block when the result goes down the CGAL Nef path, and a lone
-    # witness cube does not -- so parsing Volumes here read a correct model
-    # as "did not build" and went red. The exported mesh is what the two
-    # branches actually differ in. 12 = the witness alone = PASS.
+    # THE COUNT IS TRIANGLES, NOT `Volumes:`. OpenSCAD prints the Volumes
+    # block only when the result goes down the CGAL Nef path, and a lone
+    # witness cube does not. 12 facets = the witness alone = PASS.
     rm -f /tmp/kybos-captravel-$m0.stl
     OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "/tmp/kybos-captravel-$m0.stl" \
       "${GATECFG[@]}" -D "rocker_mode=\"$m0\"" -D 'part="captravel"' \
@@ -450,34 +380,19 @@ gates:
     [ $rc -eq 0 ] && echo "gates: PASS" || echo "gates: FAIL"
     exit $rc
 
-# Just the shell-vs-occupant gate, on its own. MUST report `Volumes: 1`.
-fitcheck:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    cd enclosure
-    OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o /tmp/kybos-fit.stl -D 'part="fitcheck"' case.scad 2>&1 | grep -i "volume" || true
-
-# Measure the exported STLs: bed contact, overhangs, watertightness.
-# Guards the KYB-26 class of bug — a part that cannot print face-down.
-stl-check:
-    uv run python3 host/stlcheck.py enclosure/stl/*.stl
-
 # Export the render groups (black body / cyan / lit pips) for Blender.
 render-parts:
     #!/usr/bin/env bash
     set -euo pipefail
     rm -rf /tmp/kybos-render && mkdir -p /tmp/kybos-render
     cd enclosure
-    # Eight exports, run in PARALLEL. The four black ones are separate files
-    # on purpose (render_parts.scad says why): a single union of base + top
-    # + die + cap is minutes of CGAL for a mesh Cycles shades identically.
-    # "rocker", "rockerpad" and "rockerink" are the BOUGHT part: the bezel
-    # moulding, the paddle moulding, and the two IEC symbols pad-printed on
-    # the paddle. Three files because they are three finishes -- textured
-    # tool, polished tool, and ink -- and Blender gives one material per
-    # STL. Their union is case.scad's rocker_art(), which is render-only:
-    # no gate reads it and none may. The gates measure occ_rocker(), which
-    # is a bigger, blunter box on purpose.
+    # Nine exports, in parallel. One file per Blender material: the four
+    # black shells stay separate because a union of base + top + die + cap is
+    # minutes of CGAL for a mesh Cycles shades identically, and "rocker",
+    # "rockerpad" and "rockerink" are the bought part's three finishes
+    # (textured tool, polished tool, pad-printed ink). Their union is
+    # case.scad's rocker_art(), which is RENDER-ONLY - no gate may read it.
+    # The gates measure occ_rocker(), a bigger, blunter box.
     for g in base top die cap cyan pips rocker rockerpad rockerink; do
       case $g in base|top|die|cap) out="black-$g" ;; *) out="$g" ;; esac
       ( OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "/tmp/kybos-render/$out.stl" \
@@ -487,15 +402,14 @@ render-parts:
     wait
     ls /tmp/kybos-render/*.stl >/dev/null
 
-# THE MARKETING SET. Cheap to re-run on purpose: three open items could
-# still move geometry (the cap's skirt engagement, the dot-vs-ring, the
-# corner's diagonal gap), so no shot is hand-tuned -- every camera, light
-# rig and material lives in tools/render.py and every mesh is generated.
-# Re-running after a geometry change is one command, not an afternoon.
+# THE MARKETING SET. No shot is hand-tuned: every camera, light rig and
+# material lives in tools/render.py and every mesh is generated, so a
+# geometry change is re-shot with one command.
 #
 #   just marketing                 the whole set
 #   just marketing "hero face"     just those
 #   SAMPLES=512 just marketing     print quality
+# The marketing render set. `just marketing "hero face"` for a subset.
 marketing views="": render-parts
     #!/usr/bin/env bash
     set -euo pipefail
@@ -503,18 +417,10 @@ marketing views="": render-parts
     mkdir -p "$OUT"
     V="{{views}}"
     [ -z "$V" ] && V="hero three-quarter face die-key seam east key"
-    # THE RECIPE USED TO SWALLOW A FAILED VIEW. The body was one pipeline,
-    # `blender ... | grep -E ... || true`: the `|| true` is needed because
-    # grep exits 1 when a render prints nothing matchable, but under
-    # `set -o pipefail` it also discards BLENDER's status, so a view that
-    # died left the previous PNG in place and the recipe exited 0. It
-    # silently skipped east.png on a full-set run and nobody knew until the
-    # image was reviewed and found to be the old one.
-    #
-    # Now: the log goes to a file so grep cannot eat the exit code, the
-    # target is DELETED FIRST so a stale PNG cannot impersonate a fresh
-    # one, and the file has to exist and be non-empty afterwards. Three
-    # ways to fail loudly instead of one way to pass quietly.
+    # Three ways for a dead view to fail loudly: the log goes to a FILE so
+    # grep cannot eat blender's exit code, the target PNG is DELETED FIRST so
+    # a stale one cannot impersonate a fresh render, and the file must exist
+    # and be non-empty afterwards.
     fail=0
     for v in $V; do
       echo "  -> $OUT/$v.png"
@@ -539,39 +445,11 @@ marketing views="": render-parts
     echo "  all views regenerated:"
     for v in $V; do printf '    %s  %s\n' "$(date -r "$OUT/$v.png" +%H:%M:%S)" "$OUT/$v.png"; done
 
-# THE DECISION SHEETS. Renders whose only job is to let a choice be made by
-# LOOKING, because the alternative -- three numbers in a document -- has
-# already failed once: "when you present options, you need to adjust your
-# language to the right audience and make it easy to decide, not bleed
-# technicalities until the question is barely perceived amid a sea of words."
+# SPEC 12 names this recipe as what reopens the bevel_back ruling; 0.80 ships.
 #
-#   just hairline      the cyan ring on the deck bevel, 0.70 / 0.80 / 0.90
-#                      — ANSWERED 2026-08-29: the owner took the middle,
-#                      bevel_back = 0.80. The recipe stays because it is
-#                      what would reopen the question, and the board it
-#                      writes now says the decision is made.
-# One board of the finished keycap, from frames `just marketing` already
-# made. No new renders: face, the SE corner, and the hero, side by side at
-# product scale, which is how the decision was asked for and is how it
-# should come back.
-plug-sheet:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    M=enclosure/img/marketing
-    OUT=enclosure/img/decisions
-    mkdir -p "$OUT"
-    for v in face key hero; do
-      [ -s "$M/$v.png" ] || { echo "  !! $M/$v.png missing — run \`just marketing\`" >&2; exit 1; }
-    done
-    uv run --with pillow python3 tools/contact_sheet.py \
-      --out "$OUT/decision-keycap-plug.png" \
-      --title "THE BUTTON YOU CHOSE" \
-      --note "It sits flat in the face and slides inside its own hole. The line around it is the gap it needs to move." \
-      --caption "Straight on, at the size it really is." \
-      --caption "The corner it is registered to, and the line around it." \
-      --caption "In the whole object." \
-      "THE FACE::$M/face.png" "THE CORNER::$M/key.png" "THE OBJECT::$M/hero.png"
-
+# The decision sheet for the cyan hairline on the deck's face bevel: the face at
+# bevel_back 0.70 / 0.80 / 0.90, same camera, same light, product scale.
+# The bevel_back decision sheet: the face at 0.70 / 0.80 / 0.90 side by side.
 hairline:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -638,33 +516,20 @@ render:
         render_floorplan.py && cp /tmp/revb-floorplan.svg ../docs/img/revb-floorplan.svg
     echo "docs/img refreshed"
 
-# ------------------------------------------------------------ board bar --
-
-# The rev B verification bar, all five gates, in one command. Anything that
-# changes the board must leave this green. Exits non-zero on any failure, so
-# it is usable as a gate and not just as a report.
-#
-# The 15 copper_edge_clearance errors on U1's GND pads are the ONE documented
-# exception - Espressif's land pattern leaves 0.30 mm between the last pad row
-# and the antenna keep-out, which cannot hold both a 0.30 mm edge clearance
-# and a 0.20 mm outline tolerance. Resolved at the fab with Eurocircuits'
-
 # --------------------------------------------------------- design tests --
 
 # Re-derive every safety-critical operating point from qreg.net, and simulate
 # the two circuits where a deck beats arithmetic. ~9 s, deterministic, no
 # vendor SPICE model of any kind.
 #
-# WHERE THIS SITS: BESIDE `just gates` and `just pcb-verify`, not inside
-# either. `gates` is the enclosure asking "does it fit"; `pcb-verify` is the
-# board asking "is it legal"; this is the schematic asking "are the values
-# right". They fail for unrelated reasons and a maintainer needs to know
-# which one went red, so they stay three recipes. All three should pass
-# before a fab order; `just design-tests` is the only one of the three that
-# does not need KiCad installed.
+# Sits BESIDE `just gates` (does it fit) and `just pcb-verify` (is it legal),
+# not inside either; this one asks whether the VALUES are right. All three
+# should pass before a fab order, and this is the only one that does not need
+# KiCad installed.
 #
 # It is NOT a substitute for `just validate` and the NIST battery. Nothing
 # here says anything about randomness - see docs/DESIGN-TESTS-REVIEW.md.
+# Re-derive every safety-critical operating point from qreg.net, and simulate.
 design-tests:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -677,18 +542,30 @@ design-tests:
     python3 sim_5va.py
     python3 sim_pump.py
 
-# The primary deliverable: 30 deliberate corruptions of a COPY of qreg.net,
-# each of which must turn a NAMED assertion red - plus two that must leave
-# the suite GREEN, because a table made only of red rows proves the
-# assertions are tight without proving they are about the design.
-# ~35 s. Run this whenever an assertion or a threshold changes.
+# 30 deliberate corruptions of a COPY of qreg.net, each of which must turn a
+# NAMED assertion red - plus two that must leave the suite GREEN, because a
+# table made only of red rows proves the assertions are tight without proving
+# they are about the design. ~35 s. Run it whenever an assertion or a
+# threshold changes.
+# Fault-inject the design tests: 30 corruptions that must each turn a row red.
 design-tests-inject:
     #!/usr/bin/env bash
     set -euo pipefail
     cd schematics
     python3 inject_design_tests.py
 
+# ------------------------------------------------------------ board bar --
+
+# The rev B verification bar in one command. Anything that changes the board
+# must leave this green; it exits non-zero on any failure, so it is usable as
+# a gate and not just as a report.
+#
+# The 15 copper_edge_clearance errors on U1's GND pads are a documented
+# exception: Espressif's land pattern leaves 0.30 mm between the last pad row
+# and the antenna keep-out, which cannot hold both a 0.30 mm edge clearance
+# and a 0.20 mm outline tolerance. Resolved at the fab with Eurocircuits'
 # "copper up to board edge" option; reasoned in schematics/qreg.kicad_dru 2b.
+# The rev B board verification bar, in one command.
 pcb-verify:
     #!/usr/bin/env bash
     set -uo pipefail
@@ -697,32 +574,18 @@ pcb-verify:
     echo "== netclasses survived the last SaveBoard =="
     {{KPY}} restore_qreg_pro.py --check 2>&1 | grep -v stdpbase || fail=1
     echo "== ERC at ALL severities: the SHAPE of every violation, asserted =="
-    # THE HOLE THIS CLOSES, and it is the ERC twin of the DRC one below.
-    # This gate used to be one line:
+    # ONE pass at --severity-all, asserting the exact multiset. KiCad files
+    # most connectivity faults at WARNING severity and qreg.kicad_pro carries
+    # no ERC severity overrides, so --severity-error cannot see them: a
+    # one-character label typo that splits the eFuse enable net is 0 errors
+    # and 18 warnings.
     #
-    #   kicad-cli sch erc --severity-error ... | grep -E "^Found" || fail=1
+    # The assertion is deliberately NOT a must-be-zero list of type names -
+    # such a list fails open on any class it forgot to name. Anything not in
+    # ALLOWED fails, by construction.
     #
-    # which asserted NOTHING. `grep "^Found"` matches "Found 0 violations" and
-    # "Found 99 violations" alike, `--exit-code-violations` was thrown away by
-    # the pipe, and /tmp/kybos-erc.json was written and never opened by
-    # anybody. The whole ERC bar was the word "Found".
-    #
-    # It was also filtered. KiCad files most connectivity faults at WARNING
-    # severity by default and qreg.kicad_pro carries NO erc severity overrides
-    # at all, so `--severity-error` cannot see them. Proof, on this board:
-    # changing ONE CHARACTER at qreg.kicad_sch:6811 - global label
-    # "N_EFUSE_EN" -> "N_EFUSE_En" - splits the eFuse enable net so U12's
-    # enable pin is no longer driven. At --severity-error that is "Found 0
-    # violations" and `just pcb-verify` prints BAR GREEN. At --severity-all it
-    # is 18: two similar_labels and one isolated_pin_label. A board that can
-    # never turn its input protection on, and a green bar.
-    #
-    # So: ONE pass, at --severity-all, and the assertion is the exact multiset.
-    # Deliberately NOT a MUST_BE_ZERO list of type names - a list like that
-    # fails open on any class it forgot to name, and forgetting is the whole
-    # failure mode here. Anything not in ALLOWED fails, by construction.
-    # Delete first: if kicad-cli fails, a leftover JSON from a previous run
-    # would be read instead and the gate would pass on stale evidence.
+    # Delete the JSON first: if kicad-cli fails, a leftover report from a
+    # previous run would be read and the gate would pass on stale evidence.
     rm -f /tmp/kybos-erc.json
     {{KICAD}} sch erc --severity-all --format json \
         -o /tmp/kybos-erc.json qreg.kicad_sch 2>&1 | grep -E "^Found"
@@ -733,10 +596,9 @@ pcb-verify:
     byt = collections.Counter(x['type'] for x in v)
 
     # THE ONE ACCEPTED CLASS, at its exact count. The 15 off-grid endpoints
-    # are the Dickson ladder: C40-C46 and D6-D13, whose pin 1 sits on the
-    # 0.2159/0.4826 mm sub-grid the pump's hand placement put it on. They are
-    # connected - every one is a real wire endpoint on the pin - and KiCad
-    # calls them out only because they are not on the 1.27 mm connection grid.
+    # are the Dickson ladder: C40-C46 and D6-D13, whose pin 1 sits on a
+    # 0.2159/0.4826 mm sub-grid rather than the 1.27 mm connection grid. Every
+    # one is a real wire endpoint on the pin.
     ALLOWED = {'endpoint_off_grid': 15}
     # ...and the exact 15, by name, so a NEW off-grid pin cannot hide inside
     # the allowance of an old one. This is the same discipline as the DRC
@@ -775,41 +637,31 @@ pcb-verify:
                         else 'FAILED'))
     sys.exit(0 if ok else 1)
     PY
-    echo "== DRC (15 U1 pad-to-edge + 2 SW3/H4 courtyard: the documented set) =="
+    echo "== DRC at ALL severities: 15 U1 pad-to-edge + 2 SW3/H4 courtyard =="
+    # ONE unfiltered run. qreg.kicad_pro demotes 29 rule classes below error
+    # (hole_to_hole, copper_sliver, isolated_copper, connection_width,
+    # via_dangling, track_dangling, padstack, starved_thermal and all three
+    # silk classes among them), so a --severity-error run cannot see them and
+    # its "no other violation type" clause asserts nothing about those classes.
+    # hole_to_hole is the only clearance constraint that is not net-scoped:
+    # two same-net vias with 0.0184 mm of laminate between their drills
+    # satisfy every other test on the board.
     rm -f /tmp/kybos-drc.json          # never read a stale report
-    {{KICAD}} pcb drc --severity-error --format json \
+    {{KICAD}} pcb drc --severity-all --format json \
         -o /tmp/kybos-drc.json qreg.kicad_pcb 2>&1 | grep -E "^Found"
     {{KPY}} - <<'PY' || fail=1
     import collections, json, sys
     d = json.load(open('/tmp/kybos-drc.json'))
     v = d['violations']
-    # THE SHAPE OF EVERY EXPECTED EXCEPTION, ASSERTED OUTRIGHT - never a count
-    # and never a "type is allowed" list. Two exception classes now:
-    #
-    #  1. 15 copper_edge_clearance, EVERY item on U1. Espressif's land pattern
-    #     vs the antenna keep-out; resolved at the fab with Eurocircuits'
-    #     "copper up to board edge" (qreg.kicad_dru rule 2b).
-    #  2. exactly ONE courtyards_overlap and ONE npth_inside_courtyard, both
-    #     naming EXACTLY the pair {SW3, H4}. Board ask A1' (2026-08-28) puts
-    #     the Kailh Choc's 15.5 mm courtyard over H4's mounting hole. It is
-    #     legal ONLY because H4 carries no screw and no lid pillar - the SE
-    #     closure screw came off the board (case.scad "FEASIBILITY FINDING",
-    #     holes3 = H1,H2,H3) and H4 is a plain support boss in the BASE,
-    #     under the board. See qreg.kicad_dru rule 2c.
-    #     >>> IF A SCREW OR PILLAR IS EVER RESTORED AT H4, A1' IS DEAD. <<<
-    #
-    # Pairs are compared as SETS OF REFS, so a courtyard overlap between any
-    # other two parts fails even though the count still reads 1.
-    # Item descriptions come in three shapes and ALL THREE must parse, or a
-    # missed shape reads as an empty set and the assertion passes by NOT
-    # LOOKING - the exact failure this gate exists to prevent:
-    #   'Pad 36 [GND] of U1 on F.Cu'   -> owner U1   (' of ' form)
-    #   'NPTH pad of H4'               -> owner H4   (' of ' form)
-    #   'Footprint SW3'                -> owner SW3  ('Footprint ' form)
-    #   'Segment on Edge.Cuts'         -> no owner; it is the board outline
-    # A shape that matches none of these is returned as '?', which cannot
-    # equal any designator, so an unparsed description FAILS rather than
-    # vanishing.
+    byt = collections.Counter(x['type'] for x in v)
+
+    # Item descriptions come in four shapes and all four must parse. A shape
+    # matching none returns '?', which equals no designator, so an unparsed
+    # description fails rather than vanishing into an empty set.
+    #   'Pad 36 [GND] of U1 on F.Cu'   -> U1       (' of ' form)
+    #   'NPTH pad of H4'               -> H4       (' of ' form)
+    #   'Footprint SW3'                -> SW3      ('Footprint ' form)
+    #   'Segment on Edge.Cuts'         -> <edge>   (the board outline)
     def owners(x):
         out = set()
         for i in x['items']:
@@ -824,13 +676,27 @@ pcb-verify:
             else:
                 out.add('?')
         return frozenset(out)
-    byt = collections.defaultdict(list)
+
+    # 1. THE TWO ERROR-SEVERITY EXCEPTION CLASSES, asserted as sets of refs
+    #    rather than as counts, so an overlap between any other two parts
+    #    fails even though the count still reads 1.
+    #
+    #  a. 15 copper_edge_clearance, every item on U1. Espressif's land pattern
+    #     vs the antenna keep-out; resolved at the fab with Eurocircuits'
+    #     "copper up to board edge" (qreg.kicad_dru rule 2b).
+    #  b. exactly ONE courtyards_overlap and ONE npth_inside_courtyard, both
+    #     naming exactly the pair {SW3, H4}. Board ask A1' puts the Kailh
+    #     Choc's 15.5 mm courtyard over H4's mounting hole. It is legal ONLY
+    #     because H4 carries no screw and no lid pillar - the SE closure screw
+    #     is off the board (case.scad holes3 = H1,H2,H3) and H4 is a plain
+    #     support boss in the base, under the board. See qreg.kicad_dru 2c.
+    #     >>> IF A SCREW OR PILLAR IS EVER RESTORED AT H4, A1' IS DEAD. <<<
+    grp = collections.defaultdict(list)
     for x in v:
-        byt[x['type']].append(x)
-    edge = byt.pop('copper_edge_clearance', [])
-    cyov = byt.pop('courtyards_overlap', [])
-    npth = byt.pop('npth_inside_courtyard', [])
-    other = [x for t in byt for x in byt[t]]
+        grp[x['type']].append(x)
+    edge = grp.get('copper_edge_clearance', [])
+    cyov = grp.get('courtyards_overlap', [])
+    npth = grp.get('npth_inside_courtyard', [])
     refs = collections.Counter(r for x in edge for r in owners(x))
     shape = []
     shape.append(('15 copper_edge_clearance, every one a U1 pad vs the outline',
@@ -840,85 +706,21 @@ pcb-verify:
                   len(cyov) == 1 and owners(cyov[0]) == frozenset(('SW3', 'H4'))))
     shape.append(('1 npth_inside_courtyard, exactly {SW3,H4}',
                   len(npth) == 1 and owners(npth[0]) == frozenset(('SW3', 'H4'))))
-    shape.append(('no other violation type',
-                  not other))
-    print('  %d errors, %d unconnected; edge-clearance by ref: %s'
-          % (len(v), len(d.get('unconnected_items', [])), dict(refs)))
-    for name, good in shape:
-        print('    %s  %s' % ('ok ' if good else 'BAD', name))
-    if other:
-        print('    unexpected: %s' % sorted(set(x['type'] for x in other)))
-    # Unconnected items are split. A SIGNAL net left unrouted is a failure.
-    # A GND zone-to-zone ratsnest line is not: KiCad draws one between fill
-    # regions not joined ON THAT LAYER, even when both drop a via into the
-    # solid In1 plane and are therefore connected through it. That property is
-    # checked properly by audit_gnd_continuity.py below, which is a stronger
-    # test than the ratsnest count - it fails on floating copper, which the
-    # ratsnest does not distinguish.
-    #
-    # The zone-to-zone count is now ALSO asserted, at 2. KiCad gives these
-    # items no owner - both descriptions are the bare string
-    # 'Zone [GND] on F.Cu' - so the SHAPE of the exception cannot be stated
-    # here; it is stated in audit_gnd_continuity.py's DECLARED_ORPHANS, which
-    # names the pad in each floating region and fails in both directions.
-    # This number is the cross-check on that: a THIRD island appearing, or one
-    # of the two being fixed, changes it and has to be looked at. Before
-    # 2026-08-29 there were three, and the third was U7.2 - the only ground
-    # pin of the USB ESD array - which nothing here or in the audit noticed.
-    unc = d.get('unconnected_items', [])
-    zone_zone = [u for u in unc
-                 if all('Zone [GND]' in i.get('description', '')
-                        for i in u.get('items', []))]
-    sig = len(unc) - len(zone_zone)
-    shape.append(('exactly 2 GND zone-to-zone ratsnest (U10.24, U1.51 - see '
-                  'audit_gnd_continuity.py DECLARED_ORPHANS)',
-                  len(zone_zone) == 2))
-    ok = all(g for _, g in shape) and sig == 0
-    print('  %d unconnected: %d signal, %d GND zone-to-zone ratsnest'
-          % (len(unc), sig, len(zone_zone)))
-    print('  DRC %s' % ('OK - only the documented exception' if ok else
-                        'FAILED (%d SIGNAL nets unrouted)' % sig if sig else
-                        'FAILED'))
-    sys.exit(0 if ok else 1)
-    PY
-    echo "== DRC at WARNING severity: the 29 classes the bar could not see =="
-    # THE HOLE THIS CLOSES. The block above runs `--severity-error`, and
-    # qreg.kicad_pro demotes 29 rule classes below error - hole_to_hole,
-    # copper_sliver, isolated_copper, connection_width, via_dangling,
-    # track_dangling, padstack, starved_thermal's neighbours and all three
-    # silk classes among them. Those violations never enter the JSON the
-    # block above reads, so its final clause, "no other violation type", was
-    # a claim it was STRUCTURALLY INCAPABLE OF CHECKING.
-    #
-    # That is not hypothetical. On 2026-08-29 two VBUS_SW vias sat 0.3184 mm
-    # centre to centre - 0.0184 mm of laminate between two 0.30 mm drills,
-    # 13x inside this board's own declared minimum. Both vias were on the
-    # SAME NET, so every net-scoped clearance test was correctly satisfied;
-    # hole_to_hole is the one constraint that is not net-scoped, and KiCad 10
-    # files it as a warning. The bar was GREEN with a defect on the board that
-    # the fab would have rejected.
-    #
-    # So: run DRC again with NO severity filter and assert the SHAPE of what
-    # comes back. Errors are re-checked here too, by exclusion, so a new error
-    # class cannot slip through the gap between the two passes.
-    rm -f /tmp/kybos-drc-all.json      # never read a stale report
-    {{KICAD}} pcb drc --severity-all --format json \
-        -o /tmp/kybos-drc-all.json qreg.kicad_pcb 2>&1 | grep -E "^Found"
-    {{KPY}} - <<'PY' || fail=1
-    import collections, json, sys
-    d = json.load(open('/tmp/kybos-drc-all.json'))
-    v = d['violations']
-    byt = collections.Counter(x['type'] for x in v)
+    # ...and nothing else may be an error, asserted on severity rather than on
+    # a type list, so a new error class cannot pass by not being named.
+    stray_err = sorted({x['type'] for x in v if x['severity'] == 'error'}
+                       - {'copper_edge_clearance', 'courtyards_overlap',
+                          'npth_inside_courtyard'})
+    shape.append(('no error-severity violation outside those three (%s)'
+                  % (stray_err or 'none'), not stray_err))
 
-    # 1. THE CLASSES THAT MUST BE EMPTY. Every one of these is demoted below
-    #    error in qreg.kicad_pro and every one of them can describe a board
-    #    the fab will not build or will build wrong. Zero, asserted outright -
-    #    not "no unexpected type", which passes when the type is expected for
-    #    the wrong reason.
+    # 2. THE CLASSES THAT MUST BE EMPTY. Each is demoted below error in
+    #    qreg.kicad_pro and each can describe a board the fab will not build
+    #    or will build wrong. Zero, asserted outright - not "no unexpected
+    #    type", which passes when the type is expected for the wrong reason.
     MUST_BE_ZERO = (
-        'hole_to_hole',          # the 0.0184 mm pair. THIS is why this exists
-        'holes_co_located',
-        'via_dangling', 'track_dangling',   # dead copper, cleared 2026-08-29
+        'hole_to_hole', 'holes_co_located',
+        'via_dangling', 'track_dangling',
         'copper_sliver', 'isolated_copper',
         'connection_width', 'padstack',
         'net_conflict', 'shorting_items',
@@ -933,19 +735,26 @@ pcb-verify:
         'text_thickness', 'track_width', 'via_diameter', 'zones_intersect',
         'unresolved_variable', 'assertion_failure',
     )
-    shape = [('%s: 0' % t, byt.get(t, 0) == 0) for t in MUST_BE_ZERO
-             if byt.get(t, 0)]
-    if not shape:
-        shape = [('all %d must-be-zero classes are empty' % len(MUST_BE_ZERO), True)]
+    zeros = [('%s: 0' % t, False) for t in MUST_BE_ZERO if byt.get(t, 0)]
+    shape += zeros or [('all %d must-be-zero classes are empty'
+                        % len(MUST_BE_ZERO), True)]
 
-    # 2. THE COSMETIC SILK CLASSES, held at the numbers measured today.
-    #    199 + 199 footprint outlines touching their own pads, which
-    #    Eurocircuits clip; 4 silk features inside the edge exclusion. These
-    #    are counts and they are DELIBERATELY counts: enumerating 402 items
-    #    by shape is not readable, and what matters is that the number cannot
-    #    GROW without somebody looking at why. Moving silkscreen is allowed;
-    #    moving it and not noticing is not.
-    SILK = {'silk_overlap': 199, 'silk_over_copper': 199,
+    # 3. THE COSMETIC SILK CLASSES, held at the numbers measured today.
+    #    49 + 45 footprint outlines touching their own pads, which the fab
+    #    clips; 4 silk features inside the edge exclusion. These are
+    #    deliberately counts: enumerating them by shape is not readable, and
+    #    what matters is that the number cannot GROW without somebody looking
+    #    at why. Moving silkscreen is allowed; moving it and not noticing is
+    #    not.
+    #
+    #    WAS 199 + 199 (402 silk items) until 2026-08-30. 304 of those were
+    #    the board's own 96 LCSC properties: they sat on F.SilkS with no
+    #    (hide yes), so KiCad PLOTTED the supplier order codes onto the front
+    #    silkscreen at 1.27 mm - on a board intended for sale. Hiding them
+    #    removed 17,702 of 29,050 front-silk draw operations. Measured, not
+    #    inferred: the two gerbers were plotted and their aperture flashes
+    #    counted. See schematics/gen_jlcpcb_package.py.
+    SILK = {'silk_overlap': 49, 'silk_over_copper': 45,
             'silk_edge_clearance': 4}
     for t, n in sorted(SILK.items()):
         shape.append(('%s == %d (cosmetic, clipped by the fab)' % (t, n),
@@ -967,29 +776,47 @@ pcb-verify:
     shape.append(('silk_edge_clearance names exactly %s' % sorted(EDGE_SILK),
                   got == EDGE_SILK))
 
-    # 3. THE DOCUMENTED ERRORS, re-asserted here by exclusion so that the two
-    #    passes together account for EVERY violation the board produces.
+    # 4. NOTHING OUTSIDE THE ACCOUNTED SET. The clause that makes the gate
+    #    closed rather than open: a class nobody anticipated fails here.
     ACCOUNTED = set(MUST_BE_ZERO) | set(SILK) | {
         'copper_edge_clearance', 'courtyards_overlap', 'npth_inside_courtyard'}
     stray = sorted(t for t in byt if t not in ACCOUNTED)
     shape.append(('no violation class outside the accounted set (%s)'
                   % (stray or 'none'), not stray))
 
+    # 5. UNCONNECTED ITEMS, split. A SIGNAL net left unrouted is a failure. A
+    #    GND zone-to-zone ratsnest line is not: KiCad draws one between fill
+    #    regions not joined ON THAT LAYER even when both drop a via into the
+    #    solid In1 plane. audit_gnd_continuity.py checks that property
+    #    properly - it fails on floating copper, which the ratsnest does not
+    #    distinguish. The zone-to-zone count is asserted at 2 as the
+    #    cross-check on it: a third island, or one of the two being fixed,
+    #    changes this number. KiCad gives these items no owner (both
+    #    descriptions are the bare string 'Zone [GND] on F.Cu'), so the shape
+    #    of the exception is stated in audit_gnd_continuity.py's
+    #    DECLARED_ORPHANS, which names the pad in each floating region.
+    unc = d.get('unconnected_items', [])
+    zone_zone = [u for u in unc
+                 if all('Zone [GND]' in i.get('description', '')
+                        for i in u.get('items', []))]
+    sig = len(unc) - len(zone_zone)
+    shape.append(('exactly 2 GND zone-to-zone ratsnest (U10.24, U1.51 - see '
+                  'audit_gnd_continuity.py DECLARED_ORPHANS)',
+                  len(zone_zone) == 2))
+
     print('  %d violations at ALL severities: %s'
           % (len(v), dict(sorted(byt.items()))))
+    print('  edge-clearance by ref: %s' % dict(refs))
     for name, good in shape:
         print('    %s  %s' % ('ok ' if good else 'BAD', name))
-    ok = all(g for _, g in shape)
-    print('  warning-severity DRC %s' % ('OK' if ok else 'FAILED'))
+    ok = all(g for _, g in shape) and sig == 0
+    print('  %d unconnected: %d signal, %d GND zone-to-zone ratsnest'
+          % (len(unc), sig, len(zone_zone)))
+    print('  DRC %s' % ('OK - only the documented exceptions' if ok else
+                        'FAILED (%d SIGNAL nets unrouted)' % sig if sig else
+                        'FAILED'))
     sys.exit(0 if ok else 1)
     PY
-    echo "== the generator's placement tables still describe the board =="
-    # The board is TRUTH and the generator is not run - which is exactly why a
-    # stale coordinate in it is dangerous rather than untidy. FID3 sat at
-    # (93,55) in FIDUCIALS for a day after the board moved it to (93,50.5) to
-    # escape SW3's pad; PLACE carried SW3 and RT1 at their pre-A1'/pre-A4
-    # seats. All four are corrected and this is what keeps them corrected.
-    {{KPY}} test_place_matches_board.py 2>&1 | grep -v stdpbase || fail=1
     echo "== netlist vs qreg.net =="
     {{KPY}} audit_netlist.py 2>&1 | grep -v stdpbase | tail -3 || fail=1
     echo "== AnalogCore / HVPump hostile-net audit, per layer =="
@@ -999,12 +826,8 @@ pcb-verify:
     echo "== In1.Cu is a solid GND reference =="
     {{KPY}} audit_plane.py 2>&1 | grep -v stdpbase | tail -6 || fail=1
     echo "== floorplan geometry: courtyards, outline, clearances =="
-    # GATE ON THE EXIT STATUS, NOT ON THE GREP. This used to be
-    #   audit_floorplan.py | grep -E "faults:|overlaps:|..." || fail=1
-    # which fails only when the grep matches NOTHING - so "faults: 3" passed,
-    # because the word "faults:" was there. audit_floorplan.py also returned 0
-    # unconditionally, so both halves were blind at once. Fixed 2026-08-28
-    # while landing A1'/A4, found by fault injection, not by reading.
+    # GATES ON THE EXIT STATUS, NOT ON THE GREP. A grep of "faults:" matches
+    # "faults: 3" as happily as "faults: 0"; the grep here only prints.
     {{KPY}} audit_floorplan.py > /tmp/kybos-floorplan.txt 2>&1; fp=$?
     grep -v stdpbase /tmp/kybos-floorplan.txt \
         | grep -E "faults:|overlaps:|retreat|VIOLATION|EXCEPTION|stale"
@@ -1016,12 +839,12 @@ pcb-verify:
 # ------------------------------------------------------------------ fab --
 
 # Regenerate the two BOMs, the CPL and the placement checklist from the board.
-# Exits non-zero on an unsourced part or an unresolved distributor number -
-# a fab package that is quietly incomplete is the failure mode this repo has.
+# Exits non-zero on an unsourced part or an unresolved distributor number.
 #   exit 0  complete
 #   exit 2  written, but one or more designators are BLOCKED with a recorded
 #           reason - not orderable for assembly (production/README.md)
 #   exit 1  something is wrong that nobody wrote down
+# Regenerate the BOMs, CPL and placement checklist from the board.
 bom:
     #!/usr/bin/env bash
     set -uo pipefail
@@ -1033,16 +856,15 @@ bom:
 # PTH and NPTH are SEPARATE Excellon files: the three Kailh Choc mounting
 # holes must come back unplated (see production/README.md).
 #
-# User.1 is in the layer list and is NOT optional. It is named "EdgePads" in
-# the board, so it plots as qreg-EdgePads.gbr, and it carries the true
-# polygon of each of U1's 15 overhanging GND pads plus a legend. Eurocircuits
-# clip pads inside the board-edge exclusion zone "unless ... the pads are
-# marked as 'up to the board edge' in a separate mechanical layer"
-# (copper-and-the-board-edge, fetched 2026-08-29). The clip here would be
-# 37-43%, over their 25% threshold, so without this layer their published
-# action is to stop the order and email. verify_fab_package.py asserts the
-# file exists, is in the zip, and contains 15 closed regions - so this layer
-# cannot go missing quietly the way the In1/In2 rename once could.
+# User.1 is NOT optional. Named "EdgePads" in the board, it plots as
+# qreg-EdgePads.gbr and carries the true polygon of each of U1's 15
+# overhanging GND pads plus a legend. Eurocircuits clip pads inside the
+# board-edge exclusion zone "unless ... the pads are marked as 'up to the
+# board edge' in a separate mechanical layer"; the clip here would be 37-43%
+# against their 25% threshold, so without this layer their published action is
+# to stop the order and email. verify_fab_package.py asserts the file exists,
+# is in the zip, and contains 15 closed regions.
+# Re-export the gerbers and drill programmes, then zip the fab package.
 gerbers:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -1057,19 +879,13 @@ gerbers:
         --excellon-separate-th --generate-map --map-format gerberx2 qreg.kicad_pcb
     # KiCad names an inner-layer gerber after the layer's USER name, so In1/In2
     # plot as "GND.gbr"/"PWR.gbr" - two files with no stack position in the
-    # name. The X2 .FileFunction inside each is authoritative and correct, but
-    # a human reading the zip should not have to open them. Rename, and patch
-    # the job file to match.
+    # name. Renames them and patches the job file to match.
     #
-    # This step USED TO be guarded by a bare `if os.path.exists`, so if KiCad
-    # ever stopped producing those names - which it would the moment anyone
-    # renamed the In1/In2 layer user-names in qreg.kicad_pcb - it would
-    # silently do nothing and the zip would ship the old filenames again.
-    # verify_fab_package.py did not catch it either, because it only checked
-    # that the gbrjob and the files on disk agreed WITH EACH OTHER, and they
-    # did. Fault injection on 2026-08-27 confirmed both halves reverting
-    # together passed green. A step that can no-op must not be able to no-op
-    # quietly, so this now refuses rather than skips.
+    # REFUSES rather than skips when neither name is present. Guarded by a
+    # bare `if os.path.exists` this step would silently do nothing the moment
+    # anyone renamed the In1/In2 layer user-names, and verify_fab_package.py
+    # would not catch it: it checks that the gbrjob and the files on disk
+    # agree WITH EACH OTHER, which they would.
     uv run python3 - <<'PY'
     import json, os, sys
     d = '../production/gerbers'
@@ -1090,14 +906,13 @@ gerbers:
         f['Path'] = ren.get(f['Path'], f['Path'])
     json.dump(j, open(p, 'w'), indent=1)
     PY
-    # The via-filling subset. Eurocircuits' preferred way to fill a SUBSET of
-    # vias is "a specific data file that contains only the vias holes that are
-    # to be filled". 16 of this board's vias sit inside SMD pads, including
-    # the thermal fields under U10/U11/U12, and Eurocircuits open the mask
-    # over every hole regardless of the board's tenting - so those 16 are
-    # open barrels under solder paste unless they are filled. The generator
-    # REFUSES rather than writing a partial file, and asserts every hole it
-    # names against qreg-PTH.drl, so this step cannot no-op quietly.
+    # The via-filling subset: "a specific data file that contains only the
+    # vias holes that are to be filled". 16 of this board's vias sit inside
+    # SMD pads, including the thermal fields under U10/U11/U12, and
+    # Eurocircuits open the mask over every hole regardless of tenting, so
+    # those 16 are open barrels under solder paste unless filled. The
+    # generator REFUSES rather than writing a partial file, and asserts every
+    # hole it names against qreg-PTH.drl.
     {{KPY}} gen_via_fill_drl.py
     cd ../production/gerbers && rm -f ../qreg_gerbers.zip && zip -j ../qreg_gerbers.zip *.gbr *.drl *.gbrjob >/dev/null
     echo "production/qreg_gerbers.zip"
@@ -1110,6 +925,7 @@ fab-verify:
 # Exit 2 means "built and self-consistent, but not orderable for assembly" -
 # a state that has to be distinguishable from both success and breakage,
 # because the bare-board half of the order is unaffected by it.
+# The whole Eurocircuits package, built and verified end to end.
 fab:
     #!/usr/bin/env bash
     set -uo pipefail

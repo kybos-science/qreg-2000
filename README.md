@@ -209,7 +209,6 @@ its most expensive days:
 | 🟢 **SOURCE** | edit this. It is what everything else is derived from |
 | ⚙️ **GENERATED** | **never hand-edit.** A command rebuilds it; your edit will be silently overwritten |
 | 📜 **RECORD** | a past decision, kept on purpose. Read it for *why*, never as *what to do now* |
-| ⚰️ **DEAD** | unreferenced. Kept only until someone confirms it can go |
 
 ### The five documents that win an argument
 

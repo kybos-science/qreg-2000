@@ -11,9 +11,9 @@ overlaps the inner part of every one of those pads, so deleting the track
 changes no connectivity. Connectivity is re-checked by DRC afterwards, which
 is the point - if a deletion did matter, it comes back as an unconnected item.
 
-  trim_edge_gnd.py [--dry-run] [board.kicad_pcb]
+SaveBoard clobbers qreg.kicad_pro's netclasses; run restore_qreg_pro.py after.
 
-LAW 1: snapshot list(board.Tracks()) BEFORE any Remove().
+  trim_edge_gnd.py [--dry-run] [board.kicad_pcb]
 """
 import math
 import os
@@ -46,7 +46,7 @@ def main():
             best = d if best is None else min(best, d)
         return pcbnew.ToMM(best)
 
-    tracks = list(bd.Tracks())                       # law 1
+    tracks = list(bd.Tracks())                       # snapshot before Remove()
     doomed = []
     for t in tracks:
         if t.Type() == pcbnew.PCB_VIA_T or t.GetNetname() != 'GND':

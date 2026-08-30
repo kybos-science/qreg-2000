@@ -637,14 +637,10 @@ exactly. A generator nobody runs is precisely where a stale coordinate is
 dangerous: it still reads as authoritative, and regenerating restores the
 defect silently.
 
-All four corrected, and **`schematics/test_place_matches_board.py`** now
-asserts `PLACE ∪ MOUNTING_HOLES ∪ FIDUCIALS` against the board — 148 refs,
-0.005 mm tolerance — in `just pcb-verify`. `J2` is the one exception and it
-is declared by name with its reason (the generator anchors its north face to
-`Edge.Cuts` after placement, so its entry is a seed) and still bounded at
-2.0 mm. Fault-injected on all four. The loader `exec`s the source text
-rather than importing it, because the importlib version was caught reading a
-stale `__pycache__` during its own injection run.
+**The `PLACE` table no longer exists.** `gen_qreg_pcb.py` reads placement,
+mounting holes and fiducials straight out of `qreg.kicad_pcb`, so there is no
+second copy of the board to go stale and nothing to cross-check. The test that
+guarded the copy (`test_place_matches_board.py`) went with it.
 
 **⑤ Handed to the enclosure owner, not fixed here:
 `gen_occupants.py` `HEIGHTS["SW3"] = 3.5`.** That is rev A's `PTS645SM43`

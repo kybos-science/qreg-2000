@@ -1,21 +1,12 @@
 """Fail if anything but GND has copper on In1.Cu, the solid reference plane.
 
-This exists because the equivalent .dru rule DOES NOT WORK - see
-qreg.kicad_dru section 5 for the three forms tried and the evidence that all
-three match nothing. A rule that silently matches nothing reads like
-enforcement and is worse than no rule, so the enforcement lives here.
+The enforcement lives here rather than in a .dru rule: the equivalent rule
+matches nothing, see qreg.kicad_dru section 5.
+
+All three kinds of copper on the layer are checked - tracks, zones and pads -
+and each is asserted against its exact declared shape rather than a count.
 
   audit_plane.py [board.kicad_pcb]      exit 1 if the plane is not solid
-
-THREE KINDS OF COPPER, AND THIS FILE USED TO LOOK AT ONE. Until 2026-08-29
-main() iterated bd.Tracks() and nothing else, then printed "In1.Cu is a SOLID
-GND reference: no foreign copper" - a claim about the whole layer made from a
-third of the evidence. A filled 10x10 mm VBUS zone dropped onto In1.Cu passed
-this audit outright, and a zone is the easy way to get foreign copper onto a
-plane: it is what you draw when you want a second plane. Pads were unexamined
-too, and every through-hole pad on the board has copper on every copper layer
-by construction. So all three are checked here, and the assertion on each is
-the exact declared shape rather than a count.
 """
 import collections
 import os
@@ -27,18 +18,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PLANE = pcbnew.In1_Cu
 PLANE_NAME = 'In1.Cu'
 
-# THE ONE PIECE OF NON-GND COPPER THE PLANE IS ALLOWED TO CARRY, named.
-# SW3 is the Kailh Choc collapse key and pad 1 is a 1.2 mm PLATED THROUGH
-# HOLE on net BTN: a THT pin crosses every copper layer or it is not a THT
-# pin. It is a barrel with an antipad, not a route, so the plane is still a
-# solid reference - but it is real copper and it is declared, not filtered.
-# Anything else, including a second SW3 pin or a new THT part, fails.
+# The only non-GND copper the plane may carry. SW3 pad 1 is a 1.2 mm plated
+# through hole on net BTN, which crosses every copper layer by construction: a
+# barrel with an antipad, not a route. Anything else fails, in either direction.
 DECLARED_PADS = {('SW3', '1', 'BTN')}
 
-# The plane must not merely be free of foreign copper - it must BE a plane.
-# A GND zone that is present but unfilled, or filled to a fraction of the
-# board, is the same electrical failure as a slotted one and reads identical
-# to a pass in a track-only audit.
+# Floor on the GND fill area: a zone that is present but unfilled, or filled to
+# a fraction of the board, is the same electrical failure as a slotted plane.
 MIN_FILL_MM2 = 4000.0
 
 
@@ -48,9 +34,8 @@ def main():
     faults = []
 
     # ---- 1. TRACKS ---------------------------------------------------
-    # Vias are skipped on purpose: a via is a barrel through the stack, and
-    # a GND stitching via is the whole point of the plane. Foreign vias are
-    # caught as pads/nets elsewhere and by DRC's hole rules.
+    # Vias are skipped: a via is a barrel through the stack, and foreign ones
+    # are caught as pads/nets elsewhere and by DRC's hole rules.
     bad = collections.defaultdict(float)
     count = collections.Counter()
     for t in bd.Tracks():
@@ -75,8 +60,7 @@ def main():
         print('  tracks : none on %s but GND' % PLANE_NAME)
 
     # ---- 2. ZONES ----------------------------------------------------
-    # Rule areas (keep-outs) carry no copper and are not counted as copper.
-    # Every other zone touching the layer is.
+    # Rule areas (keep-outs) carry no copper; every other zone on the layer does.
     gnd_area = 0.0
     foreign = []
     rule_areas = 0
@@ -110,8 +94,7 @@ def main():
               'foreign zone' % (gnd_area, rule_areas))
 
     # ---- 3. PADS -----------------------------------------------------
-    # NPTH pads (the five mounting holes) are drilled, unplated and carry no
-    # copper anywhere, so they are not copper on this layer either.
+    # NPTH pads (the mounting holes) are unplated and carry no copper anywhere.
     got = set()
     for fp in bd.GetFootprints():
         for p in fp.Pads():

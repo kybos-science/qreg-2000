@@ -1,32 +1,24 @@
 """Independent hostile-net audit of the AnalogCore sanctuary and HVPump.
 
-qreg.kicad_dru polices both by name, and KiCad's DRC enforces it - since
-2026-08-28 with `==` conditions that are fault-injection-verified (the
-original `.matches()` rules had never matched anything, and the first
-.matches() call silently killed every rule after it in the file). This script
-exists so the claim is verified TWICE, by two different pieces of code: DRC
-evaluates the rule expressions, this walks the geometry itself and reports
-every net that has copper inside each area, PER (AREA, LAYER), with the same
-per-layer standoffs the guard rule areas enforce:
+qreg.kicad_dru polices both by name and KiCad's DRC enforces it; this walks the
+geometry directly and reports every net with copper inside each area, per
+(area, layer), with the same per-layer standoffs the guard rule areas enforce:
 
     AnalogCore + 1.0 mm on F.Cu     (mirrors rule area AnalogGuardF)
     AnalogCore + 0.0 mm on In1.Cu
     AnalogCore + 2.0 mm on In2.Cu   (mirrors rule area AnalogGuardIn2)
-    AnalogCore + 0.0 mm on B.Cu    (deliberately relaxed: under the solid
-                                    In1 plane; carries only BIT_A/BIT_B)
+    AnalogCore + 0.0 mm on B.Cu    (relaxed: under the solid In1 plane, and
+                                    carries only BIT_A/BIT_B)
     HVPump     + 0.0 mm on all four (deny list instead of whitelist)
 
-The standoffs are RE-STATED here rather than read from the guard areas, and
-the whitelist is re-stated rather than parsed from the .dru, on purpose: two
-independent statements of the same intent catch a typo in either one. The
-guard areas' existence, layer and extent are asserted separately below.
+The standoffs and the whitelist are re-stated here rather than read from the
+guard areas or parsed from the .dru: two independent statements of the same
+intent catch a typo in either one. The guard areas' existence, layer and extent
+are asserted separately below.
 
-A rule that silently stopped matching - a renamed zone, a typo, a rule area
-that lost a layer - looks identical to a clean board in the DRC report. It
-does not look clean here. And because a check that can pass by not looking is
-worse than no check, every run begins with a SELF-TEST that injects synthetic
-copper on each of the four layers and asserts both the catch and the miss
-before auditing anything real.
+Every run begins with a self-test that injects synthetic copper on each copper
+layer and asserts both the catch and the miss before auditing anything real.
+Exits non-zero on any finding.
 
   audit_analog_core.py [board.kicad_pcb]     audit (self-test runs first)
   audit_analog_core.py --self-test           self-test only
@@ -39,11 +31,9 @@ import pcbnew
 BOARD = 'schematics/qreg.kicad_pcb'
 OX, OY = 40.0, 40.0
 
-# Must match qreg.kicad_dru rule 1 (and 1b/1c, which use the same list).
-# The 24 nets with a node on a sanctuary component, measured from qreg.net -
-# nothing pattern-matched, nothing else admitted. +HV_RAW is deliberately
-# absent: since the Dickson pump replaced the boost, every +HV_RAW node lives
-# inside HVPump.
+# Must match qreg.kicad_dru rule 1 (and 1b/1c, which use the same list): the
+# nets with a node on a sanctuary component, enumerated from qreg.net. +HV_RAW
+# is absent because every +HV_RAW node lives inside HVPump.
 WHITELIST = frozenset([
     'GND', '+18V', '+5VA', '+5VA_REG', 'BIT_A', 'BIT_B',
     'N_AV', 'N_AV2', 'N_BASE', 'N_BASE2', 'N_B6A', 'N_B6B',
@@ -90,10 +80,8 @@ def inflated_box(poly, standoff_mm):
 
 def self_test(areas):
     """Inject synthetic (x, y, layer, net) points through the same predicate
-    the audit uses, one catch and one miss per copper layer, plus an
-    allowed-net miss. Fails loudly if the audit could not see its own
-    injections - the audit is not allowed to look at the board before it has
-    proven it can see."""
+    the audit uses: one catch and one miss per copper layer, plus an
+    allowed-net miss. Returns the number of cases that came back wrong."""
     core_poly = areas['AnalogCore']
     box = core_poly.BBox()
     tomm = pcbnew.ToMM
@@ -178,9 +166,9 @@ def main():
     if bad:
         return 1
 
-    # The two guard rule areas must exist, sit on exactly their one layer,
-    # and be at least as large as the audit's own inflated envelope -
-    # otherwise the .dru rules that bind to them by name police nothing.
+    # The guard rule areas must exist, sit on exactly their one layer, and be
+    # at least as large as the audit's own inflated envelope, or the .dru rules
+    # that bind to them by name police nothing.
     core_box = areas['AnalogCore'].BBox()
     for gname, (glayer, grow) in GUARDS.items():
         if gname not in guard_layers:
@@ -249,17 +237,12 @@ def main():
                 for pad in f.Pads():
                     if not pad.IsOnLayer(lid):
                         continue
-                    # An NPTH mounting hole has no copper, so it cannot carry
-                    # a hostile net. The .dru rules scope to track/via/zone
-                    # for the same reason.
+                    # An NPTH mounting hole has no copper and no net.
                     if pad.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH:
                         continue
-                    # A netless pad (net '') is a fiducial dot or bare
-                    # mechanical copper: it carries no net, so it cannot
-                    # couple anything anywhere, and the .dru rules cannot see
-                    # pads at all (they scope to track/via/zone). Netted pads
-                    # stay in - a hostile part encroaching on the margin
-                    # should be flagged even though DRC cannot flag it.
+                    # A netless pad is a fiducial dot or bare mechanical
+                    # copper. Netted pads stay in: DRC scopes to track/via/zone
+                    # and cannot flag a hostile part encroaching on the margin.
                     if not pad.GetNetname():
                         continue
                     p = pad.GetPosition()

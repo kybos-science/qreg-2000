@@ -9,10 +9,10 @@ In1.Cu is the solid unbroken reference, so 'connected' here means 'has at
 least one through-hole feature reaching In1'. Islands that have none get a
 stitching via at their centre of area, nudged if that point is unusable.
 
-  stitch_qreg.py [--dry-run] [board.kicad_pcb]
+Writes the board and refills the zones; run restore_qreg_pro.py afterwards.
+Exits 1 if any island was left unstitched.
 
-LAW 1 applies: snapshot list(board.Tracks()) and list(board.GetFootprints())
-BEFORE any Remove(); proxies break after mutation.
+  stitch_qreg.py [--dry-run] [board.kicad_pcb]
 """
 import math
 import os
@@ -22,7 +22,7 @@ import pcbnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VIA_D, VIA_DRILL = 0.6, 0.3
-ADD_NOPOUR = False    # see the note at the keep-out block
+ADD_NOPOUR = False    # see the keep-out block
 CLEAR = 0.20          # hole-to-foreign-copper margin; board rule is 0.15 copper, 0.25 hole
 
 
@@ -41,7 +41,7 @@ def main():
     if gnd is None:
         raise SystemExit('no GND net')
 
-    tracks = list(bd.Tracks())                 # law 1
+    tracks = list(bd.Tracks())                 # snapshot before mutation
     fps = list(bd.GetFootprints())
 
     # every existing through-hole feature that reaches In1.Cu
@@ -58,21 +58,10 @@ def main():
                 p = pad.GetPosition()
                 holes.append((p.x, p.y))
 
-    # Obstacles the new via must avoid, as REAL GEOMETRY. The first version
-    # used bounding boxes; with 861 segments on the board the box of any long
-    # diagonal track covers most of a quadrant, so every candidate seat was
-    # rejected and a 42 mm2 island went unstitched.
-    # A via is a THROUGH feature, so this deliberately collects foreign copper
-    # from EVERY layer, not just the island's own.
-    # PADS ARE RECTANGLES, AND MODELLING THEM AS CIRCLES IS A FALSE-NEGATIVE
-    # GENERATOR. This used to be obs_pts.append((centre, max(sz.x, sz.y)/2)),
-    # i.e. the pad's CIRCUMSCRIBED circle. On a SOT-23-6 that turns a
-    # 1.32 x 0.60 pad into a r = 0.66 disc, so the 0.95 mm neighbour pitch
-    # reads as 0.29 mm of clearance where the real figure is 0.65 mm. That is
-    # what hid the only legal seat in U7's island for two commits, and it is
-    # the same shape of fault as the bounding-box version above: a model
-    # coarser than the geometry it is deciding about, failing SILENTLY and in
-    # the direction that looks safe. Rotated rectangles now, exactly.
+    # Obstacles the new via must avoid, as exact geometry: tracks as segments,
+    # pads as rotated rectangles. Bounding boxes and circumscribed circles both
+    # over-report clearance and reject legal seats. A via is a through feature,
+    # so this collects foreign copper from every layer, not just the island's.
     obs_segs, obs_pts, obs_rects = [], [], []
     for t in tracks:
         if t.GetNetname() == 'GND':
@@ -149,9 +138,8 @@ def main():
 
     def find_seat(poly, holes_in):
         """Best via centre inside this island: furthest from its own boundary
-        and from foreign copper. A bounding-box centroid is not good enough -
-        on an irregular island it usually lands outside the island entirely,
-        which is why the first version of this rejected every one."""
+        and from foreign copper. Scans a grid rather than taking a centroid,
+        which on an irregular island lands outside the island."""
         xs = [q[0] for q in poly]
         ys = [q[1] for q in poly]
         w, h = max(xs) - min(xs), max(ys) - min(ys)
@@ -201,10 +189,9 @@ def main():
                     continue
                 seat = find_seat(pts, hps)
                 if seat is None:
-                    # Documented fallback: a sliver too narrow for a free via
-                    # gets VIA-IN-PAD on a GND pad that lies inside it. The
-                    # pad is already GND, so the via adds a path down to In1
-                    # without changing any net.
+                    # Fallback for a sliver too narrow to seat a free via:
+                    # via-in-pad on a GND pad inside it. The pad is already
+                    # GND, so this adds a path to In1 without changing a net.
                     for f in bd.GetFootprints():
                         for pad in f.Pads():
                             if pad.GetNetname() != 'GND':
@@ -215,23 +202,15 @@ def main():
                             if not inside((pp.x, pp.y), pts):
                                 continue
                             sz = pad.GetSize()
-                            # The threshold is the VIA PAD's own diameter, not
-                            # a round number. Below it the via's copper
-                            # overhangs the SMD pad - which is electrically
-                            # fine (same net) but makes the neighbours' problem,
-                            # and clear_of_obstacles below is what decides that.
-                            # It used to be 0.7, which is nothing's dimension
-                            # and rejected U7.2's 0.60 mm pad - the only GND
-                            # connection the USB ESD array has - on a number
-                            # with no derivation behind it.
+                            # The threshold is the via pad's own diameter:
+                            # below it the via copper overhangs the SMD pad,
+                            # and clear_of_obstacles decides whether that
+                            # overhang reaches a neighbour.
                             if min(pcbnew.ToMM(sz.x), pcbnew.ToMM(sz.y)) < VIA_D:
                                 continue        # pad narrower than the via pad
                             cand2 = pcbnew.VECTOR2I(pp.x, pp.y)
-                            # The first version of this fallback skipped the
-                            # obstacle check and drilled a via straight through
-                            # an HV_EN track on In1, shorting it to GND. A via
-                            # is a THROUGH feature: it must clear foreign
-                            # copper on EVERY layer, not just this one.
+                            # A via is a through feature and must clear foreign
+                            # copper on every layer, not just this one.
                             if not clear_of_obstacles((pp.x, pp.y), need):
                                 continue
                             seat = cand2
@@ -259,14 +238,9 @@ def main():
                       % (lname, pcbnew.ToMM(seat.x) - 40,
                          pcbnew.ToMM(seat.y) - 40, area_mm2))
 
-    # DISABLED (ADD_NOPOUR = False), and kept with the reason.
-    # The idea was: an island that cannot take a via is copper called ground
-    # connected to none, so stop the filler creating it with a small
-    # zone-fill keep-out. It backfires. Removing the pour re-fragments what is
-    # left, and worse, it ISOLATED GND PADS - U7.2, seven pads of U10 and two
-    # of U1 came back as unconnected, which is a real fault where the floating
-    # sliver was only a cosmetic one. Trading a harmless island for a
-    # disconnected ground pad is a bad trade. Stitch or leave alone.
+    # Disabled: covering an unstitchable island with a zone-fill keep-out
+    # re-fragments the remaining pour and isolates GND pads, which is a worse
+    # fault than the floating sliver it removes. Stitch or leave alone.
     if not dry and orphaned and ADD_NOPOUR:
         for lay, x, y, _a, box in orphaned:
             ra = pcbnew.ZONE(bd)
@@ -295,10 +269,6 @@ def main():
         print('  added %d no-pour keep-outs over unstitchable islands' % len(orphaned))
 
     for lay, x, y, a, _b in orphaned:
-        # Print the truth: with ADD_NOPOUR disabled (see the note above),
-        # NOTHING was added for these. The old message said 'no-pour keep-out
-        # added' unconditionally - a claim about work that never ran, on the
-        # exact pattern this project keeps finding.
         print('  ORPHAN  %-6s island near (%.2f, %.2f), bbox %.1f mm2 -> %s'
               % (bd.GetLayerName(lay_id[lay]), x - 40, y - 40, a,
                  'no-pour keep-out added' if ADD_NOPOUR else

@@ -1,44 +1,25 @@
-"""Walk the geometry: is there room for this copper, and is there a lane?
-
-Two questions this repo kept answering by eye, and one of them wrongly.
+"""Walks the geometry: is there room for this copper, and is there a lane?
 
   audit_route_corridor.py plan  <json>          check proposed copper
   audit_route_corridor.py lanes <layer> <net> <a0> <a1> <b0> <b1> [h|v]
   audit_route_corridor.py selftest
 
-WHY IT IS A SCRIPT AND NOT A .dru RULE. The doctrine in this project is
-"prefer a script that walks the geometry to a rule that describes it", and
-this is the case that earned it twice more on 2026-08-29:
+`plan` tests proposed pads and segments against every foreign-net feature on
+the layer, using polygon-exact COURTYARDS, not pad radii. `lanes` sweeps a
+span for clear horizontal or vertical corridors and reports how many of the
+candidate lanes survive. Distances are computed in plain python:
+SHAPE_POLY_SET.Collide reports 0.000 mm between features 2.4 mm apart.
 
-  * The five new test pads were first seated by a sweep that used the 1.5 mm
-    PAD radius. TestPoint_Pad_D1.5mm's COURTYARD is 2.593 mm square, so four
-    of the seats collided with a neighbour's courtyard and DRC found all four.
-    The sweep was corrected until it found the same four independently, and
-    only then were the seats trusted. Two statements of one intent.
-  * U12's /FLT was to be routed to a spare GPIO on U1. `lanes` was run over
-    the whole U12 -> U1 span. B.Cu has exactly ONE clear horizontal lane
-    across x 49-70 (14 of 301 candidates, all of them y 37.4-38.7) and In2.Cu
-    has none at all; but that lane sits 21 mm south of U12 and 26 mm south of
-    U1's free GPIO row, and there is no clear VERTICAL lane at either end to
-    reach it - 0 of 81 on B.Cu at x 44-52 over y 18-38, and 0 of 81 on both
-    B.Cu and F.Cu at x 66-74 over y 12-38. So the route exists only as a
-    weaving multi-via path through the densest region of the board.
-    That is what "not safe to hand route tonight" means as a number rather
-    than as a feeling, and it is why the board does not carry that route.
-    Reproduce it with:
-        audit_route_corridor.py lanes B.Cu   N_EFUSE_FLT 49 70 10 40 h
-        audit_route_corridor.py lanes In2.Cu N_EFUSE_FLT 49 70 10 40 h
-        audit_route_corridor.py lanes B.Cu   N_EFUSE_FLT 18 38 44 52 v
-        audit_route_corridor.py lanes B.Cu   N_EFUSE_FLT 12 38 66 74 v
+`selftest` asserts, against the live board, that the checker calls a
+deliberately illegal segment (straight across U3's pads on a foreign net) BAD
+and a real DRC-clean feature (TP1's own pad on its own net) OK.
 
-SELF-TEST. `selftest` asserts, against the live board, that the checker
-reports a deliberately illegal segment (straight across U3's pads on a
-foreign net) as BAD and a real, DRC-clean feature (TP1's own pad on its own
-net) as OK. A checker that cannot be shown to fail is not evidence; one that
-condemns copper the board's clean DRC already blesses is not evidence either,
-and an earlier draft of this file did exactly that - SHAPE_POLY_SET.Collide
-reported 0.000 mm between features 2.4 mm apart, so the distance is computed
-here in plain python instead.
+Cited by production/README.md and add_prefab_pads.py for the U12 /FLT-to-GPIO
+finding. Reproduce it with:
+    audit_route_corridor.py lanes B.Cu   N_EFUSE_FLT 49 70 10 40 h
+    audit_route_corridor.py lanes In2.Cu N_EFUSE_FLT 49 70 10 40 h
+    audit_route_corridor.py lanes B.Cu   N_EFUSE_FLT 18 38 44 52 v
+    audit_route_corridor.py lanes B.Cu   N_EFUSE_FLT 12 38 66 74 v
 
 All coordinates are BOARD (document) coordinates: pcbnew minus (40, 40).
 """

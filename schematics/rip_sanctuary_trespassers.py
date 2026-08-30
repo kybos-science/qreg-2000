@@ -1,24 +1,18 @@
 """Rip up every net that trespasses in AnalogCore, ready for a fenced re-route.
 
-PASS 2 of the routing pipeline. Pass 1 gives the router the whole board with
-the sanctuary UNFENCED, because fencing it on the first pass starves the
-analogue front end of the layers its own local nets need and it comes back
-unfinished. The cost is that nothing stops a long haul taking the short
-diagonal across the front end, and something always does - PUMP_A and +3V3 on
-the current route, PUMP_A/PUMP_B/PIEZO_B on the one before.
+Pass 2 of the routing pipeline. Pass 1 routes the whole board with the
+sanctuary unfenced, since fencing it there starves the analogue front end of
+the layers its own local nets need; this then rips out every net that crossed
+the sanctuary, so pass 2 (export_qreg_dsn.py --fence-analog) has only those
+nets left to redo and must route them around.
 
-So: find them, rip out those nets ENTIRELY, and hand the board back to the
-router with the sanctuary fenced on all three routable layers
-(export_qreg_dsn.py --fence-analog). Everything else is already wiring in the
-DSN, so the router has only the ripped nets to redo and must now go around.
+The whitelist that defines trespass is read out of qreg.kicad_dru rather than
+restated, so the two cannot drift. Nothing here modifies the .dru or the
+AnalogCore rule area.
 
-This does NOT touch qreg.kicad_dru or the AnalogCore rule area. The whitelist
-is the definition of trespass, not a knob - it is read here so the two can
-never drift.
+SaveBoard clobbers qreg.kicad_pro's netclasses; run restore_qreg_pro.py after.
 
   rip_sanctuary_trespassers.py [--dry-run] [board.kicad_pcb]
-
-LAW 1: snapshot list(board.Tracks()) BEFORE any Remove().
 """
 import os
 import re
@@ -33,10 +27,9 @@ DRU = os.path.join(HERE, 'qreg.kicad_dru')
 def whitelist():
     """The AnalogCore whitelist, read out of the .dru so it cannot drift.
 
-    Since 2026-08-28 the rule enumerates the sanctuary nets with `==` terms
-    (there is no .matches() in the DRC expression language - it silently
-    matched nothing AND killed every rule after it), so this parses the
-    enumeration back out of rule 1."""
+    Rule 1 enumerates the sanctuary nets as `A.NetName == '...'` terms; this
+    parses that enumeration back out and returns it as one regex.
+    """
     text = open(DRU).read()
     m = re.search(r'\(rule "analog-core-no-hostile-copper".*?'
                   r'\(condition "([^"]+)"\)', text, re.S)
@@ -62,11 +55,9 @@ def main():
         raise SystemExit('AnalogCore rule area is not on the board')
 
     # Per-layer standoffs, mirroring the guard rule areas the .dru enforces
-    # (AnalogGuardF = +1.0 mm on F.Cu, AnalogGuardIn2 = +2.0 mm on In2.Cu).
-    # Ripping only to the bare rect would leave guard-margin trespassers in
-    # place, pass 2 would not re-route them, and DRC would stay red after the
-    # pipeline claimed success. A via spans every layer, so it takes the
-    # largest standoff.
+    # (AnalogGuardF = +1.0 mm on F.Cu, AnalogGuardIn2 = +2.0 mm on In2.Cu), so
+    # trespassers in the guard margin are ripped too. A via spans every layer
+    # and so takes the largest standoff.
     def envelope(standoff_mm):
         box = area.BBox()
         b2 = pcbnew.BOX2I(box.GetOrigin(), box.GetSize())
@@ -76,7 +67,7 @@ def main():
            pcbnew.In2_Cu: envelope(2.0), pcbnew.B_Cu: envelope(0.0)}
     via_env = envelope(2.0)
 
-    tracks = list(bd.Tracks())                        # law 1
+    tracks = list(bd.Tracks())                        # snapshot before Remove()
     guilty = set()
     for t in tracks:
         net = t.GetNetname()

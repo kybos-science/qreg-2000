@@ -12,25 +12,14 @@ than by printed part -- black body, cyan deboss floors and horizon band,
 emissive pips -- because that split is what the two-colour print actually
 produces. See `just render-parts`.
 
-Colours are the product's, not invented: matte black PETG, and Quantum
-Cyan #4FC3E0 from docs/print-profile.md. The pips are NOT cyan and are
-not all one colour -- each dish is lit by its own LED, and the schematic
-assigns them by meaning. See PIP_LEDS.
+Colours are the product's: matte black PETG, and Quantum Cyan #4FC3E0
+from docs/print-profile.md. The pips are NOT cyan and are not all one
+colour -- each dish is lit by its own LED, and the schematic assigns them
+by meaning. See PIP_LEDS.
 
-THE FILAMENT IS SETTLED AND THIS FILE NOW AGREES WITH THE DOCS: PETG.
-It used to shade PLA while docs/print-brief.md said "PLA OR PETG" (that
-file is now docs/print-brief-revA.md, superseded), and
-SPEC.md 11.11 asked for the two to stop disagreeing. The decision is not
-a look one: the product declares 0-40 C with a user-fitted lithium cell
-in a closed black box, PLA's Tg is ~60 C with creep well below it, and
-the four M2 clamp pillars are under permanent load. docs/print-profile.md
-section 3.
-
-What that costs the render: matte PETG is glossier, less diffusing and a
-touch warmer than matte PLA, so the base moved 0.018 -> 0.020 with the
-red channel a shade up, and the roughness 0.68 -> 0.60. It is a real,
-visible change to every frame in the set and it is not a tweak -- it is
-the set finally showing the material the product is made of.
+The filament is PETG, per docs/print-profile.md section 3, and the
+shaders here are PETG's: 0.020 base with the red channel a shade up, and
+0.60 roughness, against matte PLA's cooler 0.018 and 0.68.
 """
 import argparse, math, os, sys
 
@@ -55,23 +44,18 @@ MM = 0.001                                            # STL is millimetres
 # board's y), and PIPS5 places the caps at +-pip_s on both axes.
 # (sign x, sign y) -> (sRGB, emission scale relative to --glow)
 #
-# The coloured emitters run well under the white ones. At equal strength
-# AgX rolls a saturated emitter off toward white and the red reads pink;
-# the scales below are what keeps each pip its own hue on screen.
+# The coloured emitters run well under the white ones: at equal strength AgX
+# rolls a saturated emitter off toward white and the red reads pink.
 #
-# The base colour is dimmed hard (PIP_BASE) for the same reason. A pip is
-# a blind pocket lit from underneath -- its diffuse response to the rig's
-# white key is almost nothing, and leaving it at full colour let the key,
-# not the LED, decide what the pip looked like.
+# A pip is a blind pocket lit from underneath, so its diffuse response to the
+# rig's white key is almost nothing and PIP_BASE dims the base colour hard,
+# leaving the LED rather than the key to decide what the pip looks like.
 #
-# PIP_ROUGH matters more than it looks. A glossy lens puts a small white
-# specular highlight in the middle of each cap; on the face view the cap
-# is large enough for the colour to survive around it, but on hero the
-# cap is ~30 px and the highlight IS the pip -- every colour rendered as
-# pastel. A near-matte lens has no such highlight, so what reaches the
-# camera is the emission and nothing else.
+# PIP_ROUGH is near-matte because a glossy lens puts a small white specular
+# highlight in the middle of each cap, and on hero the cap is ~30 px, so the
+# highlight IS the pip and every colour renders pastel.
 PIP_BASE = 0.10          # diffuse tint under the emission
-PIP_ROUGH = 0.95         # see the note below: no white specular on the lens
+PIP_ROUGH = 0.95         # no white specular on the lens
 PIP_WHITE = (0.90, 0.95, 1.00)
 PIP_LEDS = {
     (-1,  1): (PIP_WHITE,           0.80),   # NW  white   power
@@ -82,11 +66,8 @@ PIP_LEDS = {
 }
 
 # THE SHOT LIST, REV B. Azimuth 0 looks at the SOUTH wall; +az swings EAST.
-# That matters here in a way it did not in rev A: the rocker is on the EAST
-# wall and the collapse key is in the SOUTH-EAST corner, so the angle that
-# shows this product's two controls at once is SSE, not the SW the old hero
-# used. The owner called the SSE OpenSCAD hero "the best thing we have
-# done"; these are that angle, lit.
+# The rocker is on the EAST wall and the collapse key is in the SOUTH-EAST
+# corner, so the angle that shows this product's two controls at once is SSE.
 #
 #   az, el, lens, framing, mood, focus_mm (None = frame the whole object)
 VIEWS = {
@@ -106,23 +87,18 @@ VIEWS = {
     # which is the one place a band made by a filament swap on two separate
     # prints can fail to line up.
     "seam":          (46, 5, 105, 1.08, "studio", None),
-    # THE ROCKER'S SHOT. It was the weak frame in the set for two reasons
-    # and both are fixed here. (1) The switch was occ_rocker(), a collision
-    # box, and read as a grey rectangle plugged into the wall; it is now
-    # rocker_art(), the datasheet part. (2) At az 88 the standard rig keys
-    # from directly BEHIND the subject, so the one wall this shot is about
-    # was lit by the 0.6 fill alone -- see RIG_AZ below, which turns the
-    # whole rig to the camera's own azimuth. Framed on a 45 mm sphere at the
-    # switch rather than on the whole object, so it is the subject and the
-    # seam runs out of frame both ways, instead of being 8 % of a wide shot.
+    # THE ROCKER'S SHOT. At az 88 the standard rig keys from directly BEHIND
+    # the subject, so this view turns the whole rig to the camera's own
+    # azimuth -- see RIG_AZ below. Framed on a 45 mm sphere at the switch
+    # rather than on the whole object, so the switch is the subject and the
+    # seam runs out of frame both ways.
     "east":          (88, 15, 100, 1.14, "studio", (104.0, 34.0, 13.5, 45.0)),
-    # THE KEY IN ITS CORNER. The keycap is a PLUG now -- the same size as
-    # its aperture, sliding inside it -- so what this frame has to show is
-    # the thing that decision costs: a 0.35 mm line all the way round it.
-    # Framed on a 26 mm sphere between the key and the case's SE corner,
-    # because the key's whole registration is that corner: square, on the
-    # diagonal, standing off the face edge by exactly what the face stands
-    # off the body edge.
+    # THE KEY IN ITS CORNER. The keycap is a PLUG -- the same size as its
+    # aperture, sliding inside it -- so this frame has to show the 0.35 mm
+    # line all the way round it. Framed on a 26 mm sphere between the key and
+    # the case's SE corner, which is what the key registers against: square,
+    # on the diagonal, standing off the face edge by exactly what the face
+    # stands off the body edge.
     "key":           (52, 38, 95, 1.18, "studio", (96.0, 10.0, 22.0, 26.0)),
     # straight down on the die alone. Used for the tile bleed pair below,
     # and it is the camera the print test's photograph should copy.
@@ -133,20 +109,16 @@ VIEWS = {
 #
 # The three-point rig below is written in MODEL space: key from the
 # south-west and high, fill from the east and low, rim from the north. That
-# was tuned against the hero at az 28 and it holds for every camera that
-# looks at the object from somewhere south. "east" does not: at az 88 the
-# camera is square onto the east wall, the key is then directly BEHIND the
-# subject, and the wall the shot is about is lit by the 0.6 fill alone. It
-# was the weakest frame in the set, and now that the rocker is a modelled
-# part rather than a grey slab it is the frame that has to carry it.
+# holds for every camera that looks at the object from somewhere south.
+# "east" does not: at az 88 the camera is square onto the east wall and the
+# key is directly BEHIND the subject, leaving that wall lit by the 0.6 fill
+# alone.
 #
-# So the rig turns with the shot instead of the shot being re-lit by hand:
-# one angle, applied to all three lamp offsets about z, which keeps the
-# key/fill/rim RELATIONSHIP that every other frame was judged on. east takes
-# 88 -- the camera's own azimuth -- so the east wall becomes the key-lit
-# face, the face plate takes the fill, and the rim still separates the
-# object from the navy. Every other view keeps 0 and is byte-for-byte the
-# lighting it already had.
+# So the rig turns with the shot: one angle, applied to all three lamp
+# offsets about z, which keeps the key/fill/rim RELATIONSHIP unchanged. east
+# takes 88, the camera's own azimuth, so the east wall becomes the key-lit
+# face, the face plate takes the fill, and the rim still separates the object
+# from the navy. Every other view keeps 0.
 RIG_AZ = {"east": 88}
 
 # Which pip is lit, for the crosstalk pair. Mirrors PIP_LEDS' keying.
@@ -214,49 +186,29 @@ def principled(name, base, roughness, metallic=0.0, emission=None,
     return m
 
 
-# THE PRINT TEXTURE: A STUDY THAT WAS RUN AND THEN RULED AGAINST.
-#
-# Every printed surface in this set is rendered PERFECTLY SMOOTH. On the
-# vertical walls -- which is most of what east.png and seam.png are -- a
-# real print shows a ridge every layer, and a matte print has a
-# micro-texture that roughness alone does not describe. This flag renders
-# that honestly, and it was built as an argument that the smooth set was
-# flattering the object.
-#
-# THE OWNER RULED, 2026-08-28: *"i dont want it to look printed, that was
-# never a goal"* and *"lets make it smooth yet fdm"*. So the flag stays OFF,
-# it is no longer offered as a pair, and the east-print-texture render is
-# retired to img/marketing/rejected/ rather than kept as a candidate.
-#
-# It is NOT deleted, and that matters: the study is what makes the ceiling
-# in docs/print-profile.md section 0 honest. Bed-contact surfaces really are
-# smooth and vertical walls really are not, whatever the marketing set
-# shows, and the process document says so in words instead. If the object's
-# finish is ever argued again, run the flag rather than re-deriving it.
+# THE PRINT TEXTURE, off by default: every printed surface in this set
+# renders perfectly smooth, and the object is not meant to read as printed.
+# The flag is kept because it is what makes the finish ceiling in
+# docs/print-profile.md section 0 arguable without re-deriving it.
 #
 # Defaults track the profile: layer=0.10 (docs/print-profile.md section 1)
-# and the PETG roughness, not PLA's.
+# and the PETG roughness.
 #
 # TWO THINGS, ONE FUNCTION:
 #
-# 1. LAYER LINES. A triangle wave in the object's LOCAL z -- which is model
+# 1. LAYER LINES. A triangle wave in the object's LOCAL z -- model
 #    millimetres, because the STLs are millimetres and the import only
 #    scales the object -- with a period of one layer, driving a Bump.
-#
-#    It costs nothing to get the orientation right and it would have been
-#    wrong to skip: all four printed parts stand or lie with their walls
-#    VERTICAL (the lid, die and cap are flipped for printing, which does not
-#    change that), so one z-banded field is correct for all of them. And it
-#    self-selects: on a horizontal surface the height gradient is along the
-#    normal, its tangential component is ~0, and the Bump does nothing --
-#    which is the truth, because the lid's visible face is printed
-#    face-DOWN against the build plate and comes off glass-smooth, not
-#    layered. The 45 deg bevels get the partial banding they really have.
+#    All four printed parts stand or lie with their walls VERTICAL, so one
+#    z-banded field is correct for all of them, and it self-selects: on a
+#    horizontal surface the height gradient is along the normal, its
+#    tangential component is ~0, and the Bump does nothing. The 45 deg
+#    bevels get the partial banding they really have.
 #
 # 2. MICRO-ROUGHNESS. A fine noise into Roughness, +-0.06 about the base.
 #    Matte PETG's matte comes from a filler that scatters at a scale far
-#    below a layer; a single roughness number renders it as a uniform
-#    surface, and uniform is the one thing a printed surface is not.
+#    below a layer, and a single roughness number renders it as a uniform
+#    surface.
 def print_texture(mat, layer=0.10, amp=1.2e-5, rough=0.60, rough_var=0.06):
     nt = mat.node_tree
     bsdf = nt.nodes["Principled BSDF"]
@@ -279,10 +231,9 @@ def print_texture(mat, layer=0.10, amp=1.2e-5, rough=0.60, rough_var=0.06):
     bump.inputs["Strength"].default_value = 1.0
     # Distance is in WORLD metres, and the height field it scales runs 0..1
     # over half a layer. 1.2e-5 m of relief on a 0.10 mm pitch is the ~12 %
-    # bulge an UNCALIBRATED 0.4 mm nozzle leaves -- and calibrating flow is
-    # exactly how docs/print-profile.md section 4.3 gets rid of most of it.
-    # Visible in raking light, which is the only place it is visible on the
-    # real part either.
+    # bulge an UNCALIBRATED 0.4 mm nozzle leaves; calibrating flow
+    # (docs/print-profile.md section 4.3) removes most of it. Visible in
+    # raking light, as on the real part.
     bump.inputs["Distance"].default_value = amp
     nt.links.new(tri.outputs[0], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
@@ -388,12 +339,9 @@ def main(argv):
                     help="pip emission strength")
     ap.add_argument("--exposure", type=float, default=0.0)
     ap.add_argument("--brightness", type=float, default=210.0,
-                    help="rig power at unit radius; scales with k^2. 210, "
-                         "not the 780 this rig was first built with: that "
-                         "number was set against a light-coloured object "
-                         "and it renders A MATTE BLACK PRINT AS GREY and "
-                         "the cyan deboss floors as white. A black product needs "
-                         "a rig that leaves it black.")
+                    help="rig power at unit radius; scales with k^2. Tuned "
+                         "for a matte black object: a brighter rig renders "
+                         "it grey and the cyan deboss floors white.")
     ap.add_argument("--mood", default=None, choices=sorted(MOODS),
                     help="override the view's lighting mood")
     ap.add_argument("--focus", default=None,
@@ -402,10 +350,9 @@ def main(argv):
                          "still scales to the object, so a detail shot is "
                          "lit like the product and not like a macro.")
     ap.add_argument("--aspect", type=float, default=0.68)
-    # THE CROSSTALK PAIR. Not a prediction -- a PASS CARD. Nobody has
-    # printed a tile, so --bleed is not a simulated number and must never be
-    # presented as one; the pair exists so the print test of SPEC 7.7.1 has
-    # a picture of what passing and failing look like at the same exposure.
+    # THE CROSSTALK PAIR: a pass card, not a prediction. --bleed is not a
+    # simulated number. The pair gives SPEC 7.7.1's print test a picture of
+    # passing and failing at the same exposure.
     ap.add_argument("--solo", default=None, choices=sorted(SOLO),
                     help="light ONE pip at full and the rest at --bleed")
     ap.add_argument("--bleed", type=float, default=0.10,
@@ -419,9 +366,8 @@ def main(argv):
     ap.add_argument("--print-texture", dest="print_texture",
                     action="store_true",
                     help="layer lines and micro-roughness on the PRINTED "
-                         "parts. A REJECTED STUDY, kept for reference: the "
-                         "owner ruled the object must not read as printed. "
-                         "Never on in `just marketing`. See print_texture().")
+                         "parts. Off in `just marketing`: the object must "
+                         "not read as printed. See print_texture().")
     ap.add_argument("--transparent", action="store_true",
                     help="alpha background instead of the backdrop")
     a = ap.parse_args(argv)
@@ -467,10 +413,9 @@ def main(argv):
 
     # Matte black PETG. Not pure black -- a real matte print reads
     # ~0.02-0.04 and picks up a lot of its character from the roughness,
-    # not the hue. PETG rather than PLA: 0.020 and a shade warmer against
-    # PLA's 0.018 cool, and 0.60 rough against 0.68, because matte PETG's
-    # matte is a filler in a glossier base polymer and it returns more of
-    # the light than PLA's does. See the module docstring.
+    # not the hue. PETG's matte is a filler in a glossier base polymer and
+    # returns more light than PLA's: 0.020 and a shade warmer against PLA's
+    # cool 0.018, and 0.60 rough against 0.68.
     petg = principled("PETG black", (0.021, 0.020, 0.020), 0.60)
     cyan_mat = principled("Quantum Cyan", CYAN, 0.44)
     if a.print_texture:
@@ -482,76 +427,44 @@ def main(argv):
     assign(cyan_objs, cyan_mat)
     if rocker_objs:
         # THE BEZEL MOULDING, and everything behind it. Its outer face is a
-        # TEXTURED tool surface: nobody ships a gloss bezel on a panel
-        # switch, because a gloss bezel is a fingerprint collector on the
-        # one part of a product a finger is guaranteed to find. Matte, but
-        # not as matte as the printed shell -- 0.62 against the PETG's 0.60,
-        # which is now the NARROWER gap it was against PLA's 0.68 --
-        # because a moulded skin still beats an FDM surface for smoothness.
+        # TEXTURED tool surface -- a gloss bezel is a fingerprint collector
+        # on the one part of a product a finger is guaranteed to find. Matte,
+        # but less matte than the printed shell: 0.62 against the PETG's 0.60,
+        # because a moulded skin beats an FDM surface for smoothness.
         #
-        # 0.030 base, against the shell's 0.018. A moulded black ABS part
-        # and a matte black PETG print are NOT the same black: the print's
-        # surface is a diffusing micro-texture that swallows light, the
-        # moulding's is a skin that returns a little of it. That two-stop
-        # difference in value is most of what makes the switch read as a
-        # BOUGHT PART sitting in a hole rather than an extrusion of the case.
+        # 0.030 base, against the shell's 0.020. A moulded black ABS part and
+        # a matte black PETG print are NOT the same black: the print's surface
+        # is a diffusing micro-texture that swallows light, the moulding's is
+        # a skin that returns a little of it. That difference in value is most
+        # of what makes the switch read as a BOUGHT PART sitting in a hole
+        # rather than an extrusion of the case.
         assign(rocker_objs,
                principled("RS601HL bezel", (0.030, 0.030, 0.033), 0.62), 25)
     if rpad_objs:
-        # THE PADDLE, and this is the part the owner has flagged twice.
+        # THE PADDLE. Moulded in a POLISHED cavity -- it is the touched face
+        # -- so it is the one surface on this switch meant to catch a light.
+        # That is a CLEARCOAT, not a low roughness:
         #
-        # It is moulded in a POLISHED cavity -- it is the touched face, and
-        # a polished paddle is what a rocker feels like under a thumb -- so
-        # it is the one surface on this switch meant to catch a light. That
-        # is a CLEARCOAT, not a low roughness, and the difference is the
-        # whole fix:
+        #   A single GGX lobe at low roughness answers the rig's big area
+        #   lights with a broad specular SHEET whose shape is the LAMP's, and
+        #   raising roughness to kill the sheet leaves the paddle with no
+        #   highlight at all -- black diffuse plastic on a black diffuse
+        #   bezel.
         #
-        #   A single GGX lobe at low roughness (the 0.34 this shader started
-        #   at) answers the rig's big area lights with a broad specular
-        #   SHEET whose shape is the LAMP's. That was diagnosed and the
-        #   answer was to raise roughness to 0.52, which killed the sheet
-        #   and left the paddle with no highlight at all -- black diffuse
-        #   plastic on a black diffuse bezel, which is where "the lighting
-        #   of the rocker is still off" comes from. The paddle had nothing
-        #   to be lit BY.
-        #
-        #   A coat is Fresnel-weighted. At normal incidence it reflects
-        #   ~0.04 x weight and is nearly invisible; at grazing it goes to
-        #   the weight. So it lights the paddle's FLANKS and its rim -- the
-        #   crest rolling over, the far side falling away, the edge against
-        #   the bezel -- and leaves the face-on centre alone. That is a
-        #   highlight shaped by the PADDLE instead of by the lamp, which is
-        #   what a single-lobe shader at any roughness could not give.
+        #   A coat is Fresnel-weighted: ~0.04 x weight at normal incidence,
+        #   rising to the weight at grazing. So it lights the paddle's FLANKS
+        #   and rim and leaves the face-on centre alone -- a highlight shaped
+        #   by the PADDLE rather than by the lamp.
         #
         # 0.46 diffuse roughness under it (glossier than the 0.62 bezel,
-        # matching the polished-vs-textured tool), coat 0.50 at 0.12.
-        # Coat roughness 0.22 and NOT a mirror 0.12, which was tried: the
-        # paddle profile is 29 points HAND-TRACED off the drawing at
-        # +-0.06 mm, and a tight lobe renders that tracing noise as a
-        # visible wobble crawling along the highlight's edge. 0.22
-        # integrates over it. SPI B-2 tool polish, not A-1.
+        # matching the polished-vs-textured tool), coat 0.50. Coat roughness
+        # 0.22 and NOT a mirror 0.12: the paddle profile is 29 points
+        # HAND-TRACED off the drawing at +-0.06 mm, and a tight lobe renders
+        # that tracing noise as a visible wobble crawling along the
+        # highlight's edge. SPI B-2 tool polish, not A-1.
         #
-        # 25 deg of smoothing, unchanged: the paddle's dish is that same
-        # 29-segment profile and reads as a fan of facets flat-shaded.
-        #
-        # WHAT WAS RULED OUT, AND STAYS RULED OUT, so it is not re-tried.
-        # From the roughness pass: re-aiming the rig (RIG_AZ 120/150/180)
-        # and swinging the camera off the wall (az 70/60) both fix the read
-        # and both cost more than they buy -- the first re-lights every
-        # surface in the frame to fix one part, the second turns the east
-        # ELEVATION into a second three-quarter and shrinks the switch it is
-        # named after. From THIS pass: the shot is still right, and the
-        # answer was still not in the rig. It was one material doing two
-        # jobs, plus a 0.10 mm gap the camera cannot resolve (case.scad
-        # rka_pad_w, SPEC 9 #33).
-        #
-        # ALSO CHECKED AND NOT A DEFECT: the flange's seating. 17.5 % of the
-        # bezel's 10.50 mm height bridges non-planar wall -- the V-reveal at
-        # z 11.70-12.90 and the lower bevel at z 2.06-3.16 (SPEC 6.1, #32).
-        # That standoff is already in the geometry and Cycles already
-        # renders it; at el 15 it is edge-on and contributes nothing to
-        # this frame. No contact-darkening cheat was added, because there
-        # is nothing to cheat.
+        # 25 deg of smoothing: the paddle's dish is that same 29-segment
+        # profile and reads as a fan of facets flat-shaded.
         assign(rpad_objs,
                principled("RS601HL paddle", (0.036, 0.036, 0.040), 0.46,
                           coat=0.50, coat_rough=0.22), 25)
@@ -695,9 +608,8 @@ def main(argv):
                                 socket_type="NodeSocketColor")
         # Feed the glare from a Render Layers node INSIDE the group. A bare
         # Group Input is NOT wired to the render result: it falls back to the
-        # socket default, which is white -- so the composite replaced the
-        # render with a flat white frame and Cycles skipped the work entirely
-        # (a 0.7 s "render" was the tell).
+        # socket default, which is white, and the composite then replaces the
+        # render with a flat white frame while Cycles skips the work.
         gi = ng.nodes.new("CompositorNodeRLayers")
         go = ng.nodes.new("NodeGroupOutput")
         gl = ng.nodes.new("CompositorNodeGlare")

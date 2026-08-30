@@ -1,15 +1,9 @@
-"""Tracks placed by hand, in code, with the reason for each one.
+"""Tracks placed by hand, in code, one entry per path.
 
-The autorouter is good at the middle of the board and bad at two places: the
-escape from a fine-pitch package, and a long haul that has to respect a
-constraint the DSN cannot express. This file is the second kind. Each entry
-carries the argument for the path it takes, because in these regions the route
-IS a design decision and a bare coordinate table throws that away.
-
-Paths are polylines with an explicit layer per segment. Where the layer
-changes the module drops a THROUGH via - this board has no blind or buried
-vias, and the via must therefore clear foreign copper on every layer, which
-is checked here before anything is placed.
+Paths are polylines with an explicit layer per segment. Where the layer changes
+the module drops a THROUGH via (this board has no blind or buried vias) and
+checks the via's clearance against foreign copper on every layer before
+placing anything.
 
   hand_routes.py [--dry-run] [board.kicad_pcb]
 """
@@ -25,86 +19,39 @@ CLEAR = 0.15            # board copper-to-copper
 F, B, PWR = 'F.Cu', 'B.Cu', 'In2.Cu'
 
 # net -> (width_mm, [(x, y, layer), ...], reason)
-# net -> (width_mm, [(x, y, layer), ...], reason)
 #
-# EMPTY, and that is the right outcome rather than a gap. The one path that
-# lived here was PUMP_A, hand-routed 130 mm round the board's south edge
-# because the autorouter could not get it out of the module with AnalogCore
-# fenced. The real fault was upstream: PUMP_A and PUMP_B were on IO4/IO5,
-# which are pads on the module's NORTH-WEST facet, pointing at the USB and
-# charger cluster and away from the pump. Moving the pair to IO7/IO14 on the
-# SOUTH-WEST facet - the side the corridor actually runs from - made the
-# whole thing routable and the hand path unnecessary.
-#
-# The lesson is kept because it recurs: when a net will not route, check
-# which PIN it is on before drawing copper. Both times this bit here - the
-# pip channels all leaving U10's south face while two pips sit north of it,
-# and this - the fix was a pin reassignment costing nothing, and the hand
-# route would have frozen a bad decision into 130 mm of copper.
-#
-# The machinery below is kept and works: it places multi-layer polylines with
-# through vias and refuses to place anything whose clearance it cannot prove.
-#
-# N_AV / N_REF, 2026-08-28. The autorouter connected both, but with In2.Cu
-# excursions - 2 vias on N_AV, 3 on N_REF. These are the two sub-millivolt
-# nodes behind 1 Mohm whose ZERO-VIA, F.Cu-only routing (solid In1 return
-# directly beneath for their whole length) is a documented property of this
-# board. Both are short local nets with clean F.Cu corridors, so the vias
-# were congestion accidents, not necessities: rip_nets.py (one-off, in the
-# session log) removed the routed copper and these paths re-place it
-# entirely on F.Cu. Same treatment as ever: the route IS a design decision.
+# Six live paths: N_AV x3, N_REF x3. They are part of the rebuild path, not a
+# record -- a re-route does not reproduce them. N_AV is F.Cu only with zero
+# vias: solid In1 return directly beneath for its whole length.
 F_ONLY = 'F.Cu'
 PATHS = [
-    # -- N_AV: F.Cu ONLY, zero vias - the documented property. --------------
-    # TP1 south past R2.1's east flank into R2.2.
-    # x 26.05, not 25.9: the corridor's first draft sat 0.32 mm off R2.1
-    # and rule 4 (hv-rail-clearance, 0.40 mm) CAUGHT IT - the rule doing on
-    # its first live day the job it had never done in its life.
+    # -- N_AV: F.Cu only, zero vias ----------------------------------------
+    # x 26.05 clears R2.1 (+18V) by rule 4, hv-rail-clearance, 0.40 mm.
     ('N_AV', 0.25, [(27.0, 3.5, F_ONLY), (26.05, 4.45, F_ONLY),
                     (26.05, 8.2, F_ONLY), (25.29, 8.56, F_ONLY),
                     (24.98, 8.56, F_ONLY)],
      'TP1 -> R2.2 down the x 26.05 corridor east of R2.1 (+18V)'),
-    # D1 cathode NORTH of its own GND pad (the +18V feed owns the y 5.09
-    # lane south of it - measured, not assumed), joining the corridor.
+    # North of D1's own GND pad: the +18V feed owns the y 5.09 lane south.
     ('N_AV', 0.25, [(21.33, 3.74, F_ONLY), (21.33, 2.6, F_ONLY),
                     (25.3, 2.6, F_ONLY), (26.05, 3.35, F_ONLY),
                     (26.05, 4.45, F_ONLY)],
      'D1.1 north around the +18V lane to the corridor'),
     ('N_AV', 0.25, [(24.98, 10.97, F_ONLY), (24.98, 8.56, F_ONLY)],
      'C3.1 -> R2.2, same column, nothing between'),
-    # -- N_REF: 2 vias, matching the documented rev-B quality (never 0). ----
+    # -- N_REF: 3 vias ------------------------------------------------------
     ('N_REF', 0.25, [(22.48, 38.97, F_ONLY), (20.08, 36.56, F_ONLY),
                      (19.98, 36.56, F_ONLY)],
      'C7.1 -> R12.2 diagonal'),
-    # TP3 approach around the EAST of the column: N_CMP owns the x 18.7 /
-    # y 32.64 corridor west of it (measured).
-    # TP3 was first seated at (17.8, 31.5), inside the pocket between the
-    # channel-A column and TP2 - and that pocket has NO legal entrance:
-    # N_CMP's inter-part links run the x 19.98 column through every gap, its
-    # TP2 spur walls the west, and its diagonal walls the east (all
-    # measured). The fix is the standing lesson in this file: the test point
-    # moved to the node (east of the column at (21.6, 33.4)), not the copper
-    # to the test point.
-    # TP3's seats 2 and 3 beside the column were each caught by a gate (an
-    # R11 courtyard kiss, then an N_COLL via at 0.146 mm): its 2.6 mm
-    # courtyard genuinely does not fit there. Final seat (20.5, 44.4), south
-    # of the wall in the guard band (N_REF is whitelisted). Every F.Cu
-    # approach is walled - the +5VA feed's diagonal (21.96,41.37)->(19.08,
-    # 38.5) closes the last corridor - so the branch runs on In2 off the
-    # U2.3 leg and surfaces at the pad. Third via on the net, matching what
-    # the autorouter itself needed; the zero-via property this file defends
-    # belongs to N_AV/N_AV2 and is intact.
-    # ...and the branch tees off at the U2.3 leg's own via point (14.46,
-    # 40.04): BIT_A/BIT_B run west on In2 at y 38.3/39.65 spanning x 16-26
-    # (measured), and x 14.46 is the one vertical already west of both.
+    # TP3 at (20.5, 44.4) has no unwalled F.Cu approach, so the branch runs
+    # on In2 and surfaces at the pad. It tees off the U2.3 leg's own via at
+    # x 14.46, the one vertical west of the BIT_A/BIT_B In2 lanes (y 38.3 and
+    # 39.65, spanning x 16-26).
     ('N_REF', 0.25, [(14.46, 40.04, 'In2.Cu'), (14.46, 43.0, 'In2.Cu'),
                      (20.0, 43.0, 'In2.Cu'), (20.5, 43.5, 'In2.Cu'),
                      (20.5, 44.4, F_ONLY)],
      'In2 branch to TP3, teeing off the U2.3 leg south of the BIT lanes'),
-    # U2 IN1+ has NO F.Cu corridor out of the comparator (U2's west pad row
-    # and the channel-B column leave a 1.94 mm gap that needs 2.0), so this
-    # leg reuses the autorouter's proven In2 run - the same 2-via count the
-    # previous green board documented for this net.
+    # U2 IN1+ has no F.Cu corridor out of the comparator: U2's west pad row
+    # and the channel-B column leave 1.94 mm where 2.0 is needed. Runs on In2.
     ('N_REF', 0.25, [(12.92, 41.03, F_ONLY), (13.47, 41.03, F_ONLY),
                      (14.46, 40.04, F_ONLY), (14.46, 36.03, 'In2.Cu'),
                      (15.36, 35.14, 'In2.Cu'), (17.45, 35.14, 'In2.Cu'),

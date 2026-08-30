@@ -19,39 +19,24 @@ OUTLINE = [(0, 0), (W - C, 0), (W, C), (W, H), (0, H)]
 
 
 # ---------------------------------------------------------------------------
-# NAMED, VALUE-ASSERTED EXCEPTIONS. Not an allowance and not a threshold that
-# was quietly lowered: each entry states the exact number it expects, and the
-# audit FAILS if the geometry moves off it in EITHER direction. A part that
-# drifts to 0.20 fails; a part that improves to 0.35 fails too, because then
-# the exception is stale and must be deleted rather than left standing.
+# Declared exceptions, asserted by value: each states the exact figure it
+# expects, and the audit fails if the geometry moves off it in either
+# direction, so an exception that no longer applies is deleted rather than
+# left standing.
 #
-# EDGE_EXC -- courtyard-to-outline below the 0.30 mm floor.
-#   SW3 0.25: board ask A1' (owner-approved 2026-08-28) slides the Kailh Choc
-#   4.091 east and 5.000 south to hold the keycap's 0.8182 proportion to the
-#   FACE's south-east corner (enclosure/SPEC.md 6.5, 7.6). At board (86.59,
-#   60.00) the courtyard's south edge lands at 67.75 against a 68.00 outline.
-#   WHAT 0.30 IS AND IS NOT: it is this file's own mechanical floor. It is NOT
-#   a fab rule and NOT a KiCad DRC check -- KiCad has no courtyard-to-edge
-#   rule at all, which is exactly why this audit exists. What the fab and the
-#   assembler actually see at A1' is:
-#       copper (nearest SW3 pad/hole) -> outline   6.28 mm
-#       F.SilkS box                   -> outline   0.40 mm
-#       switch BODY (F.Fab, 15x15)    -> outline   0.50 mm nominal,
-#                                                  0.30 mm at the +-0.20
-#                                                  outline tolerance
-#   so the switch body never overhangs the routed edge, at any tolerance in
-#   the stack. The 0.05 mm shortfall is envelope halo, not material.
+# EDGE_EXC -- courtyard-to-outline below this file's own 0.30 mm mechanical
+#   floor (KiCad has no courtyard-to-edge rule; that is why this audit exists).
+#   SW3 0.25: the Kailh Choc holds the keycap's proportion to the face's
+#   south-east corner (enclosure/SPEC.md 6.5, 7.6). The shortfall is courtyard
+#   halo: the switch body (F.Fab 15x15) clears the outline by 0.50 mm nominal,
+#   0.30 mm at the +-0.20 outline tolerance, and the nearest copper by 6.28 mm.
 EDGE_EXC = {'SW3': 0.25}
 
 # OVERLAP_EXC -- courtyard pairs allowed to intersect.
-#   {SW3,H4}: the same A1' move puts the Choc's 15.5 mm courtyard over H4's
-#   M2 clearance hole (6.41 mm east, 5.00 mm south of the switch centre,
-#   inside the 13.7 mm body). LEGAL ONLY BECAUSE NOTHING STANDS AT H4 ABOVE
-#   THE BOARD: the south-east closure screw came off the board entirely
-#   (enclosure/case.scad "FEASIBILITY FINDING"; holes3 = H1,H2,H3) and H4 is
-#   a plain support boss in the BASE, under the board, which the board lands
-#   on -- directly under the switch, where finger load wants support anyway.
-#   >>> IF A SCREW, PILLAR OR INSERT IS EVER RESTORED AT H4, A1' IS DEAD. <<<
+#   {SW3,H4}: the Choc's 15.5 mm courtyard covers H4's M2 clearance hole. Legal
+#   only because nothing stands at H4 above the board -- H4 is a support boss
+#   in the base, under the board (enclosure/case.scad; holes3 = H1,H2,H3).
+#   Restoring a screw, pillar or insert at H4 invalidates this.
 OVERLAP_EXC = {frozenset(('SW3', 'H4'))}
 EXC_TOL = 0.005
 
@@ -120,7 +105,7 @@ def main():
     faults = [0]          # every fault class in this file lands here
     bad = 0
     for ref, f in sorted(fps.items()):
-        if ref in ('U1', 'G1', 'J2'):     # both legitimately overhang an edge
+        if ref in ('U1', 'G1', 'J2'):     # legitimately overhang an edge
             continue
         for o in crty(f):
             outs = [v for v in o if not _inside(v)]
@@ -202,7 +187,7 @@ def main():
     print('  LM393  -> HV pump centre      %.1f mm' % math.dist(fpos('U2'), (px, py)))
     print('  zeners -> radiator            %.1f / %.1f mm'
           % (d_rad(zeners[0]), d_rad(zeners[1])))
-    # keyswitch: nearest metal = switch body 13.8 mm square about SW3
+    # Nearest keyswitch metal is the switch body, a 13.8 mm square about SW3.
     sw = fpos('SW3')
     body = [(sw[0] + dx, sw[1] + dy) for dx, dy in
             ((-6.9, -6.9), (6.9, -6.9), (6.9, 6.9), (-6.9, 6.9))]
@@ -316,12 +301,5 @@ def _overlap(a, bq):
 
 
 if __name__ == '__main__':
-    # THIS FILE USED TO ALWAYS EXIT 0, AND `just pcb-verify` GATED ON A GREP.
-    # Found 2026-08-28 by fault injection while landing board asks A1'/A4: a
-    # board with a courtyard overlap, an off-outline part or an M2 insert
-    # inside the antenna's 15 mm metal circle printed the fault and STILL
-    # left the bar GREEN, because the recipe's `grep -E "faults:|overlaps:"`
-    # succeeds on the WORD "faults:" whatever number follows it. A gate that
-    # matches the label instead of the value is a report wearing a gate's
-    # clothes. It now exits non-zero, and the recipe gates on that.
+    # Exits non-zero on any fault; `just pcb-verify` gates on the exit status.
     sys.exit(main())

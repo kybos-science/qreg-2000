@@ -1,46 +1,21 @@
 """Prove the ground system is electrically whole, region by region.
 
-KiCad reports ~10 "unconnected items" of the form
-    Zone [GND] on F.Cu  <->  Zone [GND] on F.Cu
-on this board. Those are ZONE-TO-ZONE RATSNEST lines, drawn between fill
-regions that are not joined by copper ON THAT LAYER. They are not evidence of
-a broken net: two F.Cu regions that each drop a via into the solid In1 plane
-are connected through it, and KiCad still draws the line.
-
-Rather than argue with the ratsnest or tune it away, this checks the property
-that actually matters:
+KiCad's zone-to-zone GND ratsnest lines are not evidence of a broken net: they
+are drawn between fill regions not joined by copper on that layer, and two F.Cu
+regions that each drop a via into the solid In1 plane are connected through it.
+So this checks the property that decides the question instead:
 
   1. In1.Cu - the reference - is ONE unbroken fill region.
-  2. Every GND fill region on every layer contains at least one through-hole
-     feature (via or PTH pad), so it reaches that reference.
+  2. Every GND fill region on every layer either contains a through-hole
+     feature (via or PTH pad), or holds a GND pad that itself has a route out
+     verified through the board's connectivity engine.
 
-If both hold, GND is continuous no matter how many ratsnest lines KiCad
-draws. If either fails, there is floating copper called ground, and that IS a
-fault - see stitch_qreg.py.
+A region satisfying neither is floating copper called ground, which is a fault
+- see stitch_qreg.py.
 
-THE CLASS THIS FILE USED TO GET WRONG, and it got it wrong for the whole of
-the A1'/A4 cycle. A region with no through-hole feature but with a GND PAD in
-it was printed as
-
-    pad-only N mm2 - on a GND pad, no direct via to In1
-                     (weaker return, NOT FLOATING)
-
-and counted as a pass, on the reasoning that "the pad carries its own route
-out". NOTHING CHECKED THAT. On 2026-08-29 all three such regions on this board
-turned out to hold a pad with no track, no via and no other pad on it -
-U7.2 (the ONLY ground pin of the USB ESD array, so the ESD protection was
-functionally absent), U10.24 and U1.51 - and KiCad was reporting all three as
-unconnected zone-to-zone items at the same time. The audit said PROVEN.
-
-A check that assumes the thing it is checking is worse than no check, because
-it is also a claim. The pad's route out is now VERIFIED through the board's
-own connectivity engine, and a region whose pad has no route out is an ORPHAN
-like any other.
-
-DECLARED_ORPHANS below is the two that survive, by SHAPE and in BOTH
-directions: an orphan that is not in the table fails, and a declared entry
-that stops being an orphan fails too, because an exception that no longer
-describes the board is a stale claim.
+DECLARED_ORPHANS names the accepted exceptions and is asserted in both
+directions: an undeclared orphan fails, and a declared entry that is no longer
+an orphan fails too.
 
   audit_gnd_continuity.py [board.kicad_pcb]      exit 1 on any undeclared
                                                  orphan, or a stale declaration
@@ -53,14 +28,11 @@ import pcbnew
 HERE = os.path.dirname(os.path.abspath(__file__))
 LAYERS = [('F.Cu', pcbnew.F_Cu), ('In1.Cu', pcbnew.In1_Cu), ('B.Cu', pcbnew.B_Cu)]
 
-# (layer, ref.pad) -> why this floating region is accepted.
-#
-# Both are a REDUNDANT ground pad on a part that is grounded several other
-# ways, sitting in a pour fragment with no legal seat for a 0.6/0.3 via. The
-# "no legal seat" half is not an opinion: the whole island was scanned on a
-# 25 um grid against every foreign copper feature on all four layers, with
-# pads as ROTATED RECTANGLES, and the best clearance found is quoted below
-# against the 0.45 mm a 0.6 mm via needs at the board's 0.15 mm rule.
+# (layer, ref.pad) -> why this floating region is accepted. Each is a redundant
+# ground pad on a part grounded several other ways, in a pour fragment with no
+# legal seat for a 0.6/0.3 via; the clearances quoted are the best found by a
+# 25 um grid scan of the island, against the 0.45 mm such a via needs at the
+# board's 0.15 mm rule.
 DECLARED_ORPHANS = {
     ('F.Cu', 'U10.24'):
         'PCA9955B VSS_24, one of four grounds (VSS 10, 19, 24 and the '
@@ -71,16 +43,11 @@ DECLARED_ORPHANS = {
         'pad 23 from the west and must cross the 1.275 mm channel between '
         'the exposed pad and the east pad column somewhere between y 35.7 '
         'and 36.8, which is exactly where pad 24 sits. '
-        'PERMANENT ON THIS BOARD, 2026-08-29 - THERE IS NO REV C. The '
-        'remedy that used to be recorded here ("REMEDY AT THE NEXT REVISION: '
-        'move the LED_NW channel off U10 pin 23 to a west-row output") is a '
-        'PIN question, not a copper one, and it is still the right answer '
-        'for any future spin - but it costs a schematic change and a reroute '
-        'of a pip channel on a board that is otherwise verified and going to '
-        'fab. ACCEPTED AS PERMANENT, on the merits: pad 24 is one of FOUR '
-        'grounds on this part, and the one that matters - the exposed pad 29 '
-        '- carries a 12-subpad, 6-via field straight into the In1 plane. The '
-        'part is not weakly grounded; one redundant pad is.',
+        'ACCEPTED AS PERMANENT: pad 24 is one of four grounds, and the one '
+        'that matters - exposed pad 29 - carries a 12-subpad, 6-via field '
+        'straight into the In1 plane. A future spin should move the LED_NW '
+        'channel off U10 pin 23 to a west-row output; that is a pin change, '
+        'not a copper one.',
     ('F.Cu', 'U1.51'):
         'ESP32-C6-MINI-1 GND_51, one of 20 module ground pads (1, 2, 11, 14, '
         '36-53); the other 19 are connected. Best clearance anywhere in the '
@@ -89,14 +56,10 @@ DECLARED_ORPHANS = {
         'refused deliberately rather than accepted marginally. No 0.15 mm '
         'track escapes the island either (breadth-first search on a 50 um '
         'grid, 4 mm radius). '
-        'PERMANENT ON THIS BOARD, 2026-08-29 - THERE IS NO REV C. The '
-        'remedy that used to be recorded here ("shift the I2C_SDA run at '
-        'y 25.223 south by 0.15 mm") remains correct and remains cheap, and '
-        'it was NOT taken: moving a routed signal 0.15 mm to recover the '
-        '20th of 20 module ground pads is copper surgery bought with real '
-        'risk for no measurable return. ACCEPTED AS PERMANENT, on the '
-        'merits: 19 of the 20 pads are connected, including the whole '
-        '36-53 row that forms the module ground ring.',
+        'ACCEPTED AS PERMANENT: 19 of the 20 pads are connected, including '
+        'the whole 36-53 row that forms the module ground ring. The cheap '
+        'remedy, shifting the I2C_SDA run at y 25.223 south by 0.15 mm, is '
+        'copper surgery on a verified board for no measurable return.',
 }
 
 
@@ -132,10 +95,9 @@ def main():
         for p in f.Pads():
             if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH:
                 holes.append((p.GetPosition().x, p.GetPosition().y))
-    # It is ALSO connected if it lands on a GND pad THAT ITSELF HAS A ROUTE
-    # OUT. The route out is the part that used to be assumed; it is now asked
-    # of the board's own connectivity engine, which is the same engine that
-    # produces the DRC unconnected-items list, so the two cannot disagree.
+    # It is also connected if it lands on a GND pad that itself has a route
+    # out. The route out is asked of the board's own connectivity engine, the
+    # same one that produces the DRC unconnected-items list.
     bd.BuildConnectivity()
     cn = bd.GetConnectivity()
     gnd_pads = []
@@ -190,8 +152,8 @@ def main():
                       '%s, connected to none' % (a, who))
                 bad += 1
 
-    # A declaration that no longer describes the board is a stale claim, and a
-    # stale claim reads as a pass. Fail on it, in the other direction.
+    # A declaration that no longer describes the board reads as a pass, so it
+    # fails in the other direction.
     for key in sorted(set(DECLARED_ORPHANS) - seen_declared):
         print('      STALE DECLARATION %s/%s is no longer an orphan - remove '
               'it from DECLARED_ORPHANS' % key)

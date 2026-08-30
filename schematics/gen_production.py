@@ -1,45 +1,27 @@
 """Generate the Eurocircuits rev B fabrication + assembly package into production/.
 
-Supersedes the rev A JLCPCB generator. The two are not variants of each other:
-JLCPCB's placement datum is defined per LCSC part number (the part's orientation
-on its own tape/reel), so rev A carried a table of per-footprint rotation deltas
-and a "check it in the preview" ritual. Eurocircuits states it follows
-IEC 61188-7 (zero-point at the component centroid, pin 1 convention fixed,
-positive rotation counter-clockwise), which is the same convention KiCad writes.
-**Therefore this generator applies NO rotation delta.** Porting rev A's deltas to
-a Eurocircuits CPL would rotate 11 parts wrongly. The deltas are deleted, not
-disabled, so they cannot be revived by accident.
+Run as `python3 schematics/gen_production.py [--allow-tbd]`.
 
 Inputs (all committed):
   schematics/qreg_components.json   ref -> [lib, symbol, value, footprint, LCSC]
                                     + _SOURCING (MPN/Mfr/Distributor/DistPN)
                                     + _GENERIC  (characteristic descriptors)
-  schematics/qreg.kicad_pcb         placements (the routed board is TRUTH)
+  schematics/qreg.kicad_pcb         placements
 
 Outputs (production/):
-  qreg_bom_assembly.csv     what to populate: designator, value, package, part
+  qreg_bom_assembly.csv     designator, value, package, part
   qreg_bom_distributor.csv  MPN / Manufacturer / Distributor / DistributorPN,
-                            for the RoHS + REACH technical file (EU-COMPLIANCE
-                            3.3-3.4: LCSC generics do not carry declarations)
+                            for the RoHS + REACH technical file
+                            (docs/EU-COMPLIANCE.md 3.3-3.4)
   qreg_cpl.csv              Designator, Mid X, Mid Y, Rotation, Layer
   placement_check.csv       the polarity/orientation first-article checklist
 
-TWO BOMs, ONE PART LIST. Both are emitted from the same walk of the same
-component table; a part cannot appear in one and not the other. The assembly
-BOM names Eurocircuits GPR/GPC generics wherever the circuit does not care
-which brand of passive it gets, because those are free. The distributor BOM
-resolves every line to something a distributor can quote and issue a REACH/RoHS
-declaration against.
+Both BOMs come from one walk of the component table, so a part cannot appear in
+one and not the other. Rotations carry no delta: Eurocircuits follows
+IEC 61188-7, the same convention KiCad writes.
 
-CRITICAL PARTS ARE NOT GENERIC. Four classes are pulled back out of the generic
-range by CRITICAL below, each with the electrical reason it cannot be a
-"0603 100nF, any brand" line. Silently letting one of these become a generic is
-the failure this file is written to prevent.
-
-FAILS LOUDLY. Every way this generator can produce a package that looks complete
-and is not -- an unplaced part, an unsourced part, a descriptor it cannot parse,
-a blank DistributorPN -- exits non-zero with the offending refs named. Pass
---allow-tbd to emit a draft with TBD markers; the exit status still reports it.
+Exit codes: 0 complete; 1 unresolved distributor part numbers (0 under
+--allow-tbd); 2 declared _BLOCKED designators.
 """
 import argparse
 import csv
@@ -59,23 +41,9 @@ NOT_POPULATED = re.compile(r'^(TP\d+|H\d+|FID\d+|G\d+)$')
 
 # ---------------------------------------------------------------------------
 # Parts that must carry a real MPN even though a Eurocircuits generic exists in
-# the same package and value. Each entry is the electrical reason, and each
-# reason is why a substitution would not be caught by any test we run.
+# the same package and value. Each value is the electrical reason, and is
+# emitted as the CriticalityReason column of the distributor BOM.
 CRITICAL = {
-    # THE BIAS IS 19.87 V, NOT 17.7. 17.7 was rev A's TPS61040 BOOST rail;
-    # that circuit (U5, L1, D4, R28-R30, C18) was deleted on 2026-08-27 and
-    # replaced by the 7-stage Dickson charge pump, whose rail settles at
-    # 19.87 V - open-circuit 8 x (3.3 - 0.5) = 22.4 V less 159k of Dickson
-    # output impedance, solved against the zener at 10 V (gen_qreg_sch.py,
-    # the R2 comment). Every rev B document says 19.87: README.md, BRING-UP
-    # 5.6 ("Expect 19.87 V, not 18 V"), VALIDATION, EU-COMPLIANCE 1.
-    # These three strings said 17.7 until 2026-08-29 and went out in the
-    # DISTRIBUTOR BOM - the RoHS/REACH technical-file BOM, whose whole point
-    # is that every line has a declaration behind it - so the order package
-    # understated the bias of the very argument it was making, by 2.2 V.
-    # The part choice does not move: 50 V was right at 17.7 and is righter
-    # at 19.87. C1 sits across +18V/GND and C19/C23 across +HV_RAW/GND, with
-    # only R1's 1k at ~8 uA between them, so all three see the full rail.
     'C1':  'HV rail decoupling at ~19.87 V bias. A 25 V X5R loses roughly half '
            'its capacitance at this bias; the dielectric and voltage rating are '
            'the part, not a preference.',
@@ -112,9 +80,8 @@ CRITICAL = {
     'R67': 'VBUS eFuse EN/UVLO divider, low leg. Same reason as R65.',
 }
 
-# Orientation-critical parts. Eurocircuits runs a DFM check and follows
-# IEC 61188-7, but no convention protects against a part whose own datasheet
-# pin-1 differs from the footprint, and nothing at all protects U1's 315 deg.
+# Orientation-critical parts, emitted as placement_check.csv. Each value is the
+# instruction the first-article operator acts on.
 ORIENT = {
     'U1':  '315 deg rotation, the only non-cardinal placement on the board. '
            'Radiator must point NORTH-EAST over the chamfer, off the board. '
@@ -151,11 +118,6 @@ ORIENT = {
            'instead of auto-retrying, x3 inverts the enable and turns pin 2 '
            'into an OVLO input, and x5 turns pin 6 into a discharge pin. '
            'Two of the three change what a pin does.',
-    # U4 was ABSENT from this table until 2026-08-29 - the only populated IC
-    # with no entry, and therefore the only one missing from the first-article
-    # optical checklist. It sits at 0 deg, so the rotation fallback below never
-    # picked it up. assert_every_ic_is_orientation_checked() now makes that
-    # class of omission impossible; this note is what the operator reads.
     'U4':  'TLV75533P SOT-23-5 LDO: pin 1 marker. A 5-pin regulator fitted '
            'reversed puts VIN on the GND pin.',
     'J2':  'USB-C receptacle: mouth to the north board edge.',
@@ -165,25 +127,9 @@ ORIENT = {
     'BZ1': 'Piezo, BACK side, vents south.',
 }
 
-# EVERY POPULATED IC MUST BE IN THAT TABLE, and this is what makes it so.
-#
-# placement_check.csv is described in production/README.md 1 as "the
-# first-article optical checklist", and it is written from ORIENT plus one
-# fallback: a part is auto-added only when `rotation % 90 != 0`. That fallback
-# catches U1's 315 deg and nothing else, so an IC sitting at a cardinal angle
-# appears in the checklist ONLY if a human remembered to type it in here.
-#
-# One did not. U4 - TLV75533PDBVR, the 3.3 V LDO, SOT-23-5, 0 deg - was the
-# only populated IC absent from the checklist, for as long as the checklist
-# has existed. Every other U had an entry; U4 had none, and nothing noticed,
-# because the table is hand-maintained and hand-maintained tables are checked
-# by whoever is looking.
-#
-# So it is not hand-checked any more. An IC has a pin 1 by construction, so
-# "every populated U is orientation-critical" is a rule and not a judgement,
-# and it can be asserted. This refuses rather than warns: a first-article
-# checklist that silently omits a part is worse than no checklist, because the
-# operator reads it as complete.
+# Requires an ORIENT entry for every populated U designator. placement_check.csv
+# otherwise auto-adds a part only when its rotation is non-cardinal, so an IC at
+# 0/90/180/270 deg reaches the checklist only by way of ORIENT.
 def assert_every_ic_is_orientation_checked(populated_refs):
     missing = sorted((r for r in populated_refs
                       if re.match(r'^U\d+$', r) and r not in ORIENT),
@@ -236,9 +182,8 @@ def gpr(package, value_tok):
 
 def gpc(package, value_tok, voltage, dielectric):
     """Eurocircuits generic capacitor number, or raise."""
-    # Integer picofarads: 100nF is 1e-7/1e-12 = 99999.99999999999 in binary
-    # floating point, and a `% 10 == 0` test on that silently produces the
-    # wrong code. Round once, then stay in integers.
+    # Integer picofarads: 100nF/1e-12 is 99999.99999999999 in binary floating
+    # point, so this rounds once and then stays in integers.
     pf = int(round(_num(value_tok) / 1e-12))
     exp = 0
     while pf >= 100 and pf % 10 == 0:
@@ -261,8 +206,7 @@ DESCR_C = re.compile(
 def ec_generic(ref, descr):
     """Descriptor string -> (EC part number, human characteristic).
 
-    Raises on anything it does not understand. A descriptor that silently
-    fell through to 'no generic' would put an unspecified part on the board.
+    Raises on any descriptor it does not understand.
     """
     m = DESCR_R.match(descr)
     if m:
@@ -303,31 +247,14 @@ def refkey(r):
 
 
 
-# THE DISTRIBUTOR PART NUMBER MUST LOOK LIKE THE DISTRIBUTOR IT NAMES.
-#
-# qreg_bom_distributor.csv is the RoHS/REACH technical-file BOM: its whole
-# purpose is that every line has a declaration behind it, and a declaration
-# needs an order code somebody can actually order against.
-#
-# D3 and D14 carried "1157670" against distributor "Digi-Key" for as long as
-# the file has existed. That is not an orderable Digi-Key part number - it is
-# Digi-Key's internal PRODUCT-DETAIL ID, the trailing digits of the
-# /products/detail/ URL. You cannot put it in a cart or on a purchase order.
-# It was the ONLY row of 53 whose code did not match its distributor's format,
-# and nothing looked, because nothing had ever been asked to.
-#
-# So the shape is asserted per distributor. This is deliberately a FORMAT
-# check and not a lookup: it cannot tell you the number is for the right part,
-# only that it is the right KIND of number - which is exactly the failure that
-# happened, and is the part that can be checked offline.
+# Required shape of a distributor part number, per distributor. A format check,
+# not a lookup: it says the code is the right KIND of number, not that it names
+# the right part.
 DPN_SHAPE = {
-    # Digi-Key order codes end -ND (CT/TR/DKR variants included). A bare run
-    # of digits is the product-detail ID and is rejected by name.
     'Digi-Key':     (re.compile(r'-ND$'),
                      "Digi-Key order codes end in '-ND'. A bare numeric code "
                      "is the product-detail ID from the URL, not an orderable "
                      "part number."),
-    # Eurocircuits generics are their own house codes, GPR/GPC.
     'Eurocircuits': (re.compile(r'^GP[RC]'),
                      "Eurocircuits house codes start GPR (resistor) or GPC "
                      "(capacitor)."),
@@ -390,9 +317,8 @@ def main():
         crit = CRITICAL.get(ref)
 
         if ref in blocked:
-            # A declared blocker: a part this package CANNOT source, with the
-            # reason written down. It still appears in both BOMs, marked, so
-            # nobody discovers it missing at the assembler.
+            # A declared blocker appears in both BOMs marked BLOCKED, and is
+            # left out of the CPL.
             mpn = mfr = dist = dpn = 'BLOCKED'
             kind = 'BLOCKED'
             characteristic = ''
@@ -405,8 +331,7 @@ def main():
                 dpn = 'TBD'
                 tbd.append(ref)
         elif crit:
-            # Critical part with no sourcing entry: this is the failure the
-            # CRITICAL table exists to make loud. Do NOT fall back to generic.
+            # A critical part never falls back to a generic.
             fatal.append('%s is circuit-critical (%s) but has no _SOURCING '
                          'entry' % (ref, crit.split('.')[0]))
             continue
@@ -466,20 +391,10 @@ def main():
                 if r['value'] not in vals:
                     vals.append(r['value'])
             sides = sorted(set(r['side'] for r in rs))
-            # The assembly BOM is the file an operator reads at the line, so
-            # the note has to carry the ACTION and the WHY, not a pointer to a
-            # document they do not have open. SW3's whole hazard is that the
-            # reason is a process-order one: fit it before the wash and the
-            # switch is ruined in a way no electrical test detects.
+            # The note is read at the line, so it carries the action and the
+            # reason rather than a document reference. ORDER-REMARKS item 6 is
+            # POST-ASSEMBLY CLEAN, item 11 is SW3 DO NOT POPULATE.
             note = ('DO NOT POPULATE ON THE LINE - FIT AFTER THE WASH. '
-                    # ITEM 6, NOT ITEM 5. The wash was item 5 until fa32638
-                    # inserted "THE CHAMFERED OUTLINE IS INTENTIONAL" ahead of
-                    # it and pushed it to 6; production/README.md was updated
-                    # and this generator was not, so the two files that are
-                    # actually UPLOADED pointed the assembler at the wrong
-                    # remark while the prose beside them was right. Item 5 is
-                    # the outline; item 6 is POST-ASSEMBLY CLEAN; item 11 is
-                    # SW3 DO NOT POPULATE. Corrected 2026-08-29.
                     'Kailh datasheet forbids solvent cleaning; ORDER-REMARKS '
                     'items 6 and 11'
                     if g[0] == 'BLOCKED' else
@@ -509,18 +424,10 @@ def main():
     # Gerber space: X as-is, Y negated (KiCad Y grows south, gerber Y grows
     # north). Absolute origin, no auxiliary origin is set on the board, so the
     # CPL and the gerbers share one frame. Board NW corner sits at (40, -40).
-    # Rotation is the raw KiCad value: CCW-positive, IEC 61188-7, NO delta.
+    # Rotation is the raw KiCad value: CCW-positive, IEC 61188-7, no delta.
     #
-    # BLOCKED designators are NOT in the CPL. Until 2026-08-29 they were, and
-    # the package contradicted itself: qreg_cpl.csv carried a normal placement
-    # row for SW3 while qreg_bom_assembly.csv carried "BLOCKED - DO NOT
-    # POPULATE" for the same part. Both files are uploaded, so the operator
-    # got one instruction from each and had to guess.
-    # The CPL is an instruction to a machine: "place this part, here". A part
-    # the BOM forbids has no business in it. The BOM still carries the row,
-    # marked, so nobody discovers the position empty at the assembler - that
-    # is what the BOM row is FOR, and it is why the two files differ here on
-    # purpose rather than by accident.
+    # BLOCKED designators are omitted: the CPL tells a machine to place a part,
+    # and the assembly BOM forbids these. The BOM keeps the row, marked.
     with open(os.path.join(OUT, 'qreg_cpl.csv'), 'w', newline='') as f:
         w = csv.writer(f)
         w.writerow(['Designator', 'Mid X', 'Mid Y', 'Rotation', 'Layer'])
@@ -581,9 +488,7 @@ def main():
               'behind it and cannot go in the technical file.', file=sys.stderr)
         sys.exit(0 if args.allow_tbd else 1)
 
-    # Exit 2, distinct from the exit 1 above: the package is complete for
-    # everything that CAN be sourced, and the gaps are named with reasons.
-    # An undeclared gap must never be able to reach this exit code.
+    # Exit 2: complete for everything sourceable, with declared _BLOCKED gaps.
     if blocked:
         sys.exit(2)
 

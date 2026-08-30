@@ -1,19 +1,16 @@
 """Verify the generated Eurocircuits package against the board it came from.
 
-This exists because every previous failure on this project was a step that did
-its job badly and said nothing. A fab package is especially good at that: the
-zip is the right size, the filenames look right, and the board comes back
-wrong. So nothing here trusts the exporter's report. Each check re-derives the
-expected answer from `qreg.kicad_pcb` and compares it to what is actually on
-disk in `production/`.
+    python3 schematics/verify_fab_package.py     # exits non-zero on failure
+
+Nothing here trusts the exporter's report. Each check re-derives the expected
+answer from `qreg.kicad_pcb` and compares it to what is actually on disk in
+`production/`.
 
 The check that matters most: **the three Kailh Choc holes must be in the
 NON-PLATED drill programme and absent from the plated one.** If they come back
 plated, the switch may not seat and the centre boss can short to a plane. That
 is not a DRC error class -- it is a drill-file classification, invisible to
 every other gate in this repo.
-
-    python3 schematics/verify_fab_package.py     # exits non-zero on failure
 
 Reads only. Never modifies the board or the package.
 """
@@ -37,74 +34,36 @@ COPPER = [('F.Cu', 'Copper,L1,Top'), ('In1.Cu', 'Copper,L2,Inr'),
 NOT_POPULATED = re.compile(r'^(TP\d+|H\d+|FID\d+|G\d+)$')
 
 # docs/REVB-INTERFACE.md section 1 freezes this, and the enclosure is
-# dimensioned to it. KiCad writes 1.6 for a board with no stackup block, so
-# the number in the gbrjob is a default masquerading as a decision until the
-# board file says otherwise. 1.55 is what Eurocircuits' pooled 4-layer
-# service actually builds; the board file now says 1.55.
+# dimensioned to it. 1.55 is what Eurocircuits' pooled 4-layer service builds;
+# KiCad writes 1.6 for a board with no stackup block, so a gbrjob reading 1.6
+# is a default and not a decision.
 BOARD_THICKNESS_MM = 1.55
 
 # The dielectric build-up, layer by layer, outer prepreg first:
-# [(name, thickness_mm), ...] against the gbrjob's MaterialStackup.
+# [(name, thickness_mm), ...] against the gbrjob's MaterialStackup. Names the
+# expected result outright rather than checking that the board and the job
+# file agree with each other.
 #
-# READ 2026-08-28 from Eurocircuits' own PCB Configurator / BuildUp Editor
-# client, not from a summary of it. The 899 predefined build-ups are compiled
-# into the GWT application the configurator loads:
-#
-#   https://be.eurocircuits.com/shop/orders/configurator.aspx
-#       ?loadfrom=web&service=standardpool
-#   -> .../shop/webclient/webclient.nocache.js
-#   -> .../shop/webclient/06D5A59C41DCD10744DE4DD651F5D543.cache.js
-#      (last-modified Thu, 20 Aug 2026 14:57:41 GMT,
-#       sha256 c2ca31fbb3b75f89458aa7145ec86abbc97a222d1919f31c35ebebef5d8a5055)
-#
-# In that file, function $clinit_BuildupNames() populates buildupNames with
-# buildupNameCoreThicknessMap / buildupNamePrepregThicknessMap. Ours is
+# Read from Eurocircuits' PCB Configurator / BuildUp Editor client
+# (shop/webclient/*.cache.js, function $clinit_BuildupNames, maps
+# buildupNameCoreThicknessMap / buildupNamePrepregThicknessMap). Ours is
 #
 #   '04-1550-018-035-STD-FR4'  core = 0.710   prepreg = 0.360
 #
 # read as LAYERS-THICKNESS(um)-OUTERSTARTCu(um)-INNERCu(um)-TYPE-MATERIAL.
 # "prepreg" there is the total prepreg PER OUTER SIDE, not for the whole
-# board; that reading is checked against the other 4-layer STD entries, e.g.
-# 04-0800-018-018-STD-FR4 (core 0.360, prepreg 0.190) -> 0.360 + 2*0.190 +
-# 2*0.018 + 2*0.018 = 0.812 ~ its 0.80 label, where summing prepreg once
-# gives 0.392 and is nowhere near. Ours: 0.710 + 2*0.360 + 2*0.018 +
-# 2*0.035 = 1.536, which is Eurocircuits' "total material thickness" for a
-# 1.55 label. EVERY 04-1550-*-STD-FR4 entry carries core 0.710 / prepreg
-# 0.360 whatever the copper weights, so the dielectric build-up does not
-# depend on the copper we order.
+# board: 0.710 + 2*0.360 + 2*0.018 + 2*0.035 = 1.536, Eurocircuits' "total
+# material thickness" for a 1.55 label. EVERY 04-1550-*-STD-FR4 entry carries
+# core 0.710 / prepreg 0.360 whatever the copper weights, so the dielectric
+# build-up does not depend on the copper ordered.
 #
-# 0.360 = 2 x PR7628. That decomposition is an INFERENCE, not a reading: the
-# per-sheet composition is drawn server-side in the buildup image, and the
-# only prepreg the Standard Pool stocks that divides 0.360 is PR7628 at
-# 180 um, per
-# https://www.eurocircuits.com/electronic-manufacturing-technology/
-#   review-standard-and-predefined-build-ups-2/ ("Prepreg: PR1080 (70 um),
-# PR2116 (120 um) and PR7628 (180 um)"; "Core: 100, 200, 360, 710 um").
-# Nothing in this repo depends on the sheet count, only on the 0.360.
-#
-# WHAT THE ERROR DIRECTION ACTUALLY IS. The repo used to record this as one
-# statement - "real outer prepreg is thinner, so separation arguments are
-# optimistic". Half right, and the wrong half was the one that mattered.
-# There are two directions and they point opposite ways:
-#
-#   * OUTER prepreg 0.360 vs the assumed even split 0.4633: THINNER. F.Cu
-#     sits CLOSER to the In1.Cu ground plane than modelled, so same-layer
-#     F.Cu crosstalk is BETTER than modelled.
-#   * INNER core 0.710 vs 0.4633: 53% LARGER. In2.Cu sits much FURTHER from
-#     its reference plane than modelled, so In2-to-In2 same-layer coupling
-#     is WORSE than modelled - coplanar crosstalk grows as the pair sits
-#     further from its reference.
-#
-# In2.Cu is the layer the front end routes N_CMP/N_REF on, and the layer the
-# pump clock used to hug at 0.179 mm. So the real build-up makes that old
-# geometry worse than anyone knew, and correspondingly strengthens both the
-# decision to move the clock off In2 and the 2.0 mm In2 guard band against
-# F.Cu's 1.0 mm.
-#
-# This assertion is the thing that caught the fabricated even-split stackup.
-# It stays: it names the expected result outright rather than checking that
-# the board and the job file agree with each other, which they did while
-# both were wrong.
+# The build-up is NOT the even split KiCad writes by default (0.4633 each).
+# Against that split, outer prepreg is thinner - F.Cu sits closer to the
+# In1.Cu ground plane, so same-layer F.Cu crosstalk is better than modelled -
+# while the inner core is 53% larger, putting In2.Cu much further from its
+# reference plane, so In2-to-In2 coplanar coupling is worse than modelled.
+# In2.Cu is the layer the front end routes N_CMP/N_REF on, which is what the
+# 2.0 mm In2 guard band against F.Cu's 1.0 mm answers.
 EXPECTED_DIELECTRICS_MM = [('F.Cu/GND', 0.36),
                            ('GND/PWR', 0.71),
                            ('PWR/B.Cu', 0.36)]
@@ -113,26 +72,19 @@ EXPECTED_DIELECTRICS_MM = [('F.Cu/GND', 0.36),
 #
 # 018 is the outer BASE FOIL (Eurocircuits' "start" copper); the galvanic
 # deposit takes the finished outer copper to about 35 um, which is what
-# ORDER-REMARKS item 7 orders and why the 1.55 mm label carries +/-10%
-# (their own words: the label "is not the final thickness of the board but
-# a part of the name of a certain build-up ... within a range of +/- 10
-# percent"). The board stackup carries the START foil, because that is the
-# number the build-up is defined by and the number that, summed with the
-# dielectrics and 2 x 7 um soldermask, lands on exactly the 1.55 mm that
-# docs/REVB-INTERFACE.md section 1 freezes. 35 um inner is foil only -
-# inner layers are never plated.
+# ORDER-REMARKS item 7 orders and why the 1.55 mm label carries +/-10%. The
+# board stackup carries the START foil, because that is what the build-up is
+# defined by and what, summed with the dielectrics and 2 x 7 um soldermask,
+# lands on the 1.55 mm docs/REVB-INTERFACE.md section 1 freezes. 35 um inner
+# is foil only - inner layers are never plated.
 EXPECTED_COPPER_UM = [('F.Cu', 18), ('GND', 35), ('PWR', 35), ('B.Cu', 18)]
 
 # KiCad names an inner-layer gerber after the layer's USER name, so In1.Cu and
 # In2.Cu -- named "GND" and "PWR" in qreg.kicad_pcb -- plot as qreg-GND.gbr and
 # qreg-PWR.gbr, two files with no stack position in the name. The Justfile
-# renames them and patches the gbrjob to match.
-#
-# That rename used to be checked only for SELF-CONSISTENCY: whether the gbrjob
-# and the files on disk agreed with each other. Fault injection on 2026-08-27
-# showed both reverted together passes green, because a consistency check
-# cannot see a step that no-opped. It is a claim that can be true while the
-# thing it claims never happened. So name the expected result outright.
+# renames them and patches the gbrjob to match. These constants name the
+# expected result outright, so a rename that never ran cannot pass by leaving
+# the gbrjob and the files on disk consistent with each other.
 INNER_RENAMED = {'Copper,L2,Inr': 'qreg-In1_Cu.gbr',
                  'Copper,L3,Inr': 'qreg-In2_Cu.gbr'}
 INNER_UNRENAMED = ('qreg-GND.gbr', 'qreg-PWR.gbr')
@@ -140,14 +92,7 @@ INNER_UNRENAMED = ('qreg-GND.gbr', 'qreg-PWR.gbr')
 
 def board_footprints():
     """ref -> dict(x, y, rot, layer, npth, pth); npth/pth are
-    [(diameter_mm, board_x, board_y), ...] in BOARD (page) coordinates.
-
-    The positions used to be parsed and thrown away, and the docstring
-    claimed they were kept. That let the SW3 drill check below be written
-    against a BOX around the switch instead of against the switch's own
-    hole positions - which is why landing ask A1' (SW3 -> board 86.59,60)
-    broke it: H4's unrelated 2.2 mm hole moved inside the box.
-    """
+    [(diameter_mm, board_x, board_y), ...] in BOARD (page) coordinates."""
     s = open(PCB).read()
     out = {}
     for b in re.split(r'\n\t\(footprint ', s)[1:]:
@@ -195,25 +140,17 @@ def parse_excellon(path):
 
 # --------------------------------------------------------------------------
 # The mechanical layer that keeps U1's 15 overhanging pads out of the fab's
-# exception queue. Eurocircuits, copper-and-the-board-edge, fetched verbatim
-# 2026-08-29:
+# exception queue. Eurocircuits clip pads within the minimum distance of the
+# board edge unless they are marked "up to the board edge" in a separate
+# mechanical layer, and send an exception to the customer when the clip
+# exceeds 25% of the pad surface. Ours would be clipped 37-43%, so without
+# the layer their published action is to stop the order and email.
 #
-#   "If we find pads within the minimum distance of the board edge, we will
-#    clip them back to restore the minimum copper-free space unless: ... the
-#    pads are marked as "up to the board edge" in a separate mechanical layer
-#    ... the clipping is more than 25% of the pad surface in which case we
-#    will send an exception to the customer."
-#
-# Ours would be clipped 37-43%, so without the layer their published action
-# is to STOP THE ORDER AND EMAIL. That is the failure this asserts against:
-# not a wrong board, a board that does not get made this week.
-#
-# Asserted three ways, because a layer is exactly the kind of thing that goes
-# missing quietly - the In1/In2 rename is the precedent in this very file:
+# Asserted three ways:
 #   1. the BOARD carries 15 closed polygons on the layer, and their centroids
 #      ARE the 15 named U1 pads (not "15 polygons somewhere");
 #   2. the layer is still NAMED EdgePads, because the gerber filename comes
-#      from that name and a file called qreg-User_1.gbr is one nobody opens;
+#      from that name;
 #   3. the gerber exists, is declared in the gbrjob, and is in the zip.
 BOARD_REVISION = 'rev B'         # silk, title block and gbrjob must agree
 EDGE_PAD_NUMBERS = [str(i) for i in range(36, 49)] + ['50', '53']
@@ -266,29 +203,12 @@ def mech_layer_polygons():
 
 
 # ---------------------------------------------------------------------------
-# THE PLOT ITSELF, RE-DERIVED. This is the check this module's own docstring
-# always claimed to be making and was not.
-#
-# Until 2026-08-29 every copper layer was verified by three questions:
-#   (a) is it named in the gbrjob's FilesAttributes?
-#   (b) does the file exist?
-#   (c) does the string 'TF.FileFunction,<fn>*' appear somewhere inside it?
-# Nothing counted an aperture, a flash or a draw; nothing was re-derived from
-# the board for ANY copper layer. Proven by injection: truncating F_Cu,
-# In1_Cu, In2_Cu, B_Cu, Edge_Cuts, F_Mask and F_Paste to their headers plus
-# `M02*` -- zero copper, no board outline -- and re-zipping gave "fab package
-# VERIFIED against qreg.kicad_pcb", exit 0. The reverse injection passed too:
-# deleting 300 (segment ...) blocks from qreg.kicad_pcb and re-running
-# against the UNCHANGED gerbers was also green, so the verifier could not
-# tell that the shipped plot came from a different board.
-#
-# The only honest answer to "does this plot match that board" is to plot the
-# board again and compare, so that is what happens here. KiCad's gerber
-# output is deterministic: re-plotting today's board reproduces all twelve
-# shipped layers EXACTLY, byte for byte, once G04 comment lines and the
-# TF.CreationDate timestamp are dropped -- verified on 2026-08-29. So the
-# comparison needs no tolerance and no heuristic, and it catches both
-# injections above plus every case neither of them covers.
+# THE PLOT ITSELF, RE-DERIVED. The only answer to "does this plot match that
+# board" that a naming or self-consistency check cannot give is to plot the
+# board again and compare, so that is what happens here. KiCad's gerber output
+# is deterministic: re-plotting the board reproduces all twelve shipped layers
+# byte for byte once G04 comment lines and the TF.CreationDate timestamp are
+# dropped, so the comparison needs no tolerance and no heuristic.
 #
 # The inner layers are plotted under their USER names (GND/PWR) and renamed
 # by the `gerbers` recipe, so the same mapping is applied here.
@@ -388,24 +308,14 @@ def check_plot_matches_board(bad, notes):
 
 
 # ---------------------------------------------------------------------------
-# THE FIDUCIAL KEEP-OUT FIGURE, MEASURED RATHER THAN ASSERTED IN PROSE.
+# THE FIDUCIAL KEEP-OUT FIGURE, measured off the gerber that ships rather than
+# asserted in prose. ORDER-REMARKS item 9 puts these numbers to Eurocircuits
+# and asks a question that depends on them, and a number nothing measures goes
+# stale silently the first time anyone nudges the silkscreen.
 #
-# ORDER-REMARKS item 9 puts a number to Eurocircuits and asks a question that
-# depends on it. It said "FID3's nearest silkscreen ink is 1.840 mm ... clears
-# a 2x and 3x keep-out but not a 4x" until 2026-08-29, and all three parts of
-# that were wrong: 1.840 was derived from the designator's text ANCHOR (1.95)
-# rather than from the plotted glyph, the limiting fiducial is FID1 and not
-# FID3, and the real figures reverse the conclusion - nothing clears 3x.
-#
-# A number in a remark that nothing measures goes stale the first time anyone
-# nudges the silkscreen, and it goes stale silently, because the remark reads
-# exactly the same. So it is measured here, off the gerber that ships, and the
-# declared values below have to keep matching it.
-# The CENTRES ARE READ FROM THE BOARD, not typed here. FID3 moved 4.5 mm on
-# 2026-08-28 as a consequence of A1'; a hard-coded centre would have gone on
-# measuring the old point and passing, which is the same failure this whole
-# check exists to stop. Only the EXPECTED CLEARANCES are declared.
-# ref -> (nearest printed ink in mm, what limits it). Measured 2026-08-29.
+# The CENTRES ARE READ FROM THE BOARD, not typed here; only the EXPECTED
+# CLEARANCES are declared.
+# ref -> (nearest printed ink in mm, what limits it).
 FIDUCIAL_CLEARANCE_MM = {
     'FID1': (1.000, "its own 2.00 mm mask opening; the SHIELD ZONE legend "
                     "reaches 0.534 mm and is clipped back to it"),
@@ -539,8 +449,9 @@ def main():
                 'every document says the same. Set the title block revision '
                 'in qreg.kicad_pcb.' % (rev, BOARD_REVISION))
 
-        # The inner-layer rename actually happened. Positive assertion, not a
-        # cross-check: both halves reverting together is the silent mode.
+        # The inner-layer rename actually happened. A positive assertion
+        # against the expected names, not a cross-check between the gbrjob and
+        # the directory.
         for fn, want in INNER_RENAMED.items():
             got = byfn.get(fn)
             if got is not None and got != want:
@@ -565,22 +476,12 @@ def main():
                 if want not in names:
                     bad('%s is missing from qreg_gerbers.zip' % want)
 
-            # THE ZIP IS THE ARTEFACT THAT IS ACTUALLY UPLOADED, and until
-            # 2026-08-29 nothing here looked inside it except for those four
-            # inner-layer names. Fault injection on that date, on a copy:
-            #
-            #   * delete qreg-F_Cu.gbr FROM THE ZIP ONLY  -> PASSED GREEN.
-            #     A truncated zip ships, and the fab gets a board with no
-            #     top copper layer to align to.
-            #   * edit a gerber on disk and do not re-zip -> PASSED GREEN.
-            #     `just fab` always rebuilds the zip so the normal path is
-            #     safe, but `just fab-verify` on its own could not tell, and
-            #     production/README.md tells a human to upload the zip.
-            #
-            # Both are the failure this file exists to prevent: a check that
-            # passes by not looking. The zip is now asserted against the
-            # directory in BOTH directions, by name AND by content, so
-            # neither a missing member nor a stale one can survive.
+            # THE ZIP IS THE ARTEFACT THAT IS ACTUALLY UPLOADED, so it is
+            # asserted against production/gerbers in BOTH directions, by name
+            # AND by content: neither a missing member nor a stale one can
+            # survive. `just fab` always rebuilds the zip, but `just
+            # fab-verify` runs on its own and production/README.md tells a
+            # human to upload the zip.
             ondisk = set(n for n in os.listdir(GERB)
                          if n.endswith(('.gbr', '.drl', '.gbrjob')))
             missing = sorted(ondisk - names)
@@ -605,8 +506,7 @@ def main():
 
         # Board thickness. Nothing electrical depends on it -- no controlled
         # impedance is specified -- but the board file and the frozen
-        # interface spec must not disagree, and prose in the order remarks is
-        # not a substitute for the number being right in the data.
+        # interface spec must not disagree.
         th = j['GeneralSpecs'].get('BoardThickness')
         if th != BOARD_THICKNESS_MM:
             bad('gbrjob declares BoardThickness %s mm, docs/REVB-INTERFACE.md '
@@ -655,10 +555,9 @@ def main():
                     'to ~35 um finished; 35 um inner foil, unplated)'
                     % (cop, EXPECTED_COPPER_UM))
             # The build-up, the copper and the soldermask must add up to the
-            # thickness the board and the frozen interface declare. Checking
-            # the pieces against a table and the total against the interface
-            # is two independent statements; only both together catch a
-            # transcription slip that happens to be self-consistent.
+            # thickness the board and the frozen interface declare. An
+            # independent statement from the piecewise checks above, so a
+            # self-consistent transcription slip cannot pass both.
             tot = sum((m.get('Thickness') or 0)
                       for m in j.get('MaterialStackup', []))
             if abs(tot - BOARD_THICKNESS_MM) > 0.0005:
@@ -700,13 +599,10 @@ def main():
             bad('SW3 has %d non-plated holes on the board, expected 3 '
                 '(two 1.9 mm pegs + one 3.45 mm centre boss)' % len(sw3['npth']))
         else:
-            # EACH OF SW3's THREE HOLES, BY ITS OWN COORDINATE - not "the set
-            # of diameters inside a box around the switch". The box form was
-            # weaker in the direction that matters (it never pinned a hole to
-            # a position) AND fragile in the direction that does not: ask A1'
-            # slid the switch onto H4, whose unrelated 2.2 mm hole then sat
-            # inside the box and failed a check about SW3. Excellon Y is
-            # negated relative to KiCad Y.
+            # EACH OF SW3's THREE HOLES, BY ITS OWN COORDINATE - not the set
+            # of diameters inside a box around the switch, which pins no hole
+            # to a position and catches unrelated holes that fall in the box.
+            # Excellon Y is negated relative to KiCad Y.
             TOL = 0.05
             ok_all = True
             for d, gx, gy in sorted(sw3['npth']):
@@ -736,11 +632,8 @@ def main():
     # ---- 3. CPL matches the board, part for part -------------------------
     #
     # ...MINUS the declared BLOCKED positions, and that subtraction is itself
-    # asserted in both directions below. Until 2026-08-29 the package
-    # contradicted itself about SW3: a normal placement row in qreg_cpl.csv
-    # and "BLOCKED - DO NOT POPULATE" in qreg_bom_assembly.csv, both files
-    # uploaded, one instruction each. The CPL is a machine instruction and a
-    # part the BOM forbids must not be in it; the BOM row must stay, because
+    # asserted in both directions below. The CPL is a machine instruction, so
+    # a part the BOM forbids must not be in it; the BOM row must stay, because
     # that is what stops the position being discovered empty at the line.
     blocked_refs = set(json.load(
         open(os.path.join(HERE, 'qreg_components.json'))).get('_BLOCKED', {}))
@@ -755,9 +648,8 @@ def main():
             bad('CPL designators differ from the board: only in CPL %s, only '
                 'on board %s' % (sorted(set(cpl) - set(to_place)),
                                  sorted(set(to_place) - set(cpl))))
-        # both directions, named: a BLOCKED part in the CPL is the original
-        # defect; a BLOCKED part missing from the BOM is how it becomes
-        # invisible instead of merely contradictory.
+        # Both directions: a BLOCKED part in the CPL is one defect, a BLOCKED
+        # part missing from the BOM is the other.
         wrongly_placed = sorted(blocked_refs & set(cpl))
         if wrongly_placed:
             bad('the CPL tells the machine to place %s, which the BOM marks '
@@ -846,9 +738,8 @@ def main():
 
 
     # ---- the board is legended with the revision the documents use -------
-    # Three names were in play for one article: silk "rev G", documents
-    # "rev B", gbrjob "rev?". Whatever the number is, all three must be it,
-    # and the one printed in ink is the one an incoming inspection reads.
+    # The silkscreen, the title block and the gbrjob must all carry the same
+    # revision; the one printed in ink is what an incoming inspection reads.
     pcbtext = open(PCB).read()
     if '(gr_text "Kybos QREG %s"' % BOARD_REVISION not in pcbtext:
         bad('the board silkscreen does not read "Kybos QREG %s"'

@@ -1,30 +1,16 @@
 """Export a Specctra DSN for autorouting, minus the SOFT rule areas.
 
-WHY THIS EXISTS - a trap that cost a full routing cycle to find:
+KiCad's DSN exporter writes every rule area as an unconditional Specctra
+`(keepout ...)` on every layer it occupies, ignoring the area's disallow flags.
+The net-blind areas in SOFT_AREAS are therefore dropped from the routing copy
+and left to the net-aware rules in qreg.kicad_dru; AntennaKeepout is absolute
+and stays.
 
-KiCad's DSN exporter writes EVERY rule area out as an unconditional Specctra
-`(keepout ...)` on every layer it occupies, and it does this REGARDLESS of the
-area's disallow flags. AnalogCore and HVPump both carry all their flags OFF on
-purpose - they are net-blind, so switching them on would ban each section's own
-tracks, and the actual policing is done by net-aware rules in qreg.kicad_dru.
-KiCad's own DRC honours that distinction. The DSN export does not.
-
-The result is silent and looks like a router failure: freerouting is forbidden
-from placing copper anywhere in the analog sanctuary or the HV compartment, so
-+5VA, N_AV, N_CMP, N_BASE, N_COLL, N_EMIT, +18V, +HV_RAW, N_SW and N_FB all
-come back unrouted, and nothing in any log says why.
-
-So the routing copy drops the two SOFT areas and keeps AntennaKeepout, which is
-genuinely absolute - there is no legitimate copper under a radiator, and the
-router must be told so.
-
-The board on disk is NOT modified: the zones are removed from an in-memory copy
-only, and this script never calls SaveBoard. The .dru rules still police the
-imported result, so a route that wanders into the sanctuary is caught by DRC
-rather than permitted.
+The board on disk is not modified: zones are removed from an in-memory copy and
+this script never calls SaveBoard.
 
 Run with KiCad's bundled Python:
-  export_qreg_dsn.py [out.dsn]
+  export_qreg_dsn.py [out.dsn] [--fence-analog]
 """
 import os
 import re
@@ -34,16 +20,11 @@ import pcbnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BOARD = os.path.join(HERE, 'qreg.kicad_pcb')
-# Net-blind areas policed by qreg.kicad_dru - they must NOT reach the DSN,
-# where KiCad writes every rule area as an unconditional keepout. The two
-# guards were added 2026-08-28 and immediately reproduced the docstring's
-# trap: exported as hard F.Cu/In2 keepouts over the sanctuary, they made
-# the router leave the ENTIRE front end unrouted (60 connections) while
-# the trespasser check read the resulting emptiness as 'clean'.
+# Net-blind areas policed by qreg.kicad_dru. They must not reach the DSN, where
+# KiCad writes every rule area as an unconditional keepout.
 SOFT_AREAS = {'AnalogCore', 'HVPump', 'AnalogGuardF', 'AnalogGuardIn2'}
 PLANE_LAYER = 'GND'                     # In1.Cu's name on this board
 EDGE_INSET_UM = 350
-# Must match ANALOG_CORE['rect'] in gen_qreg_pcb.py.
 ANALOG_CORE_MM = (2.0, 2.0, 38.0, 42.0)   # must match gen_qreg_pcb.ANALOG_CORE
 
 
@@ -124,26 +105,21 @@ def _inset(poly, d):
 
 
 def main():
-    """Two passes, and the fence is what separates them.
+    """Export the DSN. Routing is a two-pass process.
 
-    PASS 1 (no fence): the router gets the whole board and finishes it. The
-    sanctuary is not fenced, so the analogue section's own local nets route
-    normally - but nothing stops a long haul taking the short diagonal
-    across it, and the pump clock did exactly that.
-
-    PASS 2 (--fence-analog): the offending nets are deleted from the routed
-    board, and the sanctuary is fenced on ALL THREE routable layers. The rest
-    of the board is already wiring in the DSN, so the router only has the
-    deleted nets to do - and now it must go around. Fencing on pass 1 instead
-    just starves the front end of layers and it comes back unfinished.
+    Pass 1 (no fence) routes the whole board. Pass 2 (--fence-analog) is run
+    after deleting the nets that crossed the sanctuary; the rest of the board
+    is already wiring in the DSN, so the router only redoes those, and the
+    fence forces them around. Fencing on pass 1 starves the front end of layers
+    and it comes back unfinished.
     """
     args = [a for a in sys.argv[1:] if a != '--fence-analog']
     fence = '--fence-analog' in sys.argv[1:]
     out = args[0] if args else '/tmp/qreg.dsn'
     b = pcbnew.LoadBoard(BOARD)
 
-    # Law 1: snapshot before mutation. Zone proxies break after Remove(),
-    # even for later fresh calls.
+    # Snapshot before mutation: zone proxies break after Remove(), including
+    # proxies fetched fresh afterwards.
     zones = list(b.Zones())
     dropped = []
     for z in zones:
@@ -154,47 +130,25 @@ def main():
     if not pcbnew.ExportSpecctraDSN(b, out):
         raise SystemExit(f'DSN export failed: {out}')
 
-    # SECOND DSN DEFECT, and the one that matters most.
-    # KiCad writes EVERY copper layer as "(type signal)", including In1.Cu,
-    # which this design defines as a SOLID UNBROKEN GND REFERENCE. Freerouting
-    # believes the file, not the docstring, and the first routed rev B came
-    # back with 128 segments across 36 nets on the reference plane - USB_DP
-    # and the post-x50 analogue node N_CMP among them. That plane is what the
-    # whole EMC argument rests on: a track there cuts a slot in the return
-    # path, and rev B's RED Art. 3(1)(b) assessment runs the radio and the
-    # converter together, so the re-test would be ours to pay for.
-    #
-    # Two weaker fixes were tried and are recorded so nobody repeats them:
-    #   retyping the layer to "(type power)"  -> 128 segments down to 76, not 0
-    #   adding a (wire_keepout) over the plane -> router stops connecting GND
-    #                                             pads to it, 90 unrouted
-    # The fix that works is to NOT GIVE THE ROUTER THE LAYER AT ALL. It routes
-    # a three-layer board (F.Cu / PWR / B.Cu); KiCad still fills In1 as solid
-    # GND, and every via is a through via that passes it with an anti-pad.
+    # KiCad writes every copper layer as "(type signal)", including In1.Cu,
+    # which is a solid unbroken GND reference here and must carry no tracks.
+    # Withholding the layer is the only way to enforce that: retyping it to
+    # "(type power)" or covering it with a (wire_keepout) both fail. The router
+    # sees a three-layer board (F.Cu / PWR / B.Cu); KiCad still fills In1 as
+    # solid GND, and every via passes it as a through via with an anti-pad.
     text = open(out).read()
     text = _drop_layer(text, PLANE_LAYER)
 
-    # FOURTH: the sanctuary is invisible to the router, by our own doing.
-    # SOFT_AREAS drops AnalogCore from the DSN so the router is not forbidden
-    # to place the analogue section's OWN copper - but nothing then stops a
-    # hostile net taking the short diagonal across it. The pump clock did
-    # exactly that: PUMP_A and PUMP_B ran north-east to south-west straight
-    # through the front end, vias and all, and only the .dru audit caught it.
-    #
-    # The fix is asymmetric on purpose. A keep-out on the INNER and BOTTOM
-    # layers only:
-    #   * the analogue section's own nets are all short, local and on F.Cu
-    #     (its parts are on F.Cu), so they lose nothing;
-    #   * a long haul crossing the sanctuary needs to dive to In2 or B.Cu to
-    #     get past the component field, and now it cannot, so the cheapest
-    #     path becomes going around.
-    # A keep-out on all four layers would have forbidden the front end its own
-    # copper, which is the mistake SOFT_AREAS exists to avoid.
+    # SOFT_AREAS leaves the sanctuary invisible to the router, so a long haul
+    # can take the short diagonal across the front end. The fence stops that.
+    # It is deliberately asymmetric: the analogue section's own nets are short,
+    # local and on F.Cu, while a net crossing the sanctuary must dive to In2 or
+    # B.Cu to clear the component field, so growing the inner layers makes
+    # going around the cheapest path without denying the front end its copper.
     if fence:
-        # Per-layer growth mirrors the guard rule areas the .dru enforces
-        # (AnalogGuardF +1.0 mm on F.Cu, AnalogGuardIn2 +2.0 mm on In2/PWR;
-        # B.Cu deliberately relaxed to the bare rect). Fencing only the bare
-        # rect makes the router place copper the guards then condemn.
+        # Per-layer growth mirrors the guard rule areas the .dru enforces:
+        # AnalogGuardF +1.0 mm on F.Cu, AnalogGuardIn2 +2.0 mm on In2/PWR,
+        # B.Cu relaxed to the bare rect.
         anchor = '    (keepout "" (polygon F.Cu 0'
         i = text.index(anchor)
         fences = ''
@@ -207,11 +161,9 @@ def main():
             fences += '    (keepout "" (polygon %s 0  %s))\n' % (lay, poly)
         text = text[:i] + fences + text[i:]
 
-    # THIRD DSN DEFECT. KiCad writes the boundary as the true board outline,
-    # and freerouting keeps only the NETCLASS clearance (0.15 mm) from it -
-    # not this board's 0.50 mm copper-to-edge rule. Without this, 17 GND
-    # tracks land inside the edge keepout and are reported as
-    # copper_edge_clearance, indistinguishable from U1's 15 documented ones.
+    # KiCad writes the boundary as the true board outline, and freerouting
+    # keeps only the netclass clearance (0.15 mm) from it, not this board's
+    # 0.50 mm copper-to-edge rule. Insetting the boundary is what enforces it.
     m = re.search(r'\(path pcb 0([-\d.\s]+)\)', text)
     if not m:
         raise SystemExit(f'could not find the boundary path in {out}')

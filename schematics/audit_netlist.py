@@ -1,14 +1,11 @@
 """Compare every board pad's net against schematics/qreg.net.
 
-'The netlist matches design intent' is usually asserted from the fact that DRC
-reports no schematic-parity errors. That check runs against whatever netlist is
-embedded in the board; this one re-reads qreg.net - the file the schematic
-actually exported - and diffs it pad by pad, so a board that drifted from the
-schematic cannot pass by agreeing with itself.
+DRC's schematic-parity check runs against the netlist embedded in the board;
+this diffs against qreg.net pad by pad, so a board that drifted from the
+schematic cannot pass by agreeing with itself. qreg.net is itself re-derived
+from qreg.kicad_sch first - see check_net_is_the_schematics_export().
 
-That argument only holds if qreg.net really is the schematic's export, and
-until 2026-08-29 nothing in this repo re-exported it. It does now, first
-thing in main() - see check_net_is_the_schematics_export().
+Exits 1 on any finding, or if qreg.net is stale.
 
   audit_netlist.py [board.kicad_pcb]
 """
@@ -33,11 +30,9 @@ SCH = os.path.join(HERE, 'qreg.kicad_sch')
 KICAD_CLI = os.environ.get(
     'KICAD_CLI', '/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli')
 
-# Two UUIDs, a wall clock and the ABSOLUTE PATH of the schematic are minted
-# fresh on every export and mean nothing electrically; everything else in the
-# file is content. The path matters: it is the checkout directory, so leaving
-# it in would make this gate fail for everyone whose clone is not at
-# the project root - a gate that cries wolf gets switched off.
+# Minted fresh on every export and electrically meaningless: the date, the
+# instance UUIDs, and the absolute path of the schematic (which is the checkout
+# directory, so it differs per clone). Everything else in the file is content.
 _VOLATILE = (re.compile(r'\(date "[^"]*"\)'),
              re.compile(r'\(source "/[^"]*"\)'),   # absolute path only
              re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-'
@@ -51,25 +46,11 @@ def _stable(text):
 
 
 def check_net_is_the_schematics_export():
-    """Is qreg.net actually what qreg.kicad_sch exports today?
+    """Re-export qreg.kicad_sch and check it reproduces the committed qreg.net.
 
-    THE HOLE THIS CLOSES. This module's own docstring says qreg.net is "the
-    file the schematic actually exported", and the Justfile runs it as the
-    "netlist vs qreg.net" gate - but until 2026-08-29 NOTHING IN THIS REPO
-    RE-EXPORTED IT. `grep -rn 'export netlist' Justfile schematics/` found
-    only prose. qreg.net was hand-carried: its agreement with qreg.kicad_sch
-    was asserted by nobody, so this audit, dt_lib.py and sim_pump.py could
-    all validate a schematic that no longer existed and report green.
-
-    That is not a hypothetical pairing with a second hole. ERC ran
-    --severity-error, which files a split net (a global label typo'd from
-    N_EFUSE_EN to N_EFUSE_En) as a WARNING and reports "Found 0 violations";
-    the schematic defect never touches qreg.net, so this audit could not see
-    it either. Both halves are closed now - the ERC gate asserts the whole
-    violation multiset, and the netlist is re-derived here.
-
-    KiCad's netlist export is deterministic apart from the date and the
-    instance UUIDs, so the comparison is exact once those are normalised.
+    KiCad's netlist export is deterministic apart from the volatile fields
+    normalised by _stable(), so the comparison is exact. Returns 1 if qreg.net
+    is stale, or if kicad-cli is unavailable to say either way.
     """
     import subprocess
     import tempfile

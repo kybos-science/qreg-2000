@@ -28,34 +28,23 @@ Full re-spin pipeline (each step manual; the generator only does step 1):
      there first; this old bundled Python can't import that module directly,
      hence the JSON hand-off).
   2. pcbnew.ExportSpecctraDSN(board, dsn_path) — export for autorouting.
-  3. freerouting-2.1.0.jar headless. USE THESE FLAGS - the bare -de/-do
-     invocation that used to be written here does not terminate:
+  3. freerouting-2.1.0.jar headless. ALL OF THESE FLAGS ARE MANDATORY - a
+     bare -de/-do invocation does not terminate:
        java -jar freerouting-2.1.0.jar -de board.dsn -do board.ses \
             -mp 120 -mt 1 -oit 0.01 -dct 1 -da
-     TWO TRAPS, both learned by burning 41 minutes of wall clock on a run
-     that produced nothing:
-       * -mt 1 IS MANDATORY. Freerouting prints its own warning and then
-         does it anyway: "Multi-threaded route optimization is broken and it
-         is known to generate clearance violations." Left to itself it takes
-         every core and grinds forever in the broken optimizer. Single
-         threaded is also FASTER to converge here (55 unrouted after one
-         pass vs 84) because the passes are deterministic.
-       * -mp bounds the run. Without it the auto-router finishes and the
-         OPTIMIZER runs unbounded, so the .ses is never written and there is
-         nothing in stdout to say why - the jar logs nothing at all unless
-         you redirect its output to a file and read it.
-       * -dct 1 IS ALSO MANDATORY, and it is the one that actually costs you
-         the run. -dct is the DIALOG CONFIRMATION TIMEOUT. Without it the
-         router finishes, logs "Auto-routing was completed" and
-         "Optimization was completed", and then blocks forever on a
-         confirmation dialog it cannot draw because there is no display -
-         spinning a core at 100% and never writing the .ses. The log looks
-         exactly like a completed job. -da disables the analytics client.
-         The option list is undocumented and `--help` hangs the same way; it
-         was recovered by unpacking the jar and reading the strings out of
-         app/freerouting/settings/GlobalSettings.class:
-           -da -dct -de -di -dl -do -dr -help -host -hr -im -inc -is -l
-           -mp -mt -oit -us
+       * -mt 1  single-threaded. The jar's own warning: "Multi-threaded route
+         optimization is broken and it is known to generate clearance
+         violations." It is also faster to converge here, being deterministic.
+       * -mp    bounds the run. Without it the optimizer runs unbounded and
+         the .ses is never written.
+       * -dct 1 dialog confirmation timeout. Without it the router finishes,
+         logs completion, then blocks forever on a confirmation dialog it
+         cannot draw, spinning a core and never writing the .ses.
+       * -da    disables the analytics client.
+     The option list is undocumented and `--help` hangs the same way. It is in
+     app/freerouting/settings/GlobalSettings.class:
+       -da -dct -de -di -dl -do -dr -help -host -hr -im -inc -is -l
+       -mp -mt -oit -us
      Watch the log: each pass prints "(N unrouted and M violations)". The M
      is freerouting seeing U1's pads cross the outline and is the same 15
      documented in qreg.kicad_dru 2b. N should fall to single digits within
@@ -79,7 +68,7 @@ Full re-spin pipeline (each step manual; the generator only does step 1):
      re-states it independently).
 
 Floorplan (rev B: 92 x 68 mm, 4 layers) - full zone map and the distances the
-design turns on are in the PLACE table's header comment below.
+design turns on are in docs/REVB-INTERFACE.md.
   - NW           analog sanctuary: zeners at the extreme NW corner, both
                  channels, LM393, +5VA regulator chain (43 x 40 = 17.2 cm2)
   - north edge   USB-C (opening through the NORTH wall), ESD, MCP73833
@@ -100,14 +89,11 @@ Layer stack:
          REAL and enforced twice: export_qreg_dsn.py retypes the layer to
          "power" so the autorouter will not use it, and qreg.kicad_dru rule 5
          fails DRC on any non-GND track or via that lands there anyway.
-  In2.Cu power rails AND general routing. It carries no pour, so calling it
-         "power pours only" was never true of the built board - the router
-         uses it as the third signal layer, which is what makes a 3-layer
-         routing problem out of a 4-layer stack and is exactly why In1 can be
-         held sacred. Signals here reference In1 directly, which is fine.
-         The one thing that does NOT belong here is anything whose return
-         path would have to cross a rail edge, and there are no rail pours to
-         cross.
+  In2.Cu power rails AND general routing. It carries no pour, so the router
+         uses it as the third signal layer - which is what lets In1 stay
+         sacred. Signals here reference In1 directly. Nothing whose return
+         path would have to cross a rail edge belongs here, and with no rail
+         pours there is no rail edge to cross.
   B.Cu   bottom-side routing, the charger NTC, the piezo, GND fill
 """
 
@@ -133,9 +119,9 @@ W, H = 96.0, 68.0          # board bounding box, mm  (rev B; rev A was 70 x 50)
 CHAMFER = 26.0             # NE corner chamfer leg; outline is a pentagon
 # Outline, clockwise from the NW corner. The NE corner is cut away so the
 # module's radiator - rotated 45 deg to point north-east - cantilevers over
-# open air while RETREATING back inside the 96 x 68 bounding rectangle.
-# Both chamfer vertices are CONVEX (135 deg interior), so no inside-corner
-# router radius is required; R1.00 would only be needed for a notch.
+# open air while retreating inside the 96 x 68 bounding rectangle. Both
+# chamfer vertices are convex (135 deg interior), so no inside-corner router
+# radius is required.
 OUTLINE = [(0.0, 0.0), (W - CHAMFER, 0.0), (W, CHAMFER), (W, H), (0.0, H)]
 # Board-setup copper-to-edge clearance. The GND pours are drawn inset by this
 # rather than flush with the outline; see the comment at the pour.
@@ -167,18 +153,16 @@ def _inset(poly, d):
     return out
 
 # --- U1 anchor, derived rather than typed ----------------------------------
-# With the footprint rotated 315 deg its local -y axis (the antenna) points
-# north-east, so the perpendicular distance of any local point from the
-# chamfer's outward normal is simply -v. Espressif's keep-out polygon starts
-# at local y = -5.60 (the radiator root); the pad rows stop at -5.30.
-# Fitting a 0.30 mm copper-to-edge clearance AND a 0.20 mm outline tolerance
-# inside that 0.30 mm gap is impossible - see qreg.kicad_dru rule 2b. We give
-# the 0.35 mm to the keep-out, exactly as the orthogonal rev B layout did.
+# At rot 315 the footprint's local -y axis (the antenna) points north-east, so
+# a local point's perpendicular distance from the chamfer's outward normal is
+# -v. Espressif's keep-out polygon starts at local y = -5.60 (the radiator
+# root) and the pad rows stop at -5.30; a 0.30 mm copper-to-edge clearance and
+# a 0.20 mm outline tolerance do not both fit in that 0.30 mm gap, so the
+# 0.35 mm goes to the keep-out (qreg.kicad_dru rule 2b).
 U1_EDGE_MARGIN = 0.35      # board edge sits this far SW of the radiator root
 U1_S = 5.60 - U1_EDGE_MARGIN            # 5.25 mm: anchor -> board edge
 _R2 = 2.0 ** 0.5
 U1_POS = (W - CHAMFER / 2.0 - U1_S / _R2, CHAMFER / 2.0 + U1_S / _R2)
-U1_ROT = 315.0
 
 
 def _u1(u, v):
@@ -190,25 +174,9 @@ LAYERS = 4                 # F.Cu / In1.Cu (solid GND) / In2.Cu (power) / B.Cu
 
 # ---------------------------------------------------------------------------
 # REV B FLOORPLAN.  Board frame: origin at the NW corner, +x east, +y south.
+# Annotated version: docs/img/revb-floorplan.svg (schematics/render_floorplan.py).
 #
-# Why 92 x 68 and not 88 x 60 (which would have landed the case on A7):
-# three constraints collide on the smaller board and each one alone is fatal.
-# (1) A 15 mm metal keyswitch in the SE corner cannot clear the antenna -
-#     it lands 5-10 mm from the radiator. Here it makes 15.2 mm.
-# (2) The HV generator cannot reach the >=25 mm separation the rev B brief
-#     asks for without taking the space the keyswitch needs. Here the pump is
-#     49 mm from the zeners.
-# (3) The analog sanctuary would end up back at rev A's 7.4 cm2. Here it is
-#     43 x 40 = 17.2 cm2, a 2.3x increase, which is the single most valuable
-#     thing the extra area buys.
-# 60.7 cm2 sits inside the 50.5-80 cm2 window that is simultaneously optimal
-# at Eurocircuits, Beta LAYOUT and AISLER.
-#
-# The last 2 mm of depth (66 -> 68) was spent moving the collapse key south:
-# it buys 2 mm toward the face's SE corner AND lifts the antenna clearance
-# from 14.2 to 15.2 mm, over Espressif's recommendation for the first time.
-#
-# ZONE MAP (re-floorplanned 2026-08-28 for the centred die)
+# ZONE MAP
 #   A  ANALOG SANCTUARY   (2,2)-(38,42)    zeners at the north edge, chains
 #                                          in four N-S columns, LM393 south
 #   B  POWER ENTRY        (52,0)-(90,14)   USB-C on the NORTH edge, ESD,
@@ -222,291 +190,29 @@ LAYERS = 4                 # F.Cu / In1.Cu (solid GND) / In2.Cu (power) / B.Cu
 #   H  BATTERY / SWITCH   (28,52)-(74,66)  cell, protector, RP FET, J4
 #   J  POWER SPINE        x 46-50          VBUS/VSYS/VBAT/+3V3 north<->south
 #
-# DISTANCES THE DESIGN TURNS ON (all derived from the table below)
-#   zeners -> HV pump centre        ~53 mm  (brief asks >=25; D1 (22.98,3.74)
-#                                   and D2 (8.98,3.74) to pump centre (14,57))
-#   zeners -> antenna radiator      89 mm
-#   LM393  -> HV pump centre        30 mm
-#   shield foil east limit -> radiator  43.5 mm   (rev A: 22.5)
-#   Choc nearest metal -> radiator  15.2 mm  - record and re-measure after
-#       final placement; an input to the post-integration range test, not a
-#       pass/fail line (REV-B-BRIEF.md 4.3)
-#   cell east edge (x 72) -> radiator   20 mm   (requirement >=17.6)
+# The separations the design turns on are measured off the board by
+# audit_floorplan.py and audit_analog_core.py, which run in `just pcb-verify`.
 # ---------------------------------------------------------------------------
 
-# ref -> (x, y, rot_deg) relative to board top-left.
-# J2 and U1 are re-anchored to the board edge from their bounding boxes.
-PLACE = {
-    # -- ZONE A: analog sanctuary, NW - RE-FLOORPLANNED 2026-08-28 for the
-    # centred die (owner-ruled: "if the pcb is preventing the pips from being
-    # in the center, the pcb needs rearranging"). The sanctuary's east wall
-    # moves 45 -> 38, and the 36 signal-chain parts move as ONE RIGID 90-deg
-    # CLOCKWISE rotation:  X = 30.98 - y_old,  Y = x_old - 2.26,  rot -= 90.
-    # A placement change, not a topology change: spacings, relative
-    # orientations and pin geometry all rotate together, the two channels
-    # stay exact translations of each other, and no net, value, ground
-    # reference or rail-entry structure changes. CW and not CCW: CCW would
-    # have put the zeners ~10 mm from the HV pump - a 4x degradation on the
-    # one hard aggressor - where CW keeps them ~53 mm away at the north edge.
-    # The chains now run NORTH -> SOUTH in four columns (A pair x 24.98 and
-    # 19.98, B pair x 10.98 and 5.98), zeners at the top.
-    'D1': (22.98, 3.74, 0), 'D2': (8.98, 3.74, 0),
-    'R2': (24.98, 7.74, 270), 'C3': (24.98, 11.74, 270), 'R5': (24.98, 15.74, 270),
-    'R61': (24.98, 19.74, 270), 'R62': (24.98, 23.74, 270), 'R63': (24.98, 27.74, 270),
-    'Q2': (24.98, 31.74, 270), 'R7': (24.98, 35.74, 270),
-    'R8': (19.98, 7.74, 270), 'R9': (19.98, 11.74, 270), 'C4': (19.98, 15.74, 270),
-    'C5': (19.98, 19.74, 270), 'C6': (19.98, 23.74, 270), 'R10': (19.98, 27.74, 270),
-    'R11': (19.98, 31.74, 270), 'R12': (19.98, 35.74, 270),
-    'C7': (22.48, 39.74, 270),
-    'R14': (10.98, 7.74, 270), 'C9': (10.98, 11.74, 270), 'R15': (10.98, 15.74, 270),
-    'R161': (10.98, 19.74, 270), 'R162': (10.98, 23.74, 270), 'R163': (10.98, 27.74, 270),
-    'Q3': (10.98, 31.74, 270), 'R17': (10.98, 35.74, 270),
-    'R18': (5.98, 7.74, 270), 'R19': (5.98, 11.74, 270), 'C10': (5.98, 15.74, 270),
-    'C11': (5.98, 19.74, 270), 'C12': (5.98, 23.74, 270), 'R20': (5.98, 27.74, 270),
-    'R21': (5.98, 31.74, 270), 'R22': (5.98, 35.74, 270),
-    'C13': (8.48, 39.74, 270),
-    # Re-placed (not rotated): the comparator sits in the inter-column gap at
-    # the south, inputs beside their own output nodes (C7/C13 columns),
-    # BIT_A/BIT_B leaving south-east toward U1. C8 decouples its V+ pin.
-    'U2': (15.4, 40.4, 0), 'C8': (15.4, 35.2, 0),
-    # Rail entry stays a SINGLE point, now on the SOUTH-EAST wall - the point
-    # furthest from the zeners (which are north): R66 sits OUTSIDE the wall
-    # (zone E below), +5VA_REG crosses at y ~40, then C24 -> FB1 -> +5VA with
-    # C2/C14 on two staggered rows against the south wall.
-    'C24': (36.3, 39.9, 0),
-    'FB1': (32.4, 41.3, 0), 'C2': (28.4, 39.9, 0), 'C14': (25.0, 41.3, 0),
-    # Test points: TP1 (N_AV) and TP6 (+18V) on the north row beside the
-    # zeners; TP2 beside the comparator input it probes. TP3 hangs off
-    # C7.1 just SOUTH of the wall (N_REF is whitelisted in the guard band):
-    # its 2.6 mm courtyard fits nowhere along the column side - the pocket
-    # west of the column is walled off by N_CMP's own inter-part links,
-    # and every seat between the column and Q2 was caught by the courtyard
-    # gate or the N_COLL via clearance. A test point does not get to set
-    # the topology of the node it observes (a test point
-    # does not get to set the topology of the node it observes); TP7 (+5VA)
-    # beside the rail entry; TP8/TP9 are the shield-foam GND contacts and are
-    # FROZEN by the enclosure at (30, 3) and (4, 32) - they do not move.
-    'TP1': (27.0, 3.5, 0), 'TP6': (17.5, 4.2, 0),
-    'TP2': (14.6, 31.5, 0), 'TP3': (20.5, 44.4, 0),
-    'TP7': (30.9, 37.4, 0), 'TP8': (30, 3, 0), 'TP9': (4, 32, 0),
+# PLACEMENT COMES OUT OF qreg.kicad_pcb, NOT OUT OF THIS FILE.
+#
+# The board is the source of truth for where every part sits, so this script
+# reads it rather than carrying a second copy that can disagree with it.
+# load_placement() returns board-frame coordinates: the page offset (OX, OY)
+# is removed, +x east, +y south from the NW corner.
+BOARD_FILE = os.path.join(HERE, 'qreg.kicad_pcb')
 
-    # -- ZONE B: power entry, north edge. USB-C moves to the NORTH wall, which
-    # frees the west wall entirely for board insertion (REV-B-BRIEF.md 4.2)
-    # and keeps VBUS and the charge current out of the sanctuary's half of the
-    # board.
-    # J2's x is bounded on BOTH sides now: its pads must stay east of the
-    # sanctuary (x 45) or VBUS lands inside AnalogCore, and its courtyard must
-    # leave 3 mm around H5's insert boss. x 53 is the only comfortable seat,
-    # which puts the port 5 mm east of the board centre - an input to the face
-    # composition, not something the face may move.
-    'J2': (53, 4, 0),
-    'R41': (47.5, 10, 0), 'R42': (47.5, 13, 0),     # CC1/CC2 pulldowns
-    'C15': (52, 10.5, 0),                            # VBUS bulk
-    'U7': (57.5, 10.5, 0), 'U8': (57.5, 14.5, 0),    # USBLC6 ESD pair
-    # VBUS eFuse block, landed 2026-08-29 by add_vbus_efuse.py (owner-approved;
-    # derivation docs/EU-COMPLIANCE.md 4.7.9). NOT in the pocket east of U8 at
-    # x 65.4, which is where it obviously belongs and where it cannot go: that
-    # pocket is pinched between the +3V3 F.Cu diagonal with its via stub and
-    # the VSYS F.Cu diagonal, and U12's pad columns have no via escape through
-    # either in any of the four rotations. The 0603s are ROTATED 90 so two
-    # columns fit either side of U12 in 6.5 mm; TI SLVSE57C section 11.1 wants
-    # R_ILM and the EN divider at their pins, so flanking columns are the
-    # datasheet's requirement rather than a preference.
-    'U12': (45.2, 17.0, 0),
-    'R65': (42.7, 12.2, 90), 'R67': (42.7, 15.6, 90),
-    'C48': (42.7, 19.0, 90),
-    'R64': (47.6, 15.6, 90), 'C49': (47.6, 19.0, 90),
-    # Charger + power path, in the corridor between the sanctuary's east wall
-    # and the module. Q1/D3/R27 sit here, NOT in the north-east wedge: Q1 is
-    # the power-path PMOS and its drain is VBAT, which comes up from the cell
-    # in the south. Putting it beside the antenna would drag the battery rail
-    # across the whole board.
-    'U3': (52, 18, 0), 'Q1': (60, 18.5, 0), 'D3': (65, 18.5, 0),
-    'R27': (65, 22, 0),
-    'R43': (47.5, 22, 0), 'R46': (51, 22, 0), 'R47': (54.5, 22, 0),
-    'R58': (58, 22, 0), 'R59': (61.5, 25, 0),
-    # 3V3 LDO in the north-east wedge, between the chamfer and the module's
-    # north-west facet: the shortest possible +3V3 run to U1, and the wedge is
-    # otherwise dead board. Linear, so nothing switching goes near the radio.
-    'U4': (67.5, 6.5, 0), 'C16': (71, 9.5, 0), 'C17': (67, 10.5, 0),
 
-    # -- ZONE C: MCU support
-    # Everything here faces U1's SOUTH-WEST facet - the pin row opposite the
-    # antenna - so no MCU signal has to travel around the module. The block is
-    # x 72-95, y 23-46: the pips own x 46-71 and the collapse key owns y 47+.
-    'SW1': (78, 32.5, 0), 'SW2': (78, 40, 0),
-    'C21': (73.5, 23.5, 0), 'C22': (83, 27, 0),     # module decoupling
-    'R13': (87, 24.5, 0), 'R23': (91, 28, 0),       # tucked under the chamfer
-    'C20': (86, 34, 0), 'R32': (86, 41, 0), 'R33': (90, 41, 0),
-    'TP4': (93.5, 41, 0), 'TP5': (92, 36, 0),
-    # Added 2026-08-29, pre-fab. TP10/11/12 are channel B's copies of channel
-    # A's TP1/TP2/TP3 - a symmetry repair, see docs/CHANNEL-SYMMETRY.md.
-    # TP10 is the EXACT -14.000 mm mirror of TP1, because the two channels are
-    # a pure translation of each other by that vector. TP11 and TP12 are NOT
-    # at their mirror points and that is recorded rather than glossed: TP2's
-    # mirror is x = 0.600, which is off the west edge, and TP3's mirror sits
-    # on the far side of an N_CMP2 diagonal that an F.Cu stub cannot cross.
-    'TP10': (13.000, 3.500, 0),
-    'TP11': (1.700, 29.500, 0),
-    'TP12': (10.344, 41.925, 0),
-    # UART0 out of the module. Pads 30/31 (RXD0/TXD0) were unrouted and
-    # USB-CDC was the only console on the board.
-    'TP14': (86.750, 22.350, 0),
-    'TP15': (89.500, 21.950, 0),
+def load_placement():
+    """ref -> (x_mm, y_mm, rot_deg, flipped) for every footprint on the board."""
+    b = pcbnew.LoadBoard(BOARD_FILE)
+    out = {}
+    for fp in b.GetFootprints():
+        p = fp.GetPosition()
+        out[fp.GetReference()] = (pcbnew.ToMM(p.x) - OX, pcbnew.ToMM(p.y) - OY,
+                                  fp.GetOrientationDegrees(), fp.IsFlipped())
+    return out
 
-    # -- ZONE D: radio, rotated 45 deg into the chamfered NE corner. Position
-    # and rotation are DERIVED (U1_POS / U1_ROT above), not typed: the module
-    # body sits flush with the chamfer and the radiator cantilevers 5.55 mm
-    # over open air, retreating 4.16 mm back inside the bounding rectangle on
-    # BOTH the north and east edges. That retreat is what stops the antenna
-    # buying case width.
-    'U1': (U1_POS[0], U1_POS[1], U1_ROT),
-
-    # -- ZONE E: die pips. Quincunx centre (50.5, 37.8), pitch 17 - the die
-    # is CENTRED on the face: 50.5 = sanctuary_east 38 + 1.5 (foil cover)
-    # + 0.8 (aperture off the foil) + 1.7 (aperture radius) + 8.5 (pitch/2),
-    # and the enclosure shifts the board 2.5 mm west in the cavity (x_off
-    # 5.70 -> 3.20, change A8, case.scad) so board 50.5 = model 53.70, the
-    # exact face centre. The LEDs stay UNDER the pips (no light guides).
-    'LED5': (42, 29.3, 0), 'LED3': (59, 29.3, 0), 'LED4': (50.5, 37.8, 0),
-    'LED2': (42, 46.3, 0), 'LED6': (59, 46.3, 0),
-
-    # -- ZONE F: collapse key
-    # Cap is 17.5 x 16.5 mm (Choc 1u). Seated so the CAP EDGE - the line the
-    # eye actually reads - lands 5.5 mm from the east inner wall and 6.0 mm
-    # from the south inner wall, at the ordinary 1.5 mm board-to-wall gaps the
-    # antenna no longer forbids.
-    # A1', LANDED ON THE BOARD 2026-08-28 AND OWNER-APPROVED. Was
-    # (82.5, 55.0). The coordinate is DERIVED and may not be rounded: the
-    # keycap's proportion to the face's south-east corner, 8.10 : 9.90 =
-    # 0.8182, is held by sliding the key along that corner's diagonal at
-    # 50.71 deg - 5.000 south AND 4.091 east. enclosure/SPEC.md 6.5, 7.6.
-    'SW3': (86.59, 60.0, 0),
-
-    # -- ZONE G: HV generator, ground-fenced. The output RC (R1/C1) sits INSIDE
-    # the fence so what leaves the compartment is already filtered.
-    # The 7-stage Dickson, laid out IN LADDER ORDER as a serpentine so the
-    # chain is a physical chain: the node between each diode pair is exactly
-    # where its flying cap sits, and no intermediate node runs more than one
-    # pitch. Stage voltages climb ~2.8 V a row, so the top of the ladder and
-    # the bottom never end up adjacent.
-    'FB2': (5, 50, 0), 'C47': (9.5, 50, 0),
-    'D6': (14, 50, 0), 'C40': (18.5, 50, 0), 'D7': (23, 50, 0),
-    'C41': (5, 54, 0), 'D8': (9.5, 54, 0), 'C42': (14, 54, 0),
-    'D9': (18.5, 54, 0), 'C43': (23, 54, 0),
-    'D10': (5, 58, 0), 'C44': (9.5, 58, 0), 'D11': (14, 58, 0),
-    'C45': (18.5, 58, 0), 'D12': (23, 58, 0),
-    'C46': (7.5, 62, 0), 'D13': (12.5, 62, 0),
-    # pump output: reservoir, HF decoupling, then the RC out to +18V, so what
-    # leaves the fence is already filtered.
-    'C19': (17.5, 62, 0), 'C23': (22, 62, 0), 'R1': (25.5, 62, 0),
-    'C1': (10, 65.5, 0),
-
-    # -- ZONE H: battery, protection, master-switch interface.
-    # J3 and J4 are S2B-PH-SM4-TB: ZERO through-hole pads (verified against the
-    # footprint), so nothing protrudes below the board. Combined with the
-    # rocker aperture sitting below the board underside, rev A's F5 collision
-    # becomes geometrically impossible rather than merely cleared.
-    'J3': (34, 60.5, 0), 'J4': (68, 60.5, 0),
-    # Reverse-polarity FET and the protector sit between J3 and everything
-    # else. Physical order west->east follows the electrical order so the
-    # cell's current path is a straight line and the loop the rocker's wire
-    # pair closes with it stays small.
-    'Q4': (30, 51, 0), 'R50': (34, 51, 0), 'C28': (38, 51, 0),
-    'U9': (44, 51, 0), 'Q5': (50, 51, 0),
-    'R52': (56, 51, 0), 'C29': (60, 51, 0), 'R53': (64, 51, 0), 'C25': (70, 51, 0),
-    'R48': (50, 55.5, 0), 'R49': (54, 55.5, 0), 'C27': (58, 55.5, 0),
-    # Reverse-cell clamp across U9's supply (anode BATT_NEG, cathode
-    # N_PROT_VDD), beside the protector it protects.
-    'D14': (46, 55.5, 0),
-
-    # -- ZONE E (cont): pip driver and the 5 V UI rail.
-    # U10 stands VERTICAL (rot 0) in the strip the sanctuary vacated, its
-    # EAST column (pins 15-28) carrying every connected channel toward the
-    # pips (the schematic's channel remap - see gen_qreg_sch.py). It cannot
-    # sit at the wall itself: at rot 0 the west pads land 3.05 mm west of the
-    # origin, and AnalogGuardF bans non-sanctuary copper west of x 39, so
-    # x = 42.7 puts the west pads at 39.65 with 0.65 mm to spare - and the
-    # west column carries only GND, N_REXT and unconnected spares anyway.
-    'U10': (42.7, 37.8, 0),
-    # N_REXT's resistor right at pin 1 (west column, north end), clear of the
-    # guard; the +3V3-side support (VDD decouple, I2C pullups, RESET pullup)
-    # in one row along U10's north-east shoulder, between the NW/NE pips.
-    'R54': (40.2, 31.5, 0),
-    'C30': (45.6, 31.9, 0), 'R57': (48.6, 31.9, 0), 'R55': (51.6, 31.9, 0),
-    'R56': (54.6, 31.9, 0),
-    # C34 is the LM2775's FLYING CAP - against pins 2/3 on the west face; the
-    # input and output caps follow their own pins east, and C31 (the +5V0_UI
-    # bulk that used to sit alone in the pip field) joins the cluster.
-    'U11': (54, 42, 0), 'C34': (50, 42, 0), 'C33': (58, 42, 0),
-    'C32': (62, 42, 0), 'C31': (66, 42, 0),
-    # The 2 MHz filter into the analogue rail sits JUST OUTSIDE the east wall
-    # at the +5VA_REG crossing (y ~44), so unfiltered +5V0_UI never enters
-    # the sanctuary: its east pad (+5V0_UI) stays east of the F.Cu guard at
-    # x 39; only the filtered +5VA_REG crosses the wall to C24.
-    'R66': (40.6, 43.8, 0),
-
-    # Charger thermistor: BOTTOM SIDE, over the cell pocket, pressed to the
-    # cell face by a compliant pad in the bay ceiling.
-    # RT1 must be pressed to the CELL, and the cell may not come north of
-    # y = 30 (radiator clearance, see the interface table), so the thermistor
-    # goes south with it rather than staying beside the charger.
-    # A4, LANDED ON THE BOARD 2026-08-28 AND OWNER-GRANTED. Was (50, 45).
-    # The 2026-08-28 bay re-layout moved the cell pocket 8 mm west and 3
-    # north, which left the gap pad's south margin inside the pocket at
-    # 1.00 mm; at (45, 37) it is 9.00 mm and the pad presses well inside the
-    # cell face. REVB-INTERFACE.md 3.
-    'RT1': (45.0, 37.0, 0),
-
-    # Piezo: BOTTOM SIDE, south-centre, venting through the south wall beside
-    # the rocker aperture.
-    # It was under the collapse key until DRC found the reason it cannot be:
-    # the Kailh Choc's three NPTH mounting holes and two PTH pins go straight
-    # THROUGH the board, so a bottom-side part under the key lands on them.
-    # A courtyard check comparing same-side footprints cannot see that - and
-    # mine did not.
-    # Here it is 53 mm from the radiator (a piezo disc contains metal), 3.5 mm
-    # clear of the cell bay's south edge, 8.7 mm clear of the rocker's
-    # under-board volume, and 12 mm from the south wall for the duct.
-    'BZ1': (32, 60, 0),
-
-    # -- ZONE F (cont): collapse button support
-    'R37': (73, 45, 0), 'R38': (77, 45, 0), 'C26': (81, 45, 0), 'D5': (85, 45, 0),
-    'R34': (89, 45, 0),
-}
-
-# Footprints mounted on the BACK of the board.
-BACK_SIDE = {'RT1', 'BZ1'}
-
-# M2 clearance holes. The old NE hole (89,3) is inside the chamfered void and
-# is gone; nothing replaces it, because every seat in that quadrant is inside
-# 15 mm of the radiator and an M2 brass insert is METAL. The two that flank the
-# corner are placed on the 15 mm circle deliberately:
-#   H5 (63, 4.5)  -> 15.99 mm from the nearest radiator vertex
-#   H3 (93, 32)   -> 15.44 mm
-# (Both re-measured out of qreg.kicad_pcb by audit_floorplan.py on 2026-08-29.
-#  This comment used to say "H3 (93, 30) -> 16.55", which is neither the
-#  coordinate three lines below nor the distance the audit reports.)
-# Between them the board perimeter carries NO fastener for 42.7 mm, which is
-# the span the lid must bridge with a NON-METALLIC rib or snap.
-# None is aimed at the cell, and none passes through the rocker's under-board
-# volume (board x 45.2-58.8, y 57.1-72.3).
-MOUNTING_HOLES = [(3, 3), (3, 65), (93, 32), (93, 65), (63, 4.5)]
-# FID3 MOVED (93,55) -> (93,50.5) ON THE BOARD, 2026-08-28, as a consequence
-# of A1'. At (93,55) the 1 mm target sat 0.2515 mm from SW3's pad 2 against a
-# 0.60 mm rule and shared its solder-mask aperture with it. This table is NOT
-# what the board is built from - qreg.kicad_pcb is - but a stale coordinate in
-# a generator is a loaded gun, not a documentation defect: anyone who runs
-# this file gets the DRC violation back, and gets it silently, because the
-# board would be regenerated and the old number would look authoritative.
-# Corrected here, and the whole table is now cross-checked against the
-# board by test_place_matches_board.py, which runs in `just pcb-verify`.
-FIDUCIALS = [(3, 45), (46, 3), (93, 50.5)]
-
-# Reserved, both sides: a NON-METALLIC support post for the unfastened corner.
-# Plastic, so the 15 mm metal rule does not apply; it is 16.6 mm out anyway.
-SUPPORT_POST = (70.0, 20.0, 4.0)   # x, y, keep-clear diameter; 2.83 mm to the
-# nearest courtyard (D3), 3.04 mm to the module body, 14.49 mm to the radiator.
 
 # --- Rule areas ------------------------------------------------------------
 # AnalogCore: flags deliberately OFF (net-blind flags would ban the analog
@@ -609,39 +315,6 @@ def load_netmap():
     return netmap
 
 
-def antenna_direction(fp):
-    """Unit-ish vector from pad centroid toward bbox center = away from pins
-    (for modules: toward the antenna; for connectors: toward the opening)."""
-    pads = list(fp.Pads())
-    cx = sum(p.GetPosition().x for p in pads) / len(pads)
-    cy = sum(p.GetPosition().y for p in pads) / len(pads)
-    bb = fp.GetBoundingBox()
-    return (bb.GetCenter().x - cx, bb.GetCenter().y - cy)
-
-
-def orient_toward(fp, target):
-    """Rotate fp so its pad-free end points toward target
-    ('left'/'right'/'up'/'down'). 'up' is what puts the USB-C opening through
-    the north wall in rev B."""
-    best, best_score = 0, None
-    for deg in (0, 90, 180, 270):
-        set_rot(fp, deg)
-        dx, dy = antenna_direction(fp)
-        score = {'right': dx, 'left': -dx, 'down': dy, 'up': -dy}[target]
-        if best_score is None or score > best_score:
-            best, best_score = deg, score
-    set_rot(fp, best)
-    return best
-
-
-def fab_top(fp):
-    """Topmost F.Fab coordinate of a footprint, in internal units, or None.
-    F.Fab is the part's real body outline; F.SilkS and the courtyard are not."""
-    tops = [g.GetBoundingBox().GetTop() for g in fp.GraphicalItems()
-            if g.GetLayer() == pcbnew.F_Fab]
-    return min(tops) if tops else None
-
-
 def parse_args(argv):
     out, force = DEFAULT_OUT, False
     args = list(argv)
@@ -692,8 +365,16 @@ def main():
         board.Add(ni)
         nets[name] = ni
 
+    place = load_placement()
+    # Underscore keys in COMPONENTS are sourcing pseudo-parts, not footprints.
+    refs = [r for r in COMPONENTS if not r.startswith('_')]
+    missing = sorted(set(refs) - set(place))
+    if missing:
+        raise SystemExit('not on %s: %s' % (BOARD_FILE, ', '.join(missing)))
+
     unmatched = []
-    for ref, (x, y, rot) in PLACE.items():
+    for ref in refs:
+        x, y, rot, flipped = place[ref]
         lib, symname, value, fpid, lcsc = COMPONENTS[ref]
         fplib, fpname = fpid.split(':')
         # 'kybos' is the project's own vendored library (third-party
@@ -712,34 +393,18 @@ def main():
         if lcsc:
             fp.SetField('LCSC', lcsc)
         board.Add(fp)
-        if ref == 'U1':
-            set_rot(fp, U1_ROT)   # antenna toward the NE, over the chamfer void
-            # 315 deg is a NON-CARDINAL rotation and therefore a CPL
-            # rotation-error class a 0/90 board does not have: confirm the
-            # fab's CPL convention before release (see docs/REVB-INTERFACE.md).
-        elif ref == 'J2':
-            orient_toward(fp, 'up')
-        else:
-            set_rot(fp, rot)
+        # Flip BEFORE setting the orientation: a flip mirrors the angle, so
+        # the board's own value only survives if it is applied afterwards.
+        # U1 sits at a NON-CARDINAL 315 deg, which is a CPL rotation-error
+        # class a 0/90 board does not have - confirm the fab's CPL convention
+        # before release (docs/REVB-INTERFACE.md).
         fp.SetPosition(vec(x, y))
-        if ref in BACK_SIDE:
+        if flipped:
             try:
                 fp.Flip(fp.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
             except (AttributeError, TypeError):
                 fp.Flip(fp.GetPosition(), True)
-        # edge anchoring
-        if ref == 'J2':   # rev B: NORTH edge. Receptacle face 1.0 mm proud of
-            # the board edge so it lands within 1.0-1.5 mm of the case's outer
-            # skin - a USB-C plug inserts ~6.5 mm and its overmould is wider
-            # than the opening, so this edge is PINNED to the north wall.
-            # Anchored on F.Fab, NOT GetBoundingBox(): the bounding box is
-            # inflated by silkscreen, and anchoring a mechanical interface to
-            # a cosmetic layer is how a connector ends up 2.8 mm from where
-            # the enclosure expects it.
-            top = fab_top(fp)
-            if top is None:
-                raise SystemExit('J2 has no F.Fab outline to anchor to')
-            fp.Move(pcbnew.VECTOR2I(0, mm(OY - 1.0) - top))
+        set_rot(fp, rot)
         # pad -> net
         for pad in fp.Pads():
             num = pad.GetNumber()
@@ -761,7 +426,11 @@ def main():
                 continue
             pad.SetNet(nets[net])
 
-    for i, (x, y) in enumerate(MOUNTING_HOLES, 1):
+    holes = [place['H%d' % i][:2] for i in range(1, 1 + sum(
+        1 for r in place if re.fullmatch(r'H\d+', r)))]
+    fids = [place['FID%d' % i][:2] for i in range(1, 1 + sum(
+        1 for r in place if re.fullmatch(r'FID\d+', r)))]
+    for i, (x, y) in enumerate(holes, 1):
         fp = pcbnew.FootprintLoad(f'{FP_DIR}/MountingHole.pretty', 'MountingHole_2.2mm_M2')
         fp.SetReference(f'H{i}')
         fp.SetValue('M2')
@@ -773,7 +442,7 @@ def main():
         # the pad is what makes the pours respect the drill.
         for pad in fp.Pads():
             pad.SetLocalClearance(mm(0.3))
-    for i, (x, y) in enumerate(FIDUCIALS, 1):
+    for i, (x, y) in enumerate(fids, 1):
         fp = pcbnew.FootprintLoad(f'{FP_DIR}/Fiducial.pretty', 'Fiducial_1mm_Mask2mm')
         fp.SetReference(f'FID{i}')
         fp.SetValue('Fiducial')
@@ -964,7 +633,7 @@ def main():
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
 
     pcbnew.SaveBoard(out, board)
-    print(f'wrote {out}: {len(PLACE)} footprints + {len(MOUNTING_HOLES)} holes')
+    print(f'wrote {out}: {len(refs)} footprints + {len(holes)} holes')
     print('REMINDER: this board is UNROUTED. Pipeline steps 2-9 in the module')
     print('docstring are still ahead of you, and qreg.kicad_pro netclasses must')
     print('be restored after every SaveBoard.')

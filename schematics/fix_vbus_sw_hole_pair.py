@@ -1,28 +1,20 @@
-"""Remove the VBUS_SW via that lands 0.018 mm from an existing one.
+"""Removes the VBUS_SW via that lands 0.0184 mm from an existing one.
 
-ALREADY APPLIED - 2026-08-29, commit 7aad8fc. HISTORICAL one-off record, not
-a step to run. It requires all four targets to match to 1e-4 mm and exits 2
-with "REFUSING:" otherwise; the via it removes is already gone, so a re-run
-refuses. Note it hard-codes an absolute path to this checkout.
+APPLIED. This is a record, not a step: it is not in route_pipeline.sh and a
+re-route discards its copper. It requires all four targets to match to
+1e-4 mm and exits 2 with "REFUSING:" otherwise, so a re-run refuses. It
+hard-codes an absolute path to this checkout.
 
-WHAT IS WRONG. add_vbus_efuse.py routed Q1's gate onto VBUS_SW by dropping a
-NEW via at (104.600, 58.250) and hopping to it on F.Cu from the pre-existing
-autorouter via at (104.816, 58.0161). The two centres are 0.3184 mm apart and
-both drills are 0.30 mm, so there is 0.0184 mm of laminate between the holes -
-against this board's own declared min_hole_to_hole of 0.25 mm. The drill breaks
-into the neighbouring hole; the barrels cannot be plated as two vias.
+The pair: a via at (104.600, 58.250) and the autorouter via at
+(104.816, 58.0161), centres 0.3184 mm apart with 0.30 mm drills, leaving
+0.0184 mm of laminate against a declared min_hole_to_hole of 0.25 mm. Both
+vias are on the same net, so every net-scoped clearance test is satisfied;
+hole_to_hole is not net-scoped and KiCad files it at warning severity.
 
-WHY NOTHING CAUGHT IT. The two vias are on the SAME NET, so every clearance
-test - the router's own exact-geometry free-space test included - is correctly
-satisfied at zero separation. hole-to-hole is the one constraint that is not
-net-scoped, and KiCad 10 files it as a WARNING, so `just pcb-verify`, which
-counts errors, went green with the defect on the board.
-
-THE FIX. Delete the new via and the two F.Cu stubs that reach it (both stubs
-lie inside the surviving via's own 0.6 mm land, so they carry nothing), and
-walk the B.Cu run to the surviving via instead. The replacement copper is
-entirely inside the union of the two vias' existing lands, so no clearance
-anywhere on the board can get worse.
+The fix deletes the new via and the two F.Cu stubs reaching it (both lie
+inside the surviving via's own 0.6 mm land) and walks the B.Cu run to the
+surviving via. The replacement copper is entirely inside the union of the two
+vias' existing lands.
 
 Run:  <kicad python> schematics/fix_vbus_sw_hole_pair.py [--inject-<n>]
       then schematics/restore_qreg_pro.py, then DRC.

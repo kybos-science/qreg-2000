@@ -16,36 +16,18 @@ mkdir -p "$OUT"
 # object centre, for the cameras
 CX=53.7; CY=39.7; CZ=10.9; H_TOP=26.0
 
-# WHY THIS FUNCTION LOOKS LIKE THIS. It used to be one pipeline:
-#
-#   "$OSC" ... case.scad 2>&1 | grep -Ei "error|warning" | grep -v ... || true
-#
-# which could not fail. Three separate reasons, and all three were live:
-#   * `$?` after a pipe is the LAST command's status, so openscad's exit code
-#     was thrown away before anything could look at it;
-#   * `|| true` then discarded even that;
-#   * and there is no `set -e`, so nothing downstream cared either way.
-# The assertion text WAS printed - among the Fontconfig noise - and the
-# script went on to print "done." and exit 0.
-#
-# That is not cosmetic, because OPENSCAD STILL WRITES THE PNG WHEN AN ASSERT
-# FAILS. On 2026-08-29 `./render_views.sh south` aborted on the `se` pass
-# with "SOUTH SEAT CONFLICT" and overwrote img/south-se.png with a single-
-# colour cream field, exit 0, "done." Anyone following the documented
-# regeneration silently destroyed a picture SPEC.md cites.
-#
-# So: capture the status, keep the log, print the interesting lines, and
-# DELETE THE OUTPUT AND FAIL on an error - a blank file is worse than no
-# file, because a blank file still looks like a render.
+# Captures openscad's status, keeps the log, prints the interesting lines, and
+# DELETES THE OUTPUT AND FAILS on an error. OpenSCAD still writes the PNG when
+# an assert fails, so a failed render otherwise leaves a plausible-looking
+# single-colour image behind. Never pipe openscad into grep here: `$?` after a
+# pipe is the last command's status, and openscad's is what matters.
 FAILED=""
 r() {  # r <name> <camera> <colorscheme> <extra -D args...>
   n=$1; cam=$2; cs=$3; shift 3
   echo "  -> $OUT/$n.png"
   log=$(mktemp "${TMPDIR:-/tmp}/kybos-render.XXXXXX")
-  # No `set +e`/`set -e` dance here: this script runs under `set -u` ONLY, so
-  # a non-zero status is already not fatal, and turning errexit ON at the end
-  # of this function would silently leave it on for everything after the first
-  # render. `rc` is captured directly.
+  # Runs under `set -u` only, so a non-zero status is not fatal and `rc` is
+  # captured directly.
   "$OSC" -o "$OUT/$n.png" $SZ --camera="$cam" --colorscheme="$cs" \
          --projection=p --preview "$@" case.scad >"$log" 2>&1
   rc=$?
@@ -72,33 +54,26 @@ sel face && r face "$CX,$CY,$CZ,0,0,0,250" "Tomorrow Night" \
 #     The polarity flipped once on 2026-08-28 (this used to be the A1' branch)
 #     and the ground moved under it again on 2026-08-29 when A1' LANDED on the
 #     board. `sw3_prop=false` no longer selects a different SW3 position -
-#     qreg.kicad_pcb has SW3 at (86.59,60), so both branches of `sw3` are the
-#     same point - and it is kept here only because it is harmless and states
-#     the intent. What this picture still shows, and the reason to keep it, is
-#     cap_style="baseline": a 22.0 x 21.0 key on the wordmark baseline with the
-#     horizon rule run through it, the alternative to the shipping "tight"
-#     lockup. It is a TYPE decision now, not a board ask. SPEC 7.6.
+#     What this picture shows is cap_style="baseline": a 22.0 x 21.0 key on
+#     the wordmark baseline with the horizon rule run through it, the
+#     alternative to the shipping "tight" lockup. SPEC 7.6.
 sel face && r face-fallback "$CX,$CY,$CZ,0,0,0,250" "Tomorrow Night" \
     -D 'part="assembly"' -D 'sw3_prop=false' -D 'cap_style="baseline"'
 
-# 2c. THE FOUR CORNERS, close. This is a STANDING view, not a one-off.
-#     The bevel stack is five offset profiles against a radiused wall and
-#     its corners are where such a stack diverges from itself; a wide hero
-#     flatters exactly that. The owner found the se_post defect by zooming
-#     into a hero shot, which is a thing the render set should make
-#     unnecessary. Four crops distinguish the two failure modes on sight:
-#     all four bad = the plan corner radius; one bad = furniture punching
-#     through the shell at that corner.
+# 2c. THE FOUR CORNERS, close. The bevel stack is five offset profiles
+#     against a radiused wall and its corners are where such a stack diverges
+#     from itself. Four crops separate the two failure modes on sight: all
+#     four bad = the plan corner radius; one bad = furniture punching through
+#     the shell at that corner.
 for c in "se 104.8 2.6 45" "sw 2.6 2.6 315" "nw 2.6 76.8 225" "ne 104.8 76.8 135"; do
   set -- $c
   sel corners && r "corner-$1" "$2,$3,$H_TOP,64,0,$4,58" "Tomorrow Night" \
       -D 'part="assembly"'
 done
 
-# 2c-bis. THE SE CORNER, FALLBACK. Same story as 2b: corner-se above renders
-#     the shipping key (tight, 2.60 mm off the face edge) and this one renders
-#     the baseline alternative at the same corner. Since A1' landed the
-#     sw3_prop flag no longer moves anything here either; the cap style does.
+# 2c-bis. THE SE CORNER, FALLBACK. corner-se above renders the shipping key
+#     (tight, 2.60 mm off the face edge); this renders the baseline
+#     alternative at the same corner. Only the cap style differs.
 sel corners && r corner-se-fallback "104.8,2.6,$H_TOP,64,0,45,58" "Tomorrow Night" \
     -D 'part="assembly"' -D 'sw3_prop=false' -D 'cap_style="baseline"'
 
@@ -113,23 +88,12 @@ sel die && r die-print "53.7,-39.7,1.5,58,0,28,78" "Cornfield" \
 sel deck && r deck-edge "53.7,79.4,21.0,74,0,180,42" "Tomorrow Night" \
     -D 'part="assembly"'
 
-# 2e-bis. THE GREEK LINE'S DEBOSS DEPTH, at both candidate values.
-#     This REPLACES img/greek-depth-study.png, which was a two-panel
-#     composite with NO GENERATOR ANYWHERE IN THIS REPO OR ITS HISTORY: it
-#     was the one file in img/ that render_views.sh did not produce, nothing
-#     but SPEC.md ever mentioned it, and no Justfile recipe, .scad, .py or
-#     .sh could rebuild it. It also carried no labels, so the only thing
-#     telling a reader which panel was the product was a caption in SPEC.md
-#     -- and that caption INVERTED on 2026-08-29 when cut_dark went 0.25 ->
-#     0.45. An unlabelled picture, an inverted caption, and no command that
-#     could correct either.
-#
-#     So the study is now two separate renders at the same camera, named
-#     after the depth they show, and both rebuildable. The Greek line is the
-#     only element on the face that reads by SHADOW ALONE (its floor is above
-#     the Z 0.60 filament swap, so it prints in body colour), which is why it
-#     gets a raking camera and its own view group at all.
-#       045 = cut_dark as built, owner approved 2026-08-29 (case.scad 883)
+# 2e-bis. THE GREEK LINE'S DEBOSS DEPTH, at both candidate values, as two
+#     separate renders at the same camera named after the depth they show.
+#     The Greek line is the only element on the face that reads by SHADOW
+#     ALONE - its floor is above the Z 0.60 filament swap, so it prints in
+#     body colour - hence the raking camera and its own view group.
+#       045 = cut_dark as built (case.scad)
 #       025 = the superseded value, kept so the decision stays legible
 for cfg in "045 0.45" "025 0.25"; do
   set -- $cfg
@@ -181,23 +145,15 @@ for cfg in "sw true" "c false"; do
       -D 'sw3_prop=false' -D 'cap_style="baseline"'
 done
 
-# 3b. THE WALL COMPARISON, for the owner's 2026-08-28 question. Two candidate
-#     seats, same two cameras each, so they can be compared in place rather
-#     than in a table. SPEC.md 6.3 has the analysis and the recommendation;
-#     the choice of wall is the owner's and is still open.
+# 3b. THE WALL COMPARISON. Two candidate rocker seats, same two cameras each,
+#     so they can be compared in place rather than in a table. SPEC.md 6.3 has
+#     the analysis; the choice of wall is open.
 #       east  — y 34.0, the board as built, needs nothing from anyone
 #       west  — x 27.0, the baseline, needs board ask A3
-#     THE CAP STYLE IS NOW PASSED EXPLICITLY, and that is a bug fix. It used
-#     to be appended by an unquoted command substitution:
-#         $([ "$2" = "e" ] || echo "-D sw3_prop=false -D cap_style=baseline")
-#     The shell word-splits that, so OpenSCAD received `cap_style=baseline`
-#     with NO QUOTES and evaluated `baseline` as a VARIABLE, not a string:
-#         WARNING: Ignoring unknown variable 'baseline'
-#     cap_style came out `undef`, so img/rocker-west-hero.png was never the
-#     baseline lockup it claimed to be. Nothing saw it, because r() discarded
-#     openscad's status and the warning scrolled past in the Fontconfig noise
-#     -- the same hole that let south-se.png ship blank. Found by the new
-#     gate on its first full run, 2026-08-29.
+#     THE CAP STYLE IS PASSED EXPLICITLY, never through a command
+#     substitution: the shell word-splits an unquoted one, and OpenSCAD then
+#     evaluates `baseline` as an unknown VARIABLE rather than a string,
+#     leaving cap_style undef with only a warning.
 for cfg in "east e false tight true" "west sw true baseline false"; do
   set -- $cfg
   sel walls && r "rocker-$1-hero" "$CX,$CY,$CZ,62,0,25,330" "Tomorrow Night" \

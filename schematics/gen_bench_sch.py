@@ -25,8 +25,7 @@ import sys
 import uuid
 
 import os
-sys.path.insert(0, os.environ.get('SEXP_PARSER_DIR',
-    os.path.expanduser('~/.claude/plugins/cache/kicad-happy/kicad-happy/2.1.0/skills/kicad/scripts')))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sexp_parser import parse, find_all, find_first
 
 LIB_DIR = '/Applications/KiCad/KiCad.app/Contents/SharedSupport/symbols/'

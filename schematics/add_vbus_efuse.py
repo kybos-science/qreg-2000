@@ -1,34 +1,21 @@
-"""Insert the VBUS eFuse (U12 + C48/C49/R64/R65/R67) into the routed board.
+"""Inserts the VBUS eFuse (U12 + C48/C49/R64/R65/R67) into the routed board.
 
-ALREADY APPLIED - 2026-08-29, commit 66d3f4d. This is a HISTORICAL one-off
-record, not a step to run. It is safe to invoke only because step 1 matches
-track segments by exact endpoint and raises SystemExit if any of them is
-missing; since those cuts were made, a re-run aborts before writing. Kept so
-the surgery is auditable, not so it can be repeated.
+APPLIED. This is a record, not a step: it is not in route_pipeline.sh and a
+re-route discards its copper. Step 1 matches track segments by exact endpoint
+and raises SystemExit if any is missing, so a re-run aborts before writing.
 
-Owner-approved 2026-08-29. The derivation is docs/EU-COMPLIANCE.md 4.7.9; this
-file is the surgery.
+Derivation: docs/EU-COMPLIANCE.md 4.7.9.
 
-WHY A SCRIPT AND NOT THE GENERATOR. gen_qreg_pcb.py rebuilds the board from
-scratch and destroys the routing, so a six-part insertion into a routed board
-is an EDIT, the same way stitch_qreg.py and lift_plane_tracks.py are. LAW 1
-applies throughout: list(board.Tracks()) and list(board.GetFootprints()) are
-snapshotted BEFORE any Remove().
+Every new track and via is placed by a breadth-first search over a 0.05 mm
+grid with an exact-geometry, layer-aware free-space test (rotated-rectangle
+pads, capsule segments, circular vias; a track against its own layer, a via
+against all four). Nothing is placed that the search could not prove clear.
+The pocket east of U8 is not empty: the F.Cu VSYS diagonal crosses its
+south-east corner, a +3V3 via sits 1.9 mm from U12's centre, and In2.Cu
+carries four USB/3V3 diagonals through the same 8 mm square.
 
-WHY IT CONTAINS A ROUTER. The pocket east of U8 looked empty on a
-courtyard-based free-space scan and is not: the F.Cu VSYS diagonal crosses its
-south-east corner, a +3V3 via sits 1.9 mm from U12's chosen centre, and In2.Cu
-carries four USB/3V3 diagonals through the same 8 mm square, so a via placed by
-eye lands on one of them about half the time. Rather than hand-check thirty
-clearances and get one wrong silently, every new track and via here is placed
-by a breadth-first search over a 0.05 mm grid whose free-space test is exact
-geometry - rotated-rectangle pads, capsule segments, circular vias - and which
-is LAYER-AWARE: a track is tested against its own layer, a via against all
-four. Nothing is placed that the search could not prove.
-
-That is one statement of the intent. `kicad-cli pcb drc` is the second and
-independent one, and `just pcb-verify` asserts the SHAPE of every exception it
-is allowed to report, so a clearance this file got wrong cannot pass quietly.
+LAW 1 applies throughout: list(board.Tracks()) and list(board.GetFootprints())
+are snapshotted BEFORE any Remove().
 
   add_vbus_efuse.py [--dry-run] [board.kicad_pcb]
 """

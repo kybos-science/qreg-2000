@@ -17,8 +17,7 @@ OCC_TOP = [
 ];
 
 // [ref, x0, y0, x1, y1, drop]  through-hole solder joints, BELOW
-// the board. The old hand model had none of these, which is how
-// J4's joints landing on the rocker got through every gate.
+// the board.
 OCC_BOT = [
   ["J2",  48.180,   0.750,  49.180,   2.550,  1.80],
   ["J2",  48.180,   4.780,  49.180,   6.880,  1.80],
@@ -31,9 +30,8 @@ OCC_BOT = [
 // [ref, x, y, side]  FOOTPRINT CENTRES, board frame, both sides.
 // The enclosure reads its board anchors from here rather than
 // hand-typing them -- see occ_anchor() in case.scad. Back-side SMT
-// has no F.SilkS and so never reaches OCC_TOP, which is why RT1 and
-// BZ1 were typed by hand and could have drifted from the board
-// silently through every gate.
+// has no F.SilkS and so never reaches OCC_TOP, so RT1 and BZ1
+// come from here and not from OCC_TOP.
 OCC_ANCHOR = [
   ["BZ1",  32.000,  60.000, "B"],
   ["C1",  10.000,  65.500, "F"],
