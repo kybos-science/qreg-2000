@@ -1,10 +1,351 @@
-# Manufacturing the QREG-2000: the move to JLCPCB
+# Manufacturing the QREG-2000
 
-**Written 2026-08-30.** The owner has chosen **JLCPCB**, which built rev A with
-full assembly. This file records what had to change in the design data to make
-that possible, what it costs, and what was found along the way. Sections 0-10
-below §A are the fabricator comparison that preceded the decision and are kept
-as background; **§A is the part that describes the board as it now stands.**
+**Written 2026-08-30.**
+
+> **Read §B first.** The owner cannot solder, which means three "consigned"
+> positions are not a caveat — they are a board that never works. **§B
+> supersedes §A's recommendation.** §A's engineering stands (the part
+> corrections, the silkscreen fix, the new gate); its conclusion that the
+> package was "ready" does not.
+
+| section | what it is |
+|---|---|
+| **§B** | **the recommendation.** Which routes deliver a board he can plug in |
+| §A | what changed in the design data for JLCPCB, and what it costs |
+| §0–10 | the fabricator comparison that preceded the decision, kept as background |
+
+---
+
+# §B. The owner cannot solder — so "consigned" means unfinished
+
+**Added 2026-08-30, after the owner said: _"how can you say it's ready when
+there are 3 components that they won't fit? i only order assembled pcbs. i
+can't do smd at home"_.**
+
+He is right and §A was wrong to call the package ready. §A optimised for price
+and treated three consigned positions as a footnote. For someone who cannot
+solder, three consigned positions is not a footnote — **it is a board that
+never works.** This section supersedes §A's recommendation. §A's engineering
+(the part corrections, the silkscreen fix, the new gate) all still stands.
+
+## B.0 The recommendation
+
+**Do not send this to JLCPCB as it stands. Place the job with an assembler
+that buys parts by manufacturer part number instead of from its own warehouse.**
+
+**Ask PCBWay first, and ask specifically about their European factory** — they
+state in writing that they buy from the distributors *you* name and will not
+substitute a part without your approval, which is precisely what `U9` needs.
+**Then re-quote Eurocircuits with the BOM fixed, because we broke that quote
+ourselves** (B.1). Price both as finished boards and pick on total, not on the
+assembly line item.
+
+The three parts are not rare. They are ordinary catalogue items that any
+Western distributor stocks. They are only hard **at LCSC**, and JLCPCB can only
+fit what is in LCSC's warehouse. An assembler that sources by MPN has no such
+problem — it just buys them.
+
+## B.1 The thing I got wrong, and it is embarrassing
+
+We marked `SW3` **`BLOCKED`** in the BOM we uploaded to Eurocircuits. Straight
+from `production/qreg_bom_distributor.csv`:
+
+```
+SW3,1,COLLAPSE,SW_Kailh_Choc_V1_1.00u,BLOCKED,BLOCKED,BLOCKED,BLOCKED,BLOCKED,...
+U9,1,S-8240ADQ,SOT-23-6,S-8240ADQ-M6T1U,ABLIC,Digi-Key,1662-S-8240ADQ-M6T1UCT-ND,MPN
+BZ1,1,PIEZO,Buzzer_CUI_...,CPT-9019S-SMT-TR,Same Sky (CUI Devices),Digi-Key,102-3761-2-ND,MPN
+```
+
+**`U9` and `BZ1` went to Eurocircuits with real Digi-Key order codes.** They
+were never a problem there. Only `SW3` was blocked, and it was blocked *by us*,
+as a deliberate note about the cleaning sequence — not because anyone could not
+buy it.
+
+So the *"Components (Incomplete)"* on that quote is **at least partly our own
+doing**, and the €232.40 was for a board that would have arrived with, at
+worst, one empty position — and Eurocircuits publish both
+[THT Mounting](https://www.eurocircuits.com/technical-guidelines/assembly-manufacturing-technology/tht-mounting/)
+and
+[Selective Soldering](https://www.eurocircuits.com/technical-guidelines/assembly-manufacturing-technology/selective-soldering/)
+as normal parts of the service (both fetched, HTTP 200, 2026-08-30), so even
+that one was solvable **by asking instead of by declaring it blocked.**
+
+**Before doing anything else, re-quote Eurocircuits with `SW3` carrying its
+real part number and a remark asking them to selective-solder it after the
+wash.** It costs an email. It may well move the €232.40 and it removes the
+word "Incomplete" from the conversation.
+
+## B.2 Which routes leave him with a working board
+
+This is the distinction that now outranks price.
+
+| route | what arrives | homework |
+|---|---|---|
+| **JLCPCB as packaged in §A** | board with **3 empty positions** | **he must solder SOT-23-6, a 9 mm piezo and a keyswitch. He cannot. Dead end.** |
+| **JLCPCB + consign the 3** | **complete board** | buy 3 parts + spares, ship Spain→China, label to their spec, wait |
+| **Assembler that sources by MPN** (Eurocircuits, PCBWay, and others) | **complete board** | **none** |
+
+Only the bottom two produce something he can plug in. The middle one produces
+it eventually, at the cost of an international parts shipment and a process
+whose terms I could not read — see B.4.
+
+## B.3 Can the consignment be designed away? Mostly no, and one is a firm no.
+
+### `U9` — no. Not a judgement call; the datasheet settles it.
+
+`S-8240ADQ` is not a part number, it is a **factory-programmed threshold set**.
+From ABLIC's own datasheet, Rev 3.3, Table 2 (`docs/datasheets/S-8240A_ABLIC_Rev3.3_00.pdf`,
+read locally with `pdftotext`), the `-DQ` row:
+
+| | S-8240A**DQ** |
+|---|---|
+| Overcharge detection | 4.280 V |
+| Overdischarge detection | **2.800 V** |
+| Discharge overcurrent detection | **0.050 V** |
+| Charge overcurrent detection | **−0.050 V** |
+| 0 V battery charge | **Inhibited** |
+
+Sibling suffixes in the same table run from 0.050 V to 0.200 V of overcurrent
+threshold and from 2.400 V to 2.800 V of overdischarge. **The suffix is the
+specification.**
+
+Working the trip current with `Q5` = `DMG9926UDM` at 32 mΩ per FET, 64 mΩ round
+trip: 0.050 V / 0.064 Ω = **0.78 A**, against the board's 249 mA charge
+current — a **3.1× margin**, which independently corroborates the 2.8× the repo
+derived by another route.
+
+What JLCPCB's library actually offers in SOT-23-6 is the `DW01A` family
+(`C351410`, `C2927799`, stock 65k and 29k) and relatives like `FM2113`. Those
+are **fixed-threshold** parts. Three things break at once:
+
+1. **Overcurrent trip moves ~3×.** The DW01A class detects at ~150 mV, giving
+   0.150/0.064 = **2.34 A** instead of 0.78 A.
+2. **Charge overcurrent protection disappears entirely.** The DW01A class has
+   no VCIOV function. The `−0.050 V` line above has no counterpart.
+3. **The 0 V-charge decision reverses.** `-DQ` *inhibits* charging a
+   deeply-discharged cell; the common alternatives *enable* it.
+
+Every one of those is a safety property of a lithium cell in a product
+intended for sale. Pin compatibility is beside the point and I did not manage
+to verify it either — LCSC's datasheet CDN returned an HTML bot page, not a
+PDF, so **the DW01A pinout is UNVERIFIED here** and it does not change the
+answer.
+
+**Cost to prove a substitute, if anyone ever wants to:** obtain the candidate's
+datasheet as a primary document, re-derive the discharge and charge trip
+currents against `Q5`'s actual R_DS(on) at the real gate drive, re-derive
+`R52`'s value for the new VDD pin current, confirm the overdischarge threshold
+against the cell vendor's spec, and re-run `just design-tests`. That is
+half a day of careful work to save roughly **€0.50 a board**, on the one part
+whose job is to stop a lithium cell catching fire. **Not worth it. Buy the
+ABLIC part.**
+
+### `BZ1` — plausible, but nobody has seen the drawing, so no.
+
+Measured off the board: the land is **two 2.0 × 4.2 mm rectangular pads on an
+8.00 mm centre pitch** (pads at x = ±4.0 mm).
+
+Murata **`PKMCS0909E4000-R1`** (`C910763`, stock 3,821) matches the CUI part on
+every published headline figure — 9 × 9 mm body, 1.9 mm high, 4 kHz, 65 dB —
+and is the obvious candidate. **I could not get its land pattern.** Murata's
+own product-data URLs returned 500 and 404; Mouser and Farnell both returned
+HTML bot pages instead of the PDF. Three sources, three failures, **recorded as
+a blank rather than assumed to match.**
+
+This one is genuinely worth ten minutes of someone with a browser: open the
+Murata drawing, compare "two 2.0 × 4.2 mm pads at 8.00 mm pitch". **If it
+matches, one consignment disappears.** But note what that buys — see B.5.
+
+### `SW3` — not a sourcing problem, and changing it is not mine to do.
+
+Zero stock at LCSC; **in stock at splitkb.com (Netherlands) at €0.82**. Any
+MPN-sourcing assembler buys it without blinking. Swapping it for a different
+switch is not a BOM edit: the keycap, the lid bore, the plug, the travel and
+the reaction post are all designed around the Choc, and `enclosure/case.scad`
+is another agent's file this week — and is already being reworked for the
+thickness defect in §A.3.1. **Do not touch it.**
+
+## B.4 Route 1 costed honestly: consign to JLCPCB
+
+Per board this is nearly free. Taking parts plus an international shipment at a
+charitable €40 for the whole order:
+
+| | 5 | 25 | 50 |
+|---|---|---|---|
+| JLCPCB as costed in §A | €88.83 | €40.54 | €34.21 |
+| **+ consignment, €40/order** | **€96.83** | **€42.14** | **€35.01** |
+
+**The cost is not the money. It is everything I could not find out.**
+
+I could not read JLCPCB's consignment terms. Their FAQ says plainly *"Yes.
+Customers have the option to consign their own parts to our stock"* — that much
+is verified — but the "Overseas Component Consignment User Guide" behind it is
+client-rendered JavaScript and **every route I tried returned the page
+furniture and no article body** (the article URL, an alternate slug, two
+guessed API endpoints, and their help search, which 404s). So all of the
+following are **BLANK, not estimated**:
+
+- whether there is a **per-line or per-order handling fee**
+- how many **spares** they require (most houses want extras for machine setup,
+  and a reel-fed line wants more than three loose parts)
+- the **labelling and packing** their receiving process demands
+- **how much lead time** check-in adds before the job can even start
+- what happens if the parts arrive **after** the boards are made
+
+For an experienced buyer that is a 20-minute chat with their support desk. For
+a beginner ordering five boards, it is an international shipment into an
+undocumented process where **getting it wrong stalls the whole job** — and he
+would not find out until the boards did not ship.
+
+**Verdict: viable, and genuinely cheap at 25+, but only if he is willing to
+have that conversation with JLCPCB support first.** It should not be the
+default recommendation for someone who has told us he wants boards that arrive
+working.
+
+## B.5 The point that decides it
+
+**Eliminating `BZ1` does not solve his problem.** Even with the Murata part
+verified and adopted, `U9` and `SW3` remain, and `U9` provably cannot be
+substituted. So route 3 can reduce three consignments to two — it can never
+reach zero.
+
+**JLCPCB turnkey cannot finish this board at any quantity.** That is not a
+sourcing gap to be closed with more searching; it is a structural property of
+buying assembly from a house that only fits its own warehouse.
+
+So the real choice is: **do the consignment dance (B.4), or buy assembly from
+someone who buys parts by part number.** For a person who cannot solder and is
+ordering 5–25 boards, the second is worth paying for.
+
+## B.6 PCBWay, checked against their own systems
+
+PCBWay is the answer to the question as asked, and the capability claims are
+verified verbatim from their own pages, not from marketing summary.
+
+### What they say, quoted from `pcbway.com/pcb_prototype/Electronic_Components.html` (fetched 2026-08-30)
+
+> *"We supply all the components which will be purchased from authorized and
+> reliable distributors. **Attention: No substitutes will be used without
+> getting your approval.** … **We purchase all components from distributors you
+> recommend.**"*
+
+> *"We have very good cooperative relationship with some authorized and famous
+> distributors, such as **Digi-key Electronics, Mouser Electronics, Farnell
+> element14, Arrow Electronics, Avnet**, etc… Only when components are not
+> available locally will we arrange purchasing from above international
+> distributors. It will take about **5-7 business days** to obtain the
+> components… **7-10 business days if customs clearance take too much time.**"*
+
+Those two sentences are the whole answer to his problem. **"We purchase all
+components from distributors you recommend"** means he can name the sources
+outright — `U9` from Digi-Key (`1662-S-8240ADQ-M6T1UCT-ND`), `BZ1` from
+Digi-Key (`102-3761-2-ND`), `SW3` from splitkb — and **"no substitutes without
+your approval"** is exactly the protection `U9` needs, because a well-meaning
+substitution of a DW01A is the one thing that would quietly wreck the cell
+protection (B.3).
+
+Their quote form offers **Turnkey / Kitted or Consigned / Combo**, with a field
+*"Do you accept alternatives/substitutes made in China?"* — **set that to No.**
+
+### Prices — and here the report splits in two
+
+**REPRODUCED. I re-ran these myself** against PCBWay's own quote endpoint
+(`POST /Quote/GetDeliveryDays/`, which their `online.js` calls with the whole
+serialised order form), for this exact board — 96 × 68 mm, 4 layers, 1.6 mm,
+immersion gold:
+
+| qty | bare PCB | lead time |
+|---|---|---|
+| 5 | **$92.81** | 4-5 days |
+| 25 | **$154.58** | 4-5 days |
+| 50 | **$192.61** | 4-5 days |
+
+Two controls prove the endpoint is really pricing *this* board rather than
+returning a constant: the same call with **HASL** returns **$25.97**, and with
+**2 layers** returns **$80.09**. ENIG on a 4-layer proto is the dominant cost.
+With assembly selected the returned lead time becomes **5-6 days**.
+
+**NOT REPRODUCED — recorded as UNVERIFIED, not repeated as fact.** The
+research that preceded this section reported a PCBWay *assembly* cost of
+$128.06 / $382.14 / $425.50, a through-hole price delta, and DHL freight to
+Spain of $31.59 / $40.05 / $46.92. **None of those survived re-derivation
+here.** My assembly call returns a multi-row response whose mapping to a single
+"assembly service cost" I could not establish; varying the through-hole count
+changed nothing; and the shipping endpoint ignored my weight parameter and
+returned `price: 0`. The bare-board numbers reproduced to the cent, so the
+method was sound — these particular figures did not.
+
+**This is the second time on this project that a delegated researcher's
+specific figures failed re-derivation while its citations held.** The pattern
+is worth naming: the *prose* quotes above were all confirmed verbatim on the
+live pages; the *numbers* were not. Treat a subagent's citation as a lead and
+its arithmetic as unverified until you have re-run it.
+
+So: **PCBWay's assembly price for this board is BLANK.** Get it from their
+"Quick BOM Pricing in 24 hours" desk (service@pcbway.com), which is free.
+
+### Shipping and VAT into Spain — verified structurally
+
+`GET /Order/GetShipType?cid=59` (59 = Spain) returns 16 carriers, and the ones
+that matter are there: **`DHL(DTP)` (id 18)** — Duty-Tax-Paid, where DHL pays
+the import duty and VAT and bills PCBWay rather than ambushing him on the
+doorstep — plus `DHL(IOSS)` (19) and two FedEx IOSS services. **The freight
+figures are blank** (see above), and checkout carries the standing notice that
+*"Customs duties and VAT are not included"*, so Spanish import VAT is a real
+line on top unless DTP is chosen.
+
+### The finding that may matter most
+
+PCBWay has a **European SMT factory**, and
+`GET /Common/GetEuropeCountryList` returns a country list that **includes
+`{"CountryCode":"ES","CountryName":"SPAIN","lblCaption":"VAT/TAX ID"}`** —
+verified directly. Assembling in the EU would make this an **intra-EU purchase:
+no import, no customs, no disbursement fee, reverse-charge VAT on his Spanish
+VAT number.** **EU-factory pricing is not exposed** — the same quote call
+against that factory returns `Price: 0` — so it is a sales enquiry, not a
+configurator number. **For an EU seller who cannot solder, this is the single
+most promising thing in this document and it costs one email to find out.**
+
+### The other EU option worth pricing in parallel
+
+**AISLER** (Germany/Netherlands): MOQ 1, THT allowed, free worldwide shipping,
+no import into Spain, and *"Smart Part Sourcing — Dealing with hard-to-source
+components? … we can source from the world's largest part catalogues."* Their
+bare-board formula is published and checkable by hand (4-layer 1.6 mm ENIG
+Budget: €14.00 job fee + €0.13/cm², so **€64.92 / €243.14 / €446.81** at their
+MOQ-rounded 6 / 27 / 51). **Their assembly fee is not published — blank.**
+
+One caution, read from their own forum: AISLER staff advise customers to
+**hand-solder THT parts on small runs** because THT assembly is expensive
+there. For this owner, decline that advice explicitly when ordering.
+
+**Eurocircuits** remains viable but with a specific risk: their published
+policy is *"All components sourced by Eurocircuits. Components not sourceable
+by Eurocircuits can be supplied by the customer"* — i.e. if a part is not on
+their preferred-supplier list they hand the problem **back to him**, which is
+the exact failure mode he cannot absorb. Their list does include Digi-Key,
+Mouser, Farnell, RS and TME, so `U9` and `BZ1` should be fine; `SW3` is the one
+to name explicitly.
+
+## B.7 What I would actually do, in order
+
+1. **Email PCBWay (service@pcbway.com) today**, two questions in one message:
+   a turnkey BOM quote naming `U9` (Digi-Key `1662-S-8240ADQ-M6T1UCT-ND`),
+   `BZ1` (Digi-Key `102-3761-2-ND`) and `SW3` (splitkb) as the sources to buy
+   from, with substitutes set to **No**; and **what their European factory
+   would charge for the same job**, since that removes import, customs and the
+   disbursement fee entirely. Their BOM desk quotes in 24 hours, free.
+2. **Email Eurocircuits today too.** Re-quote with `SW3` carrying its real part
+   number and a remark asking for selective soldering after the wash; and ask
+   which build-up the 50-unit quote used. **This costs nothing and it repairs a
+   quote we broke.**
+3. **Compare finished-board prices only.** A JLCPCB number that leaves three
+   holes in the board is not a competing price; it is a different product.
+4. **Fix the enclosure thickness defect** (§A.3.1) before any boards are
+   ordered anywhere. Half of any real tolerance band currently cocks the
+   keycap, and that is independent of who builds the board.
+5. If he still wants JLCPCB's price, **ask their support the five questions in
+   B.4 before ordering**, not after.
 
 ---
 
@@ -168,6 +509,31 @@ was hiding, not a cost of moving fab.
 worker is in that file. It needs about **+0.15 mm** of engagement (lower
 `cap_guide_z0` or raise `cap_bot`, as the assertion itself says) to hold 1.40
 at 1.44 mm board thickness. **This should be fixed before boards are ordered.**
+
+**FIXED 2026-08-30 in `enclosure/case.scad`, and the sweep above was 0.05 mm
+optimistic.** Sweeping `board_t` moved the *case* along with the board, so the
+lid's bore grew as the board thinned; at the case's real nominal of 1.60 mm a
+1.44 mm board gives **1.24 mm**, not 1.29. The enclosure now separates the
+thickness the case is *cut for* (`board_t`, nominal) from the thickness the
+board *is* (`board_t_as`), and:
+
+- the guide collar drops 20.60 → **20.20**, giving **1.80 mm** nominal and
+  **1.64 mm at 1.44** against a 1.40 mm minimum — 0.24 mm of margin, where
+  before there was none;
+- the engagement is asserted over the **whole range on every run**, nominal
+  ones included, plus a separate margin assertion, so a midpoint pass cannot
+  hide this class of defect again;
+- `just gates` now runs `fitcheck` and `internal` at **1.44 and 1.76** as
+  well as nominal, and **fault-injects both new checks** — the old
+  `cap_guide_z0 = 20.60` must be rejected, and a clamp pillar set 0.08 mm too
+  low must pass at 1.60 and fail at 1.76.
+
+Two other things moved with the thickness and are recorded in
+`enclosure/SPEC.md` §3.1: the clamp pillars and board capture hooks were
+referenced to the *nominal* board top and were **0.01 – 0.16 mm inside a
++10 % board**; they now reference the thickest board. `head_h` went 8.75 →
+8.70 so the outside of the case does not move at all — `H` stays 24.60 and
+the seam stays exactly half of it.
 
 ## A.4 What it costs, delivered to Spain
 
