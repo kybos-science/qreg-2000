@@ -906,10 +906,21 @@ need a caveat before they are used.**
    convention rather than requirement. (This does not rescue Formlabs FR:
    V-1 is at 2.5 mm there, still above the wall.)
 2. **The electronics almost certainly do not force a fire enclosure — the
-   cell does.** A few-watt USB/logic design is PS1, and comparable PS1
-   battery radio products have the whole of 6.4.5–6.4.8 and Annex S marked
-   N/A in their CB reports. But the **battery** is separate machinery under
-   Annex M.4.3, and a lithium cell into a short is tens of watts — not PS1.
+   cell does.** A few-watt USB/logic design is PS1, and two CB test reports
+   for comparable PS1 battery radios have the whole of **6.4.4–6.4.8** and
+   Annex S marked N/A. But the **battery** is separate machinery under
+   **Annex M.4.3**, which requires a fire enclosure unless *"the energy
+   output of the cell ≤ PS1"*.
+
+   **This product's cell is not an 18650** — `docs/battery-rfq.md` specifies
+   a **1S lithium-polymer pouch, ~800–1300 mAh, ≤ 9.3 mm**, and the pocket
+   is 50 × 34 × 8.0 mm. The published reference figure is for an 18650
+   (roughly 34–110 W into a short) against a PS1 threshold of about 500 W
+   over 3 s. **A ~1 Ah pouch is a smaller cell than that reference and its
+   own figure is unmeasured** — so the direction is clear (nowhere near
+   PS1) but the number for *this* cell does not exist yet. That is precisely
+   why the measurement below is the action, and why no figure for it is
+   asserted here.
 
 **So the cheap fix is to put the fire enclosure around the cell, not around
 the product.** Reporting the IEC TC108 committee: *"If the shell of lithium
