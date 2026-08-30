@@ -88,13 +88,15 @@ this reason, and it is not even on the plate you would upload.
   padding on parts whose material is worth €1.35**. Two unrelated pricing
   models agree on this. Merging small parts, or joining them on a sprue, is
   worth more than any haggling with any supplier. §5.4.
-* **The flame-retardant problem may not exist.** The V-0 answer in the repo
-  is now unreachable, but the research suggests a fire enclosure is required
-  around the **cell**, not around the product — and that a **metal-can cell
-  or a V-1-rated battery holder** solves it for a few euros instead of
-  printing the whole case in ULTEM. Measure the cell's watts at 3 s before
-  spending anything. §8, and read its caveat: the normative text is
-  paywalled and was not read.
+* **The flame-retardant problem may not exist.** The repo's V-0 answer
+  (Prusament PETG V0) is unreachable — its UL card only applies on a Prusa
+  at 0.2 mm layers, which is not the repo's own profile. Three other
+  materials clear 1.6 mm, but only **ULTEM 9085** has both a card and a
+  bureau that will print it. **The likely escape is that the fire enclosure
+  belongs around the cell, not the product** — a metal-can cell or a
+  V-1-rated battery holder costs a few euros against an ULTEM case.
+  **Measure the cell's watts at 3 s before spending anything.** §8, and read
+  its caveat: the normative text is paywalled and was not read.
 
 **And there is no quantity discount at JLC3DP.** Verified by diffing their
 batch and non-batch price tables: identical. Five sets cost exactly five
@@ -829,6 +831,8 @@ the part.** The repo's own profile is outside the card.
 | Formlabs Flame Retardant Resin | **V-0 at 3 mm**, V-1 at 2.5, **HB at 1.5** | **no** | various |
 | Arkema N3D-FR512 (DLP) | V-0 at 0.79 mm (Protolabs' page only, no UL card found) | probably | Protolabs; EU availability not stated |
 | Spectrum PET-G FR V0 | **no UL94 thickness at all** — *"not certified by Underwriters Laboratories"*, data footnoted *injection moulding* | — | — |
+| **Covestro/DSM Addigy F1030 FR** (PA6/66) | **V-0 at 1.6 and 3.2 mm**, V-2 at 0.85. "UL Blue Card certified", **"for open systems"** — *card itself unseen, no file number found* | **exactly, with zero margin** | filament in EU stock (Crea3D IT, Vital3D UK); **no bureau found** |
+| **Ultrafuse PC/ABS FR Black** (BASF / Forward AM) | **V-0 at 1.5 and 3 mm on 3D-PRINTED specimens**, DAkkS-accredited lab; plus GWEPT 750 °C no dripping at 1.5 mm. **Not a UL listing** | **yes** | filament only; **no bureau found** |
 | **JLC3DP: PEEK, their only V0 material** | "UL94 V0", **no thickness stated** | unknown | JLC3DP |
 
 **The two materials every "flame retardant 3D printing" page leads with —
@@ -836,13 +840,57 @@ PA 2210 FR and Formlabs FR Resin — are HB, not V-0, at your wall
 thickness.** Both are sold widely to people who do not check the thickness
 column. This is the trap in this subject.
 
-**ULTEM 9085 is the one route that closes**, and Weerg and Materialise are
-the cleanest EU suppliers. Two conditions: bureau minimum walls are 0.8 mm
-(Protolabs Network) to 1.2 mm (Materialise), so 1.6 mm passes; and **the
-card is parameter-specific**, so get tip, layer height and build orientation
-confirmed in writing and matched to the card's table. A bureau printing
-ULTEM on a non-Stratasys machine voids it. **No ULTEM price is published
-anywhere** — recorded as a blank.
+**Three routes clear 1.6 mm, and they fail in different places.** Ranked by
+how well-evidenced they are:
+
+1. **ULTEM 9085** — the only one where the material *and* a way to buy the
+   printed part are both confirmed. Orderable online today.
+2. **Addigy F1030 FR** — V-0 at exactly your wall thickness, and **the only
+   card advertised as not printer-specific**. See below.
+3. **Ultrafuse PC/ABS FR** — V-0 at 1.5 mm on *printed* specimens with an
+   accredited lab behind it, which is better evidence than most, but no UL
+   card at all.
+
+**Routes 2 and 3 share one gap, and it is the same gap that kills Prusament
+PETG V0: the filament is buyable, the printing service is not.** You would
+be buying filament and finding a bureau willing to run customer-supplied
+material — a normal enough arrangement at 5–100 pieces, but **not one named
+service was verified as doing it.**
+
+**Addigy F1030 FR is worth a closer look than its ranking suggests**, because
+it attacks the process-lock problem head on. Prusament PETG V0 is tied to
+Original Prusa hardware and EOS PA 2210 FR to the P 396/P 770; Addigy is
+marketed as *"the first ever UL Blue Card certified PA6/66 filament for open
+systems"*. **If that holds, it is the best fit for this problem** — V-0 on a
+card, at exactly 1.6 mm, printable by any bureau with a hot enough machine.
+Three caveats before anyone relies on it: **1.6 mm is the floor, so there is
+zero margin**; PA6/66 needs aggressive drying and 260–280 °C, which is not
+every bureau's FDM machine; and **the product line looks orphaned** —
+Covestro's own page fails DNS resolution, consistent with their sale of the
+AM business, and **the UL file number could not be found anywhere, so the
+card was never actually seen.** Two independent EU resellers carry identical
+wording, which is consistent with both a real card and a copied claim.
+**Verify the card before designing around it.**
+
+**Ultrafuse PC/ABS FR carries one thing none of the others do**: a
+**glow-wire** result — IEC 60695-2-11 GWEPT, *"worst case 'ZX / upright
+direction'"*, passed *"without dripping at 750 °C … with a wall thickness of
+1.5 mm"*. That is the GWEPT 62368-1 actually references, and it is on
+printed specimens. Against that, it is **a manufacturer conformity statement
+carrying "We give no warranties, expressed or implied"**, not a listing.
+
+**On ULTEM specifically**, **Weerg** (Venice, instant quote, under three
+days) and **Materialise** (Belgium) are the cleanest EU suppliers. Bureau
+minimum walls are 0.8 mm (Protolabs Network) to 1.2 mm (Materialise), so
+1.6 mm passes. **The card is parameter-specific**, so get **tip, layer
+height and build orientation stated in writing** and matched to Table 24 of
+the Stratasys MDS — the card is scoped to Fortus 400mc/450mc/900mc/F900, and
+a bureau printing ULTEM on a non-Stratasys machine voids it.
+
+**Orientation is the one to watch.** The 0.508 mm figure is *horizontal*
+(T16 tip). Built **vertically** the minimum rises to **1.016 mm** (T16) or
+**1.32 mm** (T20) — still under a 1.6 mm wall, but the margin narrows from
+3× to 1.2×. **No ULTEM price is published anywhere** — recorded as a blank.
 
 **JLC3DP's own answer is PEEK, and it is not affordable here.** At the
 extracted rate of 1.86/g, a four-part production set is **≈$121**, or
@@ -882,23 +930,46 @@ of §8.1 is needed at all.
 > Buy the standard and get a test house to sign off — Applus+/LGAI is in
 > Catalonia. **This is research, not legal advice.**
 
-**One related finding worth carrying to `docs/EU-COMPLIANCE.md`:**
-**EN 62368-1 does not appear in Annex I of Implementing Decision (EU)
-2022/2191**, so it gives **no presumption of conformity under RED**. It is a
-technical specification and the file carries the reasoning. LVD is out of
-scope on voltage; RED Art. 3(1)(a) is the hook, *"but with no voltage limit
-applying"*. Cite RED alone on the DoC. Same caveat as above applies.
+**Four related findings worth carrying to `docs/EU-COMPLIANCE.md`**, all
+under the same caveat as above:
+
+* **EN 62368-1 does not appear in Annex I of Implementing Decision (EU)
+  2022/2191**, so it gives **no presumption of conformity under RED**. It is
+  a technical specification and the file must carry the reasoning itself.
+* **LVD is out of scope on voltage** (Art. 1: *"between 50 and 1 000 V for
+  alternating current and between 75 and 1 500 V for direct current"*).
+  **RED Art. 3(1)(a)** is the binding hook, applying the LVD safety
+  objectives *"but with no voltage limit applying"*, because the device has
+  BLE. **Cite RED alone on the DoC, not RED + EMCD.**
+* **Self-assessment remains available** under Art. 17(2); the notified-body
+  trigger in 17(4) covers spectrum only.
+* **Batteries Regulation Art. 11** requires permanently-online removal and
+  replacement safety information from **18 February 2027**. That is a
+  documentation deliverable with a date on it.
+
+The **six amendments** to the RED harmonised-standards decision issued since
+the base text was inspected were **not checked**.
 
 ### 8.3 A note on how this section was produced
 
 An earlier draft of this research contained **eleven material rows that were
 never verified** — the researching agent wrote up expected findings from a
-sub-task that had not reported, then caught and retracted them itself. Those
-rows are deleted and are not in the table above. **Only rows whose UL file
-number or datasheet was actually read are present.** It is recorded here
-because it is the ninth instance of this project's standing failure mode and
-the pattern is worth naming: *a result that was green because it was reading
-a different artefact from the one that gets built.*
+sub-task that had not reported, then caught and retracted them itself. Only
+rows whose UL file number or datasheet was actually read are in the table
+above.
+
+**Two of the retracted rows were later fetched, read, and turned out to be
+correct** — Addigy F1030 FR and Ultrafuse PC/ABS FR are in the table now, on
+sources that were actually opened. **That does not make the retraction
+wrong; it makes it right.** At the moment they were written they were
+predictions of what a pending sub-task would say, and a prediction that
+happens to come true was still not evidence when it was written. The
+difference between the retracted version and the present one is not the
+conclusion, it is that somebody read the document.
+
+This is the ninth instance of this project's standing failure mode and the
+pattern is worth naming: *a result that was green because it was reading a
+different artefact from the one that gets built.*
 
 ---
 
@@ -1104,18 +1175,33 @@ been filled with a plausible number.
 
 **Flammability and compliance:**
 
-18. **Which bureau, if any, prints Prusament PETG V0 on an Original Prusa
-    machine.** That would reproduce the carded process exactly and is the
-    highest-value open question in §8. None was found; the search budget ran
-    out.
-19. **Any price for ULTEM 9085, or a cost premium for any FR material.**
+18. **Any named service that will print customer-supplied FR filament** —
+    Prusament PETG V0, Addigy F1030 FR or Ultrafuse PC/ABS FR. This is the
+    highest-value gap in §8: three materials clear 1.6 mm and **not one has
+    an identified printer**. The search budget ran out and both fallback
+    engines served bot challenges.
+19. **A whole shelf of FR materials was never checked at all** — Polymaker,
+    Essentium, 3DXTech, Kimya, Taulman, Extrudr, Somos, Henkel, Nexa3D
+    xFLAME, HP PA 12 FR, ALM FR-106, Sinterit. **Treat any figure you have
+    seen for these as unverified.** UL's general Product iQ search is
+    login-gated, so there may be other carded materials with V-0 below
+    1.6 mm that this could not surface.
+20. **Any price for ULTEM 9085, or a cost premium for any FR material.**
     Nothing is published by anyone.
-20. **Whether a printed part can carry a UL 94 classification at all** for
-    fire-enclosure purposes. Flagged as inference, not established.
-21. **The normative text of EN/IEC 62368-1 §6.4.4–6.4.8, M.4.3 and Annex
+21. ~~Whether a printed part can carry a UL 94 classification at all.~~
+    **Resolved, and the earlier doubt was wrong.** It was raised as an
+    inference, never as a sourced finding, and the Prusa (E527425), EOS
+    (E498423) and Stratasys (E345258) Blue Cards are direct counter-evidence:
+    printed specimens do carry classifications when the maker pays for the
+    testing. The real constraint is not *whether* but *at what parameters*.
+22. **The normative text of EN/IEC 62368-1 §6.4.4–6.4.8, M.4.3 and Annex
     S.** Paywalled, unread. Everything in §8.2 is secondary-source
     reconstruction.
-22. **JLC3DP's V0 claim for PEEK carries no thickness.**
+23. **JLC3DP's V0 claim for PEEK carries no thickness.**
+24. **Sculpteo and Xometry Europe returned hard 403s to the flammability
+    sweep too**, and Craftcloud's materials page 404s. UL's general Product
+    iQ search is login-gated — individual card URLs are readable, which is
+    how the Prusa, EOS and Stratasys cards were confirmed.
 
 **Three figures were found in search snippets, could not be confirmed on the
 pages themselves, and are therefore absent from this document**: "€40–80 per
