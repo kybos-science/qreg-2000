@@ -2030,13 +2030,25 @@ module manifest() {
 //   cap     Y -29.80 ..  -5.20      die   Y -57.84 .. -21.56
 //   tile    Y -50.70 .. -28.70      gauge Y -20.00 .. -4.95  (X -30..14.65)
 module plate() {
+  // Each *_print part is rotate([180,0,0]), which mirrors Y, so a part's
+  // own bbox is not at the origin. Offsets place a part's SOUTH-WEST
+  // corner at the cell coordinate; they are its measured local minimum
+  // subtracted. Cells are 8 mm apart.
+  //   part   local X            local Y            cell
+  //   base     0.00..107.40       0.00.. 79.40     (  0.0,   0.0)
+  //   top      0.00..107.40     -79.40..  0.00     (  0.0,  87.4)
+  //   die     35.56.. 71.84     -57.84..-21.56     (115.4,   0.0)
+  //   tile    42.70.. 64.70     -50.70..-28.70     (115.4,  44.3)
+  //   cap     77.49..102.09     -29.80.. -5.20     (115.4,  74.3)
+  //   gauge  -30.00.. 14.65     -20.00.. -4.95     (115.4, 106.9)
   base();
-  translate([0, D+8 + D, 0]) top_print();
-  translate([W+8 + 30, 29.80 + 8, 0]) cap_print();
-  translate([W+8 + 30, 50.70 + 8 + 24.60 + 8, 0]) tile_print();
-  translate([W+8 + 30 + 30, 20.00 + 8, 0]) gauge();
-  translate([W+8, 57.84 + 8, 0]) die_print();
+  translate([  0.00, 166.80, 0]) top_print();
+  translate([ 79.84,  57.84, 0]) die_print();
+  translate([ 72.70,  94.98, 0]) tile_print();
+  translate([ 37.91, 104.08, 0]) cap_print();
+  translate([145.40, 126.88, 0]) gauge();
 }
+
 // the plateau prints TOP FACE DOWN: its A-surface is a bed surface and
 // every other facet either narrows or widens at exactly 45 deg.
 module die_print() translate([0,0,H+plat_h]) rotate([180,0,0]) die();
