@@ -262,6 +262,60 @@ stl:
     # killed the recipe before the check it had just written could run.
     cd .. && uv run python3 host/stlcheck.py --manifest /tmp/kybos-manifest.txt "enclosure/stl/*.stl"
 
+# The preview plate: every printable part laid out side by side in ONE file.
+#
+# It had no export path until 2026-08-30 and that is how it went weeks with
+# base and top INTERPENETRATING -- OpenSCAD unioned them and deleted the
+# overlap, so both parts came out the wrong shape and nothing ever looked.
+# So the recipe carries the check that would have caught it, and the check is
+# on VOLUME, not on facet counts: a facet count is not invariant under a
+# rigid transform in this exporter (the tile loses 30 sliver facets to
+# rounding when it is translated -- SPEC 9 #41), but a volume is. If any two
+# parts overlap, the union's volume is LESS than the sum of the parts.
+#
+# Export the preview plate, and prove no two parts on it share space.
+plate:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd enclosure
+    # BINARY. The plate is every part in one file; as ASCII it is 19 MB of
+    # repository for a preview, against 5.6 MB binary and the same mesh.
+    OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o stl/qreg2000-plate.stl \
+      --export-format binstl -D 'part="plate"' case.scad
+    echo "stl/qreg2000-plate.stl"
+    python3 - <<'PLATECHECK'
+    import struct, sys
+    def tris(p):
+        d = open(p, 'rb').read()
+        if d[:5] == b'solid' and b'facet normal' in d[:2000]:
+            out, cur = [], []
+            for ln in d.decode('utf8', 'replace').split('\n'):
+                if 'vertex' in ln:
+                    cur.append(tuple(float(x) for x in ln.split()[1:4]))
+                    if len(cur) == 3: out.append(tuple(cur)); cur = []
+            return out
+        n = struct.unpack('<I', d[80:84])[0]
+        return [tuple(tuple(v[3+3*k:6+3*k]) for k in range(3))
+                for v in (struct.unpack('<12f', d[84+50*i:132+50*i])
+                          for i in range(n))]
+    def vol(t):
+        return abs(sum(a[0]*(b[1]*c[2]-b[2]*c[1]) - a[1]*(b[0]*c[2]-b[2]*c[0])
+                       + a[2]*(b[0]*c[1]-b[1]*c[0]) for a, b, c in t) / 6)
+    parts = ["base", "top", "die", "tile", "cap", "gauge"]
+    want = sum(vol(tris("stl/qreg2000-%s.stl" % n)) for n in parts)
+    got  = vol(tris("stl/qreg2000-plate.stl"))
+    d = got - want
+    print("  parts %.3f mm3, plate %.3f mm3, difference %+.3f" % (want, got, d))
+    if abs(d) > max(0.01, 1e-5 * want):
+        sys.exit("  PLATE PARTS OVERLAP: the union is %.3f mm3 SHORT of the "
+                 "six parts laid on it, so at least two of them are sharing "
+                 "space and the union has reshaped them." % -d
+                 if d < 0 else
+                 "  PLATE IS BIGGER THAN ITS PARTS by %.3f mm3, which it "
+                 "cannot be. The plate is not made of these six files." % d)
+    print("  plate: PASS — six parts, no shared space")
+    PLATECHECK
+
 # Regenerate occupants.scad from the PCB. It is generated, never hand-edited.
 occupants:
     uv run python3 enclosure/gen_occupants.py
@@ -319,8 +373,15 @@ gates:
     # Override with e.g. SEATS="c".
     SEATS=${SEATS:-"e c"}
     run(){ p=$1; m=$2; OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "/tmp/kybos-$p-$m.stl" \
-             "${GATECFG[@]}" -D "rocker_mode=\"$m\"" -D "part=\"$p\"" case.scad 2>&1 \
+             "${GATECFG[@]}" -D "rocker_mode=\"$m\"" -D "part=\"$p\"" "${@:3}" case.scad 2>&1 \
              | awk '/Volumes:/{print $2}' | tail -1 > "/tmp/kybos-$p-$m.vol"; }
+    # THE SAME RUN AT A DELIVERED BOARD THICKNESS. The case is cut at ONE
+    # number; the board is not. board_t_as puts a real board inside a
+    # nominal case without moving the case with it.
+    runt(){ p=$1; t=$2; g=${TAG:-}; OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "/tmp/kybos-$p-t$t$g.stl" \
+             "${GATECFG[@]}" -D "rocker_mode=\"$TOLSEAT\"" -D "part=\"$p\"" \
+             -D "board_t_as=$t" "${@:3}" case.scad 2>&1 \
+             | awk '/Volumes:/{print $2}' | tail -1 > "/tmp/kybos-$p-t$t$g.vol"; }
     # seats are independent, so run them at once rather than end to end
     for m in $SEATS; do for g in fitcheck internal; do run $g $m & done; done
     wait
@@ -373,6 +434,63 @@ gates:
     else
       printf '  \033[31m✗\033[0m %-9s rocker=%-3s %s facets — the WITNESS is gone, so this did not build\n' \
         captravel "$m0" "$ct"; rc=1
+    fi
+    # =================================================================
+    # THE TOLERANCE EXTREMES. Everything above this line ran a NOMINAL
+    # board in a NOMINAL case, and that is how a keycap defect survived
+    # weeks of green gates: the plug's guide engagement tracked board
+    # thickness 1:1 and sat exactly on its own 1.40 mm minimum at nominal,
+    # so it failed on every board thinner than nominal — roughly half of
+    # any real run, because no fabricator delivers the midpoint. JLCPCB
+    # publish +-10 % above 1.0 mm; Beta LAYOUT +-0.13 mm.
+    # MANUFACTURING-OPTIONS A.3.1.
+    #
+    # So the extremes are gated, not sampled. The engagement arithmetic is
+    # asserted over the whole range inside case.scad on every run; these
+    # are the GEOMETRIC checks, which no assertion can stand in for.
+    # =================================================================
+    TOLSEAT=$m0
+    TOLS=${TOLS:-"1.44 1.76"}
+    for t in $TOLS; do for g in fitcheck internal; do runt $g $t & done; done
+    wait
+    for t in $TOLS; do
+      for g in fitcheck internal; do
+        v=$(cat "/tmp/kybos-$g-t$t.vol" 2>/dev/null)
+        if [ "$v" = "1" ]; then printf '  \033[32m✓\033[0m %-9s board=%-5s Volumes: 1\n' "$g" "$t"
+        else printf '  \033[31m✗\033[0m %-9s board=%-5s Volumes: %s — %s collision volume(s) at a %s mm board, see /tmp/kybos-%s-t%s.stl\n' "$g" "$t" "${v:-?}" "$(( ${v:-1} - 1 ))" "$t" "$g" "$t"; rc=1; fi
+      done
+    done
+    # -----------------------------------------------------------------
+    # FAULT INJECTION, because a tolerance gate that only ever runs the
+    # midpoint would be the eighth check in this repo that was green while
+    # not checking. Two defects go in and both must come back out.
+    # -----------------------------------------------------------------
+    # 1. THE ARITHMETIC. Restore the exact number A.3.1 found — the old
+    #    cap_guide_z0 = 20.60 — and the model must REFUSE TO BUILD.
+    inj=$(OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o /tmp/kybos-inj.stl \
+            "${GATECFG[@]}" -D "rocker_mode=\"$m0\"" -D 'part="cap"' \
+            -D 'cap_guide_z0=20.60' case.scad 2>&1 | grep -c 'THE PLUG COCKS' || true)
+    if [ "$inj" -ge 1 ]; then
+      printf '  \033[32m✓\033[0m %-9s the old cap_guide_z0=20.60 is REJECTED (worst-case 1.24 mm)\n' faultinj
+    else
+      printf '  \033[31m✗\033[0m %-9s cap_guide_z0=20.60 BUILT. The engagement assertion is not checking.\n' faultinj; rc=1
+    fi
+    # 2. THE GEOMETRY, and specifically that the EXTREME RUN sees what the
+    #    nominal run cannot. z_pil is the clamp pillars' underside; it is
+    #    referenced to the thickest board for exactly this reason. Put it
+    #    back on the nominal board (14.38) and fitcheck must stay clean at
+    #    1.60 and go dirty at 1.76. A pass at BOTH ends means the extreme
+    #    run is not reaching the geometry and the whole block above is
+    #    decoration.
+    TAG=-inj runt fitcheck 1.60 -D z_pil=14.38 &
+    TAG=-inj runt fitcheck 1.76 -D z_pil=14.38 &
+    wait
+    n60=$(cat /tmp/kybos-fitcheck-t1.60-inj.vol 2>/dev/null)
+    n76=$(cat /tmp/kybos-fitcheck-t1.76-inj.vol 2>/dev/null)
+    if [ "$n60" = "1" ] && [ "${n76:-1}" != "1" ]; then
+      printf '  \033[32m✓\033[0m %-9s a pillar 0.08 mm too low is INVISIBLE at 1.60 (Volumes 1) and CAUGHT at 1.76 (Volumes %s)\n' faultinj "$n76"
+    else
+      printf '  \033[31m✗\033[0m %-9s injected pillar: 1.60 gave Volumes %s (want 1), 1.76 gave %s (want >1). The extreme run is not reaching the geometry.\n' faultinj "${n60:-?}" "${n76:-?}"; rc=1
     fi
     # minclear is a diagnostic, not a verdict, so it runs on the first seat only
     run minclear $m0

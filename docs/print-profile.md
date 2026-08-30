@@ -464,7 +464,7 @@ Exact layer counts (0.20 first layer + 0.10):
 |---|---|---|---|
 | top shell | 14.30 | **142** | 95 |
 | base | 12.70 | **126** | 85 |
-| keycap (the plug) | 5.75 | 57 | 38 |
+| keycap (the plug) | 5.70 | 56 | 38 |
 | die plateau | 5.20 | 51 | 34 |
 | tile (**prints at 0.15**) | 4.01 | 26 | 26 |
 

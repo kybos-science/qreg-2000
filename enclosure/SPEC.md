@@ -88,12 +88,37 @@ flipped y for the same reason. One function, and the model is right-handed.
 |---|---|---|---|
 | Floor | 0 – 1.60 | 1.60 | 4 perimeters at 0.4 + skin |
 | Bay | 1.60 – 12.70 | **11.10** | the rocker: the cut-out may not start below `band_lo` (3.16) or the bezel lands on a 45° face, and it is 9.05 tall with its top at the seam. 3.16 + 9.05 + 0.40 − 1.60 |
-| PCB | 12.70 – 14.25 | 1.55 | given |
-| Headroom | 14.25 – 23.00 | 8.75 | mated JST 5.75 + 3.00 dressing |
+| PCB | 12.70 – 14.30 | **1.60 nominal, 1.44 – 1.76 delivered** | JLCPCB's 4-layer menu has no 1.55, and publishes ±10 % above 1.0 mm. **The range is the input, not the midpoint** — see §3.1 |
+| Headroom | 14.30 – 23.00 | 8.70 | mated JST 5.75 + 2.95 dressing (2.79 at the thickest board). It was 8.75 at a 1.55 mm board; the board took 0.05 and this gave 0.05 back, so **H stays 24.60 and the seam stays exactly half of it**. Affordable because `REVB-INTERFACE.md` §5 asks for **7.25** of top-side headroom and this is 8.70: the case was 1.50 mm over that contract and is now 1.45, and 1.29 at the thickest delivered board |
 | Face plate | 23.00 – 24.60 | **1.60** | not 1.2: a 1.2 mm plate over a 102 mm span is a drum |
 | **Shell** | | **24.60** | |
 | Die plateau | 24.60 – 26.60 | **2.00** | a separate part; adds nothing to the shell. 0.40 riser + 1.60 bevel (§7) |
 | Pip crowns | 26.60 – 27.00 | 0.40 | ditto |
+
+### 3.1 The board thickness is a range, and the range is what the case has to fit
+
+The board is **1.60 mm nominal, 1.44 – 1.76 mm delivered** (JLCPCB, ±10 %
+above 1.0 mm; Beta LAYOUT's ±0.13 mm on 1.55 mm stock is the same problem
+with a different number). **No fabricator delivers nominal.** A clearance
+that holds at the midpoint and fails below it fails on roughly half of any
+real run, which is not a tolerance risk — it is a coin flip on every unit.
+
+`case.scad` carries this as four variables and two datums, not one constant:
+
+| | |
+|---|---|
+| `board_t_nom` 1.60, `board_t_tol` 0.10 | the fab's published figures, and the only two numbers typed |
+| `board_t` = `board_t_nom` | **what the case is cut for.** One number, and it is the midpoint because the midpoint minimises the worst deviation |
+| `board_t_as` (default `board_t`) | **what the board in this run actually is.** The gates override it: `-D board_t_as=1.44` and `1.76` |
+| `dz_board` = `board_t_as − board_t` | 0 on every export; −0.16 … +0.16 in a tolerance run |
+| `z_board_top` 14.30 | the DESIGN datum — the face, the head clearance, `H` |
+| `z_board_top_max` 14.46 | anything that must stand **clear of** the board for **every** board: the clamp pillars (`z_pil`), the capture hooks |
+| `z_board_top_as` | anything that models **where components actually are**: every occupant |
+
+**Sweeping `board_t` is not the same test and it is why this was missed.**
+Moving `board_t` moves the case *and* the board together, so the lid's bore
+grew with the board and the mismatch never appeared. `board_t_as` moves only
+the board, which is the situation that ships: one case, many boards.
 
 `REVB-INTERFACE.md` §4 predicts ~25.3 because its bay term is
 `max(cell + 0.5, rocker body reach)` — which **conflates the rocker's
@@ -1470,15 +1495,42 @@ travel are now one piece of geometry:
 
 | | |
 |---|---|
-| bore | guide collar **20.60** → face plate inner 23.00, then the plate's own 1.60 mm — one continuous **4.00 mm** bore |
+| bore | guide collar **20.20** → face plate inner 23.00, then the plate's own 1.60 mm — one continuous **4.40 mm** bore |
 | plug's full-width flank | 21.00 → 25.00 |
-| engagement **at rest** | **3.60 mm** (was 0.40) |
-| engagement **at full press** | **1.40 mm** — the figure §11.1 asked for |
-| skirt at full press | model z 18.00, passing **outside** a ~15 mm housing whose top is 19.25 |
+| engagement **at rest** | **3.60 mm** nominal, 3.44 – 3.76 across the board range |
+| engagement **at full press** | **1.80 mm** nominal, **1.64 mm at the thinnest delivered board**, 1.96 at the thickest — against a 1.40 mm minimum |
+| skirt at full press | model z 18.00, passing **outside** a ~15 mm housing whose top is 19.30 |
 
-The collar starts at 20.60 where the old skirt started at 21.40; that 0.80 mm
-is what buys the 1.40, and it takes the clearance to J4's mated plug from
-1.40 to 0.60 mm — checked by `fitcheck`, not by this table.
+##### Why 20.20 and not 20.60 — the defect the midpoint was hiding
+
+**The bore is a lid feature and the plug is a board feature.** The collar and
+the aperture are cut at nominal; the plug is pushed onto a switch standing on
+the *delivered* board, so the cap rides up and down with `dz_board` while the
+bore does not. Full-press engagement is therefore
+
+> `H + cap_riser + dz_board − choc_trav − cap_guide_z0`
+
+— it **tracks board thickness one for one**, and at `cap_guide_z0` 20.60 it
+came out at exactly **1.40 mm, the minimum, with zero margin**. Every board
+thinner than nominal cocked the key. At the case's real nominal of 1.60 mm
+the worst delivered board (1.44) gives **1.24 mm**, not the 1.29 the original
+sweep reported — the sweep moved `board_t` and so grew the bore along with
+the board, which flattered the result by 0.05 mm.
+
+Dropping the collar 0.40 mm to **20.20** gives 1.80 nominal and **1.64 at the
+worst board**: 0.24 mm of real margin over the minimum instead of none.
+`case.scad` asserts **both** — `≥ 1.40` and `≥ 1.40 + 0.15` — evaluated at
+both ends of the range on **every** run, nominal ones included, so a
+nominal-only pass can no longer hide this.
+
+**And the reason previously given for 20.60 was wrong.** The comment said
+20.60 cleared J4's mated top by 0.60 mm vertically. J4 does not pass under
+this collar at all: the collar's west face is at model x **75.94** and J4's
+east face at **75.30** — they miss by **0.64 mm in plan**, and the vertical
+figure was a coincidence being quoted as a reason. At 20.20 the collar does
+reach below J4's mated top on a thick board (20.21), so the plan clearance is
+now asserted by name, read out of the generated `occupants.scad` rather than
+typed. `fitcheck` at `board_t_as=1.76` is the geometric proof.
 
 **The switch bottoms out on its own stop, and that is a gate now, not a
 claim.** `part="captravel"` intersects the cap *at rest* and *pushed all the
@@ -1848,6 +1900,8 @@ given for the hardware side to reconcile.
 | **36** | `SPEC.md` §7.4, `enclosure/README.md`, `docs/print-brief.md` | the colour plan names the swap **to** cyan at Z 0.60 (top shell) and Z 0.40 (base) and **never names the swap back** | **followed literally it prints the whole object cyan.** The top shell's ENTIRE visible exterior lies between print Z 0 and 12.30 — it prints face down, so `H − model z` puts the deck stack at print **0 → 6.30**, the straight wall at 6.30 → 11.70 and the seam at 12.30. There is no "and then the rest is inside the case": rev A's lid had that property and rev B's top shell does not. `print-brief.md`'s *"one change, no change back — the visible exterior ends at the change layer"* is the rev A sentence, carried forward unexamined, and it would have put **5.7 mm of visible deck plus the whole side wall in Quantum Cyan**. The base is the same defect one order smaller (its Z 0.40 band would ring the foot flare). **FIXED** in `docs/print-profile.md` §2, which is now the print document: top shell **0.60 → cyan, 0.80 → black, 11.70 → cyan**; base **0.40 → cyan, 0.70 → black, 11.70 → cyan**. Six pauses across the two shells, not the "three pauses in total" §7.4 claims. `docs/print-brief.md` is superseded and banner-marked rather than patched |
 | **37** | `SPEC.md` §7.4/§7.6.1, `enclosure/README.md`, `case.scad` `under_marks()` | 0.15 mm layers, and *"Depth 0.4 puts every floor at 0.40 mm of print height: one filament swap"* | **0.40 / 0.15 = 2.67. The base's underside swap has never landed on a layer**, at the layer height the repo documents, and nobody had printed one to find out. Three absolute print heights carry the whole two-colour scheme — **0.40** (underside marking floors), **0.60** (`cut_cyan`, every cyan glyph on the product) and **11.70** (`z_swap`, the horizon on both shells) — and a layer height is only usable if it divides all three. 0.15 divides two. **0.08, which was asked for, divides neither 0.60 (7.5) nor 11.70 (146.25)**, and at 0.08 the `cut_cyan` floor falls at exactly half a layer, so which way the slicer rounds it decides whether the wordmark comes out cyan or black. A fourth height has to land for a different reason — **12.30, the seam plane**, which is the mating face of both shells and an intermediate horizontal surface on both; if it misses a layer the two halves of the 1.2 mm reveal band step past each other. **FIXED: 0.10 mm**, which divides all four (4 / 6 / 117 / 123) and survives a 0.20 mm first layer — where 0.15 does not (`0.20 + n × 0.15` hits none of them). `docs/print-profile.md` §1 carries the table and the 0.08 rejection |
 | **38** | `justfile` `stl`, `case.scad` | `just stl` exported `part="cap"` | **the keycap shipped upside down, 25.80 mm in the air**, and it is the tile's bug one part later. Every other orientation-critical part has a `_print` sibling; the cap did not. `host/stlcheck.py` — the only automated printability check in this repo — read **26.1 mm² of bed contact against 555.6 mm² floating** and printed *"more area floats than rests on the bed, this needs supports"* about the one part whose entire ruling rests on the opposite: §7.6.1 argues the keycap on *"the cap prints TOP FACE DOWN — its show surface is the bed plane"* and *"a deboss in the cap's top face lands at the same print Z regardless of where it sits in model z"*. Both true of the model, both false of the shipped file. **FIXED**: `cap_print()` added, `just stl` exports it, `MANIFEST cap` derived as `H + cap_prd − cap_bot` and moves 25.80 → **8.55**. `stlcheck` now reports **497.5 mm² bed contact and 20.0 mm² floating at Z+0.60** — and that 20.0 mm² is the cyan mark's own bridged floor, the risk §7.6.1 predicted in prose and no check had ever been able to see. `plate()` was placing `cap()` and `tile()` in assembly z beside two flipped parts; corrected, and re-labelled a preview rather than a build plate, because the colour plan now makes a unit **four** plates |
+| **40** | `case.scad` `board_t = 1.55`, and every gate | **one nominal thickness, checked at one nominal thickness** | **the enclosure was designed against a board no fabricator delivers, and a keycap clearance sat exactly on its own minimum there.** The plug's guide engagement at full press is `H + cap_riser + dz_board − choc_trav − cap_guide_z0`, which **tracks board thickness 1:1**, and at 1.55 mm it came out at **1.40 mm — the minimum, with zero margin.** JLCPCB publish ±10 % above 1.0 mm and have no 1.55 at four layers; Beta LAYOUT publish ±0.13 mm. **On either tolerance roughly half of every run is thinner than nominal, and every one of those boards cocks the collapse key.** Nothing was wrong with the arithmetic — every gate agreed with it — and that is the finding: *a clearance evaluated at one value is not evaluated.* **FIXED**: `board_t` splits into `board_t_nom`/`_tol`/`_min`/`_max`, the thickness the case is **cut for** (`board_t`) is separated from the thickness the board **is** (`board_t_as`), the collar drops 20.60 → **20.20** for 1.64 mm at the worst board, the engagement is asserted **over the whole range on every run** with a separate margin assertion, and `just gates` runs `fitcheck`/`internal` at **1.44 and 1.76** and **fault-injects both new checks**. The clamp pillars and the board capture hooks were found by the same sweep — referenced to the nominal board top, they were **0.01–0.16 mm inside a +10 % board** — and now reference `z_board_top_max`. §3.1, §7.6.3 |
+| **41** | `enclosure/stl/qreg2000-plate.stl` vs `qreg2000-tile.stl` | the tile is **2,920** triangles inside the plate and **2,950** exported alone, and a rotation cannot change a triangle count | **it is not the rotation, not the union, and not a different part — it is the translation, and both files are the same solid.** Measured: `union(){ tile_print(); translate([500,0,0]) cube(1); }` gives 2,950 + 12 exactly, so the union path re-triangulates nothing; `translate([72.70, 94.98, 0]) tile_print()` **alone** gives 2,920. The tile carries **70 sliver facets under 1 × 10⁻³ mm²** — the tessellated arcs where the pip crowns meet the web — and shifting the coordinates collapses **30 of them to exactly zero area**, which OpenSCAD's STL writer drops. Both meshes are **one shell**, the same bounding box, and the same volume to 7 ppm (342.815 vs 342.818 mm³). **NO DEFECT, DOCUMENTED**: the discrepancy is a mesh-hygiene artefact of the sliver facets, not a missing feature, and the number to watch is the **shell count and volume**, which `host/stlcheck.py` already reads, rather than a facet count, which is not invariant under a rigid transform in this exporter |
 
 
 ## 10. Cost
@@ -1872,7 +1926,15 @@ disconnects that remove a pinch hazard, and feet.
 
 **From the keycap ruling (§7.6), in the order they will bite:**
 
-1. **~~The cap's guide-skirt engagement is 0.40 mm~~ — SETTLED 2026-08-29
+1. **~~The cap's guide-skirt engagement is 0.40 mm~~ — SETTLED 2026-08-29,
+   AND RE-SETTLED 2026-08-30 AT THE TOLERANCE EXTREMES.** The 2026-08-29
+   fix landed 1.40 mm at full press, which is the minimum §11.1 asked for —
+   and landed *exactly* on it, at a board thickness no fabricator delivers.
+   See §7.6.3: the collar is now 20.20 and the worst delivered board gives
+   1.64 mm. The lesson is the gate, not the number: **a clearance checked at
+   one nominal value is not checked.**
+   Original entry:
+   **~~The cap's guide-skirt engagement is 0.40 mm~~ — SETTLED 2026-08-29
    BY THE PLUG (§7.6.3), and settled together with the travel, which is why
    it could never be settled alone.** The bore is now the guide collar plus
    the face plate's own aperture wall — 4.00 mm of it — and the plug's flank

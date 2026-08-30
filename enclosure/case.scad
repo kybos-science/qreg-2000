@@ -126,24 +126,63 @@ bay_h   = 11.10;       // set by rev A's bevel: the rocker cut-out may not
                        // start below band_lo (3.16) or the bezel lands on
                        // a 45 deg face, and the cut-out is 9.05 tall with
                        // its top at the seam. 3.16 + 9.05 + 0.40 - 1.60.
-board_t = 1.55;
-head_h  = 8.75;        // mated JST 5.75 + 3.00 wire dressing. The extra
-                       // 1.50 over the interface doc's budget is what puts
-                       // the seam on the 49-51 % horizon once the deck is
-                       // paid for, and it lands on the one clearance rev A
-                       // actually failed (0.10 mm over the mated plugs).
+// --- BOARD THICKNESS. THE GOVERNING INPUT IS THE RANGE, NOT THE NUMBER.
+// JLCPCB's 4-layer FR4 menu is 0.4/0.6/0.8/1.0/1.2/1.6/2.0 mm — 1.55 is not
+// on it — and their published tolerance above 1.0 mm is "+-10%". So the
+// board is 1.60 NOMINAL and 1.44 .. 1.76 DELIVERED, and 1.44 .. 1.76 is the
+// case this enclosure has to survive. Designing to the midpoint is a coin
+// flip: no fabricator delivers nominal, and half of any real run lands
+// below it. (Beta LAYOUT's +-0.13 mm on 1.55 mm stock is the same problem
+// wearing a different number, so this is not a JLCPCB-specific defence.)
+// MANUFACTURING-OPTIONS A.3.1 is where this came from.
+board_t_nom = 1.60;
+board_t_tol = 0.10;                              // fraction of nominal
+board_t_min = board_t_nom * (1 - board_t_tol);   // 1.44
+board_t_max = board_t_nom * (1 + board_t_tol);   // 1.76
+// The case is cut for ONE thickness, and it is the nominal, because the
+// nominal is the midpoint of the delivered range and so minimises the worst
+// deviation the case ever has to absorb.
+board_t = board_t_nom;                           // 1.60
+// The board THIS RUN models, which is a different question from the board
+// the case was cut for. Defaults to nominal; the tolerance gates override
+// it (-D board_t_as=1.44 and -D board_t_as=1.76) to put a REAL board inside
+// a NOMINAL case. Sweeping board_t instead moves the case and the board
+// together, and that is exactly how the keycap defect stayed hidden: the
+// bore grew with the board, so the sweep never saw the mismatch.
+board_t_as = board_t;
+dz_board   = board_t_as - board_t;   // 0 on every export; -0.16 .. +0.16
+head_h  = 8.70;        // mated JST 5.75 + wire dressing. It was 8.75 at a
+                       // 1.55 mm board; the board gained 0.05 and this gave
+                       // 0.05 back, so H STAYS 24.60 and the seam ratio
+                       // stays exactly 0.5000 (asserted below). The trade is
+                       // named: 0.05 mm of wire-dressing air against the
+                       // brand's chrome horizon, and the air had 3.00 mm of
+                       // which 2.95 is left (2.79 at the thickest board).
 face_t  = 1.6;         // NOT 1.2 — a 1.2 mm plate over a 101 mm span is a
                        // drum. +0.4 on H, bought back four times over.
 
 z_seam      = floor_t + bay_h - 0.40;      // 12.30  PARTING PLANE
-z_board_bot = floor_t + bay_h;             // 12.70
-z_board_top = z_board_bot + board_t;       // 14.25
+z_board_bot = floor_t + bay_h;             // 12.70  the bay floor: the board
+                                           //        SITS here at any thickness
+z_board_top = z_board_bot + board_t;       // 14.30  DESIGN datum (nominal)
+// The two other board tops the case has to answer to. Anything that must
+// stand CLEAR OF the board for every board references _max; anything that
+// models where components actually are references _as.
+z_board_top_max = z_board_bot + board_t_max;   // 14.46  thickest delivered
+z_board_top_as  = z_board_bot + board_t_as;    // this run's board
 z_face_in   = z_board_top + head_h;        // 23.00
 H           = z_face_in + face_t;          // 24.60
 band_hi     = H - deck_h;                  // 18.30  straight wall ends
 cav_neck    = ins_neck + wall;             // 4.20   cavity inset under the
                                            //        deck's neck
 // seam / H = 0.5000 exactly -> the brand's 49->51 % chrome horizon, built.
+// ASSERTED, not commented: the seam is set from below (floor + bay) and H
+// from above (board + head + face), so any change to the board thickness
+// budget slides the horizon off centre without touching this line.
+assert(abs(z_seam/H - 0.5) < 0.0005,
+  str("THE CHROME HORIZON HAS MOVED. z_seam/H = ", z_seam/H,
+      " where the brand wants 0.5000 (brand/README.md, the 49->51 % break). ",
+      "z_seam is ", z_seam, " and H is ", H, ". Spend it in head_h."));
 
 // ---------------------------------------------------------------------
 // [2] Board in the case
@@ -425,8 +464,12 @@ choc_trav   = 3.00;
 choc_act    = 1.50;
 choc_post   = [1.20, 3.00];              // ONE post: [along pitch, across]
 choc_pitch  = 5.70;                      // post centres
-choc_top    = z_board_top + choc_h;      // 19.25  housing top
-choc_stem_z = choc_top + choc_stem_h;    // 22.25  stem top, AT REST
+// NOMINAL-BOARD figures: they define the CAP, which is a printed part cut
+// once. Where the switch actually ends up on a delivered board is these
+// plus dz_board, and that displacement is applied where it belongs — to
+// the cap's placement and to the occupants, not to the cap's own geometry.
+choc_top    = z_board_top + choc_h;      // 19.30  housing top
+choc_stem_z = choc_top + choc_stem_h;    // 22.30  stem top, AT REST
 
 // ---- THE PLUG -------------------------------------------------------
 // The cap is the size of its aperture and slides inside it rather than
@@ -438,8 +481,9 @@ cap_stem_eng = 2.20;   // of the post's 3.00 that the cap grips
 cap_boss_w = 0.70;     // wall round the stem pockets
 cap_bot    = 21.00;    // the plug's underside, and it is DERIVED-CHECKED
                        //   below against the travel, not chosen freely
-cap_guide_z0 = 20.60;  // guide collar bottom (was 21.40)
-cap_boss_z0  = choc_stem_z - cap_stem_eng;          // 20.05
+cap_guide_z0 = 20.20;  // guide collar bottom. See the engagement block.
+cap_collar_w = 1.20;   // collar wall, outboard of the aperture
+cap_boss_z0  = choc_stem_z - cap_stem_eng;          // 20.10
 cap_boss     = [choc_pitch + choc_post[0] + 2*cap_boss_w,
                 choc_post[1] + 2*cap_boss_w];       // 8.30 x 4.40
 tile_web = 0.8;        // translucent quincunx tile: web thickness
@@ -605,16 +649,69 @@ cap_bev   = cap_prd - cap_riser;        // 0.80, at 45 deg
 // own 1.60 mm aperture wall. The plug's full-width section runs cap_bot to
 // H + cap_riser. Engagement is the overlap of the two, and it is worst at
 // FULL PRESS, when the plug's top has dropped to H + cap_riser - choc_trav.
-cap_bore  = [cap_guide_z0, H];                       // 20.60 .. 24.60
-cap_eng_0 = min(H + cap_riser, cap_bore[1]) - max(cap_bot, cap_bore[0]);
-cap_eng_1 = min(H + cap_riser - choc_trav, cap_bore[1])
-          - max(cap_bot - choc_trav, cap_bore[0]);
-// 1.40 mm at full press is the figure SPEC 11.1 asks for.
-assert(cap_style == "asbuilt" || cap_eng_1 >= 1.40 - 1e-9,   // float slack: it IS 1.40
-  str("THE PLUG COCKS. Guide engagement at full press is ", cap_eng_1,
-      " mm, under 1.40. The bore is ", cap_bore[0], "..", cap_bore[1],
+cap_bore  = [cap_guide_z0, H];                       // 20.20 .. 24.60
+//
+// AND THE BOARD MOVES THE PLUG BUT NOT THE BORE. The collar and the
+// aperture are lid features, cut at nominal. The plug is pushed onto a
+// switch that stands on the DELIVERED board, so the whole cap rides up and
+// down with dz_board while the bore does not. That is the 1:1 tracking that
+// put this design exactly on its own 1.40 mm minimum at 1.55 mm and under
+// it at anything thinner — the defect was never in the number, it was in
+// checking the number at one thickness.
+//
+// Engagement as a FUNCTION of the board's deviation, so it can be asked the
+// question at both ends of the range on every run, nominal ones included.
+function cap_eng0_at(d) = min(H + cap_riser + d, H)
+                        - max(cap_bot + d, cap_guide_z0);
+function cap_eng1_at(d) = min(H + cap_riser + d - choc_trav, H)
+                        - max(cap_bot + d - choc_trav, cap_guide_z0);
+cap_eng_0 = cap_eng0_at(dz_board);
+cap_eng_1 = cap_eng1_at(dz_board);
+// The worst full-press engagement anywhere in the delivered range. Both
+// ends are evaluated because "worst" is an argument, not an observation:
+// the thin board is worst here, but a future change to cap_bot moves the
+// governing term to the other max() branch and would flip it.
+cap_eng_1_lo  = cap_eng1_at(board_t_min - board_t);
+cap_eng_1_hi  = cap_eng1_at(board_t_max - board_t);
+cap_eng_1_min = min(cap_eng_1_lo, cap_eng_1_hi);
+// 1.40 mm at full press is the figure SPEC 11.1 asks for, and it is a
+// MINIMUM, not a target: landing on it is landing on the failure boundary.
+assert(cap_style == "asbuilt" || cap_eng_1_min >= 1.40 - 1e-9,  // float slack
+  str("THE PLUG COCKS. Worst-case guide engagement at full press is ",
+      cap_eng_1_min, " mm, under 1.40, over a board of ", board_t_min,
+      "..", board_t_max, " mm (thin board ", cap_eng_1_lo, ", thick board ",
+      cap_eng_1_hi, "). The bore is ", cap_bore[0], "..", cap_bore[1],
       " and the plug's full-width section is ", cap_bot, "..",
-      H + cap_riser, ". Lower cap_guide_z0 or raise cap_bot."));
+      H + cap_riser, ". LOWER cap_guide_z0 — raising cap_bot cannot help ",
+      "while the plug's skirt at full press (", cap_bot - choc_trav,
+      ") is already below the collar."));
+// AND THE MARGIN IS ITSELF A REQUIREMENT. A design that satisfies the line
+// above with 0.00 mm to spare satisfies it until the first time anything
+// else moves, which is what happened here. 0.15 mm is one 45 deg layer of
+// slop and it is what the sweep in MANUFACTURING-OPTIONS A.3.1 asked for.
+cap_eng_margin = 0.15;
+assert(cap_style == "asbuilt" || cap_eng_1_min >= 1.40 + cap_eng_margin,
+  str("THE PLUG CLEARS ITS MINIMUM WITH NO MARGIN. Worst-case engagement ",
+      cap_eng_1_min, " mm against 1.40 + ", cap_eng_margin, " required. ",
+      "This assertion exists because the previous design passed at 1.40 ",
+      "exactly and failed on half of every real fab run."));
+// AND THE THING THE COLLAR NOW REACHES PAST. Lowering it to 20.20 puts its
+// bottom BELOW J4's mated top on a thick board (z_board_top_max + 5.75 =
+// 20.21), so the clearance that keeps them apart is the one in PLAN. It is
+// read out of occupants.scad — the generated file — rather than typed, so a
+// board that moves J4 east fails here instead of in somebody's hands.
+function occ_box(ref) = [for (o = OCC_TOP) if (o[0] == ref) o][0];
+j4_box    = occ_box("J4");
+j4_top_as = z_board_top_max + j4_box[5];                      // 20.21
+collar_x0 = bx(sw3[0]) - (cap_ap[0] + 2*cap_collar_w)/2;      // 75.94
+j4_plan   = collar_x0 - bx(j4_box[3]);                        //  0.64
+assert(cap_style == "asbuilt"
+       || j4_plan >= 0.40 || cap_guide_z0 >= j4_top_as + 0.20,
+  str("THE KEYCAP COLLAR AND J4 ARE FIGHTING. The collar's west face is at ",
+      "model x ", collar_x0, ", J4's east face at ", bx(j4_box[3]),
+      " — ", j4_plan, " mm apart in plan — and the collar's underside is ",
+      cap_guide_z0, " against J4's mated top at ", j4_top_as,
+      " on the thickest board. One of those two has to be a clearance."));
 // THE SWITCH MUST BOTTOM ON ITS OWN STOP. At full press the plug's skirt is
 // at cap_bot - choc_trav and the housing top is choc_top: if that goes
 // negative the ENCLOSURE is the travel stop and the switch never actuates.
@@ -655,6 +752,10 @@ foot_d = 8.0; foot_h = 0.6;
 // fasteners
 insert_hole = 3.2; insert_depth = 4.2;
 boss_od = 6.6; pillar_od = 5.6; pillar_short = 0.15;
+// The underside of every clamp pillar. Referenced to the THICKEST board so
+// pillar_short is a guaranteed minimum gap rather than a nominal one.
+z_pil = z_board_top_max + pillar_short;      // 14.61
+hook_clr = 0.10;   // board capture hooks, above the thickest board
 csink_d = 4.2; csink_h = 1.0; screw_clear = 2.4;
 
 clear_margin = 0.3;    // the minclear gate's dilation
@@ -727,6 +828,11 @@ module vent_cut()
 module usb_cut() {
   // 10.2 x 3.9 on the receptacle axis, with a 1.4 mm 45 deg outer
   // chamfer that also removes the aperture's roof bridge.
+  // The receptacle rides the DELIVERED board, the cut is in the lid at
+  // nominal, so the two slide by dz_board. The cut is 3.70 tall around a
+  // 3.16 mm receptacle (REVB-INTERFACE 3), which is 0.27 mm a side at
+  // nominal and 0.11 mm at either extreme. Centring on the nominal is what
+  // makes that symmetric: nominal IS the midpoint of the delivered range.
   zc = z_board_top + 1.58;
   translate([bx(usb_x), D+1, zc]) rotate([90,0,0]) {
     translate([-5.1,-1.85,0]) cube([10.2,3.7,wall+2]);
@@ -763,7 +869,11 @@ module base() {
         intersection() { body(); ex(z_seam) ext_2d(0); }
         cavity();
         // rebate for the top shell's registration plug: 0.15 per side over
-        // the top 2.2 mm. Rim left 1.45 mm = 3 perimeters at 0.4 plus a bead.
+        // the top 2.2 mm. Rim left 1.45 mm = 3 perimeters at 0.4 plus a bead
+        // -- BUT ONLY BELOW THE REVEAL. The seam's V takes 0.60 off the
+        // outside over the last 0.60 mm of height, so the rim tapers 1.45 ->
+        // 0.85 and the MATING FACE is 0.85 mm wide, not 1.45. Still two
+        // perimeters, and measured: SPEC 12.1.
         translate([0,0,z_seam-2.2]) ex(3.0) cav_2d(-0.15);
       }
       bay_furniture();
@@ -878,7 +988,7 @@ module disconnect_cradles()
 
 module floor_screws() {
   for (p = holes3) {
-    bcyl(p, screw_clear, floor_t+bay_h+board_t+1, -eps);
+    bcyl(p, screw_clear, floor_t+bay_h+board_t_max+1, -eps);
     translate([bx(p[0]),by(p[1]),-eps])
       cylinder(d1=csink_d, d2=screw_clear, h=csink_h);
   }
@@ -1019,37 +1129,64 @@ module face_furniture() {
     body();
     translate([0,0,z_seam-2.0]) ex(H) cav_2d(-0.3);
     union() {
-      // clamp pillars with heat-set inserts (screws come from BELOW)
+      // EVERY PILLAR THAT MUST NOT TOUCH THE BOARD IS REFERENCED TO THE
+      // THICKEST BOARD, not the nominal one. pillar_short is the preload
+      // gap the closure screws pull out; at z_board_top it was 0.15 mm and
+      // a +10 % board is +0.16, so the nominal reference put these into
+      // the board by 0.01 mm on the thick half of a run. From _max the gap
+      // is 0.15 at the worst board and 0.47 at the thinnest, and it is a
+      // gap at every board in between.
       for (p = holes3)
-        bcyl(p, pillar_od, z_face_in-z_board_top-pillar_short+0.4, z_board_top+pillar_short);
+        bcyl(p, pillar_od, z_face_in-z_pil+0.4, z_pil);
       // H5: board-only retention. Reachable only with the base off, which
       // is the point — the board stays married to the top shell.
-      bcyl(H5, pillar_od, z_face_in-z_board_top-pillar_short+0.4, z_board_top+pillar_short);
+      bcyl(H5, pillar_od, z_face_in-z_pil+0.4, z_pil);
       // south-east closure post, top half
-      translate([se_post[0],se_post[1],z_board_top+pillar_short])
-        cylinder(d=pillar_od, h=z_face_in-z_board_top-pillar_short+0.4);
+      translate([se_post[0],se_post[1],z_pil])
+        cylinder(d=pillar_od, h=z_face_in-z_pil+0.4);
       // non-metallic post over the reserved (70,20): the one support
       // permitted inside the 44.88 mm no-fastener run round the chamfer
-      bcyl(post_nm, 4.0, z_face_in-z_board_top-pillar_short+0.4, z_board_top+pillar_short);
-      // shield ground pillars -> 3.0 mm FoF pads -> TP8 / TP9
+      bcyl(post_nm, 4.0, z_face_in-z_pil+0.4, z_pil);
+      // shield ground pillars -> 3.0 mm FoF pads -> TP8 / TP9. These stay
+      // on the NOMINAL board on purpose: the pad is 3.0 mm of conductive
+      // foam and the 1.50 mm standoff is a 50 % compression. Referenced to
+      // the nominal it runs 1.34 .. 1.66 (45 .. 55 %) across the range,
+      // centred; referenced to _max it would run 1.66 .. 1.98 and start
+      // losing contact force at the thin end, which is the end where a
+      // shield ground failing open is invisible.
       for (p = [tp8,tp9]) bcyl(p, 5.0, z_face_in-(z_board_top+1.5)+0.4, z_board_top+1.5);
       // THE KEYCAP GUIDE COLLAR — half of a bearing, not a loose skirt.
       // It runs from cap_guide_z0 to the face plate's inner plane and the
       // plate's own 1.60 mm aperture wall continues it, so the plug slides
-      // in one 4.00 mm bore. It is bored to cap_ap, the aperture, so the
-      // collar and the hole can never disagree. Starting at 20.60 clears
-      // J4's mated top (z_board_top + 5.75 = 20.00) by 0.60, which is what
-      // buys the 1.40 mm of engagement at full press.
+      // in one 4.40 mm bore. It is bored to cap_ap, the aperture, so the
+      // collar and the hole can never disagree.
+      //
+      // IT WAS 20.60, AND THE REASON GIVEN FOR 20.60 WAS WRONG. The comment
+      // said 20.60 cleared J4's mated top by 0.60 mm vertically. J4 does
+      // not pass under this collar at all: the collar's west face is at
+      // model x 75.94 and J4's east face at 75.30, so they miss each other
+      // by 0.64 mm IN PLAN and the vertical figure was never the binding
+      // constraint — it was a coincidence being quoted as a reason.
+      // Asserted below rather than re-commented. What 20.60 really bought
+      // was 1.40 mm of engagement at exactly 1.55 mm of board, i.e. none.
+      // 20.20 buys 1.80 nominal and 1.64 at the thinnest delivered board.
       translate([bx(sw3[0]), by(sw3[1]), cap_guide_z0])
         linear_extrude(z_face_in - cap_guide_z0)
         difference() {
-          cap_plan(-cap_gap-1.2);
+          cap_plan(-cap_gap-cap_collar_w);
           cap_plan(-cap_gap);
         }
       // two capture hooks so the board does not fall out of the top shell
       // when the base is lifted off. They are RIBS OFF THE CAVITY WALL.
+      // Also on the thickest board, plus hook_clr: a hook whose underside
+      // is at the NOMINAL board top is 0.16 mm inside a +10 % board and the
+      // lid does not close on it. Landing it exactly ON z_board_top_max
+      // would be a coincident-plane contact at the thick extreme, which is
+      // two Nef volumes and a fitcheck that fails on a touch (SPEC 9 #23),
+      // so the hook carries 0.10 mm of its own. It is a retention ledge
+      // with 0.10 .. 0.42 mm of play, which is what a retention ledge is.
       for (yy=[20,50])
-        translate([wall-0.5, by(yy)-4, z_board_top])
+        translate([wall-0.5, by(yy)-4, z_board_top_max + hook_clr])
           cube([bx(1.2)-wall+0.5, 8, 1.2]);  // reaches board x 1.2 only —
                        // just inside the 1.5 mm inset of the parts blanket
       // Two snap bumps across the seam in the NE. That corner carries no
@@ -1117,8 +1254,8 @@ module face_cuts() {
   antenna_legend();
   // insert bores, from the pillars' free ends
   for (p = concat(holes3,[H5]))
-    bcyl(p, insert_hole, insert_depth, z_board_top+pillar_short-eps);
-  translate([se_post[0],se_post[1],z_board_top+pillar_short-eps])
+    bcyl(p, insert_hole, insert_depth, z_pil-eps);
+  translate([se_post[0],se_post[1],z_pil-eps])
     cylinder(d=insert_hole, h=insert_depth);
   face_type();
 }
@@ -1258,7 +1395,7 @@ module bevel_ink() color("#4FC3E0") {
 // render-only: the cyan sitting in the keycap's mark, same swap, same Z
 module cap_ink() if (cap_mark != "none")
   color("#4FC3E0") translate([bx(sw3[0]), by(sw3[1]),
-                              H+cap_prd-cut_cyan]) linear_extrude(cut_cyan-0.12)
+                              H+cap_prd-cut_cyan+dz_board]) linear_extrude(cut_cyan-0.12)
     cap_mark_2d();
 
 // render-only: the swapped filament in the marking floors. The foot seats
@@ -1581,7 +1718,13 @@ module cap_mark_2d() intersection() {
   else circle(d=0.001);          // unreachable: cap() guards on "none"
 }
 
-module cap() {
+// cap_part() is the PRINTED OBJECT, cut at the nominal board, and it is
+// what cap_print() exports. cap() is that part WHERE IT ACTUALLY SITS: the
+// plug is pushed onto a switch standing on the delivered board, so the whole
+// thing rides up and down with dz_board while the lid's bore does not. On
+// every export dz_board is 0 and cap() and cap_part() are the same solid.
+module cap() translate([0,0,dz_board]) cap_part();
+module cap_part() {
   // A top-hat keycap: the face overhangs its aperture by 0.65 mm all round,
   // so the 0.35 mm sliding gap is covered instead of being a visible slot.
   // That also deletes the retention flange rev A needed — a cap wider than
@@ -1806,8 +1949,12 @@ assert(occ_has(OCC_TOP,"U1") && occ_has(OCC_TOP,"J3") && occ_has(OCC_TOP,"J4")
     && occ_has(OCC_TOP,"SW3") && occ_has(OCC_BOT,"SW3") && occ_has(OCC_BOT,"J2"),
   "occupants.scad is missing a part the enclosure is designed around (U1, J3, J4, SW3 top, SW3 joints, or J2 joints). Regenerate with `just occupants`.");
 
+// THE OCCUPANTS SIT ON THE BOARD THAT ARRIVED, not on the one the case was
+// cut for. Everything below reads z_board_top_as / board_t_as, so a gate run
+// with -D board_t_as=1.76 puts a thick board in a nominal case — which is
+// the situation that ships, and the one a board_t sweep cannot produce.
 module occ_board()
-  translate([0,0,z_board_bot]) linear_extrude(board_t) board_2d();
+  translate([0,0,z_board_bot]) linear_extrude(board_t_as) board_2d();
 
 // U1's generated occupant is the BOUNDING BOX of a part rotated 45 degrees,
 // so it overstates the module by up to 3.6 mm on the diagonal — enough to
@@ -1818,9 +1965,9 @@ u1_c    = [79.288, 16.712];        // REVB-INTERFACE 2, FROZEN
 u1_side = 17.25/sqrt(2);           // 12.198, the square before rotation
 radiator = [[78.58,8.09],[87.91,17.42],[91.84,13.49],[82.51,4.16]];
 module occ_u1() {
-  translate([bx(u1_c[0]), by(u1_c[1]), z_board_top]) rotate([0,0,45])
+  translate([bx(u1_c[0]), by(u1_c[1]), z_board_top_as]) rotate([0,0,45])
     linear_extrude(2.6) square([u1_side, u1_side], center=true);
-  translate([0,0,z_board_top]) linear_extrude(1.0)
+  translate([0,0,z_board_top_as]) linear_extrude(1.0)
     polygon([for (p = radiator) [bx(p[0]), by(p[1])]]);
 }
 
@@ -1837,10 +1984,10 @@ module occ_components() {
   occ_u1();
   for (o = OCC_TOP) if (o[0] != "U1")
     if (o[0] == "SW3") sw3_move()
-      translate([bx(o[1]), by(o[4]), z_board_top])
+      translate([bx(o[1]), by(o[4]), z_board_top_as])
         cube([o[3]-o[1], o[4]-o[2], o[5]]);
     else
-      translate([bx(o[1]), by(o[4]), z_board_top])
+      translate([bx(o[1]), by(o[4]), z_board_top_as])
         cube([o[3]-o[1], o[4]-o[2], o[5]]);
   for (o = OCC_BOT)
     if (o[0] == "SW3") sw3_move()
@@ -1851,12 +1998,12 @@ module occ_components() {
         cube([o[3]-o[1], o[4]-o[2], o[5]]);
   // 2.0 mm everything-else blanket, minus the documented-bare zones
   difference() {
-    translate([0,0,z_board_top]) linear_extrude(2.0)
+    translate([0,0,z_board_top_as]) linear_extrude(2.0)
       offset(r=-1.5) board_2d();
-    for (p = concat(holes4,[H5,post_nm])) bcyl(p, boss_od+0.6, 6, z_board_top-1);
-    for (p = [tp8,tp9])  bcyl(p, 6.0, 6, z_board_top-1);
-    for (p = pips)       bcyl(p, 5.0, 6, z_board_top-1);
-    translate([bx(sw3[0]),by(sw3[1]),z_board_top-1])
+    for (p = concat(holes4,[H5,post_nm])) bcyl(p, boss_od+0.6, 6, z_board_top_as-1);
+    for (p = [tp8,tp9])  bcyl(p, 6.0, 6, z_board_top_as-1);
+    for (p = pips)       bcyl(p, 5.0, 6, z_board_top_as-1);
+    translate([bx(sw3[0]),by(sw3[1]),z_board_top_as-1])
       cube([17,17,6], center=false);
   }
 }
@@ -1865,7 +2012,7 @@ module occ_components() {
 // on: a designed interference, subtracted BY NAME so it is visible in the
 // source rather than fudged into a height.
 module stem_clearance()
-  translate([bx(sw3[0])-4.5, by(sw3[1])-3.5, z_board_top+2.5])
+  translate([bx(sw3[0])-4.5, by(sw3[1])-3.5, z_board_top_as+2.5])
     cube([9.0, 7.0, 8.0]);
 
 // BZ1 hangs below the board and the generator's blanket is top-side only.
@@ -2064,7 +2211,7 @@ module tile_print() translate([0,0,H+plat_h+pip_crown_h]) rotate([180,0,0]) tile
 // bridged floor at Z+0.60. The 93 mm2 stlcheck calls "overhang > 45" is
 // the 45.000 deg bevel's tessellated corner ARCS; the flats are exactly
 // 45. As a plug the part stands H + cap_prd - cap_bot = 4.80 mm.
-module cap_print() translate([0,0,H+cap_prd]) rotate([180,0,0]) cap();
+module cap_print() translate([0,0,H+cap_prd]) rotate([180,0,0]) cap_part();
 
 // =====================================================================
 // THE SLIDING-GAP COUPON — the one number here that has to be MEASURED
