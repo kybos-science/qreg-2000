@@ -316,6 +316,27 @@ plate:
     print("  plate: PASS — six parts, no shared space")
     PLATECHECK
 
+# Wall thickness, measured. JLC3DP's SLA quoter paints a thin-wall heatmap
+# over an uploaded plate and it painted this enclosure's rims, the tile's edge
+# and the whole die red. A heatmap is a picture. This cuts each part into
+# sections in all three axes and asks, exactly, where a disc of diameter t
+# does not fit -- the same test, run rather than sampled.
+#
+# READ THE CURVE, not one number. A wall of constant thickness w contributes
+# nothing below w and its whole area at w: a STEP. A feather edge -- a 45 deg
+# facet dying into a rim -- ramps smoothly to zero. Steps are walls. Ramps
+# are edges, and an edge is not a defect.
+#
+# Measure the wall thickness of every printed part, in all three axes.
+thinwall *ARGS:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd enclosure
+    uv run python3 thinwall.py {{ARGS}} \
+      stl/qreg2000-base.stl stl/qreg2000-top.stl stl/qreg2000-die.stl \
+      stl/qreg2000-tile.stl stl/qreg2000-cap.stl stl/qreg2000-gauge.stl \
+      stl/qreg2000-capgauge.stl
+
 # Regenerate occupants.scad from the PCB. It is generated, never hand-edited.
 occupants:
     uv run python3 enclosure/gen_occupants.py

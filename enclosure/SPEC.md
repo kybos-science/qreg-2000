@@ -2247,3 +2247,110 @@ disconnects that remove a pinch hazard, and feet.
     body colour whichever way the slicer rounds. Nothing is blocked on it.
     If the depth is ever reopened, 0.50 is the same decision for nothing.
 
+
+---
+
+## 12. Wall thickness — what the resin quoter's heatmap was actually showing
+
+`JLC3DP`'s SLA quoter paints a thin-wall heatmap over an uploaded plate —
+**red under 0.5 mm, yellow 0.5–1.2 mm** — and on this enclosure it lit up the
+base's rim, the tile's whole edge, the die's crown edges and snap legs, and
+parts of the top shell's rim. A heatmap is a picture; an order is a decision.
+So the geometry was measured: `enclosure/thinwall.py`, `just thinwall`.
+
+**The method.** Each STL is cut into parallel sections in **all three axes**
+and each section is rasterised; material is "thinner than *t*" exactly where
+a disc of diameter *t* does not fit — the morphological opening, which is the
+same test the quoters approximate with ray casts, run exactly rather than
+sampled. A section measures thickness **in its own plane**, so all three axes
+are run and read for what each can see: `z` sections see vertical walls, ribs
+and posts; `x`/`y` sections see floors, plates, skins and bevels.
+
+**Reading it.** A wall of constant thickness *w* contributes nothing below *w*
+and its whole area at *w* — a **step**. A feather edge, where a 45° facet dies
+into a rim, ramps smoothly to zero and contributes a little area at every
+threshold. **Steps are walls. Ramps are edges, and an edge is not a defect.**
+
+### 12.1 Every minimum in the design, measured
+
+| part | thinnest | where | what it is |
+|---|---|---|---|
+| **top** | **0.80 mm** | the **registration plug** — `plug()`, a ring from inset 1.60 to 2.40, 2.4 mm tall, round the whole 373 mm perimeter | **the thinnest structural feature in the product**, and a hard step in the curve: over the z band it occupies, 0.0 % of section area is below 0.80 and 11.2 % is below 0.85 |
+| top | 0.30–0.50 mm | the ridges **between glyph strokes** in the 0.60 mm `cut_cyan` debosses on the face | 0.1 % of area, 0.6 mm tall, backed by 1.00 mm of face plate. Type, not structure |
+| top | 1.00 mm | the mating rim at the seam — 1.60 wall less the 0.60 reveal | a **wedge**: 1.60 at z 12.90 falling to 1.00 at the seam |
+| top | 1.20 mm | the keycap **guide collar** wall (`cap_collar_w`) | a real wall, and deliberately 3 perimeters |
+| top | 1.60 mm | wall, face plate | |
+| **base** | **0.30 mm** | the **outermost ring of the foot flare** at z 1.60, where the 45° flare meets the vertical cavity wall. 0.50 mm by z 1.80, 1.60 mm by z 3.16 | a **wedge**, not a wall — it is the root of the wall sitting on a solid 1.60 mm floor. Measured: 0.0 % of area below 0.30, 0.2 % below 0.40 |
+| base | 0.85 mm | the **mating rim** at the seam: the 1.45 mm rebate band less the 0.60 reveal. Measured 0.95 mm at z 12.20, 0.4 % of area | a wedge again — 1.45 mm at z 11.70 tapering to 0.85 at the mating face. **The `plug()` comment's "rim left 1.45 mm" is the band, not the mating face** |
+| base | 1.45 mm | the registration rebate, z 10.10–12.30 | a real wall, 3 perimeters plus a bead |
+| base | 1.60 mm | floor and wall | |
+| **tile** | **0.25 mm** | the **crosstalk sawtooth roots**: 0.80 web less `tile_gv_d` 0.55, on a designed 0.30 mm flat, 3 teeth × 7 mm × 4 barriers | **the only genuinely sub-minimum feature in the design**, and it is deliberate — §7's optical barrier. A notch in a slab, not a free wall |
+| tile | 0.80 mm | the web (`tile_web`) | a hard step: 8.6 % of area at 0.70, 42.8 % at 0.90 |
+| **die** | **nothing under 0.40 mm** | — | 0.3 % of area below 0.50 and it is pure edge fringe. The snap legs are **1.60 × 3.00**. The heatmap's "nearly all red" is wrong |
+| cap | 1.20 mm | plug wall and top skin | a hard step at 1.20; nothing below 0.50 |
+| gauge, capgauge | ≥ 1.60 mm | — | nothing thin anywhere |
+
+**So "red under 0.5 mm" is real in exactly two places out of the whole
+object** — the tile's groove roots (0.25, deliberate) and the base's
+foot-flare root (0.30, a wedge on a solid floor). **Everything else the
+quoter painted red is a sharp edge being measured across.**
+
+### 12.2 The SLA fit-test print — it will do the job
+
+**Yes, send it.** Nothing needs to change for a 9600-resin fit test.
+
+- The thinnest **free-standing** feature is the top shell's 0.80 mm
+  registration plug, and it is a rib supported along its whole length by a
+  1.60 mm wall — above JLC3DP's 0.6 mm supported-wall minimum.
+- **The tile's 0.25 mm groove roots are under any resin minimum** and may
+  crack in washing or lose a tooth. **It does not matter**: the tile is the
+  light pipe. Board fit, rocker seating and keycap travel do not involve it.
+- **The die's snap legs will be dimensionally right and mechanically
+  brittle.** 9600 resin is not a snap-fit material. Press the plateau in once,
+  gently, or don't test the snap on this part.
+- **Two things about the order matter more than any wall:**
+  1. **Ask for it unsanded.** "General sanding" removes 0.05–0.15 mm and works
+     hardest on proud ribs and edges — which is precisely the 0.80 mm
+     registration plug, the 0.85 mm seam rim and the 1.2 mm reveal. He wants a
+     *dimensionally accurate* part, and sanding is dimensional noise applied
+     exactly to the mating features.
+  2. **The keycap sliding gap does not transfer.** `cap_gap` is 0.35 mm per
+     side and it is an **FDM** bearing clearance — §7.6.3, and `capgauge` is
+     the coupon that measures it *on the machine that will print the product*.
+     SLA tolerance (±0.1 mm or ±0.2 %, so ±0.21 mm over the 107.4 mm span)
+     is larger than the thing being measured. The resin part will tell you
+     whether the cap **travels**; it will not tell you what the gap should be.
+
+### 12.3 The shipping FDM part — the design is fine, and the warnings are resin's
+
+At 0.10 mm layers with a 0.4 mm nozzle the bar is **two extrusion widths,
+0.80 mm**, and every wall in the product is at or above it *by construction*:
+
+| | | |
+|---|---|---|
+| top registration plug | **0.80** | exactly 2 perimeters — designed that way |
+| base mating rim | 0.85 | 2 perimeters |
+| top mating rim | 1.00 | |
+| cap wall and skin, guide collar | 1.20 | 3 perimeters |
+| base rebate band | 1.45 | 3 perimeters plus a bead |
+| walls, floor, face plate | 1.60 | 4 perimeters |
+| tile web | 0.80 | 2 perimeters |
+
+**Two places are under the bar and neither is a defect:**
+
+- **The tile's 0.25 mm groove roots.** The tile prints crown-down, so the
+  sawtooth is a **notch in the print-top face**, not a wall: the slicer simply
+  stops with 2–3 layers of solid under it. It will look slightly rough there
+  and that is all.
+- **The base's foot flare, z 1.60–2.06.** For about five layers the outermost
+  perimeter ring is 0.30–0.50 mm wide, under one extrusion width, so the
+  slicer will lay a single thin extrusion or omit it. The consequence is a
+  cosmetic under-fill in the bottom 0.5 mm of the foot flare, on a surface
+  that faces the desk.
+
+**Nothing here is a reason to change the product.** The seam's 1.2 mm cyan
+reveal and the 45° facets are the design's own language and were argued at
+length (§4, §7.4); they are also not what the heatmap was complaining about —
+it was complaining about the *edges they make*, which is a property of the
+measurement, not of the part. **No resin-specific plate variant was made and
+none is needed.**
