@@ -496,6 +496,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C2155674"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "75bc5bb7-432d-4a73-91e3-46a9d65ca010")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "TPS259531DSGR"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "65284986-57f9-4a51-a8fc-b9f454d93d80")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "LED_SMD:LED_1206_3216Metric"
 		(layer "F.Cu")
@@ -559,9 +583,10 @@
 				)
 			)
 		)
-		(property "LCSC" "C2286"
+		(property "LCSC" "C965822"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "5afeafdb-9bca-4a34-9fcd-90b6f4c51ac5")
 			(effects
 				(font
@@ -702,6 +727,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "XL-3216SURC"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "43c7760a-6ad9-4d08-9859-6d117ba00eb8")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Diode_SMD:D_SOD-123"
 		(layer "F.Cu")
@@ -759,7 +796,8 @@
 		)
 		(property "LCSC" "C19077425"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "0f5d4d70-79f5-4985-be52-e7b0466385f7")
 			(effects
 				(font
@@ -989,6 +1027,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "MMSZ5240B"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "45bfb7ac-085c-4938-b4e5-5b8038201792")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Fiducial_1mm_Mask2mm"
 		(layer "F.Cu")
@@ -1153,7 +1203,8 @@
 		)
 		(property "LCSC" "C81598"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "d49ebd5d-d6c5-4e89-9558-f6399fca4194")
 			(effects
 				(font
@@ -1383,6 +1434,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "1N4148W"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "c9d2421a-4c32-4569-8954-84d0115f0c17")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0805_2012Metric"
 		(layer "F.Cu")
@@ -1448,7 +1511,8 @@
 		)
 		(property "LCSC" "C15850"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "fdee8afe-4134-4fab-bb46-690f4dc2c19b")
 			(effects
 				(font
@@ -1540,6 +1604,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "CL21A106KAYNNNE"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "4e530c11-25de-4c0e-8ec3-b10c974d3d80")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Diode_SMD:D_SOD-123"
 		(layer "F.Cu")
@@ -1597,7 +1673,8 @@
 		)
 		(property "LCSC" "C19077425"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "85609b6a-1fb7-4561-af9f-ac320cff57ab")
 			(effects
 				(font
@@ -1827,6 +1904,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "MMSZ5240B"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "55a3b67e-a0bf-408e-8d0d-d32c94ee7dac")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -1890,9 +1979,10 @@
 				)
 			)
 		)
-		(property "LCSC" "C25804"
+		(property "LCSC" "C2906982"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "82369365-fdda-43be-b93c-860f508f5733")
 			(effects
 				(font
@@ -1982,6 +2072,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "FRC0603F1002TS"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "da9b4c8b-a211-4245-9dd0-a781d2d75b94")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -2130,6 +2232,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C15850"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "a7709dd8-bca1-452b-8d64-7e9e55b5549f")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "CL21A106KAYNNNE"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "7a022546-eda8-4656-97dd-29c72c17372a")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -2193,9 +2319,10 @@
 				)
 			)
 		)
-		(property "LCSC" "C25804"
+		(property "LCSC" "C2906982"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "7f39d4a3-5e93-48db-81d8-face73cd77d3")
 			(effects
 				(font
@@ -2287,6 +2414,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "FRC0603F1002TS"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "7b8f0b3b-3307-4d9f-b89c-bb3cc38aef01")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -2352,7 +2491,8 @@
 		)
 		(property "LCSC" "C22775"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "849a4785-a2b1-449f-b433-7a4906395689")
 			(effects
 				(font
@@ -2442,6 +2582,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "0603WAF1000T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "b5052b90-2ac2-43ec-b8f0-6fa45659204b")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -2588,6 +2740,30 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "LCSC" "C14663"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "b1e1a38e-effe-4d70-82df-bc32de23a763")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "CC0603KRX7R9BB104"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "83200d14-220f-4353-b818-3402bcd43ea2")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -2967,7 +3143,8 @@
 		)
 		(property "LCSC" "C1680"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "c17240c1-b99d-48e9-ac06-849863fc7437")
 			(effects
 				(font
@@ -3057,6 +3234,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "0603CG680J500NT"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "0be8a33d-2f7b-4c3c-9819-3315159fb48e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -3335,6 +3524,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C110921"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "c3a26afe-2ae6-4215-96c8-5c38d2eeb6f1")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "PMEG2010AEH,115"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "a169f1e0-8550-4829-9e08-8005712ca972")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
@@ -3400,7 +3613,8 @@
 		)
 		(property "LCSC" "C15849"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "08985218-5dec-47ce-bcda-da6bac00ae2c")
 			(effects
 				(font
@@ -3490,6 +3704,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "CL10A105KB8NNNC"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "a6b044a0-8ad4-4139-8248-92e9cc782a0a")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -3636,6 +3862,30 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "LCSC" "C5137477"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "97d8b34a-c181-48e1-87a4-a418489f25de")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "FCC0603B103K500CT"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "0b1fac0a-8cce-41ed-8aa8-594184889e42")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -3801,7 +4051,8 @@
 		)
 		(property "LCSC" "C25803"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "576a7648-9bba-4c7c-af30-771a9dada524")
 			(effects
 				(font
@@ -3893,6 +4144,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "0603WAF1003T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "b28524ca-7c46-49a3-a3fd-59404534d85e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -3956,9 +4219,10 @@
 				)
 			)
 		)
-		(property "LCSC" "C25804"
+		(property "LCSC" "C2906982"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "e51c17d8-0ddc-4849-a842-f18233e1318a")
 			(effects
 				(font
@@ -4048,6 +4312,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "FRC0603F1002TS"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "93bccae9-4dfa-4003-a5cb-fc40fc62a59a")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -4222,7 +4498,8 @@
 		)
 		(property "LCSC" "C1680"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "ea8f7a9f-eac2-4d94-b99b-aa5de6cfd4ed")
 			(effects
 				(font
@@ -4312,6 +4589,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "0603CG680J500NT"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "196d6510-a38b-417e-a1cb-c2e98f67dad2")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -4632,6 +4921,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "CPG135001"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "ba7535eb-a8a2-401b-9d46-c38dc45e0b57")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -4697,7 +4998,8 @@
 		)
 		(property "LCSC" "C25803"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "d35e3adf-9683-41f4-ad43-125f877d562d")
 			(effects
 				(font
@@ -4789,6 +5091,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "0603WAF1003T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "161941e9-c7fa-484a-8698-871b16921c1b")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -4852,9 +5166,10 @@
 				)
 			)
 		)
-		(property "LCSC" "C25804"
+		(property "LCSC" "C2906982"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "fae9803d-5f37-4b72-b321-a43d6999ffed")
 			(effects
 				(font
@@ -4946,6 +5261,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "FRC0603F1002TS"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "5b734881-c44e-4cb1-ad59-a6a07625f303")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
@@ -5011,7 +5338,8 @@
 		)
 		(property "LCSC" "C14663"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "e691a438-eb61-4a68-84d5-0752407f5f25")
 			(effects
 				(font
@@ -5103,6 +5431,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "CC0603KRX7R9BB104"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "5d69e503-aa8d-4e85-a3e8-c23b0474e63e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0805_2012Metric"
 		(layer "F.Cu")
@@ -5168,7 +5508,8 @@
 		)
 		(property "LCSC" "C15850"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "29c5b9fc-79fc-4752-8c9a-67f17ddaeb73")
 			(effects
 				(font
@@ -5258,6 +5599,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "CL21A106KAYNNNE"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "6e2a2963-2637-4ef6-b395-d07c7cd40f39")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -5406,6 +5759,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C422996"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "e6e8e25a-7380-4996-a7b7-d1cece794adc")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "0603WAF1244T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "29299f02-3246-4ee5-89f2-50d539e2ca93")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
 		(layer "F.Cu")
@@ -5471,7 +5848,8 @@
 		)
 		(property "LCSC" "C7955"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "e09ea31f-97a7-47b0-b959-5dabf53fb89c")
 			(effects
 				(font
@@ -5773,6 +6151,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "LM393DR2G"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "6f38abcb-752a-4bcf-8df7-7200efed6fd4")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0805_2012Metric"
 		(layer "F.Cu")
@@ -5838,7 +6228,8 @@
 		)
 		(property "LCSC" "C15850"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "df3aea7c-5b4d-4ca3-b53c-6d682c68cce0")
 			(effects
 				(font
@@ -5928,6 +6319,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "CL21A106KAYNNNE"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "e28bee8d-41eb-4c14-9fd9-bda5eefd4502")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -6076,6 +6479,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C1017"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "4436fe74-c4a5-4e49-90c3-ee4c2a761941")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "GZ2012D601TF"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "9a6ee8c8-fc92-4638-817c-a5611cfb019b")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Diode_SMD:D_SOD-123"
 		(layer "F.Cu")
@@ -6133,7 +6560,8 @@
 		)
 		(property "LCSC" "C81598"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "9b6c987f-f1d6-486c-b992-99e6cba623f1")
 			(effects
 				(font
@@ -6363,6 +6791,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "1N4148W"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "bd8679bd-e69d-478b-82ed-253258538fb6")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Package_TO_SOT_SMD:SOT-23"
 		(layer "F.Cu")
@@ -6428,7 +6868,8 @@
 		)
 		(property "LCSC" "C82460"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "a9b549b1-1eed-4c9d-87f4-556195d95894")
 			(effects
 				(font
@@ -6740,6 +7181,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "MMBT2222ALT1G"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "9fac2a54-39cd-49e8-8b4f-3f6c67488739")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Inductor_SMD:L_0805_2012Metric"
 		(layer "F.Cu")
@@ -6805,7 +7258,8 @@
 		)
 		(property "LCSC" "C1017"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "90222e74-2b3a-4645-980b-cdb3d4fe3070")
 			(effects
 				(font
@@ -6897,6 +7351,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "GZ2012D601TF"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "2552ae26-6150-4726-9530-b67983ea4b33")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -6960,9 +7426,10 @@
 				)
 			)
 		)
-		(property "LCSC" "C25804"
+		(property "LCSC" "C2906982"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "f67aad72-c72b-4c28-be8a-9847ce22d8b6")
 			(effects
 				(font
@@ -7052,6 +7519,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "FRC0603F1002TS"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "9263d71c-53e4-4bbd-8d7b-2c3e85adc4cb")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -7198,6 +7677,30 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "LCSC" "C25803"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "833b30dd-0cde-45bf-aebf-8409bd494587")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "0603WAF1003T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "a37f611b-89e5-422f-a487-73525b9a3e51")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -7539,6 +8042,30 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "LCSC" "C473361"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "6c83f7d1-dc22-4078-9640-89b85c77c9f8")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "LM2775DSGR"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "3a7a3a2e-56e4-4162-80d5-bcad576d26bf")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -8090,6 +8617,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C2678554"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "229200f4-84fb-443f-b3fe-a3f06a99d880")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "PCA9955BTW/Q900J"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "32410f08-169f-49f7-bc5c-b00f90d853fd")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -8155,7 +8706,8 @@
 		)
 		(property "LCSC" "C22935"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "4291ccbc-24fb-4b79-865d-1d948e2fb5c2")
 			(effects
 				(font
@@ -8247,6 +8799,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "0603WAF1004T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "563c1bf4-5c21-4a5f-889c-05f9788acf59")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "LED_SMD:LED_1206_3216Metric"
 		(layer "F.Cu")
@@ -8310,9 +8874,10 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965828"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "18a11514-dbf4-47a9-8a12-cef80724c67f")
 			(effects
 				(font
@@ -8451,6 +9016,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "XL-3216UWC"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "bee4baba-4bdf-41fa-831d-9787f4808da5")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -8616,7 +9193,8 @@
 		)
 		(property "LCSC" "C14663"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "2ce570e0-fa5f-4e45-a9f9-8d9115ff33a1")
 			(effects
 				(font
@@ -8706,6 +9284,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "CC0603KRX7R9BB104"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "d7111a3b-9204-424d-aede-07ae24bd6f0e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -8863,7 +9453,8 @@
 		)
 		(property "LCSC" "C81598"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "91219a46-d9d5-4d32-b0a5-0f5426165045")
 			(effects
 				(font
@@ -9093,6 +9684,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "1N4148W"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "392b1081-a1b7-4c97-8e77-e7dbc547d728")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
@@ -9158,7 +9761,8 @@
 		)
 		(property "LCSC" "C14663"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "fa67e2ed-3d34-4aca-942b-36d0a0118a57")
 			(effects
 				(font
@@ -9248,6 +9852,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "CC0603KRX7R9BB104"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "962f1c73-1fbf-4568-a7b2-6dcef757d7cc")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -9524,6 +10140,30 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "LCSC" "C110921"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "7bba8724-80cf-425f-866b-64c2f57c8dd0")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "PMEG2010AEH,115"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "0f359272-fe05-4f91-95fb-eeab21371652")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -9975,6 +10615,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C2906982"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "a3e0c9ea-1d57-4848-b21e-f7be141b1ede")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "FRC0603F1002TS"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "adfad63f-1e87-4025-b92e-18c376b79e58")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
@@ -10040,7 +10704,8 @@
 		)
 		(property "LCSC" "C14663"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "1baa4869-e097-49fb-b0b4-9dad872fecae")
 			(effects
 				(font
@@ -10130,6 +10795,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "CC0603KRX7R9BB104"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "04704ba1-fc7e-4d8a-9208-d1b6d8142e26")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -10376,6 +11053,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C14663"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "f328bd98-3762-4d42-a0f5-f6dd08cad603")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "CC0603KRX7R9BB104"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "9bb9db37-b245-4cbb-85c2-bc506581c426")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -10439,9 +11140,10 @@
 				)
 			)
 		)
-		(property "LCSC" "C25190"
+		(property "LCSC" "C23182"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "c6f126ad-013d-40da-a604-e2e40478f47b")
 			(effects
 				(font
@@ -10533,6 +11235,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "0603WAF470JT5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "a529db24-0ff1-4127-85d7-e808ee72eea1")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -10598,7 +11312,8 @@
 		)
 		(property "LCSC" "C21190"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "8452d47d-9209-4e8b-bffd-ea7ce5423a8f")
 			(effects
 				(font
@@ -10690,6 +11405,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "0603WAF1001T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "6c820fdd-6dab-44c2-82cb-b869276cc9a3")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -10753,9 +11480,10 @@
 				)
 			)
 		)
-		(property "LCSC" "C25804"
+		(property "LCSC" "C2906982"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "8aea65bd-e54f-4448-815a-2c4cc775a195")
 			(effects
 				(font
@@ -10845,6 +11573,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "FRC0603F1002TS"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "00eae837-0a90-439d-bedd-8d6f87075747")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -11187,6 +11927,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "S-8240ADQ-M6T1U"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "81f5e0d4-3d40-4c7e-89f2-ea3a9795e9b6")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
@@ -11252,7 +12004,8 @@
 		)
 		(property "LCSC" "C1680"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "7e51a433-b6e8-40b6-a8c6-ca0466a2aea1")
 			(effects
 				(font
@@ -11342,6 +12095,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "0603CG680J500NT"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "9c6b203e-09b7-43f9-baef-6572b776c23c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -11490,6 +12255,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C14663"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "974a866b-2eba-4d9b-9550-4d1e372d4f2a")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "CC0603KRX7R9BB104"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "cc73d6c2-c371-463d-8533-e3cdd8651692")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "R_0603_1608Metric"
 		(layer "F.Cu")
@@ -11636,6 +12425,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C25803"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "3bb4acd8-af57-4823-af25-a256cf085850")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "0603WAF1003T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "e18a766e-e799-438f-9f4d-a670775d2b14")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -11701,7 +12514,8 @@
 		)
 		(property "LCSC" "C25803"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "db203e80-f461-4f4e-98ec-2f74c342c20e")
 			(effects
 				(font
@@ -11791,6 +12605,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "0603WAF1003T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "a4d6c734-4861-40c6-a6ec-c84dbb809eeb")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -11956,7 +12782,8 @@
 		)
 		(property "LCSC" "C21190"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "43837423-c1bc-45e7-baf1-eb55b6482c38")
 			(effects
 				(font
@@ -12048,6 +12875,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "0603WAF1001T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "c470c76a-2fa5-414f-8254-912099f5a465")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -12113,7 +12952,8 @@
 		)
 		(property "LCSC" "C21190"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "458c688f-90a1-4727-8d75-b314e995098d")
 			(effects
 				(font
@@ -12203,6 +13043,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "0603WAF1001T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "c14edc65-1615-4936-94f8-d0179c4b6a6e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -12351,6 +13203,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C23040"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "fa8a33d0-6ed9-4e2c-af2d-d1d6a9098d48")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "0603WAF4021T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "8e16e024-456d-40b9-b550-c27aa9b76899")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
@@ -12416,7 +13292,8 @@
 		)
 		(property "LCSC" "C1680"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "81338e74-aa3b-44b2-93dc-b97ceca0551a")
 			(effects
 				(font
@@ -12508,6 +13385,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "0603CG680J500NT"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "b193b287-2f26-44b4-bf07-6fd2b7510e50")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
@@ -12573,7 +13462,8 @@
 		)
 		(property "LCSC" "C15849"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "bbdce1a0-23cf-404d-bc44-f886ae5355e4")
 			(effects
 				(font
@@ -12665,6 +13555,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "CL10A105KB8NNNC"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "7f5a6697-9cfc-45c8-afc4-db72b9c51dd2")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Package_TO_SOT_SMD:SOT-23"
 		(layer "F.Cu")
@@ -12730,7 +13632,8 @@
 		)
 		(property "LCSC" "C459541"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "e1bd23bf-d2c5-4e8f-b96c-d465006536bd")
 			(effects
 				(font
@@ -13042,6 +13945,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "DMP2045U-7"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "4f7c48f6-50be-4a9e-b792-5e41653173bc")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Button_Switch_SMD:SW_SPST_PTS645Sx43SMTR92"
 		(layer "F.Cu")
@@ -13099,7 +14014,8 @@
 		)
 		(property "LCSC" "C221871"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "23c96e02-e33b-43b9-a7da-e892604d2e2c")
 			(effects
 				(font
@@ -13334,6 +14250,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "PTS645SK43SMTR92LFS"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "01ff2c2f-7159-402e-b43e-d69fa4725266")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -13816,6 +14744,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C295747"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "83b3fe98-66d9-4576-8e36-804808d81b30")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "S2B-PH-SM4-TB(LF)(SN)"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "48494578-af2f-4572-84b2-dc4cae5d3ccd")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -13879,9 +14831,10 @@
 				)
 			)
 		)
-		(property "LCSC" "C25804"
+		(property "LCSC" "C2906982"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "2c9e0cc0-3fbe-4f7c-846a-81775b373576")
 			(effects
 				(font
@@ -13971,6 +14924,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "FRC0603F1002TS"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "d25fd1e1-6f44-42f5-b3ae-40573686b4fc")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -14136,7 +15101,8 @@
 		)
 		(property "LCSC" "C25803"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "e64b0658-2cf7-4bcf-9ed6-b56774a22b50")
 			(effects
 				(font
@@ -14228,6 +15194,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "0603WAF1003T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "dba8db08-0782-4008-97b7-bb083aa30a8e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Package_TO_SOT_SMD:SOT-23-6"
 		(layer "F.Cu")
@@ -14293,7 +15271,8 @@
 		)
 		(property "LCSC" "C2687116"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "82603370-7411-4e80-8806-a94b79517008")
 			(effects
 				(font
@@ -14579,6 +15558,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "USBLC6-2SC6"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "2aec14b4-d8b6-424a-9bd9-cf152b88f2ad")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "MountingHole_2.2mm_M2"
 		(layer "F.Cu")
@@ -14751,7 +15742,8 @@
 		)
 		(property "LCSC" "C25803"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "aef7f86a-7d43-4979-9ae7-9c99da11fdb7")
 			(effects
 				(font
@@ -14843,6 +15835,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "0603WAF1003T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "f6f1b475-aaab-4b2d-be97-8d49486e1787")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -14908,7 +15912,8 @@
 		)
 		(property "LCSC" "C23186"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "0b939485-7d32-4290-85ed-5212566ad471")
 			(effects
 				(font
@@ -14998,6 +16003,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "0603WAF5101T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "2e6995dd-c425-4fd7-9e5b-a9f33919eb3a")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -15480,6 +16497,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C295747"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "f2dd079c-0b95-4d5c-ac7d-ff134c50d64b")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "S2B-PH-SM4-TB(LF)(SN)"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "a2cb4da8-4ee9-4a57-bdb6-65e70cbf61c4")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -15543,9 +16584,10 @@
 				)
 			)
 		)
-		(property "LCSC" "C25804"
+		(property "LCSC" "C2906982"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "30f9e388-4e4d-443a-9038-3e0835f0919b")
 			(effects
 				(font
@@ -15637,6 +16679,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "FRC0603F1002TS"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "8aaa8d04-2a7e-45c4-b777-44a8b6cbb9e1")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Package_TO_SOT_SMD:SOT-23"
 		(layer "F.Cu")
@@ -15702,7 +16756,8 @@
 		)
 		(property "LCSC" "C82460"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "a08b5d2e-b700-4765-a0b5-a99d61e02172")
 			(effects
 				(font
@@ -16014,6 +17069,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "MMBT2222ALT1G"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "683c7dfe-63f7-4fdc-83a7-e25bdcf45526")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "MountingHole_2.2mm_M2"
 		(layer "F.Cu")
@@ -16267,6 +17334,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C15849"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "b8c7edde-54b6-4e41-9499-2fd622e56af2")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "CL10A105KB8NNNC"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "9058383b-ada2-441c-ae4d-6e1fc80b88d8")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0805_2012Metric"
 		(layer "F.Cu")
@@ -16413,6 +17504,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C95841"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "68385798-0f9e-446d-822b-f77b5e678821")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "CL21B106KOQNNNE"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "ff53b370-b0d2-4a74-af13-90f18bc4e19e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Diode_SMD:D_SOD-123"
 		(layer "F.Cu")
@@ -16470,7 +17585,8 @@
 		)
 		(property "LCSC" "C81598"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "f538c2a6-2c68-4d7a-be16-ba41651fa447")
 			(effects
 				(font
@@ -16700,6 +17816,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "1N4148W"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "5596bbc5-4147-4082-94f8-dc5cbe29d39a")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "R_0603_1608Metric"
 		(layer "F.Cu")
@@ -16846,6 +17974,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C22849"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "d178274f-6f7f-424a-bd00-c8040ecab221")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "0603WAF1781T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "e65ce300-3f20-4939-bca2-2d0b85c36651")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Diode_SMD:D_SOD-123"
 		(layer "F.Cu")
@@ -16903,7 +18055,8 @@
 		)
 		(property "LCSC" "C81598"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "67817316-b069-4bc6-9d06-f8ce4ef5a1ae")
 			(effects
 				(font
@@ -17131,6 +18284,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "1N4148W"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "417951fd-be58-46e0-86df-dd3000064f17")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -17399,6 +18564,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C840638"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "0dc38cc4-b4e7-4b9a-b661-031289908804")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "CDSOD323-T03SC"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "7f04c5c4-c545-4f65-83d3-d0992bc22c83")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
@@ -17464,7 +18653,8 @@
 		)
 		(property "LCSC" "C15849"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "c342e2bf-10e9-4175-a476-4de1c7f38d9c")
 			(effects
 				(font
@@ -17556,6 +18746,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "CL10A105KB8NNNC"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "87504068-54c4-4218-8647-13c566657d34")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -17621,7 +18823,8 @@
 		)
 		(property "LCSC" "C23186"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "48ba524f-cb6c-4d78-bded-beb1ef0b9ccb")
 			(effects
 				(font
@@ -17711,6 +18914,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "0603WAF5101T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "c1c11b8e-1a91-41fe-9687-38a4590c6e2c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -17974,7 +19189,8 @@
 		)
 		(property "LCSC" "C14663"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "f7bfe007-3e9c-4daf-b6df-745a6f296b27")
 			(effects
 				(font
@@ -18066,6 +19282,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "CC0603KRX7R9BB104"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "988973a9-10c6-445f-bd18-5fbc311e864c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -18129,9 +19357,10 @@
 				)
 			)
 		)
-		(property "LCSC" "C25804"
+		(property "LCSC" "C2906982"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "4a50f67d-9780-44ac-af11-8f27c60ffeaa")
 			(effects
 				(font
@@ -18223,6 +19452,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "FRC0603F1002TS"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "14a9370b-02d7-4205-bea1-dca594e4db02")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -18288,7 +19529,8 @@
 		)
 		(property "LCSC" "C23186"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "be2f6e7a-a909-4ff7-88d1-7a22e6382f8d")
 			(effects
 				(font
@@ -18380,6 +19622,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "0603WAF5101T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "fdb3bb6e-bc4d-4456-b2da-3870bcf18622")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0805_2012Metric"
 		(layer "F.Cu")
@@ -18445,7 +19699,8 @@
 		)
 		(property "LCSC" "C15850"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "8248079c-5139-4e37-a068-26726d5c1ccc")
 			(effects
 				(font
@@ -18537,6 +19792,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "CL21A106KAYNNNE"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "75b27791-58b5-44bf-9bfe-ceae7457b327")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -18602,7 +19869,8 @@
 		)
 		(property "LCSC" "C23186"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "f93ba289-6007-4a5d-bdb6-ec9e11cbb859")
 			(effects
 				(font
@@ -18694,6 +19962,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "0603WAF5101T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "116f382f-c56f-4a44-a7b1-04a628b5bb3c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Package_TO_SOT_SMD:SOT-23-6"
 		(layer "F.Cu")
@@ -18759,7 +20039,8 @@
 		)
 		(property "LCSC" "C156289"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "9eb8b1a1-eddb-43d1-badd-851ef421c103")
 			(effects
 				(font
@@ -19045,6 +20326,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "DMG9926UDM-7"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "ad5551eb-4e08-4ac5-812c-e3b642a7ac18")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -19110,7 +20403,8 @@
 		)
 		(property "LCSC" "C21190"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "98e737a4-7a86-47db-8588-4d3788e0ce5d")
 			(effects
 				(font
@@ -19200,6 +20494,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "0603WAF1001T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "187a914f-0a9e-4611-9715-3c66165d7c2b")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -19348,6 +20654,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C422996"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "c9a3fb14-3a38-4c83-bee7-6888cc8c6910")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "0603WAF1244T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "558289e3-e22f-47ad-a7bc-3d191bc8a2d4")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "C_0603_1608Metric"
 		(layer "F.Cu")
@@ -19494,6 +20824,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C15849"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "9e0aca2a-e766-4cb7-8d58-5380186058bd")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "CL10A105KB8NNNC"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "e874492e-f610-4c60-b1cf-6aba755986f5")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
@@ -19559,7 +20913,8 @@
 		)
 		(property "LCSC" "C1680"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "2f882f49-0275-4bf0-b6b8-fd4206f79a90")
 			(effects
 				(font
@@ -19651,6 +21006,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "0603CG680J500NT"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "8c91991f-27f9-41be-a137-7dff73519cf4")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -19716,7 +21083,8 @@
 		)
 		(property "LCSC" "C22775"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "c34c2145-5309-45ed-bfc4-70432d9df32b")
 			(effects
 				(font
@@ -19808,6 +21176,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "0603WAF1000T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "02f46889-f128-4764-bfcd-ace7984e015c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Diode_SMD:D_SOD-123"
 		(layer "F.Cu")
@@ -19865,7 +21245,8 @@
 		)
 		(property "LCSC" "C81598"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "225eb90a-f49f-468b-892e-d06c8eaa7fb0")
 			(effects
 				(font
@@ -20095,6 +21476,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "1N4148W"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "9f38fd03-3f6c-4707-aa86-48e5b0ad2fed")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
 		(layer "F.Cu")
@@ -20256,9 +21649,10 @@
 				)
 			)
 		)
-		(property "LCSC" "C25804"
+		(property "LCSC" "C2906982"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "1cacfdbd-a636-48ca-950c-b8472803f6eb")
 			(effects
 				(font
@@ -20350,6 +21744,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "FRC0603F1002TS"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "5c5115c1-9298-4982-8c34-9efa435848da")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_1206_3216Metric"
 		(layer "F.Cu")
@@ -20415,7 +21821,8 @@
 		)
 		(property "LCSC" "C29823"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "a6b2118b-307c-431e-93b2-c14d5c595967")
 			(effects
 				(font
@@ -20507,6 +21914,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "1206B475K500NT"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "a8e58788-6e7e-4995-858c-b1c370352ee2")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
@@ -20572,7 +21991,8 @@
 		)
 		(property "LCSC" "C1653"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "b6033faf-1003-4132-9cd2-3af38ecccde0")
 			(effects
 				(font
@@ -20662,6 +22082,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "CL10C220JB8NNNC"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "2f219f2d-2699-4c49-8972-b7b1c8e1e68b")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -20810,6 +22242,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C23053"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "cd68907d-2d14-42ad-9cc4-d433ec6cee23")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "0603WAF4322T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "4f92a4f0-b196-43d8-81ea-09785f2197eb")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
@@ -20875,7 +22331,8 @@
 		)
 		(property "LCSC" "C1653"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "5c27d2de-757b-48d9-a51d-690297627348")
 			(effects
 				(font
@@ -20967,6 +22424,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "CL10C220JB8NNNC"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "dd885e13-057f-4270-89fa-30069af8ac56")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Package_TO_SOT_SMD:SOT-23-6"
 		(layer "F.Cu")
@@ -21032,7 +22501,8 @@
 		)
 		(property "LCSC" "C2687116"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "ea109716-b02e-4539-9b54-87bf72ceebcb")
 			(effects
 				(font
@@ -21318,6 +22788,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "USBLC6-2SC6"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "749d7f5d-4c0b-4344-afac-e82faad94088")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -21381,9 +22863,10 @@
 				)
 			)
 		)
-		(property "LCSC" "C25804"
+		(property "LCSC" "C2906982"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "4c7a7e14-0e7b-4cc5-ba84-b336a04fffca")
 			(effects
 				(font
@@ -21473,6 +22956,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "FRC0603F1002TS"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "1863994e-9b62-4808-8ba8-417249ccef23")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -21621,6 +23116,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C4190"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "d314974e-ea5a-4bee-a267-0d6c10620c84")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "0603WAF2201T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "af9bd176-e296-4334-bbe5-197b122d95cf")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
@@ -21686,7 +23205,8 @@
 		)
 		(property "LCSC" "C1680"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "e514d4ef-396c-4d87-810b-c85e6e13f7ab")
 			(effects
 				(font
@@ -21778,6 +23298,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "0603CG680J500NT"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "80acfb15-2ee4-4c09-86cf-8dfdf475da16")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -21843,7 +23375,8 @@
 		)
 		(property "LCSC" "C21190"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "4fea656b-94a5-4f54-948d-21a3c57d28f1")
 			(effects
 				(font
@@ -21935,6 +23468,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "0603WAF1001T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "e8d1da8e-395c-4c99-830d-5be81b087af9")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -21998,9 +23543,10 @@
 				)
 			)
 		)
-		(property "LCSC" "C25804"
+		(property "LCSC" "C2906982"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "f8fe5467-0cb7-40bd-86fd-4741f883a389")
 			(effects
 				(font
@@ -22092,6 +23638,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "FRC0603F1002TS"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "5c1e99bb-6a98-469d-90c0-f1e105839db2")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -22157,7 +23715,8 @@
 		)
 		(property "LCSC" "C25803"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "981ad53a-1ebb-4e6b-894e-e61830a6b069")
 			(effects
 				(font
@@ -22247,6 +23806,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "0603WAF1003T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "0d00a26b-175d-49e6-bc57-d9d3c547a03b")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -22631,6 +24202,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C404027"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "ce8d4523-4ec4-42f7-977b-ba3897a53e94")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "TLV75533PDBVR"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "0b8841ea-fd5f-4302-85a3-1fc47b57ee15")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "RF_Module:ESP32-C6-MINI-1"
 		(layer "F.Cu")
@@ -22690,7 +24285,8 @@
 		)
 		(property "LCSC" "C5736265"
 			(at 0 0 315)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "1676a14b-9181-4372-ab9c-9c056736ac96")
 			(effects
 				(font
@@ -23418,6 +25014,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "ESP32-C6-MINI-1-N4"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "8d0bdf42-57f5-4933-8b54-f8c1dc843c66")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Package_SO:MSOP-10_3x3mm_P0.5mm"
 		(layer "F.Cu")
@@ -23790,6 +25398,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C636404"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "b5158236-1921-462e-8a0c-afc114d655fc")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "MCP73833-FCI/UN"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "bee50339-b38d-4882-9918-5f87e5e2911c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -23936,6 +25568,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C23179"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "d2add6a6-4894-4f9f-b5cb-51dd794ff5ef")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "0603WAF4700T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "ad5fecae-451d-4e3b-a97d-04f3c33dcc9c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
@@ -24001,7 +25657,8 @@
 		)
 		(property "LCSC" "C15849"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "c70e1f27-608c-4ef2-94e9-cb452ab96b9d")
 			(effects
 				(font
@@ -24093,6 +25750,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "CL10A105KB8NNNC"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "b5a09696-9e55-43d2-84ce-19d72e518544")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
@@ -24158,7 +25827,8 @@
 		)
 		(property "LCSC" "C14663"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "964e3873-d5e4-4401-8526-ec29c378ed36")
 			(effects
 				(font
@@ -24250,6 +25920,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "CC0603KRX7R9BB104"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "58b3a35c-87ac-40b1-aac6-cdcfa3afaffa")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
@@ -24315,7 +25997,8 @@
 		)
 		(property "LCSC" "C14663"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "4d681427-75d2-4151-9ef9-37449938a053")
 			(effects
 				(font
@@ -24407,6 +26090,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "CC0603KRX7R9BB104"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "187c6140-87f1-4ead-b91e-ea97c3fc84d2")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Diode_SMD:D_SOD-123"
 		(layer "F.Cu")
@@ -24464,7 +26159,8 @@
 		)
 		(property "LCSC" "C81598"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "17533b10-13d5-4279-8438-ec0de0cc215c")
 			(effects
 				(font
@@ -24694,6 +26390,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "1N4148W"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "b3c9f6a2-eb98-41a9-8056-81683d5e92a6")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
@@ -24759,7 +26467,8 @@
 		)
 		(property "LCSC" "C14663"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "6ef73efc-888a-4ee0-8ffa-5a85823ef86e")
 			(effects
 				(font
@@ -24849,6 +26558,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "CC0603KRX7R9BB104"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "85561534-adcb-455b-b869-795d677fa5ff")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -24997,6 +26718,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C22807"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "22b2a04f-4fde-481d-aec9-eddadf3fde05")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "0603WAF1503T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "513b98f1-55a0-42af-a98d-c0019ec83432")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "LED_SMD:LED_1206_3216Metric"
 		(layer "F.Cu")
@@ -25060,9 +26805,10 @@
 				)
 			)
 		)
-		(property "LCSC" "C965807"
+		(property "LCSC" "C965827"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "78fddc9f-9403-4413-87f1-b32d07d06d66")
 			(effects
 				(font
@@ -25203,6 +26949,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "XL-3216UBC"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "6f64a6d6-3cb5-4c27-9004-6091cb8e73bf")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "LED_SMD:LED_1206_3216Metric"
 		(layer "F.Cu")
@@ -25266,9 +27024,10 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965828"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "bf475a8c-755d-40e4-bbb5-2d913586034a")
 			(effects
 				(font
@@ -25409,6 +27168,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "XL-3216UWC"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "6a6a570c-93fd-4474-900e-00ce2338c7a9")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_1206_3216Metric"
 		(layer "F.Cu")
@@ -25474,7 +27245,8 @@
 		)
 		(property "LCSC" "C29823"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "c9d02f65-e0cf-416b-b2d7-d088066ad161")
 			(effects
 				(font
@@ -25566,6 +27338,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "1206B475K500NT"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "9ca4273a-4182-402a-9cfc-e221376047a0")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -25631,7 +27415,8 @@
 		)
 		(property "LCSC" "C23186"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "de201a37-a05b-4db2-9ef7-ff7d19b4434e")
 			(effects
 				(font
@@ -25721,6 +27506,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "0603WAF5101T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "c05646be-ce79-4ff2-995c-0fc595b6bd79")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -25993,7 +27790,8 @@
 		)
 		(property "LCSC" "C14663"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "5e6101b9-9819-417f-850a-668e33a7decf")
 			(effects
 				(font
@@ -26083,6 +27881,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "CC0603KRX7R9BB104"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "6071d7c2-f8d6-4c6d-8367-b86dad51d7c9")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -26231,6 +28041,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C14663"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "065e70ff-30a1-4a6f-ba4f-63d368f8719f")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "CC0603KRX7R9BB104"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "81aec0f9-c947-4097-89e2-c743a476ef6c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0805_2012Metric"
 		(layer "F.Cu")
@@ -26296,7 +28130,8 @@
 		)
 		(property "LCSC" "C15850"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "be15c621-29a8-45ef-b4c4-9eec08dfbe32")
 			(effects
 				(font
@@ -26388,6 +28223,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "CL21A106KAYNNNE"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "2bdcd85c-3e43-422a-a1c8-8176c5c43aac")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
@@ -26453,7 +28300,8 @@
 		)
 		(property "LCSC" "C14663"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "f615c290-cee3-4b87-a3ad-906ab2ced3a0")
 			(effects
 				(font
@@ -26543,6 +28391,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "CC0603KRX7R9BB104"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "fdfd6244-717c-4d24-b9db-25fac96d1e9a")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -26691,6 +28551,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C4190"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "8f4c983a-9970-4f52-9bdc-cfe3d0acdce5")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "0603WAF2201T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "4aebac20-352d-4ff0-8ff9-8fa0e58c670e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -26756,7 +28640,8 @@
 		)
 		(property "LCSC" "C25803"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "e796c79e-d1db-4a58-b026-597a85938eb7")
 			(effects
 				(font
@@ -26848,6 +28733,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "0603WAF1003T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "b94cc7bb-2641-49cb-be42-5713b71087d2")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -26913,7 +28810,8 @@
 		)
 		(property "LCSC" "C25803"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "b5f98c0d-d312-4f50-8de7-10d4348dc970")
 			(effects
 				(font
@@ -27005,6 +28903,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "0603WAF1003T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "a024793a-4726-4bc5-a840-45200bba3864")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
@@ -27070,7 +28980,8 @@
 		)
 		(property "LCSC" "C1680"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "d6eb18a3-bc5b-489a-8b80-41ae4141cf1c")
 			(effects
 				(font
@@ -27160,6 +29071,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "0603CG680J500NT"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "67fc4499-e50b-4d5b-8334-e85c689b0c12")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -27493,6 +29416,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C3020560"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "9d1cfcc2-9571-4873-ae5b-c915f4da0e4d")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "USB4105-GF-A"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "9fcb07fc-3f86-4095-a080-c94e143d588c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Package_TO_SOT_SMD:SOT-23"
 		(layer "F.Cu")
@@ -27558,7 +29505,8 @@
 		)
 		(property "LCSC" "C459541"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "0bb3f18c-a64c-42a6-8262-dc72e27862c3")
 			(effects
 				(font
@@ -27870,6 +29818,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "DMP2045U-7"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "eae54019-9283-420a-8cc7-f1bc6b3b04d3")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Diode_SMD:D_SOD-123"
 		(layer "F.Cu")
@@ -27927,7 +29887,8 @@
 		)
 		(property "LCSC" "C81598"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "12c86ee2-92d3-4d22-81e2-14234f7c4980")
 			(effects
 				(font
@@ -28157,6 +30118,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "1N4148W"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "f68b5570-4231-4496-8178-5aed61ca7799")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -28222,7 +30195,8 @@
 		)
 		(property "LCSC" "C23186"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "8d1104af-d12b-4167-83f9-790898eac091")
 			(effects
 				(font
@@ -28312,6 +30286,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "0603WAF5101T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "f0a0a2f2-65b8-4d38-871f-4fb0993d96f5")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -28558,6 +30544,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C4211"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "cd68491e-7402-42e0-a667-d66224d1c1ff")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "0603WAF3001T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "57a84a1d-a73c-4815-ae8e-d6996236f583")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -28623,7 +30633,8 @@
 		)
 		(property "LCSC" "C22935"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "47b8b48d-02cc-47ee-b894-6ca47c97ae55")
 			(effects
 				(font
@@ -28715,6 +30726,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "0603WAF1004T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "46a55e75-8d18-4ebb-b2fc-5d18cdb4c3bb")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
@@ -28780,7 +30803,8 @@
 		)
 		(property "LCSC" "C14663"
 			(at 0 0 270)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "3a5595f4-9856-46a6-9b10-32a649fe17fd")
 			(effects
 				(font
@@ -28872,6 +30896,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "CC0603KRX7R9BB104"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "4bcfdbc7-5a56-4e06-a6e3-092885ec9f81")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0805_2012Metric"
 		(layer "F.Cu")
@@ -28937,7 +30973,8 @@
 		)
 		(property "LCSC" "C15850"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "82528c1e-ef7c-4241-98b2-bf2357ee30ad")
 			(effects
 				(font
@@ -29027,6 +31064,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "CL21A106KAYNNNE"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "e9f0a70c-4c94-4ae5-bfc1-4e5019f8074c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -29175,6 +31224,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C21190"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "0daacccb-6e09-4b92-8496-67ca76d3482d")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "0603WAF1001T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "fa078914-739b-4a68-b31c-c5e17754ef84")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "F.Cu")
@@ -29321,6 +31394,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C22919"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "fa94a883-ce4a-4c1c-b992-5a59a8a541f1")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "0603WAF2490T5E"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "7aefc2d9-58ef-4b15-aaab-b8cdcba17f5b")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
@@ -29386,7 +31483,8 @@
 		)
 		(property "LCSC" "C14663"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "2c7f17ca-b694-4d38-aab7-4d9911f38045")
 			(effects
 				(font
@@ -29476,6 +31574,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "CC0603KRX7R9BB104"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "d735d777-a386-4dd5-8be3-4d3c296a13f6")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -29624,6 +31734,30 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "LCSC" "C15850"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "3ba51054-b5a4-4134-8b42-d5d4ff4fe99a")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "CL21A106KAYNNNE"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "43ee3de1-f2cd-4da9-8b92-85318f9a83b3")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Button_Switch_SMD:SW_SPST_PTS645Sx43SMTR92"
 		(layer "F.Cu")
@@ -29681,7 +31815,8 @@
 		)
 		(property "LCSC" "C221871"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "a0e7c1e7-6ffe-49fe-842c-755c1378b45e")
 			(effects
 				(font
@@ -29918,6 +32053,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "PTS645SK43SMTR92LFS"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "e6c02ce4-3857-4e9b-9530-aea5c162266e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "LED_SMD:LED_1206_3216Metric"
 		(layer "F.Cu")
@@ -29981,9 +32128,10 @@
 				)
 			)
 		)
-		(property "LCSC" "C965804"
+		(property "LCSC" "C965825"
 			(at 0 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "5ac2cdfb-7211-4730-add8-5fed1d20c229")
 			(effects
 				(font
@@ -30122,6 +32270,18 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "MPN" "XL-3216UGC"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "ea1d0223-31f1-411b-bb88-fdc4cfb2225a")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)
@@ -30463,6 +32623,18 @@
 				(xyz 0 0 0)
 			)
 		)
+		(property "MPN" "CPT-9019S-SMT-TR"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "ce0f50bc-c593-4a6a-885b-ea5425d8de7c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0603_1608Metric"
 		(layer "B.Cu")
@@ -30613,6 +32785,30 @@
 			)
 			(rotate
 				(xyz 0 0 0)
+			)
+		)
+		(property "LCSC" "C440252"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "34bc52b7-b5ad-45a9-9f1b-bcbabd13229d")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "MPN" "NCU18XH103F60RB"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "df50386d-7252-4cd3-8bcc-50502f820853")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
 			)
 		)
 	)

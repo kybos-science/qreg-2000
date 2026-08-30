@@ -1,0 +1,360 @@
+{
+ "_README": [
+  "LCSC code -> the facts JLCPCB's own catalogue reports for it.",
+  "Read from https://jlcsearch.tscircuit.com/api/search?q=<code> on 2026-08-30,",
+  "one query per code, and frozen here so that schematics/gen_jlcpcb_package.py",
+  "can assert VALUE-against-PART offline and repeatably.",
+  "",
+  "Why this file exists: `just design-tests` reads component VALUES out of the",
+  "netlist and simulates those. It therefore could not see - and did not see -",
+  "that R66's 47 ohm position carried LCSC C25190, which is a 27 ohm part, nor",
+  "that all five 1206 LED lands carried 0603 parts. The value was right in every",
+  "artefact the tests read; the order code was wrong. This table closes that gap.",
+  "",
+  "STOCK AND PRICE ARE DELIBERATELY NOT RECORDED HERE. The same endpoint returned",
+  "two different stock/price snapshots for the same query during this session, so",
+  "those figures are not trustworthy enough to freeze. JLCPCB's own BOM upload",
+  "prices and stock-checks every line for free; that is the authority.",
+  "",
+  "basic/preferred are JLCPCB library classes as reported, informational only:",
+  "on Standard PCBA the feeder fee applies per unique part either way."
+ ],
+ "_read": "2026-08-30",
+ "_source": "jlcsearch.tscircuit.com/api/search",
+ "C1017": {
+  "mfr": "GZ2012D601TF",
+  "package": "0805",
+  "description": "-55\u2103~+125\u2103 1 300m\u03a9 500mA 600\u03a9@100MHz \u00b125% 0805 Ferrite Beads ROHS",
+  "basic": true,
+  "preferred": false
+ },
+ "C110921": {
+  "mfr": "PMEG2010AEH,115",
+  "package": "SOD-123F",
+  "description": "1 Independent 1A 200uA@20V 20V 430mV@1A 9A SOD-123F Schottky Diodes ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C14663": {
+  "mfr": "CC0603KRX7R9BB104",
+  "package": "0603",
+  "description": "100nF 50V X7R \u00b110% 0603 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS",
+  "basic": true,
+  "preferred": false
+ },
+ "C156289": {
+  "mfr": "DMG9926UDM-7",
+  "package": "SOT-26",
+  "description": "-55\u2103~+150\u2103 2 N-Channel 20V 32m\u03a9@2.5V 4.2A 78pF 8.3nC@4.5V 83pF 856pF 900mV 980mW N-Channel SOT-26 MOSFETs ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C15849": {
+  "mfr": "CL10A105KB8NNNC",
+  "package": "0603",
+  "description": "1uF 50V X5R \u00b110% 0603 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS",
+  "basic": true,
+  "preferred": false
+ },
+ "C15850": {
+  "mfr": "CL21A106KAYNNNE",
+  "package": "0805",
+  "description": "10uF 25V X5R \u00b110% 0805 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS",
+  "basic": true,
+  "preferred": false
+ },
+ "C1653": {
+  "mfr": "CL10C220JB8NNNC",
+  "package": "0603",
+  "description": "22pF 50V C0G \u00b15% 0603 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS",
+  "basic": true,
+  "preferred": false
+ },
+ "C1680": {
+  "mfr": "0603CG680J500NT",
+  "package": "0603",
+  "description": "50V 68pF C0G \u00b15% 0603 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C19077425": {
+  "mfr": "MMSZ5240B",
+  "package": "SOD-123",
+  "description": "-55\u2103~+150\u2103 1 Independent 10V 17\u03a9 3uA@8V 500mW 9.5V~10.5V SOD-123 Zener Diodes ROHS",
+  "basic": false,
+  "preferred": true
+ },
+ "C21190": {
+  "mfr": "0603WAF1001T5E",
+  "package": "0603",
+  "description": "-55\u2103~+155\u2103 100mW 1k\u03a9 75V Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0603 Chip Resistor - Surface Mount ROHS",
+  "basic": true,
+  "preferred": false
+ },
+ "C2155674": {
+  "mfr": "TPS259531DSGR",
+  "package": "WSON-8-EP(2x2)",
+  "description": "-40\u2103~+125\u2103@(Tj) 0.75mm 1 2.7V~18V 2mm 2mm 34m\u03a9 Integrated FET Surface Mount WSON-8-EP(2x2) Surge Protection Devices (SPDs) ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C221871": {
+  "mfr": "PTS645SK43SMTR92LFS",
+  "package": "SMD-4P,6x6mm",
+  "description": "-40\u2103~+85\u2103 12V 2.6N 4.3mm 50mA 6mm 6mm Gull Wing Round Button SPST Surface Mount,Vertical SMD-4P,6x6mm Tactile Switches ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C22775": {
+  "mfr": "0603WAF1000T5E",
+  "package": "0603",
+  "description": "-55\u2103~+155\u2103 100mW 100\u03a9 75V Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0603 Chip Resistor - Surface Mount ROHS",
+  "basic": true,
+  "preferred": false
+ },
+ "C22807": {
+  "mfr": "0603WAF1503T5E",
+  "package": "0603",
+  "description": "-55\u2103~+155\u2103 100mW 150k\u03a9 75V Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0603 Chip Resistor - Surface Mount ROHS",
+  "basic": true,
+  "preferred": false
+ },
+ "C22849": {
+  "mfr": "0603WAF1781T5E",
+  "package": "0603",
+  "description": "-55\u2103~+155\u2103 1.78k\u03a9 100mW 75V Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0603 Chip Resistor - Surface Mount ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C22919": {
+  "mfr": "0603WAF2490T5E",
+  "package": "0603",
+  "description": "-55\u2103~+155\u2103 100mW 249\u03a9 75V Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0603 Chip Resistor - Surface Mount ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C22935": {
+  "mfr": "0603WAF1004T5E",
+  "package": "0603",
+  "description": "-55\u2103~+155\u2103 100mW 1M\u03a9 75V Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0603 Chip Resistor - Surface Mount ROHS",
+  "basic": true,
+  "preferred": false
+ },
+ "C23040": {
+  "mfr": "0603WAF4021T5E",
+  "package": "0603",
+  "description": "-55\u2103~+155\u2103 100mW 4.02k\u03a9 75V Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0603 Chip Resistor - Surface Mount ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C23053": {
+  "mfr": "0603WAF4322T5E",
+  "package": "0603",
+  "description": "-55\u2103~+155\u2103 100mW 43.2k\u03a9 75V Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0603 Chip Resistor - Surface Mount ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C23179": {
+  "mfr": "0603WAF4700T5E",
+  "package": "0603",
+  "description": "-55\u2103~+155\u2103 100mW 470\u03a9 75V Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0603 Chip Resistor - Surface Mount ROHS",
+  "basic": true,
+  "preferred": false
+ },
+ "C23182": {
+  "mfr": "0603WAF470JT5E",
+  "package": "0603",
+  "description": "-55\u2103~+155\u2103 100mW 47\u03a9 75V Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0603 Chip Resistor - Surface Mount ROHS",
+  "basic": true,
+  "preferred": false
+ },
+ "C23186": {
+  "mfr": "0603WAF5101T5E",
+  "package": "0603",
+  "description": "-55\u2103~+155\u2103 100mW 5.1k\u03a9 75V Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0603 Chip Resistor - Surface Mount ROHS",
+  "basic": true,
+  "preferred": false
+ },
+ "C25803": {
+  "mfr": "0603WAF1003T5E",
+  "package": "0603",
+  "description": "-55\u2103~+155\u2103 100k\u03a9 100mW 75V Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0603 Chip Resistor - Surface Mount ROHS",
+  "basic": true,
+  "preferred": false
+ },
+ "C2678554": {
+  "mfr": "PCA9955BTW/Q900J",
+  "package": "HTSSOP-28-EP",
+  "description": "-40\u2103~+105\u2103 16 31.25kHz 3V~5.5V 4% 57mA DC-DC Over-Temperature Protection (OTP)\u3001Short-Circuit  Protection PWM\u3001I2C HTSSOP-28-EP LED Drivers ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C2687116": {
+  "mfr": "USBLC6-2SC6",
+  "package": "SOT-23-6",
+  "description": "0.35pF\u30010.8pF 100nA 150W@8/20us 15V 2 5V 6A@8/20us 6V ESD SOT-23-6 ESD and Surge Protection (TVS/ESD) ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C2906982": {
+  "mfr": "FRC0603F1002TS",
+  "package": "0603",
+  "description": "-55\u2103~+155\u2103 100mW 10k\u03a9 75V Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0603 Chip Resistor - Surface Mount ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C295747": {
+  "mfr": "S2B-PH-SM4-TB(LF)(SN)",
+  "package": "SMD,P=2mm,\u5367\u8d34",
+  "description": "-25\u2103~+85\u2103 1 100V 1x2P 2 2A 2P 2mm 5.5mm 7.9mm 8.6mm Auxiliary Solder Pin Beige Copper alloy PA PH Surface Mount, Right Angle Tin UL94V-0 SMD,P=2mm,\u5367\u8d34 Wire To Board Connector ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C29823": {
+  "mfr": "1206B475K500NT",
+  "package": "1206",
+  "description": "4.7uF 50V X7R \u00b110% 1206 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS",
+  "basic": true,
+  "preferred": false
+ },
+ "C3020560": {
+  "mfr": "USB4105-GF-A",
+  "package": "SMD",
+  "description": "",
+  "basic": false,
+  "preferred": false
+ },
+ "C404027": {
+  "mfr": "TLV75533PDBVR",
+  "package": "SOT-23-5",
+  "description": "-40\u2103~+125\u2103@(Tj) 1 238mV@(500mA) 25uA 3.3V 46dB@(100kHz) 5.5V 500mA 71.5uVrms Fixed Over Current Protection\u3001Thermal Shutdown\u3001Input undervoltage protection Positive SOT-23-5 Voltage Regulators - Linear, Low Drop Out (LDO) Regulators ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C4190": {
+  "mfr": "0603WAF2201T5E",
+  "package": "0603",
+  "description": "-55\u2103~+155\u2103 100mW 2.2k\u03a9 75V Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0603 Chip Resistor - Surface Mount ROHS",
+  "basic": true,
+  "preferred": false
+ },
+ "C4211": {
+  "mfr": "0603WAF3001T5E",
+  "package": "0603",
+  "description": "-55\u2103~+155\u2103 100mW 3k\u03a9 75V Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0603 Chip Resistor - Surface Mount ROHS",
+  "basic": true,
+  "preferred": false
+ },
+ "C422996": {
+  "mfr": "0603WAF1244T5E",
+  "package": "0603",
+  "description": "-55\u2103~+155\u2103 1.24M\u03a9 100mW 75V Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0603 Chip Resistor - Surface Mount ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C440252": {
+  "mfr": "NCU18XH103F60RB",
+  "package": "0603",
+  "description": "-40\u2103~+125\u2103 0.8mm 1.6mm 100mW 100uA 10k\u03a9 1mW/\u2103 3380K 3434K 3455K \u00b11% \u00b11% 0603 NTC Thermistors ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C459541": {
+  "mfr": "DMP2045U-7",
+  "package": "SOT-23",
+  "description": "-55\u2103~+150\u2103 1 P-Channel 1V 20V 4.3A 6.8nC 634pF 66pF 800mW 90m\u03a9@1.8V SOT-23 MOSFETs ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C473361": {
+  "mfr": "LM2775DSGR",
+  "package": "WSON-8-EP(2x2)",
+  "description": "-40\u2103~+85\u2103 150uA 2.7V~5.5V 200mA 2MHz 3.5\u03a9 4.8V~5.2V Support boost converter WSON-8-EP(2x2) Charge Pumps ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C5137477": {
+  "mfr": "FCC0603B103K500CT",
+  "package": "0603",
+  "description": "10nF 50V X7R \u00b110% 0603 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C5736265": {
+  "mfr": "ESP32-C6-MINI-1-N4",
+  "package": "SMD-53P",
+  "description": "-106dBm -40\u2103~+85\u2103 2.4GHz 21dBm 354mA 3V~3.6V 71mA ESP32-C6FH4 On-board PCB Antenna UART\u3001SPI\u3001I2C\u3001GPIO\u3001I2S SMD-53P WiFi Modules ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C636404": {
+  "mfr": "MCP73833-FCI/UN",
+  "package": "MSOP-10",
+  "description": "-40\u2103~+85\u2103 1 1.2A 3.75V~6V 4.2V 50uA Charging IC Lithium Battery Support MSOP-10 Battery Management ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C7955": {
+  "mfr": "LM393DR2G",
+  "package": "SOIC-8",
+  "description": "-18V~-1V\u30011V~18V 0\u2103~+70\u2103 1.3us 2 25nA 2V~36V 300ns 36V 400uA 5mV 5nA TTL\u3001CMOS SOIC-8 Comparators ROHS",
+  "basic": true,
+  "preferred": false
+ },
+ "C81598": {
+  "mfr": "1N4148W",
+  "package": "SOD-123",
+  "description": "150mA 1A 1V@50mA 1uA@75V 400mW 4ns 75V Independent SOD-123 Switching Diodes ROHS",
+  "basic": true,
+  "preferred": false
+ },
+ "C82460": {
+  "mfr": "MMBT2222ALT1G",
+  "package": "SOT-23",
+  "description": "-55\u2103~+150\u2103 1 NPN 10nA 225mW 300MHz 300mV 35 40V 600mA 6V NPN SOT-23 Bipolar (BJT) ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C840638": {
+  "mfr": "CDSOD323-T03SC",
+  "package": "SOD-323",
+  "description": "-55\u2103~+150\u2103 1 10.9V 125uA 200pF 3.3V 400W 43A@8/20us 4V Bidirectional IEC 61000-4-2\u3001IEC 61000-4-5\u3001IEC 61000-4-4 TVS SOD-323 ESD and Surge Protection (TVS/ESD) ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C95841": {
+  "mfr": "CL21B106KOQNNNE",
+  "package": "0805",
+  "description": "10uF 16V X7R \u00b110% 0805 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C965822": {
+  "mfr": "XL-3216SURC",
+  "package": "1206",
+  "description": "-40\u2103~+85\u2103 120\u00b0 2.4V 20mA 225mcd 50mW 615nm~630nm 620nm Discrete Diode Red Top-mount Water Clear 1206 LED Indication - Discrete ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C965825": {
+  "mfr": "XL-3216UGC",
+  "package": "1206",
+  "description": "-40\u2103~+85\u2103 120\u00b0 20mA 3.4V 516nm~525nm 534nm 70mW 900mcd Discrete Diode Emerald Green Top-mount Water Clear 1206 LED Indication - Discrete ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C965827": {
+  "mfr": "XL-3216UBC",
+  "package": "1206",
+  "description": "-40\u2103~+85\u2103 120\u00b0 20mA 264mcd 3.4V 460nm~475nm 465nm 70mW Blue Discrete Diode Top-mount Water Clear 1206 LED Indication - Discrete ROHS",
+  "basic": false,
+  "preferred": false
+ },
+ "C965828": {
+  "mfr": "XL-3216UWC",
+  "package": "1206",
+  "description": "-40\u2103~+85\u2103 1.3cd 12000K~27000K 120\u00b0 20mA 3.4V 70mW Discrete Diode Top-mount White Yellow Lens 1206 LED Indication - Discrete ROHS",
+  "basic": false,
+  "preferred": false
+ }
+}
