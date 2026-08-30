@@ -1,0 +1,54 @@
+Item,Designator,Qty,Value,Package,MPN,Manufacturer,Notes
+1,BZ1,1,PIEZO,Buzzer_CUI_CPT-9019S-SMT,CPT-9019S-SMT-TR,Same Sky (CUI Devices),
+2,"C1,C19",2,4.7uF/50V,C_1206_3216Metric,CL31B475KBHNFNE,Samsung Electro-Mechanics,
+3,"C2,C4,C10,C15,C21,C25,C31,C32",8,10uF,C_0805_2012Metric,CL21A106KAYNNNE,Samsung Electro-Mechanics,0805 10uF 25V X5R; equivalent acceptable
+4,"C3,C6,C7,C8,C9,C12,C13,C14,C22,C26,C27,C29,C30,C47,C48",15,100nF,C_0603_1608Metric,CC0603KRX7R9BB104,Yageo,0603 100nF 50V X7R; equivalent acceptable
+5,"C5,C11",2,22pF,C_0603_1608Metric,C0603C220J5GACTU,Kemet,
+6,"C16,C17,C20,C24,C34,C49",6,1uF,C_0603_1608Metric,CL10B105KA8NNNC,Samsung Electro-Mechanics,0603 1uF 25V X7R; equivalent acceptable
+7,C23,1,100nF/50V,C_0603_1608Metric,GRM188R72A104KA35D,Murata,
+8,C28,1,10nF,C_0603_1608Metric,GRM188R72A103KA01D,Murata,
+9,C33,1,10uF/16V,C_0805_2012Metric,KGM21AR71C106KU,Kyocera AVX,
+10,"C40,C41,C42,C43,C44,C45,C46",7,68pF/50V,C_0603_1608Metric,C0603C680J5GACTU,Kemet,
+11,"D1,D2",2,MMSZ5240B,D_SOD-123,MMSZ5240BT1G,onsemi,
+12,"D3,D14",2,PMEG2010AEH,D_SOD-123F,"PMEG2010AEH,115",Nexperia,
+13,D5,1,CDSOD323-T03SC,D_SOD-323,CDSOD323-T03SC,Bourns,
+14,"D6,D7,D8,D9,D10,D11,D12,D13",8,1N4148W,D_SOD-123,1N4148W-7-F,Diodes Incorporated,
+15,"FB1,FB2",2,FB_600R@100MHz,L_0805_2012Metric,742792040,Wurth Elektronik,
+16,J2,1,USB-C,USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal,USB4105-GF-A,GCT,
+17,"J3,J4",2,LiPo_JST-PH/PWR_ROCKER,JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal,S2B-PH-SM4-TB(LF)(SN),JST,
+18,LED2,1,PIP_SW,LED_1206_3216Metric,150120RS75000,Wurth Elektronik,
+19,LED3,1,PIP_NE,LED_1206_3216Metric,150120GS75000,Wurth Elektronik,
+20,LED4,1,STATUS,LED_1206_3216Metric,150120BS75000,Wurth Elektronik,
+21,"LED5,LED6",2,PIP_NW/PIP_SE,LED_1206_3216Metric,QBLP650-IW,QT Brightek,
+22,"Q1,Q4",2,DMP2045U,SOT-23,DMP2045U-7,Diodes Incorporated,
+23,"Q2,Q3",2,MMBT2222A,SOT-23,MMBT2222ALT1G,onsemi,
+24,Q5,1,DMG9926UDM,SOT-23-6,DMG9926UDM-7,Diodes Incorporated,DO NOT SUBSTITUTE — Rds(on) bounded 17-64 mOhm round trip
+25,"R1,R8,R18,R27,R38,R52",6,1k,R_0603_1608Metric,RC0603FR-071KL,Yageo,do not reduce — protector bias
+26,"R2,R14",2,1.24M,R_0603_1608Metric,RC0603FR-071M24L,Yageo,
+27,"R5,R10,R11,R15,R20,R21,R46,R47,R50",9,100k,R_0603_1608Metric,RC0603FR-07100KL,Yageo,0603 1% thick-film; equivalent acceptable unless noted
+28,"R7,R17,R41,R42,R63,R163",6,5.1k,R_0603_1608Metric,RC0603FR-075K1L,Yageo,0603 1% thick-film; equivalent acceptable unless noted
+29,"R9,R19",2,100,R_0603_1608Metric,RC0603FR-07100RL,Yageo,0603 1% thick-film; equivalent acceptable unless noted
+30,"R12,R13,R22,R23,R32,R33,R34,R37,R57,R61,R62,R161,R162",13,10k,R_0603_1608Metric,RC0603FR-0710KL,Yageo,0603 1% thick-film; equivalent acceptable unless noted
+31,R43,1,4.02k,R_0603_1608Metric,RC0603FR-074K02L,Yageo,1% required — sets charge current
+32,"R48,R49",2,1M,R_0603_1608Metric,RC0603FR-071ML,Yageo,0603 1% thick-film; equivalent acceptable unless noted
+33,R53,1,470,R_0603_1608Metric,RC0603FR-07470RL,Yageo,1% required — protector sense divider
+34,R54,1,3.0k,R_0603_1608Metric,RC0603FR-073KL,Yageo,0603 1% thick-film; equivalent acceptable unless noted
+35,"R55,R56",2,2.2k,R_0603_1608Metric,RC0603FR-072K2L,Yageo,0603 1% thick-film; equivalent acceptable unless noted
+36,R58,1,249,R_0603_1608Metric,RC0603FR-07249RL,Yageo,1% required — LED driver current reference
+37,R59,1,150k,R_0603_1608Metric,RC0603FR-07150KL,Yageo,0603 1% thick-film; equivalent acceptable unless noted
+38,R64,1,1.78k,R_0603_1608Metric,RC0603FR-071K78L,Yageo,1% required — eFuse current limit
+39,R65,1,100k,R_0603_1608Metric,RC0603FR-07100KL,Yageo,0603 1% thick-film; equivalent acceptable unless noted
+40,R66,1,47,R_0603_1608Metric,RC0603FR-0747RL,Yageo,0603 1% thick-film; equivalent acceptable unless noted
+41,R67,1,43.2k,R_0603_1608Metric,RC0603FR-0743K2L,Yageo,1% required — eFuse enable threshold
+42,RT1,1,10k_B3380,R_0603_1608Metric,NCU18XH103F60RB,Murata,
+43,"SW1,SW2",2,RESET/BOOT,SW_SPST_PTS645Sx43SMTR92,430182050816,Wurth Elektronik,
+44,SW3,1,COLLAPSE,SW_Kailh_Choc_V1_1.00u,BLOCKED,BLOCKED,
+45,U1,1,ESP32-C6-MINI-1,ESP32-C6-MINI-1,ESP32-C6-MINI-1-N4,Espressif Systems,
+46,U2,1,LM393,SOIC-8_3.9x4.9mm_P1.27mm,LM393DR,Texas Instruments,
+47,U3,1,MCP73833-FCI,MSOP-10_3x3mm_P0.5mm,MCP73833-FCI/UN,Microchip,
+48,U4,1,TLV75533P,SOT-23-5,TLV75533PDBVR,Texas Instruments,
+49,"U7,U8",2,USBLC6-2SC6,SOT-23-6,USBLC6-2SC6,STMicroelectronics,
+50,U9,1,S-8240ADQ,SOT-23-6,S-8240ADQ-M6T1U,ABLIC,DO NOT SUBSTITUTE — R52 and Q5 are derived against this exact part
+51,U10,1,PCA9955B,NXP_HTSSOP-28-1EP_4.4x9.7mm_P0.65mm_EP2.2x3.4mm,PCA9955BTW/Q900J,NXP,
+52,U11,1,LM2775,Texas_DSG0008A_WSON-8-1EP_2x2mm_P0.5mm_EP0.9x1.6mm,LM2775DSGT,Texas Instruments,
+53,U12,1,TPS259531,Texas_DSG0008A_WSON-8-1EP_2x2mm_P0.5mm_EP0.9x1.6mm,TPS259531DSGR,Texas Instruments,
