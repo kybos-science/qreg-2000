@@ -5,7 +5,7 @@ Item,Designator,Qty,Value,Package,MPN,Manufacturer,Notes
 4,"C3,C6,C7,C8,C9,C12,C13,C14,C22,C26,C27,C29,C30,C47,C48",15,100nF,C_0603_1608Metric,CC0603KRX7R9BB104,Yageo,0603 100nF 50V X7R; equivalent acceptable
 5,"C5,C11",2,22pF,C_0603_1608Metric,C0603C220J5GACTU,Kemet,
 6,"C16,C17,C20,C24,C34,C49",6,1uF,C_0603_1608Metric,CL10B105KA8NNNC,Samsung Electro-Mechanics,0603 1uF 25V X7R; equivalent acceptable
-7,C23,1,100nF/50V,C_0603_1608Metric,GRM188R72A104KA35D,Murata,
+7,C23,1,100nF/100V,C_0603_1608Metric,GRM188R72A104KA35D,Murata,"100 V is correct - this sits on the charge-pump output (+HV_RAW, ~20 V). PCBWay were right to query our 50 V label."
 8,C28,1,10nF,C_0603_1608Metric,GRM188R72A103KA01D,Murata,
 9,C33,1,10uF/16V,C_0805_2012Metric,KGM21AR71C106KU,Kyocera AVX,
 10,"C40,C41,C42,C43,C44,C45,C46",7,68pF/50V,C_0603_1608Metric,C0603C680J5GACTU,Kemet,
@@ -42,7 +42,7 @@ Item,Designator,Qty,Value,Package,MPN,Manufacturer,Notes
 41,R67,1,43.2k,R_0603_1608Metric,RC0603FR-0743K2L,Yageo,1% required — eFuse enable threshold
 42,RT1,1,10k_B3380,R_0603_1608Metric,NCU18XH103F60RB,Murata,
 43,"SW1,SW2",2,RESET/BOOT,SW_SPST_PTS645Sx43SMTR92,430182050816,Wurth Elektronik,
-44,SW3,1,COLLAPSE,SW_Kailh_Choc_V1_1.00u,BLOCKED,BLOCKED,
+44,SW3,1,COLLAPSE,SW_Kailh_Choc_V1_1.00u,CPG135001,Kailh,"Kailh Choc v1 low-profile keyswitch, through-hole. NOT stocked by the usual distributors; available from splitkb.com (NL, EU VAT registered) at ~EUR 0.82 ea. MUST be fitted AFTER any post-assembly cleaning - datasheet forbids solvent contact. Hand-place, selective solder. Consign if you cannot source it."
 45,U1,1,ESP32-C6-MINI-1,ESP32-C6-MINI-1,ESP32-C6-MINI-1-N4,Espressif Systems,
 46,U2,1,LM393,SOIC-8_3.9x4.9mm_P1.27mm,LM393DR,Texas Instruments,
 47,U3,1,MCP73833-FCI,MSOP-10_3x3mm_P0.5mm,MCP73833-FCI/UN,Microchip,
