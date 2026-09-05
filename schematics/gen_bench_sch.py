@@ -164,7 +164,7 @@ ROWS = {
 HEADERS = [
     (25.4, 27.94, 'POWER: XIAO 5V -> FB1 -> +5VA  |  2x9V -> S1(+LED1 pilot) -> R1/C1 -> +18V'),
     (25.4, 78.74, 'CHANNEL A: zener avalanche -> band-pass amp -> comparator w/ self-tracking ref'),
-    (25.4, 167.64, 'CHANNEL B: identical, XORed with A in firmware (firmware/kybos_qreg/kybos_qreg.ino)'),
+    (25.4, 167.64, 'CHANNEL B: identical, XORed with A in firmware (firmware/kybos_qreg_idf)'),
 ]
 
 

@@ -2,7 +2,7 @@
 #
 #   just              list every recipe
 #   just doctor       is the bench wired up and talking?
-#   just flash        build + upload rev A firmware
+#   just flash        build + upload rev A firmware (ESP-IDF, in a container)
 #   just watch        live entropy monitor
 #   just validate     the gate: capture + NIST battery + verdict
 #
@@ -11,8 +11,6 @@
 
 set shell := ["bash", "-uc"]
 
-FQBN      := "esp32:esp32:esp32c6:CDCOnBoot=cdc"
-SKETCH    := "firmware/kybos_qreg"
 IDF_PROJ  := "firmware/kybos_qreg_idf"
 # Pinned, not `latest`: the toolchain version is part of the firmware's
 # provenance. Bump this deliberately and re-run `just validate`.
@@ -37,13 +35,11 @@ doctor:
     p=$(ls /dev/cu.usbmodem* 2>/dev/null | head -1)
     [ -n "$p" ] && ok "serial port $p" || no "no /dev/cu.usbmodem* — plug in USB-C (data cable, not charge-only)"
     echo "toolchain"
-    command -v arduino-cli >/dev/null && ok "arduino-cli $(arduino-cli version | awk '{print $3}')" || no "arduino-cli missing — brew install arduino-cli"
-    arduino-cli core list 2>/dev/null | grep -q "^esp32:esp32" && ok "esp32 core $(arduino-cli core list 2>/dev/null | awk '/^esp32:esp32/{print $2}')" || no "esp32 core missing — arduino-cli core install esp32:esp32"
     command -v uv >/dev/null && ok "uv" || no "uv missing — https://docs.astral.sh/uv/"
     if docker version >/dev/null 2>&1; then
       docker image inspect {{IDF_IMAGE}} >/dev/null 2>&1 \
         && ok "{{IDF_IMAGE}}" \
-        || echo "  · {{IDF_IMAGE}} not pulled — 'just idf-build' will fetch it"
+        || echo "  · {{IDF_IMAGE}} not pulled — 'just build' will fetch it"
     else
       echo "  · docker not running — ESP-IDF recipes unavailable (the Arduino build is unaffected)"
     fi
@@ -59,30 +55,6 @@ port:
 
 # ------------------------------------------------------------- firmware --
 
-# Build the rev A product firmware (default), or 'bench' / 'benchpins'.
-build profile="reva":
-    #!/usr/bin/env bash
-    set -euo pipefail
-    case "{{profile}}" in
-      reva)      arduino-cli compile -b {{FQBN}} --build-property "compiler.cpp.extra_flags=-DKYBOS_REV_A" {{SKETCH}} ;;
-      bench)     arduino-cli compile -b esp32:esp32:XIAO_ESP32C6 {{SKETCH}} ;;
-      benchpins) arduino-cli compile -b esp32:esp32:XIAO_ESP32C6 --build-property "compiler.cpp.extra_flags=-DKYBOS_REV_A -DKYBOS_BENCH_PINS" {{SKETCH}} ;;
-      *) echo "profile must be reva | bench | benchpins" >&2; exit 1 ;;
-    esac
-
-# Build and upload. CDCOnBoot=cdc is mandatory on rev A — without it there is no serial device.
-flash profile="reva": (build profile)
-    #!/usr/bin/env bash
-    set -euo pipefail
-    PORT=$(ls /dev/cu.usbmodem* 2>/dev/null | head -1)
-    [ -n "$PORT" ] || { echo "no board on USB" >&2; exit 1; }
-    case "{{profile}}" in
-      reva) B="{{FQBN}}" ;;
-      *)    B="esp32:esp32:XIAO_ESP32C6" ;;
-    esac
-    arduino-cli upload -b "$B" -p "$PORT" {{SKETCH}}
-    echo "flashed $PORT — the port may re-enumerate; 'just port' to re-check"
-
 # Raw serial console (Ctrl-A then K to quit screen).
 console:
     @screen $(just port) 115200
@@ -95,7 +67,7 @@ console:
 # container and an RFC2217 bridge is a moving part we do not need.
 
 # Build the ESP-IDF firmware. Profiles: reva | bench | benchpins.
-idf-build profile="reva":
+build profile="reva":
     #!/usr/bin/env bash
     set -euo pipefail
     mkdir -p "$HOME/.cache/kybos-idf-ccache"
@@ -108,7 +80,7 @@ idf-build profile="reva":
       idf.py -B "build/{{profile}}" -DKYBOS_PROFILE={{profile}} build
 
 # Build and flash the ESP-IDF firmware from the host.
-idf-flash profile="reva": (idf-build profile)
+flash profile="reva": (build profile)
     #!/usr/bin/env bash
     set -euo pipefail
     PORT=$(ls /dev/cu.usbmodem* 2>/dev/null | head -1)
@@ -141,7 +113,7 @@ idf-check:
     rm -rf "{{IDF_PROJ}}/build" "{{IDF_PROJ}}/sdkconfig"
     for p in reva bench benchpins; do
       echo "=== $p ==="
-      just idf-build "$p" 2>&1 | grep -E 'error:|FAILED|binary size' || true
+      just build "$p" 2>&1 | grep -E 'error:|FAILED|binary size' || true
     done
 
 # --------------------------------------------------------------- entropy --

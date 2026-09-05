@@ -10,7 +10,7 @@ cmake_minimum_required(VERSION 3.16)
 #   idf.py -DKYBOS_PROFILE=benchpins build   # rev A features on XIAO hardware
 #
 # Profiles differ in compile definitions only, so switching one requires a
-# fullclean (or a separate -B build dir) — `just idf-build` handles that.
+# fullclean (or a separate -B build dir) — `just build` handles that.
 set(KYBOS_PROFILE "reva" CACHE STRING "Board profile: reva | bench | benchpins")
 set_property(CACHE KYBOS_PROFILE PROPERTY STRINGS reva bench benchpins)
 

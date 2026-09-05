@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Capture conditioned entropy from the Kybos QREG over USB serial or BLE.
 
-Works with firmware/kybos_qreg/kybos_qreg.ino (the dual-transport firmware).
+Works with firmware/kybos_qreg_idf (the dual-transport firmware).
 Both transports
 deliver the same conditioned byte stream; BLE frames carry sequence numbers so
 dropped notifications are detected and reported, never silently missing.

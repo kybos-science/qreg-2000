@@ -3,10 +3,7 @@
 //
 // Kybos QREG — dual-channel avalanche random event generator, ESP-IDF build.
 //
-// This is a native ESP-IDF port of firmware/kybos_qreg/kybos_qreg.ino. The
-// conditioning pipeline, the host protocol, the status JSON schema and the
-// rev A face behaviour are all identical; see docs/FIRMWARE-IDF.md for the
-// full Arduino -> IDF mapping and the list of behavioural deltas.
+// The product firmware. Three build profiles: reva | bench | benchpins.
 //
 // Hardware: TWO independent avalanche noise channels, each: noise source ->
 // band-pass amp -> comparator with self-tracking RC reference -> digital bit

@@ -8,8 +8,16 @@ SPDX-License-Identifier: CC-BY-4.0
 Research note, 2026-08-15. Not a plan; a record of what was looked at and what
 was concluded, so the question doesn't have to be re-researched from zero.
 
-**Conclusion: keep the Arduino build for rev A. Revisit only if Arduino
-becomes the actual constraint.** Details and reasoning below.
+> **SUPERSEDED.** The conclusion below was reversed: the ESP-IDF firmware
+> became the product firmware and `firmware/kybos_qreg/` was deleted on
+> 2026-09-05. Both builds existed side by side for ten days, both compiled,
+> both flashed, and nothing said which was live — a board was flashed with
+> the wrong one. The live firmware is `firmware/kybos_qreg_idf/`, built with
+> `just build` and `just flash`. This file is kept as the record of why the
+> port was considered, not as guidance.
+
+**Conclusion at the time: keep the Arduino build for rev A. Revisit only if
+Arduino becomes the actual constraint.** Details and reasoning below.
 
 ## Where the firmware sits today
 

@@ -1,11 +1,8 @@
 // SPDX-FileCopyrightText: 2026 the Kybos QREG-2000 authors
 // SPDX-License-Identifier: Apache-2.0
 //
-// Board profiles and pin map — a straight port of the profile table at the top
-// of firmware/kybos_qreg/kybos_qreg.ino. The three profiles and every pin
-// number are IDENTICAL to the Arduino build; only the flag plumbing changed:
-// the Arduino build passes -DKYBOS_REV_A via compiler.cpp.extra_flags, this
-// one takes -DKYBOS_PROFILE=reva|bench|benchpins on the idf.py command line
+// Board profiles and pin map. Selected by -DKYBOS_PROFILE=reva|bench|benchpins
+// on the idf.py command line
 // (see main/CMakeLists.txt) and derives the same macros below.
 
 #pragma once

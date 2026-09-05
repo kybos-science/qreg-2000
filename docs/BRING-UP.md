@@ -561,14 +561,14 @@ Two firmwares, both validated on **rev A** hardware:
 - `firmware/kybos_qreg/` — the Arduino sketch, and **the firmware of record**.
   Build and flash with `just flash`.
 - `firmware/kybos_qreg_idf/` — a native ESP-IDF port, built in a pinned
-  container. `just idf-build`, `just idf-flash`. Validated on rev A on
+  container. `just build`, `just flash`. Validated on rev A on
   2026-08-22, entropy only. See [`docs/FIRMWARE-IDF.md`](FIRMWARE-IDF.md).
 
 To flash, from `docs/FIRMWARE-IDF.md` §1:
 
 ```sh
 uv run --with esptool python -m esptool --chip esp32c6 -p "$(just port)" erase_flash
-just idf-flash reva
+just flash reva
 ```
 
 If esptool cannot reset the board into its loader, hold `BOOT` (`SW2`) while
@@ -577,7 +577,7 @@ live monitor.
 
 ### 8.2 ⚠ There is no rev B build profile
 
-**`just idf-flash reva` is the only option, and `reva` is the wrong profile for
+**`just flash reva` is the only option, and `reva` is the wrong profile for
 this board.** The Justfile accepts exactly three profiles — `reva`, `bench`,
 `benchpins` — and rejects anything else (`Justfile`, `build` and `idf-build`
 recipes). The README says the same in its own words: "Its build profiles are
