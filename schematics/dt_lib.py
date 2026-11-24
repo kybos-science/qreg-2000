@@ -57,10 +57,15 @@ class Netlist:
             r'\(ref "([^"]+)"\)\s*\(value "([^"]+)"\)', self.text))
         self.nets = {}          # net name -> set of (ref, pin)
         self.pin_net = {}       # (ref, pin) -> net name
+        self.pin_fn = {}        # (ref, pin) -> pin function, e.g. 'K', 'A'
         for name, nodes in self._net_blocks():
-            self.nets[name] = set(nodes)
-            for rp in nodes:
-                self.pin_net[rp] = name
+            self.nets[name] = set((r, p) for r, p, _ in nodes)
+            for r, p, fn in nodes:
+                self.pin_net[(r, p)] = name
+                # KiCad writes the function as NAME_NUMBER when a symbol's
+                # pin names would otherwise collide; the name is the function.
+                self.pin_fn[(r, p)] = (fn[:-len(p) - 1]
+                                       if fn.endswith('_' + p) else fn)
         if len(self.values) < 50 or len(self.nets) < 50:
             die(f'{path}: parsed {len(self.values)} components and '
                 f'{len(self.nets)} nets - the netlist format has changed and '
@@ -84,7 +89,8 @@ class Netlist:
             else:
                 continue
             nm = re.search(r'\(name "([^"]*)"\)', blk)
-            nodes = re.findall(r'\(ref "([^"]+)"\)\s*\(pin "([^"]+)"\)', blk)
+            nodes = re.findall(r'\(ref "([^"]+)"\)\s*\(pin "([^"]+)"\)'
+                               r'(?:\s*\(pinfunction "([^"]*)"\))?', blk)
             yield (nm.group(1) if nm else '?'), nodes
 
     # -- accessors that fail loudly rather than returning None --------------
@@ -110,6 +116,23 @@ class Netlist:
         if rp not in self.pin_net:
             raise Missing(f'{ref} pin {pin} is on no net')
         return self.pin_net[rp]
+
+    def net_of_fn(self, ref, fn):
+        """Net of the one pin of `ref` whose pin function is `fn`.
+
+        Polarity is read from the symbol's own pin names (K, A), never from
+        pin numbers: Device:D numbers the cathode 1, and a test that assumes
+        otherwise simulates the mirror image of the board."""
+        pins = [p for (r, p), f in self.pin_fn.items() if r == ref and f == fn]
+        if len(pins) != 1:
+            raise Missing(f'{ref} has {len(pins)} connected pin(s) with '
+                          f'function {fn!r}; expected exactly one')
+        return self.pin_net[(ref, pins[0])]
+
+    def has_fn(self, ref, *fns):
+        """True if `ref` has exactly one connected pin for each function."""
+        got = sorted(f for (r, _), f in self.pin_fn.items() if r == ref)
+        return got == sorted(fns)
 
     def refs_on(self, net):
         return sorted({r for r, _ in self.nets.get(net, ())})

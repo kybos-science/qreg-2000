@@ -12,9 +12,6 @@ ESP32-C6-MINI-1, and a dual-channel avalanche front-end in SMT
 (MMBT2222A = B/E/C on SOT-23 — NOT the TO-92 pin order; MMSZ5240B zeners;
 LM393 SOIC).
 
-The title block reads "rev G", this design's old internal numbering; the
-board that ships is rev B.
-
 Construction follows gen_bench_sch.py (bench schematic): official library
 symbols embedded verbatim (derived symbols auto-flattened), connectivity via
 global labels at exact pin coordinates. The "LCSC" property carries JLCPCB
@@ -98,9 +95,10 @@ COMPONENTS = {
     'LED3': ('Device', 'LED', 'PIP_NE', LED1206, 'C965825'),
     'J3':   ('Connector_Generic', 'Conn_01x02', 'LiPo_JST-PH',
              'Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal', 'C295747'),
-    # Power-path PMOS. DMP2045U-7 for both Q1 and Q4 - one line, +/-12 V V_GS
-    # abs max. The Value names the ordered part so the BOM cannot show a
-    # Value/Part contradiction an assembler stops the line over.
+    # Power-path PMOS. DMP2045U-7 for both Q1 and Q4 - one line, +/-8 V V_GS
+    # abs max (Diodes DS40478 Rev. 4-2). The Value names the ordered part so
+    # the BOM cannot show a Value/Part contradiction an assembler stops the
+    # line over.
     'Q1':   ('Transistor_FET', 'Q_PMOS_GSD', 'DMP2045U', 'Package_TO_SOT_SMD:SOT-23', 'C459541'),
     # VBAT bypass. DS22005B: minimum 1 uF below 250 mA, minimum 4.7 uF above
     # it, and 4.7 uF for constant-voltage loop stability with no battery
@@ -682,16 +680,18 @@ NETS = {
     # --- 7-stage Dickson, ladder order ------------------------------------
     # +3V3 -FB2-> +3V3P, then D6..D13 in series with the flying caps hung on
     # the intermediate nodes, odd nodes on phase A and even on phase B.
+    # Device:D pin 1 = K, pin 2 = A. Every anode faces the source and every
+    # cathode faces the next stage, so the ladder conducts toward +HV_RAW.
     ('FB2', '1'): '+3V3', ('FB2', '2'): '+3V3P',
     ('C47', '1'): '+3V3P', ('C47', '2'): 'GND',
-    ('D6', '1'): '+3V3P', ('D6', '2'): 'N_P1',
-    ('D7', '1'): 'N_P1', ('D7', '2'): 'N_P2',
-    ('D8', '1'): 'N_P2', ('D8', '2'): 'N_P3',
-    ('D9', '1'): 'N_P3', ('D9', '2'): 'N_P4',
-    ('D10', '1'): 'N_P4', ('D10', '2'): 'N_P5',
-    ('D11', '1'): 'N_P5', ('D11', '2'): 'N_P6',
-    ('D12', '1'): 'N_P6', ('D12', '2'): 'N_P7',
-    ('D13', '1'): 'N_P7', ('D13', '2'): '+HV_RAW',
+    ('D6', '2'): '+3V3P', ('D6', '1'): 'N_P1',
+    ('D7', '2'): 'N_P1', ('D7', '1'): 'N_P2',
+    ('D8', '2'): 'N_P2', ('D8', '1'): 'N_P3',
+    ('D9', '2'): 'N_P3', ('D9', '1'): 'N_P4',
+    ('D10', '2'): 'N_P4', ('D10', '1'): 'N_P5',
+    ('D11', '2'): 'N_P5', ('D11', '1'): 'N_P6',
+    ('D12', '2'): 'N_P6', ('D12', '1'): 'N_P7',
+    ('D13', '2'): 'N_P7', ('D13', '1'): '+HV_RAW',
     ('C40', '1'): 'PUMP_A', ('C40', '2'): 'N_P1',
     ('C41', '1'): 'PUMP_B', ('C41', '2'): 'N_P2',
     ('C42', '1'): 'PUMP_A', ('C42', '2'): 'N_P3',
@@ -1063,7 +1063,7 @@ def main() -> None:
   (uuid "{root}")
   (paper "A2")
   (title_block
-    (title "Kybos QREG — dual-channel quantum avalanche REG, product board rev G")
+    (title "Kybos QREG — dual-channel quantum avalanche REG, product board rev B")
     (date "2026-08-08")
     (comment 1 "USB-C data+charge | MCP73833 charger + S-8240A cell protection | 7-stage Dickson HV pump | R66/FB1 analog rail")
     (comment 2 "front-end topology validated on bench 2026-08-07 (self-run NIST SP 800-22-style battery); ESP32-C6-MINI-1 runs bench firmware unmodified")

@@ -247,8 +247,8 @@ def reverse_cell(nl, s):
         s.at_least('THR-R52-C29', r52 * nl.farads('C29') * 1e6, 100.0, 'uF.Ohm',
                    'Table 15 footnote *2 - dormant on the DQ, live on a variant change')
 
-        cathode = nl.net_of('D14', 1)
-        anode = nl.net_of('D14', 2)
+        cathode = nl.net_of_fn('D14', 'K')
+        anode = nl.net_of_fn('D14', 'A')
         s.check('THR-D14-PRESENT',
                 cathode == 'N_PROT_VDD' and anode == 'BATT_NEG',
                 f'D14 cathode on N_PROT_VDD (is {cathode}), anode on BATT_NEG '

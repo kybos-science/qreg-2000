@@ -298,19 +298,11 @@ keeping every front-end net out of its compartment.
 
 ### Zone G is sized for the circuit that exists, not the one that is proposed
 
-**The boost is real and netlisted**, not a placeholder: `qreg.net` carries
-U5 (TPS61040) with L1 / D4 on `N_SW`, R28 / R29 on `N_FB`, C18 / C19, the
-R1 / C1 output RC, R30 on `HV_EN`, and U6 (78L05) hanging off `+HV_RAW`.
-Eleven parts, **108.5 mm² of courtyard — 25 % of the compartment, 323.5 mm²
-free.** The part labelled BOOST in the render is that converter.
-
-**The five-stage Dickson pump of `REV-B-BRIEF.md` §3 has no schematic.** If
-it ever lands (net +10 parts) this allocation must be re-measured, not
-assumed: the free area is ample but a charge pump's routing density is not a
-boost's. Until that circuit is drawn, treat the **4.32 cm² figure as
-PROVISIONAL against the pump and FROZEN against the boost**. It is the one
-number in the floorplan that rests on a circuit nobody has drawn — and the
-board would grow, not the compartment, if it did not fit.
+**The compartment holds the seven-stage Dickson pump**, which is what
+`qreg.net` carries: `D6`–`D13` (1N4148W) and flying capacitors `C40`–`C46`
+(68 pF C0G) on `PUMP_A`/`PUMP_B`, fed from `+3V3P` behind `FB2`, with
+`C19`/`C23` and the `R1`/`C1` output RC on `+HV_RAW`. The TPS61040 boost this
+section was first sized against (U5, L1, U6) is not on the board — see §6b F4.
 
 `AnalogCore` and `HVPump` are named rule areas with **all disallow flags off**
 on purpose — the flags are net-blind and would ban each section's own tracks.

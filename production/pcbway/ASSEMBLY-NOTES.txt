@@ -1,7 +1,12 @@
 KYBOS QREG-2000 rev B - assembly notes
 =======================================
-Board: 96 x 68 mm, 4 layer, 1.6 mm, ENIG. 136 placements, 53 unique parts.
+Board: 96 x 68 mm, 4 layer, 1.6 mm, ENIG.
+BOM: 137 parts on 54 lines. 136 machine placements in the centroid file,
+plus SW3 (through-hole, hand-fitted last - see note 7).
 Assembly: BOTH SIDES - 134 top, 2 bottom (BZ1 piezo, RT1 thermistor).
+There are no bottom-side fiducials; tell us if you need them.
+No panel rails, tooling strip or V-cut on the NORTH or EAST edge: U1's
+antenna overhangs the corner chamfer there.
 
 FILES
   qreg_gerbers.zip          gerbers + drill. Includes qreg-ViaFilling.drl
@@ -20,8 +25,11 @@ PLEASE NOTE
 3. 16 vias sit inside SMD pads and need resin fill + cap.
    qreg-ViaFilling.drl gives their exact coordinates.
 
-4. 1 oz INNER copper. The inner layers are a ground reference plane for
-   an analogue measurement circuit - please do not substitute 0.5 oz.
+4. STACKUP: your standard 1.6 mm 4-layer FR4 build, 1 oz finished outer
+   copper, 1 oz INNER copper. The inner layers are a ground reference
+   plane for an analogue measurement circuit - please do not substitute
+   0.5 oz. No impedance control. The stackup table inside
+   qreg-job.gbrjob (1.55 mm) names another fabricator's build - ignore it.
 
 5. U1 is MSL 3. Please observe dry-pack handling / bake before reflow.
 
@@ -32,16 +40,33 @@ PLEASE NOTE
    post-assembly cleaning. Its datasheet forbids solvent contact.
    Hand-placed; selective soldering preferred.
 
+8. qreg-NPTH.drl is a separate NON-PLATED drill file: 10 holes, all must
+   stay unplated. The 3.45 mm hole under SW3 passes through both inner
+   planes - plated, it shorts ground to power.
+
+9. Please send a photo of U1 on the first assembled board for approval
+   before running the rest.
+
 DO NOT SUBSTITUTE - these set safety thresholds
    U9  S-8240ADQ-M6T1U   cell protector. R52 and Q5 are derived against
                          this exact factory-programmed threshold set.
    Q5  DMG9926UDM-7      protection FET. Rds(on) must stay within
                          17-64 mOhm round trip.
    R43 4.02k 1%          charge current
-   R53 470   1%          protector sense divider
+   R53 470   1%          protector VM series resistor
    R58 249   1%          LED driver current reference
    R64 1.78k 1%          eFuse current limit
    R67 43.2k 1%          eFuse enable threshold
    R52 1k                protector bias - do not reduce
+   R65 100k  1%          eFuse enable threshold (pairs with R67)
 
-All other 0603 passives: any 1% thick-film equivalent is acceptable.
+DO NOT SUBSTITUTE - these set the analogue performance
+   C1 C19    4.7uF 50V X7R 1206   HV rail at ~20 V DC bias
+   C23       100nF 100V X7R       HV rail at ~20 V DC bias
+   C40-C46   68pF C0G/NP0         charge-pump flying capacitors
+   C5 C11    22pF C0G/NP0
+   FB1 FB2   Wurth 742792040      the impedance curve is the part
+   R2 R14    1.24M 1%             avalanche bias
+
+All other 0603 resistors: any 1% thick-film equivalent is acceptable.
+All other capacitors: same value, voltage and dielectric or better.

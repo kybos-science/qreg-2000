@@ -41,7 +41,7 @@ doctor:
         && ok "{{IDF_IMAGE}}" \
         || echo "  · {{IDF_IMAGE}} not pulled — 'just build' will fetch it"
     else
-      echo "  · docker not running — ESP-IDF recipes unavailable (the Arduino build is unaffected)"
+      echo "  · docker not running — firmware recipes unavailable (start Docker/OrbStack)"
     fi
     command -v onod3000 >/dev/null && ok "onod3000 (optional second opinion)" || echo "  · onod3000 absent — validate.py will skip it"
     echo "repo"

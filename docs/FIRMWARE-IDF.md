@@ -1,9 +1,13 @@
 # The ESP-IDF firmware
 
-`firmware/kybos_qreg_idf/` is a native [ESP-IDF](https://github.com/espressif/esp-idf)
-port of the Arduino sketch in `firmware/kybos_qreg/`. Both build for the same
-three board profiles, speak the same host protocol, and produce the same
-conditioned byte stream.
+`firmware/kybos_qreg_idf/` is the firmware: native
+[ESP-IDF](https://github.com/espressif/esp-idf). It began as a port of an
+Arduino sketch (`firmware/kybos_qreg/`), which has since been deleted from the
+tree; this document is the record of that port, so it still compares against
+the sketch throughout. **Where it says `just flash` builds the Arduino
+firmware, that recipe no longer exists** — `just build` / `just flash` now
+build this firmware, and the Arduino baseline and rollback steps in §0 and
+"Rollback" can only be reproduced from git history (before `f9be858`).
 
 **Status: validated on hardware 2026-08-22 — entropy only.** USB 16/16 and
 three of four BLE runs 16/16 on the assembled rev A board, against an Arduino
@@ -13,8 +17,7 @@ verified clean on every capture.
 
 **Not yet covered:** the rev A face has not been checked by eye against this
 build (roll-pip darkness, roll-on-release — [section 6](#6-the-rev-a-face)),
-and nothing has been captured on battery through the boost. `firmware/kybos_qreg/`
-remains the firmware of record until those close.
+and nothing has been captured on battery through the boost.
 
 ## Why a second firmware
 
@@ -62,11 +65,11 @@ the central having actually subscribed, so no frame is sent into the void.
 ## Building
 
 ```sh
-just idf-build              # rev A product board (default)
-just idf-build bench        # plain XIAO bench, no face
-just idf-build benchpins    # rev A features on XIAO hardware
+just build                  # rev A product board (default)
+just build bench            # plain XIAO bench, no face
+just build benchpins        # rev A features on XIAO hardware
 just idf-check              # all three, from scratch — the gate
-just idf-flash [profile]    # build, then flash from the host
+just flash [profile]        # build, then flash from the host
 just idf-size [profile]     # per-component flash breakdown
 just idf-menuconfig [profile]
 ```
@@ -75,7 +78,7 @@ Builds happen in the container; **flashing happens on the host**. macOS cannot
 pass a USB device into a container, and the usual workaround — running
 `esp_rfc2217_server` on the host and pointing `idf.py --port rfc2217://...` at
 it — adds a daemon you must remember to start for no benefit here. `just
-idf-flash` calls `esptool` directly on the host with the `@flash_args` file
+flash` calls `esptool` directly on the host with the `@flash_args` file
 that `idf.py` writes, which is the same flash layout by construction.
 
 Profiles are compile definitions, so each gets its own build directory
@@ -214,7 +217,7 @@ and stale Arduino partitions serve no purpose:
 
 ```sh
 uv run --with esptool python -m esptool --chip esp32c6 -p "$(just port)" erase_flash
-just idf-flash reva
+just flash reva
 ```
 
 If esptool cannot reset the board into its loader, hold BOOT while plugging in.

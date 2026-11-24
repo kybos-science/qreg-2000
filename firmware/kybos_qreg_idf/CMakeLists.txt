@@ -2,8 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 cmake_minimum_required(VERSION 3.16)
 
-# Board profile — the IDF equivalent of the sketch's -DKYBOS_REV_A /
-# -DKYBOS_BENCH_PINS pair. See main/kybos_pins.h for what each one means.
+# Board profile. See main/kybos_pins.h for what each one means.
 #
 #   idf.py -DKYBOS_PROFILE=reva      build   # rev A product board (default)
 #   idf.py -DKYBOS_PROFILE=bench     build   # plain XIAO bench, no face

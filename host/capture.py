@@ -107,8 +107,8 @@ def read_status_line(ser: pyserial.Serial) -> dict:
     printable = "".join(ch if ch.isprintable() else "." for ch in tail)
     sys.exit(f"no status JSON after 3 tries ({len(raw)} bytes read).\n"
              f"tail (printable chars): {printable}\n"
-             "If you see boot/crash text above, the firmware rebooted — open "
-             "the Arduino serial monitor and send 'w' to see the backtrace.")
+             "If you see boot/crash text above, the firmware rebooted — the "
+             "backtrace is on the UART0 console, not on USB.")
 
 
 def capture_usb(port: str, n: int, rate: int | None, out: str) -> float:
@@ -153,8 +153,8 @@ def wake_ble_via_usb(port: str) -> None:
         state = read_status_line(ser).get("ble", "?")
         print(f"  device ble state after 'w': {state}")
         if state == "off":
-            sys.exit("device did not start BLE after 'w' — open the Arduino "
-                     "serial monitor and watch for a crash/reboot when sending 'w'")
+            sys.exit("device did not start BLE after 'w' — watch the UART0 "
+                     "console for a crash/reboot when sending 'w'")
     finally:
         ser.close()
     time.sleep(1.0)

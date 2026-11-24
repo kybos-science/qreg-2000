@@ -74,6 +74,7 @@ from dt_lib import Missing, Netlist, Suite, die
 NGSPICE, NGSPICE_PIN = 'ngspice', '47'
 F_CLK = 648.15e3            # RC_FAST_CLK / 27, gen_qreg_sch.py
 V_DRIVE_NET = '+3V3P'       # the ladder's own source rail
+V_OUT_NET = '+HV_RAW'       # the ladder's output
 V_DRIVE = 3.3
 
 # Four published 1N4148 cards. The point is the SPREAD BETWEEN THEM, not the
@@ -90,36 +91,34 @@ R_TEST_LOAD = 620e3         # a plain resistor: no zener model anywhere
 
 
 def ladder(nl):
-    """Walk the Dickson chain out of the netlist, output back to source.
+    """Walk the Dickson chain out of the netlist, source to output.
 
-    Returns (nodes, diodes, caps, phases). Fails rather than guessing if the
+    Returns (nodes, diodes, caps, phases, ends), where ends[i] is the
+    (anode net, cathode net) of diodes[i], read from the K and A pin
+    functions and never from pin numbers. The walk follows connectivity
+    only, so a ladder with a diode facing the wrong way is still walked,
+    and the deck models it as wired. Fails rather than guessing if the
     chain is not a clean alternating ladder - a deck that quietly models a
     different circuit than the board is the whole failure this suite exists
     to prevent."""
-    cath = {}
-    for ref in nl.values:
-        if not ref.startswith('D'):
-            continue
-        try:
-            cath.setdefault(nl.net_of(ref, 2), []).append(ref)
-        except Missing:
-            pass
-    nodes, diodes = ['+HV_RAW'], []
+    polar = [r for r in nl.values if r.startswith('D') and nl.has_fn(r, 'K', 'A')]
+    nodes, diodes, ends = [V_DRIVE_NET], [], []
     seen = set()
-    while nodes[-1] != V_DRIVE_NET:
+    while nodes[-1] != V_OUT_NET:
         here = nodes[-1]
-        cand = [d for d in cath.get(here, []) if d not in seen]
+        cand = [d for d in polar if d not in seen and here in
+                (nl.net_of_fn(d, 'A'), nl.net_of_fn(d, 'K'))]
         if len(cand) != 1:
-            raise Missing(f'{here} is fed by {cand or "no"} diode(s); the '
-                          f'Dickson ladder is not a simple chain here')
+            raise Missing(f'{here} leads on through {cand or "no"} diode(s); '
+                          f'the Dickson ladder is not a simple chain here')
         d = cand[0]
         seen.add(d)
+        a, k = nl.net_of_fn(d, 'A'), nl.net_of_fn(d, 'K')
         diodes.append(d)
-        nodes.append(nl.net_of(d, 1))
+        ends.append((a, k))
+        nodes.append(k if a == here else a)
         if len(nodes) > 32:
-            raise Missing('ladder walk did not terminate at ' + V_DRIVE_NET)
-    nodes.reverse()
-    diodes.reverse()
+            raise Missing('ladder walk did not terminate at ' + V_OUT_NET)
     inner = nodes[1:-1]                       # the pumped nodes N_P1..N_Pn
     caps, phases = [], []
     for n in inner:
@@ -127,15 +126,18 @@ def ladder(nl):
         if len(c) != 1:
             raise Missing(f'{n} carries {c} - expected exactly one flying cap')
         caps.append(c[0])
-        phases.append(nl.net_of(c[0], 1))
+        far = [x for x in (nl.net_of(c[0], 1), nl.net_of(c[0], 2)) if x != n]
+        if len(far) != 1:
+            raise Missing(f'{c[0]} has both plates on {n}')
+        phases.append(far[0])
     if len(set(phases)) != 2:
         raise Missing(f'flying caps drive {sorted(set(phases))}; a two-phase '
                       f'Dickson needs exactly two clock nets')
-    return nodes, diodes, caps, phases
+    return nodes, diodes, caps, phases, ends
 
 
 def deck(nl, lad, card, rload, csmooth):
-    nodes, diodes, caps, phases = lad
+    nodes, diodes, caps, phases, ends = lad
     ph = sorted(set(phases))
     half = 0.5 / F_CLK
     L = ['* Dickson pump, ladder walked out of qreg.net',
@@ -146,8 +148,9 @@ def deck(nl, lad, card, rload, csmooth):
     name = {nodes[0]: 'src', nodes[-1]: 'hv'}
     for i, n in enumerate(nodes[1:-1], 1):
         name[n] = f'n{i}'
-    for d, a, b in zip(diodes, nodes[:-1], nodes[1:]):
-        L.append(f'{d} {name[a]} {name[b]} DX')
+    # ngspice D cards read "Dname anode cathode model".
+    for d, (a, k) in zip(diodes, ends):
+        L.append(f'{d} {name[a]} {name[k]} DX')
     for c, n, p in zip(caps, nodes[1:-1], phases):
         L.append(f'{c} {name[n]} {"ckA" if p == ph[0] else "ckB"} {nl.farads(c):g}')
     L.append(f'Cs hv 0 {csmooth:g}')
@@ -188,7 +191,7 @@ def main(argv):
         die(f'ngspice-{NGSPICE_PIN} is required; got {ver.stdout.splitlines()[1:2]}')
     try:
         lad = ladder(nl)
-        nodes, diodes, caps, phases = lad
+        nodes, diodes, caps, phases, ends = lad
         n_stage = len(caps)
         c_fly = nl.farads(caps[0])
         s.check('PUMP-TOPOLOGY', True,
@@ -199,6 +202,12 @@ def main(argv):
         # purpose: a fatal error would mark PUMP-LADDER unevaluable, and then
         # no injection would ever exercise the ladder-uniformity assertion
         # itself. Cheap checks must not shadow the expensive one they precede.
+        back = [d for d, (a, k), n in zip(diodes, ends, nodes) if a != n]
+        s.check('PUMP-POLARITY', not back,
+                f'every ladder diode must have its anode (pin function A) on '
+                f'the {V_DRIVE_NET} side and its cathode (K) on the '
+                f'{V_OUT_NET} side, so the chain conducts source -> output; '
+                f'facing backwards: {back or "none"}')
         s.check('PUMP-PHASE',
                 all(phases[i] != phases[i + 1] for i in range(n_stage - 1)),
                 f'flying-cap clock phases must alternate; got '
@@ -208,12 +217,17 @@ def main(argv):
                 f'{sorted({nl.value(c) for c in caps})}')
 
         # --- 1. Ladder uniformity, across every model card ------------------
-        spreads = {}
+        spreads, rails = {}, {}
         for card in DIODE_CARDS:
             v = run(deck(nl, lad, card, R_TEST_LOAD, 1e-9), len(nodes) - 1)
+            rails[card] = v[-1]
             steps = [b - a for a, b in zip(v[:-1], v[1:])]
             inner = steps[1:-1]        # exclude the input diode and output tap
-            spreads[card] = (max(inner) - min(inner)) / (sum(inner) / len(inner))
+            mean = sum(inner) / len(inner)
+            # A ladder whose mean step is not positive is not pumping; its
+            # uniformity is undefined, reported as infinite.
+            spreads[card] = ((max(inner) - min(inner)) / mean if mean > 0
+                             else float('inf'))
             s.note(f'{card:<16} interior steps '
                    f'{" ".join("%.2f" % x for x in inner)} V  '
                    f'spread {spreads[card]*100:.1f} %  (rail {v[-1]:.1f} V)')
@@ -222,13 +236,24 @@ def main(argv):
                   'Clean board measures <= 10 % on every card; a wrong clock '
                   'phase, a reversed diode, a cap on the wrong node or a 10x '
                   'cap error all exceed 20 %. Model-independent by measurement')
-        s.note("rail voltages above span the four cards by design - they are "
-               "NOT asserted, because they are a measurement of the model.")
+        s.note("rail voltages above span the four cards by design - their "
+               "VALUE is not asserted, because it is a measurement of the model.")
+        # The SIGN and the fact of pumping are not a property of the model:
+        # every card puts a working ladder far above its own drive rail, and
+        # a ladder with any diode backwards at or below it.
+        s.at_least('PUMP-RAIL-SIGN', min(rails.values()), 2 * V_DRIVE, 'V',
+                   f'simulated {V_OUT_NET} into {R_TEST_LOAD/1e3:.0f} k, LOWEST '
+                   f'of four cards, must be positive and above twice the '
+                   f'{V_DRIVE} V drive. One reversed diode blocks the chain '
+                   f'and all reversed pump it negative; both land below this')
 
         # --- 2. Output impedance vs the closed form -------------------------
         card = NOMINAL_CARD
         voc = run(deck(nl, lad, card, 1e12, 1e-9), len(nodes) - 1)[-1]
         vld = run(deck(nl, lad, card, R_TEST_LOAD, 1e-9), len(nodes) - 1)[-1]
+        if vld <= 0:
+            raise Missing(f'loaded rail is {vld:.3f} V on {card}; an output '
+                          f'impedance needs a rail that delivers current')
         r_sim = (voc - vld) / (vld / R_TEST_LOAD)
         r_form = n_stage / (F_CLK * c_fly)
         s.note(f'R_out: simulated {r_sim/1e3:.1f} k, closed form '
@@ -250,9 +275,12 @@ def main(argv):
                   'that error instead of assuming it away. REPLACES the scoped '
                   '"run 2 checks run 1", which could not see a 1 V mistake')
     except Missing as e:
-        for aid in ('PUMP-TOPOLOGY', 'PUMP-PHASE', 'PUMP-CFLY-EQUAL',
-                    'PUMP-LADDER', 'PUMP-ROUT', 'PUMP-SHRINK'):
-            s.failed(aid, e)
+        done = {r[0] for r in s.results}
+        for aid in ('PUMP-TOPOLOGY', 'PUMP-POLARITY', 'PUMP-PHASE',
+                    'PUMP-CFLY-EQUAL', 'PUMP-LADDER', 'PUMP-RAIL-SIGN',
+                    'PUMP-ROUT', 'PUMP-SHRINK'):
+            if aid not in done:
+                s.failed(aid, e)
     return s
 
 

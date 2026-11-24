@@ -150,11 +150,11 @@ just validate          # the gate: capture 500 kB, full NIST battery, verdict
 just validate ble      # same, wirelessly
 ```
 
-There is also a native ESP-IDF firmware, built in a pinned container so the
-toolchain comes from the repository rather than from your machine — `just
-idf-build`, `just idf-flash`. It was **validated on rev A hardware on
-2026-08-22 (entropy only)**; the Arduino sketch remains the firmware of record.
-Its build profiles are still rev A only. See
+The firmware is native ESP-IDF, built in a pinned container so the toolchain
+comes from the repository rather than from your machine (`just build`, `just
+flash`; Docker must be running). It was **validated on rev A hardware on
+2026-08-22 (entropy only)**. **Its build profiles are rev A only — there is no
+rev B profile yet**, see [`docs/BRING-UP.md`](docs/BRING-UP.md) §8.2 and
 [`docs/FIRMWARE-IDF.md`](docs/FIRMWARE-IDF.md).
 
 No hardware? The reference captures are committed, so the record verifies from a
@@ -227,7 +227,7 @@ If two files disagree, these are the ones that are right:
 | Path | | Contents |
 |---|---|---|
 | `schematics/` | 🟢⚙️ | KiCad 10 board and schematic — **the board file is the source of truth for the design**. Also the generators, the audits, and the routing pipeline. See the warning below |
-| `firmware/` | 🟢 | `kybos_qreg/` is the validated Arduino sketch (firmware of record); `kybos_qreg_idf/` is the native ESP-IDF port |
+| `firmware/` | 🟢 | `kybos_qreg_idf/` is the firmware: native ESP-IDF, profiles `reva` / `bench` / `benchpins` |
 | `host/` | 🟢 | Bench tools: `validate.py` (the gate), `capture.py`, `monitor.py`, `prexor.py`, `stlcheck.py` |
 | `enclosure/` | 🟢 | `case.scad` is the geometry, `SPEC.md` argues it interface by interface |
 | `enclosure/stl/` | ⚙️ | Rebuilt by `just stl` from `case.scad` |

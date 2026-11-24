@@ -556,13 +556,11 @@ machine soldering is sanctioned, not a concession.
 
 ### 8.1 What there is
 
-Two firmwares, both validated on **rev A** hardware:
+One firmware, validated on **rev A** hardware:
 
-- `firmware/kybos_qreg/` — the Arduino sketch, and **the firmware of record**.
-  Build and flash with `just flash`.
-- `firmware/kybos_qreg_idf/` — a native ESP-IDF port, built in a pinned
-  container. `just build`, `just flash`. Validated on rev A on
-  2026-08-22, entropy only. See [`docs/FIRMWARE-IDF.md`](FIRMWARE-IDF.md).
+- `firmware/kybos_qreg_idf/` — native ESP-IDF, built in a pinned container.
+  `just build`, `just flash`. Validated on rev A on 2026-08-22, entropy only.
+  See [`docs/FIRMWARE-IDF.md`](FIRMWARE-IDF.md).
 
 To flash, from `docs/FIRMWARE-IDF.md` §1:
 
@@ -579,8 +577,8 @@ live monitor.
 
 **`just flash reva` is the only option, and `reva` is the wrong profile for
 this board.** The Justfile accepts exactly three profiles — `reva`, `bench`,
-`benchpins` — and rejects anything else (`Justfile`, `build` and `idf-build`
-recipes). The README says the same in its own words: "Its build profiles are
+`benchpins` — and rejects anything else (`Justfile`, `build` recipe;
+`main/CMakeLists.txt`). The README says the same in its own words: "Its build profiles are
 still rev A only."
 
 **Flag this as a blocker to resolve, not a quirk to work around.** Here is
@@ -624,13 +622,13 @@ written, in `docs/REVB-INTERFACE.md` §"firmware requirements":
 
 ### 8.3 The console trap
 
-**The only console on this board is USB-CDC.** Module pins 30 and 31 (`RXD0`
-and `TXD0`) are **completely unrouted** as this was written — verified against
-`schematics/qreg.net`, where both appear as `unconnected-(U1-...)`. Two UART
-test pads were the review's Tier 1 recommendation *because* the failure where
-you need a UART is exactly the failure where USB does not enumerate
-(`docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md` §7 item 2). **Check whether those
-pads landed on your boards** — if they did, find them before you need them.
+**The firmware's log console is UART0, not USB.** USB-CDC carries the entropy
+stream and the one-character commands only, so boot text, panics and
+backtraces appear on `TP15` (`UART0_TX`, module pad 31) and `TP14`
+(`UART0_RX`, module pad 30) — see §4's test-point table. Have a 3.3 V
+USB-UART adapter on those two pads and `GND` before first power-up: the
+failure where you need a console is exactly the failure where USB does not
+enumerate (`docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md` §7 item 2).
 
 ---
 

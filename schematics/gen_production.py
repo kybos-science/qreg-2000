@@ -48,7 +48,8 @@ CRITICAL = {
            'its capacitance at this bias; the dielectric and voltage rating are '
            'the part, not a preference.',
     'C19': 'HV rail decoupling at ~19.87 V bias. Same reason as C1.',
-    'C23': 'HV rail 100nF at ~19.87 V bias. 50 V X7R required.',
+    'C23': 'HV rail 100nF at ~19.87 V bias. 100 V X7R, as the MPN is: a lower '
+           'voltage rating loses capacitance at this bias.',
     'R2':  'Avalanche bias resistor, ~1.8 uA. Sets the noise source operating '
            'point; tolerance and long-term stability are error terms in the '
            'entropy, not in a datasheet margin.',
@@ -93,11 +94,22 @@ ORIENT = {
     'D14': 'PMEG2010AEH schottky, SOD-123F: cathode toward N_PROT_VDD '
            '(U9 pin 5 side), anode on BATT_NEG.',
     'D5':  'CDSOD323-T03SC TVS, SOD-323.',
-    'D6':  '1N4148W multiplier diode: cathode toward the next stage.',
-    'D7':  '1N4148W multiplier diode.', 'D8': '1N4148W multiplier diode.',
-    'D9':  '1N4148W multiplier diode.', 'D10': '1N4148W multiplier diode.',
-    'D11': '1N4148W multiplier diode.', 'D12': '1N4148W multiplier diode.',
-    'D13': '1N4148W multiplier diode.',
+    'D6': '1N4148W multiplier diode: cathode band toward the next stage '
+           '(N_P1), anode on +3V3P.',
+    'D7': '1N4148W multiplier diode: cathode band toward the next stage '
+           '(N_P2), anode on N_P1.',
+    'D8': '1N4148W multiplier diode: cathode band toward the next stage '
+           '(N_P3), anode on N_P2.',
+    'D9': '1N4148W multiplier diode: cathode band toward the next stage '
+           '(N_P4), anode on N_P3.',
+    'D10': '1N4148W multiplier diode: cathode band toward the next stage '
+           '(N_P5), anode on N_P4.',
+    'D11': '1N4148W multiplier diode: cathode band toward the next stage '
+           '(N_P6), anode on N_P5.',
+    'D12': '1N4148W multiplier diode: cathode band toward the next stage '
+           '(N_P7), anode on N_P6.',
+    'D13': '1N4148W multiplier diode: cathode band toward the next stage '
+           '(+HV_RAW), anode on N_P7.',
     'LED2': 'Red pip LED 1206: anode/cathode per the chosen MPN.',
     'LED3': 'Emerald pip LED 1206.', 'LED4': 'Blue STATUS LED 1206.',
     'LED5': 'White pip LED 1206.',   'LED6': 'White pip LED 1206.',

@@ -98,6 +98,21 @@ def move_pin(ref, pin, to_net):
     return f
 
 
+def swap_pins(ref):
+    """Turn a two-pin part end for end: each pin lands on the other's net."""
+    def f(text):
+        pat = (r'(\(node\s*\(ref "%s"\)\s*)(\(pin "[^"]+"\)\s*'
+               r'(?:\(pinfunction "[^"]*"\)\s*)?)' % re.escape(ref))
+        ms = list(re.finditer(pat, text))
+        if len(ms) != 2:
+            raise SystemExit(f'injection error: {ref} has {len(ms)} nodes, '
+                             f'expected 2')
+        a, b = ms
+        return (text[:a.start(2)] + b.group(2) + text[a.end(2):b.start(2)]
+                + a.group(2) + text[b.end(2):])
+    return f
+
+
 def chain(*fs):
     def f(text):
         for g in fs:
@@ -186,6 +201,11 @@ ROWS = [
     ('one Dickson stage removed (D9 deleted)', sim_pump,
      delete_comp('D9'), {'PUMP-TOPOLOGY'}),
     # --- and two that MUST STAY GREEN --------------------------------------
+    ('D10 turned end for end (one ladder diode backwards)', sim_pump,
+     swap_pins('D10'), {'PUMP-POLARITY', 'PUMP-RAIL-SIGN'}),
+    ('D6-D13 all turned end for end (cathodes facing the source)', sim_pump,
+     chain(*[swap_pins('D%d' % n) for n in range(6, 14)]),
+     {'PUMP-POLARITY', 'PUMP-RAIL-SIGN'}),
     ('C14 100nF -> 220nF (a legitimate bypass change)', sim_5va,
      set_value('C14', '220nF'), GREEN),
     ('the 1N4148 model card swapped to another published one', sim_pump,
