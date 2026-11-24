@@ -36,9 +36,11 @@ PLEASE NOTE
 6. Three parts have exposed thermal pads underneath:
    U10 HTSSOP-28-EP, U11 and U12 WSON-8-EP.
 
-7. SW3 (Kailh Choc keyswitch, through-hole) MUST be fitted AFTER any
-   post-assembly cleaning. Its datasheet forbids solvent contact.
-   Hand-placed; selective soldering preferred.
+7. CLEANING: no post-assembly wash is requested. Standard no-clean
+   process, residue left in place - please do not part-clean it.
+   If your process washes boards anyway, SW3 (Kailh Choc keyswitch,
+   through-hole) MUST be fitted AFTER the wash: its datasheet forbids
+   solvent contact. Hand-placed; selective soldering preferred.
 
 8. qreg-NPTH.drl is a separate NON-PLATED drill file: 10 holes, all must
    stay unplated. The 3.45 mm hole under SW3 passes through both inner

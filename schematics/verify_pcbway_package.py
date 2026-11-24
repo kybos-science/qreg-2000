@@ -99,6 +99,11 @@ def main():
         fail('pcbway/qreg_cpl_pcbway.csv differs from qreg_cpl.csv - copy it '
              'again after `just bom`')
 
+    if (PROD / 'qreg_gerbers.zip').read_bytes() != \
+            (PCBWAY / 'qreg_gerbers.zip').read_bytes():
+        fail('pcbway/qreg_gerbers.zip differs from qreg_gerbers.zip - copy '
+             'it again after `just gerbers`')
+
     with open(PCBWAY / 'qreg_bom_pcbway.csv', newline='') as f:
         lines = sum(1 for _ in csv.reader(f)) - 1
     with open(PROD / 'qreg_cpl.csv', newline='') as f:
