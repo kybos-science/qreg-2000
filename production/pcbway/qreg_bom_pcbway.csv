@@ -32,7 +32,7 @@ Item,Designator,Qty,Value,Package,MPN,Manufacturer,Notes
 31,"R12,R13,R22,R23,R32,R33,R34,R37,R57,R61,R62,R161,R162",13,10k,R_0603_1608Metric,RC0603FR-0710KL,Yageo,0603 1% thick-film; equivalent acceptable unless noted
 32,R43,1,4.02k,R_0603_1608Metric,RC0603FR-074K02L,Yageo,1% required — sets charge current
 33,"R48,R49",2,1M,R_0603_1608Metric,RC0603FR-071ML,Yageo,0603 1% thick-film; equivalent acceptable unless noted
-34,R53,1,470,R_0603_1608Metric,RC0603FR-07470RL,Yageo,1% required — protector sense divider
+34,R53,1,470,R_0603_1608Metric,RC0603FR-07470RL,Yageo,1% required — protector VM series resistor
 35,R54,1,3.0k,R_0603_1608Metric,RC0603FR-073KL,Yageo,0603 1% thick-film; equivalent acceptable unless noted
 36,"R55,R56",2,2.2k,R_0603_1608Metric,RC0603FR-072K2L,Yageo,0603 1% thick-film; equivalent acceptable unless noted
 37,R58,1,249,R_0603_1608Metric,RC0603FR-07249RL,Yageo,1% required — LED driver current reference

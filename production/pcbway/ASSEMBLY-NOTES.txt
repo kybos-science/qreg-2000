@@ -45,7 +45,17 @@ PLEASE NOTE
    planes - plated, it shorts ground to power.
 
 9. Please send a photo of U1 on the first assembled board for approval
-   before running the rest.
+   before running the rest. Include D6-D13 in the photo (see note 10).
+
+10. D6-D13 (1N4148W, SOD-123) are a voltage multiplier chain and all
+    eight sit the same way round: cathode band on the EAST end (the +X
+    end in the centroid file). All eight are at 180 degrees in the
+    centroid file and the silkscreen bar marks the cathode end. One
+    reversed diode leaves the board with no high-voltage rail.
+
+11. Centroid file: rotations are KiCad's own footprint rotations with no
+    offset applied, and X/Y is the footprint origin. Please check polarity
+    against the silkscreen rather than the rotation number alone.
 
 DO NOT SUBSTITUTE - these set safety thresholds
    U9  S-8240ADQ-M6T1U   cell protector. R52 and Q5 are derived against

@@ -4,14 +4,14 @@ D1,MMSZ5240B,D_SOD-123,0,Top,"MMSZ5240B zener, SOD-123: cathode band to the +18V
 D2,MMSZ5240B,D_SOD-123,0,Top,"MMSZ5240B zener, SOD-123: cathode band to the +18V/R14 side."
 D3,PMEG2010AEH,D_SOD-123F,0,Top,"PMEG2010AEH schottky, SOD-123F: cathode toward the boosted rail."
 D5,CDSOD323-T03SC,D_SOD-323,0,Top,"CDSOD323-T03SC TVS, SOD-323."
-D6,1N4148W,D_SOD-123,0,Top,1N4148W multiplier diode: cathode toward the next stage.
-D7,1N4148W,D_SOD-123,0,Top,1N4148W multiplier diode.
-D8,1N4148W,D_SOD-123,0,Top,1N4148W multiplier diode.
-D9,1N4148W,D_SOD-123,0,Top,1N4148W multiplier diode.
-D10,1N4148W,D_SOD-123,0,Top,1N4148W multiplier diode.
-D11,1N4148W,D_SOD-123,0,Top,1N4148W multiplier diode.
-D12,1N4148W,D_SOD-123,0,Top,1N4148W multiplier diode.
-D13,1N4148W,D_SOD-123,0,Top,1N4148W multiplier diode.
+D6,1N4148W,D_SOD-123,180,Top,"1N4148W multiplier diode: cathode band toward the next stage (N_P1), anode on +3V3P."
+D7,1N4148W,D_SOD-123,180,Top,"1N4148W multiplier diode: cathode band toward the next stage (N_P2), anode on N_P1."
+D8,1N4148W,D_SOD-123,180,Top,"1N4148W multiplier diode: cathode band toward the next stage (N_P3), anode on N_P2."
+D9,1N4148W,D_SOD-123,180,Top,"1N4148W multiplier diode: cathode band toward the next stage (N_P4), anode on N_P3."
+D10,1N4148W,D_SOD-123,180,Top,"1N4148W multiplier diode: cathode band toward the next stage (N_P5), anode on N_P4."
+D11,1N4148W,D_SOD-123,180,Top,"1N4148W multiplier diode: cathode band toward the next stage (N_P6), anode on N_P5."
+D12,1N4148W,D_SOD-123,180,Top,"1N4148W multiplier diode: cathode band toward the next stage (N_P7), anode on N_P6."
+D13,1N4148W,D_SOD-123,180,Top,"1N4148W multiplier diode: cathode band toward the next stage (+HV_RAW), anode on N_P7."
 D14,PMEG2010AEH,D_SOD-123F,0,Top,"PMEG2010AEH schottky, SOD-123F: cathode toward N_PROT_VDD (U9 pin 5 side), anode on BATT_NEG."
 J2,USB-C,USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal,180,Top,USB-C receptacle: mouth to the north board edge.
 J3,LiPo_JST-PH,JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal,0,Top,JST-PH cell connector: keying wall outward.

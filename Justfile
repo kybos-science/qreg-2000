@@ -865,7 +865,9 @@ pcb-verify:
     #    removed 17,702 of 29,050 front-silk draw operations. Measured, not
     #    inferred: the two gerbers were plotted and their aperture flashes
     #    counted. See schematics/gen_jlcpcb_package.py.
-    SILK = {'silk_overlap': 49, 'silk_over_copper': 45,
+    #    silk_overlap WAS 49 until D6-D13 were turned end for end: D13's
+    #    cathode bar moved off C1's reference text. Nothing else changed.
+    SILK = {'silk_overlap': 48, 'silk_over_copper': 45,
             'silk_edge_clearance': 4}
     for t, n in sorted(SILK.items()):
         shape.append(('%s == %d (cosmetic, clipped by the fab)' % (t, n),
@@ -1031,6 +1033,7 @@ gerbers:
 # Re-derive every claim the package makes from the board and check it.
 fab-verify:
     uv run python3 schematics/verify_fab_package.py
+    uv run python3 schematics/verify_pcbway_package.py
 
 # The whole Eurocircuits package, verified end to end.
 # Exit 2 means "built and self-consistent, but not orderable for assembly" -
