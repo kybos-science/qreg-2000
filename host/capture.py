@@ -39,13 +39,13 @@ Comparison workflow (USB-vs-BLE entropy):
 
 import argparse
 import asyncio
-import glob
 import json
 import os
 import sys
 import time
 
 import serial as pyserial
+from serial.tools import list_ports
 from tqdm import tqdm
 
 SVC_UUID = "51b10001-8e4e-4b8a-9e0b-2a1d3c6f9d42"
@@ -57,6 +57,7 @@ RATE_CMDS = {20000: b"2", 40000: b"4", 60000: b"6", 80000: b"8", 100000: b"0",
              # Experimental, uncharacterised — see the firmware command table.
              # 300 kHz+ removed: saturates the ISR and hangs the device.
              150000: b"A", 200000: b"B"}
+ESPRESSIF_VID = 0x303A
 SETTLE_S = 1.5  # discard window after a rate change / connect
 
 # Default outputs go to <repo>/captures/ no matter where this is run from.
@@ -64,14 +65,19 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CAPTURES_DIR = os.path.join(REPO_ROOT, "captures")
 
 
+def espressif_ports() -> list[str]:
+    """Serial ports of ESP32 boards. Other USB devices also show up as usbmodem."""
+    return sorted(p.device for p in list_ports.comports() if p.vid == ESPRESSIF_VID)
+
+
 def find_port(port: str) -> str:
     if port != "auto":
         return port
-    candidates = glob.glob("/dev/cu.usbmodem*")
+    candidates = espressif_ports()
     if not candidates:
-        sys.exit("no /dev/cu.usbmodem* port found — is the board plugged in?")
+        sys.exit("no ESP32 board found on USB — is it plugged in with a data cable?")
     if len(candidates) > 1:
-        print(f"multiple ports, using {candidates[0]} (override with --port)")
+        print(f"multiple ports, using {candidates[0]} (override with --port)", file=sys.stderr)
     return candidates[0]
 
 
@@ -102,6 +108,9 @@ def read_status_line(ser: pyserial.Serial) -> dict:
             status = _find_json(bytes(raw))
             if status is not None:
                 ser.write(b"r")
+                # Closing the port discards unsent bytes, and a lost 'r' leaves
+                # the stream paused on every transport.
+                ser.flush()
                 return status
     tail = bytes(raw[-300:]).decode("latin-1")
     printable = "".join(ch if ch.isprintable() else "." for ch in tail)
@@ -140,7 +149,7 @@ def capture_usb(port: str, n: int, rate: int | None, out: str) -> float:
 
 def wake_ble_via_usb(port: str) -> None:
     """If the board is also on USB with the radio off, send 'w' to start BLE."""
-    candidates = glob.glob("/dev/cu.usbmodem*") if port == "auto" else [port]
+    candidates = espressif_ports() if port == "auto" else [port]
     if not candidates:
         print("no USB port found — assuming the device is already advertising "
               "(BLE_ON_BOOT or a previous 'w')")
