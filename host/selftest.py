@@ -26,8 +26,8 @@ Stages:
                      SP 800-90B Most Common Value and Markov estimators, duty,
                      autocorrelation, and the A-B cross-correlation the whole
                      XOR defence rests on.
-  4  HV rail off     rev A only, and the test that matters most. Cut the boost
-                     that biases the avalanche diodes and the source is gone.
+  4  HV rail off     product boards only, and the test that matters most. Cut
+                     the rail that biases the avalanche diodes and the source is gone.
                      Both channels must collapse to a rail and the entropy must
                      go with them. If the numbers barely move, the bits were
                      never coming from the avalanche.
@@ -118,6 +118,13 @@ def drain(ser, nbytes, timeout=60):
     return bytes(buf), time.monotonic() - t0
 
 
+def discard(ser, seconds):
+    """Wait while reading, so nothing stale is left queued for the next capture."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        ser.read(max(1, ser.in_waiting))
+
+
 def raw_capture(ser, label):
     """Command a raw capture and unpack it into two channel bitstreams."""
     ser.write(b"X"); ser.flush()
@@ -168,10 +175,18 @@ def main():
     print(f"\n{DIM}1. identity{OFF}")
     st = read_status_line(ser)
     report["status_initial"] = st
-    revA = "rolls" in st
+    has_hv = "rolls" in st
+    revB = st.get("board") == "revb"
+    # rev B's rail holds 9.4 uF behind the 1.24M bias resistors, so it takes
+    # tens of seconds to fall below the zeners; rev A's boost simply stops.
+    hv_off_s, hv_on_s = (35.0, 10.0) if revB else (1.5, 2.0)
+    deadline = time.monotonic() + 15
+    while revB and not (st["ready"] and st["blocks"]) and time.monotonic() < deadline:
+        time.sleep(1)
+        st = read_status_line(ser)
     check("device responds", True, f"sample_hz={st['sample_hz']}, "
-          f"profile={'rev A' if revA else 'bench'}, stream={st.get('stream','?')}")
-    check("diagnostics idle", st.get("raw", False) is False and st.get("prng", True) is True
+          f"profile={'rev B' if revB else 'rev A' if has_hv else 'bench'}, stream={st.get('stream','?')}")
+    check("diagnostics idle", st.get("raw", False) is False and st.get("prng", True) is (not revB)
           and st.get("hv", True) is True,
           f"raw={st.get('raw')}, prng={st.get('prng')}, hv={st.get('hv')}")
 
@@ -219,11 +234,11 @@ def main():
             report["rct_cutoffs"] = dict(A=rct_a, B=rct_b)
 
             # -- 4. take the physical source away --------------------------
-            if revA and st.get("hv") is not None:
+            if has_hv and st.get("hv") is not None:
                 print(f"\n{DIM}4. HV rail off — removing the avalanche source{OFF}")
-                ser.write(b"v"); ser.flush(); time.sleep(1.5)
+                ser.write(b"v"); ser.flush(); discard(ser, hv_off_s)
                 A0, B0, _ = raw_capture(ser, "HV off")
-                ser.write(b"V"); ser.flush(); time.sleep(2.0)
+                ser.write(b"V"); ser.flush(); discard(ser, hv_on_s)
                 if A0 is None:
                     check("HV-off capture", False, "no data")
                 else:
@@ -252,22 +267,25 @@ def main():
                 print(f"\n{DIM}4. HV rail off — skipped (bench profile has no boost){OFF}")
 
             # -- 5. whitening off ------------------------------------------
-            print(f"\n{DIM}5. whitening bypassed — the stream must stand up bare{OFF}")
-            ser.write(b"p"); ser.flush(); time.sleep(1.0)
-            bare, dt = drain(ser, 200_000, timeout=120)
-            ser.write(b"P"); ser.flush(); time.sleep(0.5)
-            if len(bare) >= 100_000:
-                bits = np.unpackbits(np.frombuffer(bare, dtype=np.uint8))
-                ones = float(bits.mean())
-                z = (bits.sum() - len(bits) / 2) / math.sqrt(len(bits) / 4)
-                report["prng_off"] = dict(bytes=len(bare), ones=ones, z=z)
-                check("un-whitened output is unbiased", abs(z) < 5,
-                      f"{len(bare)} B with the PRNG XOR off: ones={ones:.5f}, "
-                      f"z={z:+.2f}. Von Neumann alone is carrying this.")
+            if revB:
+                print(f"\n{DIM}5. whitening bypass — skipped (rev B has no PRNG; stage 6 is the bare stream){OFF}")
             else:
-                check("un-whitened capture", False, f"only {len(bare)} B")
-            st3 = read_status_line(ser)
-            check("whitening restored", st3.get("prng") is True, f"prng={st3.get('prng')}")
+                print(f"\n{DIM}5. whitening bypassed — the stream must stand up bare{OFF}")
+                ser.write(b"p"); ser.flush(); time.sleep(1.0)
+                bare, dt = drain(ser, 200_000, timeout=120)
+                ser.write(b"P"); ser.flush(); time.sleep(0.5)
+                if len(bare) >= 100_000:
+                    bits = np.unpackbits(np.frombuffer(bare, dtype=np.uint8))
+                    ones = float(bits.mean())
+                    z = (bits.sum() - len(bits) / 2) / math.sqrt(len(bits) / 4)
+                    report["prng_off"] = dict(bytes=len(bare), ones=ones, z=z)
+                    check("un-whitened output is unbiased", abs(z) < 5,
+                          f"{len(bare)} B with the PRNG XOR off: ones={ones:.5f}, "
+                          f"z={z:+.2f}. Von Neumann alone is carrying this.")
+                else:
+                    check("un-whitened capture", False, f"only {len(bare)} B")
+                st3 = read_status_line(ser)
+                check("whitening restored", st3.get("prng") is True, f"prng={st3.get('prng')}")
 
     # -- 6. conditioned output --------------------------------------------
     print(f"\n{DIM}6. conditioned output{OFF}")

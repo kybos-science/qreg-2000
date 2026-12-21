@@ -17,8 +17,8 @@ guessing.
 ## 1. What it is, and what it is not
 
 **What it is.** Two avalanche-noise sources on a board. Each is sampled, the
-two channels are XORed together, the result goes through von Neumann debiasing
-and is then XORed with a PRNG stream. The output is unpredictable bytes at up
+two channels are XORed together, the result goes through von Neumann debiasing.
+Rev A boards then XOR it with a PRNG stream; rev B boards do not. The output is unpredictable bytes at up
 to ~3 kB/s (25 kbit/s). Physical noise, not a software algorithm — so the output does not
 repeat when a seed repeats, and there is no internal state an attacker can
 recover.
@@ -86,8 +86,8 @@ framing, no delimiters. Just read and use them.
 parsing status, and `r` to resume.
 
 Diagnostics (`X`, `Y`, `p`, `P`, `A`, `B`, and on the product board `v`, `V`)
-exist for bring-up and validation. **Leave them alone** — `p` disables the
-whitening XOR and `v` switches off the analogue high-voltage rail, i.e. turns
+exist for bring-up and validation. **Leave them alone** — `p` disables
+rev A's whitening XOR (rev B has none) and `v` switches off the analogue high-voltage rail, i.e. turns
 the entropy source off while the stream keeps flowing.
 
 ### Minimal Python client
@@ -216,7 +216,7 @@ Send `s` (USB) or read STAT (BLE). Fields that matter to a consumer:
 | `z` | bias z-score of the conditioned output |
 | `vn_yield` | von Neumann yield. Expect ≈0.5 |
 | `sample_hz` | current sample rate |
-| `prng` | `true` = whitening XOR on. **Should be `true`** |
+| `prng` | `true` = whitening XOR on. **Should be `true` on rev A; always `false` on rev B** |
 | `hv` | `true` = analogue rail on. **Should be `true`** |
 
 **The health check is time-driven, not stream-driven**, deliberately: a total
@@ -250,7 +250,7 @@ device rather than streaming everything.
 | no serial port appears | charge-only USB cable — swap it |
 | port appears, no data | send `r`; an earlier `s` pauses the stream until `r` or a reboot |
 | `healthy: false` | check `hv` is `true`; the `v` command turns the analogue rail off |
-| output looks non-random | check `prng` is `true`; the `p` command disables whitening |
+| output looks non-random | on rev A, check `prng` is `true`; the `p` command disables whitening |
 | BLE not found | send `w` over USB first; advertising is off at boot |
 | `dropped_bytes` climbing | read faster, or lower the sample rate |
 

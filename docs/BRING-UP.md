@@ -16,10 +16,9 @@ made while writing it and are labelled **[JUDGEMENT]**. Two contradictions
 between existing documents are flagged **[OPEN]** — resolve them before you
 rely on either side.
 
-> **This is a rev B document, and the firmware is not ready for rev B.** Read
-> §8 before you flash anything. There is no rev B build profile, and the rev A
-> profile drives four pins that do different jobs on this board — one of them
-> switches off the analogue supply. §8 says what happens and what to do.
+> **Flash rev B boards with `just flash revb`, never `reva`.** The rev A profile
+> drives four pins that do different jobs on this board, and one of them
+> switches off the analogue supply. See §8.
 
 ---
 
@@ -348,8 +347,7 @@ gives the range across load as **47–150 mV**.
 **`+5VA` will read 0 V unless firmware has enabled `U11`.** The LM2775's enable
 pin is net `UI_PUMP_EN`, which is module pin 27 = **IO21**
 (`schematics/gen_qreg_sch.py`, `U11` pin 5 and `U1` pin 27). Nothing pulls it
-up. **This is the single most confusing thing about bringing this board up on
-rev A firmware — read §8 before concluding the rail is broken.**
+up. The `revb` firmware holds it high; a blank board or rev A firmware does not.
 
 `+5VA` is also the supply for `U2`, the LM393 dual comparator that turns the
 noise into bits, and the comparator's own supply noise is its decision
@@ -369,8 +367,8 @@ on rev B".
 hardware default. The pump runs only while the MCU's MCPWM peripheral is driving
 `PUMP_A` (IO7) and `PUMP_B` (IO14) at `RC_FAST_CLK ÷ 27` = **648.15 kHz**;
 stopping that output is the pump's only off switch. `docs/REVB-INTERFACE.md`
-requirements **F3** and **F4**. **No firmware in this repository does this
-today** — see §8.
+requirements **F3** and **F4**. The `revb` firmware starts it at
+boot (§8.2).
 
 The rail's only DC load is `R2` and `R14` in parallel, about 16 µA, so it will
 also take a moment to come up and a long time to decay through `C1`.
@@ -389,7 +387,7 @@ suite prints both as `BRING-UP 1` and `BRING-UP 2` notes on every single run
 (`schematics/test_thresholds.py`, `bringup_notes()`), because they are numbers
 the repository **cannot derive** and has therefore refused to invent.
 
-Both need the pump running, so both wait until §8 is resolved.
+Both need the pump running, so flash the `revb` firmware first (§8).
 
 ### 6.1 `TP1` — the zener voltage at its real bias
 
@@ -554,71 +552,53 @@ machine soldering is sanctioned, not a concession.
 
 ## 8. Firmware — read this before you flash
 
-### 8.1 What there is
-
-One firmware, validated on **rev A** hardware:
-
-- `firmware/kybos_qreg_idf/` — native ESP-IDF, built in a pinned container.
-  `just build`, `just flash`. Validated on rev A on 2026-08-22, entropy only.
-  See [`docs/FIRMWARE-IDF.md`](FIRMWARE-IDF.md).
-
-To flash, from `docs/FIRMWARE-IDF.md` §1:
+### 8.1 Flashing
 
 ```sh
-uv run --with esptool python -m esptool --chip esp32c6 -p "$(just port)" erase_flash
-just flash reva
+just flash revb
 ```
 
-If esptool cannot reset the board into its loader, hold `BOOT` (`SW2`) while
-plugging in. Then `just status` for the status JSON and `just watch` for the
-live monitor.
+The firmware is `firmware/kybos_qreg_idf/`, native ESP-IDF, built in a pinned
+container. If esptool cannot reset the board into its loader, hold `BOOT`
+(`SW2`) while plugging in. Then `just status` for the status JSON, `just watch`
+for the live monitor, and `uv run host/selftest.py` for the full self-test.
 
-### 8.2 ⚠ There is no rev B build profile
+At boot all five pips flash once (the lamp test). The entropy stream starts
+about 8 s later, when the avalanche rail has charged (`"ready":true`).
 
-**`just flash reva` is the only option, and `reva` is the wrong profile for
-this board.** The Justfile accepts exactly three profiles — `reva`, `bench`,
-`benchpins` — and rejects anything else (`Justfile`, `build` recipe;
-`main/CMakeLists.txt`). The README says the same in its own words: "Its build profiles are
-still rev A only."
+### 8.2 What the `revb` profile does
 
-**Flag this as a blocker to resolve, not a quirk to work around.** Here is
-exactly what the rev A profile does on a rev B board, derived by comparing
-`firmware/kybos_qreg_idf/main/kybos_pins.h` against the pin assignments in
-`schematics/gen_qreg_sch.py`:
+| Requirement | Implementation |
+|---|---|
+| **F1** ramp every pip change ≥ 10 ms | `kybos_pips_pca.c`: 12 ms ramps on the PCA9955B current DACs, outputs fully on, so no PWM carrier |
+| **F2** weakest drive on IO7/IO14 | `kybos_hv.c` |
+| **F3** pump at `RC_FAST ÷ 27` | `kybos_hv.c`. MCPWM, with its clock mux set by register because the ESP-IDF driver offers only the PLL and the crystal. The firmware counts edges on `PUMP_A` and reports `pump_hz` |
+| **F4** stopping the clock is the only off | Commands `v` / `V`. The rail takes tens of seconds to drain below the zeners |
+| **F5** pips can be held static | Commands `f` / `F` |
+| **F6** first battery reading ≥ 250 ms after boot | `kybos_ui.c` |
+| **F7** piezo silent during acquisition | `kybos_piezo.c`. A program reading the USB port, a connected BLE central or a raw capture counts as acquisition; a USB cable alone does not. Command `t` tests lamps and piezo, discarding every sample taken meanwhile |
 
-| Pin | Rev A firmware uses it as | Rev B board wires it to | Consequence |
-|---|---|---|---|
-| **IO21** | `LED_SE_PIN`, the white SE pip, active-low | **`UI_PUMP_EN`** — the LM2775's enable pin | At boot the pin is driven **high**, which enables `U11` and the rail comes up. **The moment firmware lights that pip, IO21 goes low and `+5VA` collapses**, taking the comparators with it. An intermittent, baffling failure |
-| **IO19** | `LED_ROLL1_PIN`, driven by LEDC PWM | **`I2C_SDA`** to `U10` | The pip driver fights the I²C bus |
-| **IO20** | `LED_NW_PIN`, driven by LEDC PWM | **`I2C_SCL`** to `U10` | Same |
-| **IO18** | `LED_ROLL0_PIN` | **`PIEZO_B`** | The buzzer gets driven as a pip |
-| **IO3** | `HV_EN_PIN`, driven high for the rev A TPS61040 boost | free on rev B (the boost is deleted) | Harmless, but it does nothing |
-| **IO7, IO14** | not driven | **`PUMP_A`, `PUMP_B`** — the charge pump clock | **The `+18V` rail never comes up.** No pump clock, no avalanche rail, no noise, no entropy |
-| IO0, IO1 | `BIT_PIN_A`, `BIT_PIN_B` | `BIT_A`, `BIT_B` | ✅ correct |
-| IO2, IO6, IO22, IO23 | button, `VBAT` ADC, charge senses | same | ✅ correct |
+**There is no PRNG in this profile.** The output is `A XOR B -> von Neumann`,
+so the status always reports `"prng":false`.
 
-**So on rev A firmware, expect: no `+18V`, therefore no bits, and an analogue
-rail that switches itself off when a pip lights.** That is not five broken
-boards. It is the wrong firmware.
+`UI_PUMP_EN` (IO21) is held high permanently, because the LM2775 also supplies
+the comparators.
 
-**What a rev B profile has to add** — all of it already specified, none of it
-written, in `docs/REVB-INTERFACE.md` §"firmware requirements":
+**`pip_open` / `pip_short` in the status JSON** are the LED driver's own fault
+flags, one bit per pip: 0 centre, 1 red, 2 emerald, 3 NW, 4 SE. A short on the
+red pip is not reported: the driver's threshold is 2.85 V at the pin, and a
+healthy red LED on a 5 V rail sits above it.
 
-- **F3** — clock the pump from MCPWM as a complementary pair at
-  `RC_FAST_CLK ÷ 27` = 648.15 kHz, and never from a crystal-derived clock.
-- **F2** — set IO7 and IO14 to the **weakest** GPIO drive strength (5 mA). This
-  replaces two series damping resistors that were deleted from the schematic;
-  5 mA into the 272 pF a phase presents gives a ~180 ns edge, 12 % of the
-  1.54 µs period.
-- **F4** — stopping the MCPWM output is the pump's only off. There is no enable
-  pin.
-- **F1** — ramp the PCA9955B's per-channel current DAC over ≥ 10 ms on every pip
-  change, never step it.
-- **F5, F7** — pips and piezo must be silent-capable during acquisition.
-- **F6** — discard the first battery-voltage ADC reading after any rail change,
-  or wait ≥ 250 ms.
-- Drive the pips over I²C through `U10` rather than as GPIOs, and hold
-  `UI_PUMP_EN` (IO21) high whenever the analogue rail is needed.
+**The SE pip is lit while something is listening**: a program reading the USB
+port, or a connected BLE central. A USB cable alone leaves it dark. It winks
+while BLE advertises. When it is lit, the piezo is muted.
+
+**The NW pip is dark on USB power with no cell**, and the status reports
+`"power":"no_battery"`. The charger signals a temperature or timer fault the
+same way, so with a cell fitted that status means a charger fault.
+
+**Never flash `reva` onto this board.** It leaves the pump unclocked, so there
+is no avalanche rail, and it switches off `+5VA` whenever the SE pip lights.
 
 ### 8.3 The console trap
 

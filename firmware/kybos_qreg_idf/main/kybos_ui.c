@@ -3,80 +3,20 @@
 
 #include "kybos_ui.h"
 
-#ifdef KYBOS_REV_A
+#ifdef KYBOS_FACE
 
 #include "driver/gpio.h"
-#include "driver/ledc.h"
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_adc/adc_oneshot.h"
 #include "esp_log.h"
 #include "kybos_ble.h"
+#include "kybos_piezo.h"
+#include "kybos_pips.h"
 #include "kybos_sampler.h"
+#include "kybos_time.h"
 
 static const char *TAG = "kybos-ui";
-
-// ---------------------------------------------------------------- pips --
-//
-// All five pips run on LEDC PWM, 8-bit duty at 5 kHz, active-low (the duty is
-// inverted at the write). Brightness is always expressed 0..255 "logical" and
-// scaled per pip.
-
-#define PIP_PWM_HZ 5000
-#define PIP_PWM_RES LEDC_TIMER_8_BIT
-#define PIP_MODE LEDC_LOW_SPEED_MODE     // the C6 has no high-speed LEDC
-
-typedef enum { PIP_STATUS, PIP_ROLL0, PIP_ROLL1, PIP_NW, PIP_SE, PIP_COUNT } pip_t;
-
-static const int PIP_GPIO[PIP_COUNT] = {
-    LED_PIN, LED_ROLL0_PIN, LED_ROLL1_PIN, LED_NW_PIN, LED_SE_PIN,
-};
-
-// Per-pip brightness calibration — the LEDs differ in mcd and light-guide
-// length, so each pip gets a 0..255 scale applied to every write (255 = full
-// drive). DEFAULTS ARE FIRST-BUILD GUESSES: tune on the first assembled board
-// by eye — bring all five up together and trim until the face reads uniform at
-// arm's length. Whites are usually the offenders (start low); red tends to run
-// hot for its mcd rating.
-static uint8_t s_pip_scale[PIP_COUNT] = {
-    [PIP_STATUS] = 180,   // blue centre
-    [PIP_ROLL0] = 140,    // red SW
-    [PIP_ROLL1] = 200,    // emerald NE
-    [PIP_NW] = 90,        // white NW
-    [PIP_SE] = 90,        // white SE
-};
-
-// Active-low duty for a logical 0..255 brightness on one pip.
-//
-// PIP_OFF_DUTY is 256, not 255. At 8-bit resolution LEDC treats 2^res as
-// "constant high" and 255 as "high for 255/256 of every period" — so a duty of
-// 255 leaves an active-low LED lit for 1/256 of each cycle, which on the
-// emerald and blue pips is a visible glow through the light guide in a dark
-// room. Arduino's ledcWrite() promoted a max-scale duty to max+1 internally
-// (esp32-hal-ledc.c), which is why the sketch's ledcWrite(pin, 255) really was
-// dark; the IDF driver does no such promotion, so we do it here.
-#define PIP_FULL_SCALE 256u
-
-static inline uint32_t pip_duty(pip_t p, uint8_t b) {
-  uint32_t d = 255u - ((uint32_t)b * s_pip_scale[p]) / 255u;
-  return d == 255u ? PIP_FULL_SCALE : d;
-}
-
-static inline void pip_write(pip_t p, uint8_t b) {
-  ledc_set_duty(PIP_MODE, (ledc_channel_t)p, pip_duty(p, b));
-  ledc_update_duty(PIP_MODE, (ledc_channel_t)p);
-}
-
-// Hardware fade to a logical brightness over ms. Non-blocking: LEDC walks the
-// duty in hardware and we schedule the next segment when it lands.
-// No fade in this firmware targets full-off (STATUS_CYCLE_B bottoms out at the
-// trough, never 0), so the PIP_FULL_SCALE promotion above cannot apply here —
-// and must not, since the fade hardware walks a duty range rather than latching
-// a constant level.
-static inline void pip_fade(pip_t p, uint8_t to, uint32_t ms) {
-  ledc_set_fade_with_time(PIP_MODE, (ledc_channel_t)p, pip_duty(p, to), (int)ms);
-  ledc_fade_start(PIP_MODE, (ledc_channel_t)p, LEDC_FADE_NO_WAIT);
-}
 
 // ------------------------------------------------------------ UI state --
 
@@ -156,7 +96,7 @@ static inline bool face_blackout(void) { return s_roll_state != ROLL_IDLE; }
 // a second — erratic, and a lie. The VBAT gauge cannot catch it either: the
 // oscillating node reads as a healthy full cell. So we detect the cycling
 // directly, by counting sense edges.
-typedef enum { PWR_BATTERY, PWR_CHARGING, PWR_FULL, PWR_FAULT } power_state_t;
+typedef enum { PWR_BATTERY, PWR_CHARGING, PWR_FULL, PWR_FAULT, PWR_NO_CELL } power_state_t;
 static power_state_t s_power_state = PWR_BATTERY;
 static bool s_usb_present;
 static uint32_t s_ui_last_ms;            // 10 ms tick for the truth-tellers
@@ -176,6 +116,15 @@ static uint32_t s_ui_last_ms;            // 10 ms tick for the truth-tellers
 #define NOCELL_EDGES_MAX 4
 #define NOCELL_CLEAR_MS 3000u
 static bool s_nocell_latched;
+#ifdef KYBOS_REV_B
+// rev B ships without a cell, so running from USB alone is a normal state. The
+// charger reports a temperature or timer fault identically.
+#define PWR_ON_NO_CELL PWR_NO_CELL
+#define CHARGER_IDLE_MS 1000u
+static uint32_t s_charger_seen_ms;
+#else
+#define PWR_ON_NO_CELL PWR_FAULT
+#endif
 static bool s_sense_prev_chrg, s_sense_prev_stdby, s_sense_init;
 static uint8_t s_sense_edges;
 static uint32_t s_sense_window_ms, s_sense_last_edge_ms;
@@ -260,28 +209,13 @@ void kybos_ui_init(void) {
   };
   ESP_ERROR_CHECK(gpio_config(&in));
 
-  ledc_timer_config_t timer = {
-      .speed_mode = PIP_MODE,
-      .duty_resolution = PIP_PWM_RES,
-      .timer_num = LEDC_TIMER_0,
-      .freq_hz = PIP_PWM_HZ,
-      .clk_cfg = LEDC_AUTO_CLK,
-  };
-  ESP_ERROR_CHECK(ledc_timer_config(&timer));
-  for (int p = 0; p < PIP_COUNT; p++) {
-    ledc_channel_config_t ch = {
-        .gpio_num = PIP_GPIO[p],
-        .speed_mode = PIP_MODE,
-        .channel = (ledc_channel_t)p,
-        .timer_sel = LEDC_TIMER_0,
-        .duty = PIP_FULL_SCALE,    // all off (active low) until the UI runs
-        .hpoint = 0,
-    };
-    ESP_ERROR_CHECK(ledc_channel_config(&ch));
-  }
-  ESP_ERROR_CHECK(ledc_fade_func_install(0));
-
+  pips_init();
   adc_init();
+#ifdef KYBOS_REV_B
+  kybos_piezo_init();
+#endif
+  // The 500k divider into 100 nF needs 250 ms before its first valid reading.
+  s_vbat_next_ms = kybos_millis() + 300u;
 }
 
 // ---------------------------------------------------------------- roll --
@@ -293,6 +227,9 @@ static void roll_show(int bit) {
 }
 
 static void roll_start(uint32_t now) {
+#ifdef KYBOS_REV_B
+  kybos_piezo_stop();
+#endif
   s_roll_state = ROLL_ROLLING;
   s_roll_t0 = now;
   s_roll_next_frame = now;
@@ -337,6 +274,9 @@ static void roll_update(uint32_t now) {
           s_roll_state = ROLL_HOLD;
           s_roll_t0 = now;
           kybos_status_rebuild();  // expose the result on STAT/status
+#ifdef KYBOS_REV_B
+          kybos_piezo_play(b ? SOUND_ROLL1 : SOUND_ROLL0);   // the bit is already drawn
+#endif
         }
       }
       break;
@@ -397,6 +337,9 @@ static void button_update(uint32_t now) {
   if (s_btn_stable_pressed && !s_btn_pairing_fired &&
       now - s_btn_press_start_ms >= BTN_PAIR_MS) {
     s_btn_pairing_fired = true;    // once per press
+#ifdef KYBOS_REV_B
+    kybos_piezo_play(SOUND_PAIRING);
+#endif
     if (!kybos_ble_started()) {
       kybos_ble_start();                           // same one-way semantics as 'w'
       kybos_status_rebuild();                      // STAT must not still say "off"
@@ -494,6 +437,15 @@ static void power_pip_update(uint32_t now) {
   // open-drain pin low, so either one being low means VBUS is in. The board
   // has no other VBUS sense, so this is the hook for any USB-attached policy.
   s_usb_present = chrg || stdby;
+#ifdef KYBOS_REV_B
+  // The MCP73833 releases both pins in standby and on a temperature or timer
+  // fault. With a USB host attached, staying there means no cell or a fault.
+  if (s_usb_present || !kybos_usb_attached()) s_charger_seen_ms = now;
+  bool charger_idle = (uint32_t)(now - s_charger_seen_ms) >= CHARGER_IDLE_MS;
+  s_usb_present = s_usb_present || kybos_usb_attached();
+#else
+  const bool charger_idle = false;
+#endif
 
   if (!s_sense_init) {
     s_sense_prev_chrg = chrg;
@@ -518,10 +470,10 @@ static void power_pip_update(uint32_t now) {
   // no cell fitted, or a charger fault. See VBAT_NOCELL_MV.
   bool nocell_voltage = s_usb_present && s_vbat_mv > VBAT_NOCELL_MV;
 
-  // FAULT = no cell (detected by over-voltage OR by charger cycling), or both
-  // senses pulled low (missing pullups / short to GND — not a state the TP4056
-  // can produce).
-  s_power_state = (s_nocell_latched || nocell_voltage || (chrg && stdby)) ? PWR_FAULT
+  // Both senses low is a wiring fault: missing pullups or a short to GND.
+  bool nocell = s_nocell_latched || nocell_voltage || charger_idle;
+  s_power_state = (chrg && stdby) ? PWR_FAULT
+                : nocell                                ? PWR_ON_NO_CELL
                 : chrg                                  ? PWR_CHARGING
                 : stdby                                 ? PWR_FULL
                                                         : PWR_BATTERY;
@@ -534,6 +486,7 @@ static void power_pip_update(uint32_t now) {
     }
     case PWR_FULL: b = 255; break; // charge complete and plugged: solid
     case PWR_FAULT: b = ((now / 100u) & 1u) ? 255 : 0; break;   // fast 5 Hz blink
+    case PWR_NO_CELL: break;       // USB power only: dark
     default:                       // on battery: dark, unless running low
       b = (s_vbat_low && (now % 2000u) < 500u) ? 255 : 0;       // slow 0.5 Hz blink
       break;
@@ -567,6 +520,10 @@ void kybos_ui_tick(uint32_t now) {
     power_pip_update(now);
     link_pip_update(now);
   }
+  pips_tick(now);
+#ifdef KYBOS_REV_B
+  kybos_piezo_tick(now);
+#endif
 }
 
 uint32_t kybos_ui_rolls(void) { return s_rolls_done; }
@@ -579,8 +536,9 @@ const char *kybos_ui_power_name(void) {
     case PWR_CHARGING: return "charging";
     case PWR_FULL: return "full";
     case PWR_FAULT: return "fault";
+    case PWR_NO_CELL: return "no_battery";
     default: return "battery";
   }
 }
 
-#endif  // KYBOS_REV_A
+#endif  // KYBOS_FACE

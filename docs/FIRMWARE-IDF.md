@@ -65,10 +65,11 @@ the central having actually subscribed, so no frame is sent into the void.
 ## Building
 
 ```sh
-just build                  # rev A product board (default)
+just build                  # rev B product board (default)
+just build reva             # rev A product board
 just build bench            # plain XIAO bench, no face
 just build benchpins        # rev A features on XIAO hardware
-just idf-check              # all three, from scratch — the gate
+just idf-check              # all four, from scratch — the gate
 just flash [profile]        # build, then flash from the host
 just idf-size [profile]     # per-component flash breakdown
 just idf-menuconfig [profile]
@@ -82,15 +83,18 @@ flash` calls `esptool` directly on the host with the `@flash_args` file
 that `idf.py` writes, which is the same flash layout by construction.
 
 Profiles are compile definitions, so each gets its own build directory
-(`build/reva`, `build/bench`, `build/benchpins`) and they never collide.
+(`build/revb`, `build/reva`, `build/bench`, `build/benchpins`) and they never collide.
 
 ## Layout
 
 | File | What lives there |
 |---|---|
-| `main/kybos_sampler.c` | The timer ISR, the ring buffer, XOR + Von Neumann + PRNG whitening, the health block. **The part that must not drift.** |
+| `main/kybos_sampler.c` | The timer ISR, the ring buffer, XOR + Von Neumann (+ PRNG whitening, except on rev B), the health block. **The part that must not drift.** |
 | `main/kybos_ble.c` | NimBLE GATT server: service, DATA/CTRL/STAT characteristics, advertising. |
-| `main/kybos_ui.c` | rev A face: five LEDC pips, collapse button, roll state machine, breathing, power/link truth-tellers. Compiled out on `bench`. |
+| `main/kybos_hv.c` | The avalanche rail: rev A boost enable, rev B charge pump clock. |
+| `main/kybos_pips_*.c` | The five pips: LEDC PWM on rev A, PCA9955B over I²C on rev B. |
+| `main/kybos_piezo.c` | rev B sounder, silent during acquisition. |
+| `main/kybos_ui.c` | The face: collapse button, roll state machine, breathing, power/link truth-tellers. Compiled out on `bench`. |
 | `main/kybos_qreg.c` | `app_main`, the drain loop, both transports, status JSON, command handling. |
 | `main/kybos_pins.h` | Board profiles and the pin map. |
 | `sdkconfig.defaults` | Every non-default config decision, with its reason. |

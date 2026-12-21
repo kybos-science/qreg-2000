@@ -26,7 +26,7 @@ static volatile uint32_t s_raw_ones_a, s_raw_ones_b, s_raw_count;
 static volatile uint32_t s_out_ones, s_out_count;
 static volatile uint32_t s_dropped;
 
-#ifdef KYBOS_REV_A
+#ifdef KYBOS_FACE
 // Single-producer/single-consumer, one bit in flight: the task sets req, the
 // ISR answers with val and sets ready. No lock is needed because neither side
 // ever writes a field the other may be writing.
@@ -34,8 +34,10 @@ static volatile bool s_tap_req, s_tap_ready;
 static volatile uint8_t s_tap_val;
 #endif
 
+#ifdef KYBOS_WHITENING
 static uint32_t s_prng;              // xorshift32 whitening state
 static volatile bool s_prng_on = true;      // diagnostic: bypassable, see header
+#endif
 
 // Raw diagnostic capture. s_raw_left is the ISR's own countdown; when it hits
 // zero the ISR clears s_raw_mode itself, so the mode cannot outlive the
@@ -55,12 +57,14 @@ static kybos_health_t s_health = {.raw_duty_a = 0.5f, .raw_duty_b = 0.5f, .ok = 
 // and never contends for this lock.
 static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
 
+#ifdef KYBOS_WHITENING
 static inline uint8_t prng_bit(void) {
   s_prng ^= s_prng << 13;
   s_prng ^= s_prng >> 17;
   s_prng ^= s_prng << 5;
   return s_prng & 1u;
 }
+#endif
 
 static bool IRAM_ATTR on_sample(gptimer_handle_t timer,
                                 const gptimer_alarm_event_data_t *edata,
@@ -105,13 +109,15 @@ static bool IRAM_ATTR on_sample(gptimer_handle_t timer,
   uint8_t first = (uint8_t)s_vn_prev;
   s_vn_prev = -1;
   if (first == bit) return false;   // 00 or 11: discard
-  // 10 -> 1, 01 -> 0, then the whitening XOR (bypassable for diagnostics)
-  uint8_t out = s_prng_on ? (uint8_t)(first ^ prng_bit()) : first;
+  uint8_t out = first;              // 10 -> 1, 01 -> 0
+#ifdef KYBOS_WHITENING
+  if (s_prng_on) out ^= prng_bit();
+#endif
 
   s_out_ones += out;
   s_out_count++;
 
-#ifdef KYBOS_REV_A
+#ifdef KYBOS_FACE
   if (s_tap_req) {                  // divert to the collapse-button roll
     s_tap_val = out;
     s_tap_req = false;
@@ -157,10 +163,12 @@ static void timer_start(uint32_t hz) {
 }
 
 void kybos_sampler_init(uint32_t hz) {
+#ifdef KYBOS_WHITENING
   // Seeds the whitening PRNG only — the entropy comes from the avalanche
   // channels. esp_random() is reduced-quality with the radio off; fine here.
   s_prng = esp_random();
   if (s_prng == 0) s_prng = 0xDEADBEEFu;   // xorshift must not be zero
+#endif
   s_rate_hz = hz;
   timer_start(hz);
 }
@@ -213,12 +221,16 @@ void kybos_raw_capture(uint32_t pairs) {
 
 bool kybos_raw_active(void) { return s_raw_mode; }
 
+#ifdef KYBOS_WHITENING
 void kybos_prng_set(bool enabled) {
   kybos_sampler_reset();            // never straddle the change within a byte
   s_prng_on = enabled;
 }
 
 bool kybos_prng_enabled(void) { return s_prng_on; }
+#else
+bool kybos_prng_enabled(void) { return false; }
+#endif
 
 // ---- correlation-time burst ----
 
@@ -250,7 +262,7 @@ uint32_t kybos_burst_micros(void) { return s_burst_us; }
 
 // -------------------------------------------------------------- side tap --
 
-#ifdef KYBOS_REV_A
+#ifdef KYBOS_FACE
 void kybos_tap_request(void) {
   s_tap_ready = false;
   s_tap_req = true;

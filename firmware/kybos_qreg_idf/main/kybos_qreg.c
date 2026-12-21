@@ -3,7 +3,7 @@
 //
 // Kybos QREG — dual-channel avalanche random event generator, ESP-IDF build.
 //
-// The product firmware. Three build profiles: reva | bench | benchpins.
+// The product firmware. Four build profiles: reva | revb | bench | benchpins.
 //
 // Hardware: TWO independent avalanche noise channels, each: noise source ->
 // band-pass amp -> comparator with self-tracking RC reference -> digital bit
@@ -14,7 +14,7 @@
 //   2. XOR of the two channels: environmental interference (mains, RF) hits
 //      both channels as common mode and cancels; the quantum noise doesn't
 //   3. Von Neumann debiasing (00/11 discarded, 10 -> 1, 01 -> 0)
-//   4. XOR with a PRNG bit (xorshift32) — a deliberately light-touch
+//   4. Not on rev B: XOR with a PRNG bit (xorshift32) — a deliberately light-touch
 //      whitening, deliberately NO hashing, so raw statistics stay comparable
 //      with classic REG instruments
 //   5. Continuous health monitoring: per-channel raw duty guard and a +/-2.5
@@ -36,6 +36,10 @@
 //       radio-silent)
 //   '2'/'4'/'6'/'8'/'0'  set sample rate 20/40/60/80/100 kHz (resets counters,
 //       flushes buffers — discard ~1 s of data after switching)
+//   'v'/'V' (product boards) avalanche rail off/on. With no rail there is no
+//       avalanche and the stream dies: the proof that the source is physical.
+//   'f'/'F' (rev B) hold the face dark and static / release it
+//   't' (rev B) lamp and sounder test; the stream pauses while it runs
 
 #include <stdio.h>
 #include <string.h>
@@ -46,7 +50,10 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 #include "kybos_ble.h"
+#include "kybos_hv.h"
+#include "kybos_piezo.h"
 #include "kybos_pins.h"
+#include "kybos_pips.h"
 #include "kybos_sampler.h"
 #include "kybos_time.h"
 #include "kybos_ui.h"
@@ -60,16 +67,6 @@
 #define DEFAULT_SAMPLE_HZ 100000u
 
 static bool s_streaming = true;
-#ifdef KYBOS_PRODUCT_BOARD
-// Diagnostic control of the TPS61040 boost that biases the avalanche diodes.
-// Turning it off is the single most convincing test this instrument can run:
-// with no HV there is no avalanche, both comparators go to a rail, Von Neumann
-// discards every pair and the stream STOPS. It answers the only question a
-// sceptic really has -- "how do I know this isn't just a PRNG?" -- by removing
-// the physical source and showing the output die with it.
-static bool s_hv_on = true;
-#endif
-
 // Commands arrive from two places: bytes read off USB on this task, and CTRL
 // writes delivered on the NimBLE host task. Both are queued and executed on
 // the main task, so a rate change can never tear down the sampler's timer
@@ -88,14 +85,7 @@ static uint32_t s_ble_last_flush_ms;
 static bool s_ble_was_connected;
 
 // ---- status JSON ----
-#ifdef KYBOS_REV_A
-// rev A carries five extra fields; worst case is ~275 chars with every field
-// at max width, and 384 keeps headroom for the next additive one. (The plain
-// build keeps its original 320 so that profile is byte-for-byte comparable.)
-static char s_status[384];
-#else
-static char s_status[320];
-#endif
+static char s_status[512];           // also the longest value a BLE read can carry
 
 // ------------------------------------------------------------- transports --
 
@@ -105,8 +95,14 @@ static inline bool usb_link_up(void) { return usb_serial_jtag_is_connected(); }
 // port opened and abandoned) a blocking write would stall the drain loop and
 // overflow the ring buffer. A zero timeout drops what will not fit, which is
 // exactly what the Arduino build's Serial.setTxTimeoutMs(0) did.
+static uint32_t s_usb_taken_ms;      // last time the driver accepted a write
+static bool s_usb_taken;
+
 static inline void usb_write(const uint8_t *data, size_t len) {
-  usb_serial_jtag_write_bytes(data, len, 0);
+  if (usb_serial_jtag_write_bytes(data, len, 0) > 0) {
+    s_usb_taken_ms = kybos_millis();
+    s_usb_taken = true;
+  }
 }
 
 static void ble_flush(void) {
@@ -149,13 +145,13 @@ void kybos_status_rebuild(void) {
                    kybos_raw_active() ? "true" : "false",
                    kybos_prng_enabled() ? "true" : "false",
 #ifdef KYBOS_PRODUCT_BOARD
-                   s_hv_on ? "true" : "false",
+                   kybos_hv_on() ? "true" : "false",
 #else
                    "true",    // no boost on bench hardware; the rail is fixed
 #endif
                    (unsigned)KYBOS_BURST_N, (unsigned long)kybos_burst_micros());
   if (n < 0 || n >= (int)sizeof(s_status)) n = (int)sizeof(s_status) - 1;
-#ifdef KYBOS_REV_A
+#ifdef KYBOS_FACE
   // Additive fields only — host/capture.py parses the JSON generically, so the
   // schema stays backward compatible. "rolls" lets a formal capture verify
   // that no roll touched the session (it must not change mid-capture).
@@ -166,17 +162,76 @@ void kybos_status_rebuild(void) {
                    kybos_ui_usb_present() ? "true" : "false");
   n = (m < 0 || n + m >= (int)sizeof(s_status)) ? (int)sizeof(s_status) - 1 : n + m;
 #endif
+#ifdef KYBOS_REV_B
+  m = snprintf(s_status + n, sizeof(s_status) - (size_t)n,
+               ",\"board\":\"revb\",\"ready\":%s,\"pump_hz\":%lu,\"pips\":%s,"
+               "\"pip_open\":%u,\"pip_short\":%u,\"face_held\":%s",
+               kybos_hv_settled(kybos_millis()) ? "true" : "false",
+               (unsigned long)kybos_hv_pump_hz(), pips_present() ? "true" : "false",
+               pips_open_mask(), pips_short_mask(), pips_held() ? "true" : "false");
+  n = (m < 0 || n + m >= (int)sizeof(s_status)) ? (int)sizeof(s_status) - 1 : n + m;
+#endif
   snprintf(s_status + n, sizeof(s_status) - (size_t)n, "}");
   kybos_ble_set_status(s_status);
 }
 
 bool kybos_healthy(void) { return kybos_health()->ok; }
 
+#ifdef KYBOS_REV_B
+// An application reading the USB port keeps the transmit buffer draining. With
+// the port closed the buffer fills within seconds and refuses every write.
+#define USB_READER_MS 500u
+static bool usb_reader(void) {
+  return usb_link_up() && s_streaming && s_usb_taken &&
+         (uint32_t)(kybos_millis() - s_usb_taken_ms) < USB_READER_MS;
+}
+
+// A host is genuinely listening: a BLE central is connected, or a program is
+// reading the USB port.
+bool kybos_link_active(void) { return kybos_ble_connected() || usb_reader(); }
+#else
 bool kybos_link_active(void) {
   // A host is genuinely listening: a BLE central is connected, or the USB port
   // is open and streaming is on.
   return kybos_ble_connected() || (usb_link_up() && s_streaming);
 }
+#endif
+
+#ifdef KYBOS_FACE
+bool kybos_usb_attached(void) { return usb_link_up(); }
+#endif
+
+#ifdef KYBOS_REV_B
+bool kybos_acquiring(void) { return kybos_link_active() || kybos_raw_active(); }
+
+// Lights each pip in turn, then all of them, then sounds the piezo. Every
+// sample taken meanwhile is discarded.
+static void self_test(void) {
+  if (kybos_raw_active()) return;
+  bool held = pips_held();
+  pips_hold(false);
+  pips_lamp_test();
+  for (int step = 0; step <= PIP_COUNT; step++) {
+    for (int p = 0; p < PIP_COUNT; p++)
+      pip_write((pip_t)p, step == PIP_COUNT || p == step ? 255 : 0);
+    for (int i = 0; i < 400; i++) {
+      pips_tick(kybos_millis());
+      kybos_sampler_reset();
+      vTaskDelay(1);
+    }
+  }
+  kybos_piezo_test();
+  while (kybos_piezo_busy()) {
+    kybos_piezo_tick(kybos_millis());
+    kybos_sampler_reset();
+    vTaskDelay(1);
+  }
+  for (int p = 0; p < PIP_COUNT; p++) pip_write((pip_t)p, 0);
+  pips_hold(held);
+  vTaskDelay(pdMS_TO_TICKS(50));
+  kybos_sampler_reset();
+}
+#endif
 
 // --------------------------------------------------------------- commands --
 
@@ -220,11 +275,18 @@ static void execute_command(char c) {
       // conditioned output.
       usb_write((const uint8_t *)kybos_burst_data(), KYBOS_BURST_N);
       break;
+#ifdef KYBOS_WHITENING
     case 'p': kybos_prng_set(false); break;        // bypass the whitening XOR
     case 'P': kybos_prng_set(true); break;         // restore it
+#endif
 #ifdef KYBOS_PRODUCT_BOARD
-    case 'v': s_hv_on = false; gpio_set_level(HV_EN_PIN, 0); break;
-    case 'V': s_hv_on = true;  gpio_set_level(HV_EN_PIN, 1); break;
+    case 'v': kybos_hv_set(false); break;
+    case 'V': kybos_hv_set(true); break;
+#endif
+#ifdef KYBOS_REV_B
+    case 'f': pips_hold(true); break;
+    case 'F': pips_hold(false); break;
+    case 't': self_test(); break;
 #endif
     // EXPERIMENTAL high rates, added 2026-08-22 to find the analog
     // decorrelation ceiling. NOT characterised, NOT validated — the 20-100 kHz
@@ -259,15 +321,7 @@ static void board_init(void) {
   ESP_ERROR_CHECK(gpio_config(&in));
 
 #ifdef KYBOS_PRODUCT_BOARD
-  gpio_config_t hv = {
-      .pin_bit_mask = 1ULL << HV_EN_PIN,
-      .mode = GPIO_MODE_OUTPUT,
-      .pull_up_en = GPIO_PULLUP_DISABLE,
-      .pull_down_en = GPIO_PULLDOWN_DISABLE,
-      .intr_type = GPIO_INTR_DISABLE,
-  };
-  ESP_ERROR_CHECK(gpio_config(&hv));
-  gpio_set_level(HV_EN_PIN, 1);              // analog HV rail on by default
+  kybos_hv_init();
 #else
   // XIAO bench hardware: keep the FM8625H RF switch enabled on the ceramic
   // antenna. NEVER drive GPIO3 high here — that is HV_EN on the product board
@@ -284,7 +338,7 @@ static void board_init(void) {
   gpio_set_level(RF_SW_ANT_PIN, 0);          // onboard ceramic antenna
 #endif
 
-#ifdef KYBOS_REV_A
+#ifdef KYBOS_FACE
   kybos_ui_init();
 #else
   gpio_config_t led = {
@@ -330,6 +384,7 @@ void app_main(void) {
   kybos_sampler_reset();
 
   uint8_t chunk[256];
+  bool was_ready = true;
   for (;;) {
     // host commands: read USB into the queue, then run whatever is queued
     // (from USB or from a BLE CTRL write) on this task.
@@ -373,6 +428,16 @@ void app_main(void) {
     // The ring is drained even when paused, and even when the owning transport
     // is elsewhere — the bits are discarded, not backed up, so a resume starts
     // on fresh entropy rather than on a second of stale bits.
+    // Samples taken while the avalanche rail is still charging are not entropy.
+    bool ready = true;
+#ifdef KYBOS_PRODUCT_BOARD
+    ready = kybos_hv_settled(kybos_millis()) || kybos_raw_active();
+    if (!ready || !was_ready) kybos_sampler_reset();
+#endif
+    if (ready != was_ready) {
+      was_ready = ready;
+      kybos_status_rebuild();
+    }
     size_t n;
     while ((n = kybos_sampler_read(chunk, sizeof(chunk))) > 0) {
       if (!s_streaming) continue;
@@ -392,7 +457,7 @@ void app_main(void) {
       ble_flush();
     }
 
-#ifdef KYBOS_REV_A
+#ifdef KYBOS_FACE
     // face UI: never blocks, never touches the sampler or the stream
     kybos_ui_tick(kybos_millis());
 #endif
@@ -400,7 +465,7 @@ void app_main(void) {
     // Clock-driven stall watchdog: catches a source failure so total that the
     // stream stops and no calibration block ever completes.
     bool was_ok = kybos_healthy();
-    kybos_health_tick(kybos_millis());
+    if (ready) kybos_health_tick(kybos_millis());
 
     // run a health check once per calibration block
     bool checked = kybos_health_due();

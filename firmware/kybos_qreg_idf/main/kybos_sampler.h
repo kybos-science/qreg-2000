@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 the Kybos QREG-2000 authors
 // SPDX-License-Identifier: Apache-2.0
 //
-// The entropy pipeline: timer ISR -> XOR -> Von Neumann -> PRNG whitening ->
+// The entropy pipeline: timer ISR -> XOR -> Von Neumann (-> PRNG whitening, not on rev B) ->
 // ring buffer, plus the per-block health check that guards it.
 //
 // This is the part of the firmware that must NOT drift: the conditioning is
@@ -14,6 +14,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+
+#include "kybos_pins.h"
 
 // Output bits per health-check block, and the calibration criterion.
 #define KYBOS_CAL_BLOCK_BITS 20000u
@@ -77,8 +79,10 @@ bool kybos_raw_active(void);
 // The point is falsifiability: if the stream only passes a statistical battery
 // with the PRNG engaged, the PRNG is carrying the result and the physical
 // source is not. It must pass with this off.
+#ifdef KYBOS_WHITENING
 void kybos_prng_set(bool enabled);
-bool kybos_prng_enabled(void);
+#endif
+bool kybos_prng_enabled(void);       // always false on rev B, which has no PRNG
 
 // ---- the authenticity test: measure the noise source's correlation time ----
 //

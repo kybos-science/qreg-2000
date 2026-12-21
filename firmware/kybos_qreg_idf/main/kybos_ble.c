@@ -57,7 +57,7 @@ static volatile bool s_subscribed;  // central has written the DATA CCCD
 // read by the NimBLE host task, so it is double-buffered behind a flag rather
 // than locked: a reader either sees the previous complete JSON or the new one,
 // never a half-written one. (One writer, one reader, no partial publish.)
-static char s_status[2][384];
+static char s_status[2][512];
 static volatile uint8_t s_status_live;
 
 static int gap_event(struct ble_gap_event *event, void *arg);

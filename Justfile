@@ -2,7 +2,7 @@
 #
 #   just              list every recipe
 #   just doctor       is the bench wired up and talking?
-#   just flash        build + upload rev A firmware (ESP-IDF, in a container)
+#   just flash revb   build + upload rev B firmware (ESP-IDF, in a container)
 #   just watch        live entropy monitor
 #   just validate     the gate: capture + NIST battery + verdict
 #
@@ -32,8 +32,8 @@ doctor:
     ok(){ printf '  \033[32m✓\033[0m %s\n' "$1"; }
     no(){ printf '  \033[31m✗\033[0m %s\n' "$1"; }
     echo "board"
-    p=$(ls /dev/cu.usbmodem* 2>/dev/null | head -1)
-    [ -n "$p" ] && ok "serial port $p" || no "no /dev/cu.usbmodem* — plug in USB-C (data cable, not charge-only)"
+    p=$(just port 2>/dev/null)
+    [ -n "$p" ] && ok "serial port $p" || no "no ESP32 board on USB — plug in USB-C (data cable, not charge-only)"
     echo "toolchain"
     command -v uv >/dev/null && ok "uv" || no "uv missing — https://docs.astral.sh/uv/"
     if docker version >/dev/null 2>&1; then
@@ -51,7 +51,7 @@ doctor:
 
 # Which serial port is the board on?
 port:
-    @ls /dev/cu.usbmodem* 2>/dev/null | head -1 || { echo "no board found" >&2; exit 1; }
+    @uv run python -c 'import sys; sys.path.insert(0, "host"); from capture import find_port; print(find_port("auto"))'
 
 # ------------------------------------------------------------- firmware --
 
@@ -66,8 +66,8 @@ console:
 # the host with esptool, because macOS cannot pass a USB device into a
 # container and an RFC2217 bridge is a moving part we do not need.
 
-# Build the ESP-IDF firmware. Profiles: reva | bench | benchpins.
-build profile="reva":
+# Build the ESP-IDF firmware. Profiles: reva | revb | bench | benchpins.
+build profile="revb":
     #!/usr/bin/env bash
     set -euo pipefail
     mkdir -p "$HOME/.cache/kybos-idf-ccache"
@@ -80,24 +80,23 @@ build profile="reva":
       idf.py -B "build/{{profile}}" -DKYBOS_PROFILE={{profile}} build
 
 # Build and flash the ESP-IDF firmware from the host.
-flash profile="reva": (build profile)
+flash profile="revb": (build profile)
     #!/usr/bin/env bash
     set -euo pipefail
-    PORT=$(ls /dev/cu.usbmodem* 2>/dev/null | head -1)
-    [ -n "$PORT" ] || { echo "no board on USB" >&2; exit 1; }
+    PORT=$(just port)
     cd "{{IDF_PROJ}}/build/{{profile}}"
     uv run --with esptool python -m esptool --chip esp32c6 -p "$PORT" -b 460800 \
       write_flash @flash_args
     echo "flashed $PORT — the port may re-enumerate; 'just port' to re-check"
 
 # Where did the flash go? Per-component size breakdown.
-idf-size profile="reva":
+idf-size profile="revb":
     docker run --rm -v "$PWD:/project" -w "/project/{{IDF_PROJ}}" \
       -u "$(id -u)" -e HOME=/tmp -e IDF_COMPONENT_MANAGER=0 {{IDF_IMAGE}} \
       idf.py -B "build/{{profile}}" size-components
 
 # Interactive sdkconfig editor (writes sdkconfig, not sdkconfig.defaults).
-idf-menuconfig profile="reva":
+idf-menuconfig profile="revb":
     # A change meant to be permanent must be written back with
     # `idf.py save-defconfig` and committed as sdkconfig.defaults.
     docker run --rm -it -v "$PWD:/project" -w "/project/{{IDF_PROJ}}" \
@@ -111,7 +110,7 @@ idf-check:
     # sdkconfig too, not just build/: sdkconfig.defaults is only consulted when
     # sdkconfig does not exist, so a stale one silently masks a config change.
     rm -rf "{{IDF_PROJ}}/build" "{{IDF_PROJ}}/sdkconfig"
-    for p in reva bench benchpins; do
+    for p in reva revb bench benchpins; do
       echo "=== $p ==="
       just build "$p" 2>&1 | grep -E 'error:|FAILED|binary size' || true
     done

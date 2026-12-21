@@ -507,6 +507,10 @@ TRNG is not just some variant of the encryption E_{k⊕id}(x)… It can't be
 mathematically disproved by any analysis of the output data."* Removing it costs
 nothing in the tables above and removes the objection entirely.
 
+**The `revb` firmware profile has no PRNG.** Its output is `XOR(A,B) -> von
+Neumann`, and the status JSON reports `"prng":false`. Rev A and the bench
+profiles keep it, so their captures stay comparable with the record above.
+
 ## Zener bias current vs entropy — bench experiment, 2026-08-22
 
 The zener bias resistor was 1 MΩ from an 18 V rail and nothing in the repo said
