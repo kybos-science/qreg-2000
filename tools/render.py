@@ -3,6 +3,10 @@
 
     blender -b -P tools/render.py -- --view hero --out docs/img/hero.png
 
+Set KYBOS_RENDER_CPU=1 to bypass GPU initialization, for example:
+
+    KYBOS_RENDER_CPU=1 just marketing "hero"
+
 OpenSCAD's own PNG export is a CAD preview: flat shading, no materials,
 no soft shadows, and no way to make a pip actually glow. This takes the
 same geometry and renders it properly.
@@ -567,7 +571,9 @@ def main(argv):
 
     scene.render.engine = "CYCLES"
     prefs = bpy.context.preferences.addons.get("cycles")
-    if prefs:
+    if os.environ.get("KYBOS_RENDER_CPU") == "1":
+        scene.cycles.device = "CPU"
+    elif prefs:
         for backend in ("METAL", "OPTIX", "CUDA", "HIP"):
             try:
                 prefs.preferences.compute_device_type = backend

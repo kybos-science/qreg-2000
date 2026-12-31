@@ -20,6 +20,12 @@ The 107.4 × 79.4 × 24.60 mm enclosure is a render. Check the fit gauges
 before committing to a full print. Most of the [validation record](docs/VALIDATION.md)
 comes from Rev A, which used different hardware and conditioning.
 
+> **Prototype hardware.** Before fabrication or battery use, read the
+> [bring-up procedure](docs/BRING-UP.md) and [design test notes](docs/DESIGN-TESTS.md).
+> The electrical model flags an R64 short-to-ground fault and a charger
+> cold-limit tolerance issue. Passing the design checks does not resolve
+> those findings or establish product compliance.
+
 ## Start here
 
 | Task | Source | Guide or check |
