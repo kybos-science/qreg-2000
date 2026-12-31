@@ -7,8 +7,14 @@
     </linearGradient>
   </defs>
   <rect width="128" height="128" fill="url(#slate)"/>
-  <g transform="translate(15 14)">
-    <path fill="#98e6fb" d="M8 26 27 15V85L8 74Z M34 40 79 14V36L55 50 79 64V86L34 60Z"/>
-    <circle cx="85" cy="50" r="8" fill="#effdff"/>
+  <g transform="translate(14 14)">
+  <path d="M37 7H68Q93 7 93 32V63M63 93H32Q7 93 7 68V37" fill="none" stroke="#90e4ff" stroke-width="6" stroke-linecap="round"/>
+  <g fill="#f3faff">
+    <circle cx="28" cy="28" r="8"/>
+    <circle cx="72" cy="72" r="8"/>
+  </g>
+  <circle cx="72" cy="28" r="8" fill="#87e9af"/>
+  <circle cx="28" cy="72" r="8" fill="#ff8475"/>
+  <circle cx="50" cy="50" r="10" fill="#75baff"/>
   </g>
 </svg>

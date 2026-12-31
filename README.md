@@ -2,9 +2,14 @@
 
 # Kybos QREG-2000
 
-An open hardware instrument for studying physical randomness. Two avalanche
-noise sources feed an ESP32-C6 sampling at 100 kHz. The QREG-2000 delivers
-conditioned bytes over USB-C or Bluetooth LE.
+An open hardware **Quantum Random Event Generator** for exploring physical
+randomness. The QREG-2000 samples two avalanche noise sources at 100 kHz
+and delivers conditioned bytes over USB-C or Bluetooth LE.
+
+How much of that signal is quantum noise? The electronics also pick up
+thermal noise and interference. We haven’t measured the quantum contribution
+separately. [Output tests](https://kybos.science/#measurements) check for
+patterns in the bytes, but cannot tell us where the randomness came from.
 
 <p align="center">
   <a href="docs/img/qreg2000.webp"><img src="docs/img/qreg2000.webp" width="680" alt="QREG-2000 Rev B enclosure with illuminated pips and a side rocker"></a>
