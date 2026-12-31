@@ -1,7 +1,7 @@
 # Bring-up — first power-on of a rev B board
 
-**What this is.** Five rev B boards are coming back from Eurocircuits. This
-document is what you do between opening the box and running
+**What this is.** The rev B boards are built by PCBWay from
+[`production/pcbway/`](../production/pcbway/). This document is what you do between opening the box and running
 [`docs/VALIDATION.md`](VALIDATION.md). It stops at the point where the board is
 alive, its rails are right, and the two first-article measurements are taken.
 Entropy testing is a different activity and lives in `VALIDATION.md`.
@@ -26,17 +26,11 @@ rely on either side.
 
 ### On the board when it arrives
 
-Everything in `production/qreg_bom_assembly.csv` except one part.
+Everything in `production/pcbway/qreg_bom_pcbway.csv`: 137 parts, including the
+keyswitch `SW3`, which PCBWay hand-fits last.
 
 ### Not on the board
 
-- **`SW3`, the Kailh Choc v1 keyswitch** (the collapse button under the face
-  cap). It is bought separately from splitkb.com in the Netherlands and
-  consigned to Eurocircuits, and it is fitted **last, after the board is
-  washed** — see §7. Whether Eurocircuits selective-solders it or ships it
-  loose for you to fit is a line on the order; check the order acknowledgement
-  rather than assuming. Source: [`docs/SW3-SOURCING.md`](SW3-SOURCING.md) §0
-  and §4.
 - **A cell.** The product ships no battery — the JST-PH socket `J3` is fitted
   and the cell is the owner's. `docs/EU-COMPLIANCE.md` §3.7 and the README's
   Safety section.
@@ -50,7 +44,7 @@ Everything in `production/qreg_bom_assembly.csv` except one part.
 | A multimeter | Every rail check in §5, and the `TP1` bracket in §6 |
 | An oscilloscope with a ×10 probe | The `TP2` amplitude measurement in §6. A low-capacitance probe is better; see §6.2 |
 | A magnifier or a USB microscope | §2. The parts that matter are 2 × 2 mm with 0.5 mm pitch |
-| A spring-tip ground clip for the scope probe | `TP2`'s nearest ground is 10.6 mm away, which is a long ground lead for a 1 MHz measurement (`docs/PRE-FAB-REVIEW.md` §5.1) |
+| A spring-tip ground clip for the scope probe | `TP2`'s nearest ground is 10.6 mm away, which is a long ground lead for a 1 MHz measurement ([`PRE-FAB-REVIEW.md`](../archive/docs/PRE-FAB-REVIEW.md) §5.1) |
 
 **Not needed yet, and deliberately kept off the bench:** a lithium cell. Do not
 fit one until §5 has passed. Nothing in §2–§8 requires it.
@@ -59,7 +53,7 @@ fit one until §5 has passed. Nothing in §2–§8 requires it.
 you must **meter its polarity before plugging it in**. Four cells have arrived
 on this bench with mirrored pin assignments in identical PH 2.0 housings,
 including two from the one listing that named its mating housing explicitly
-(`docs/EU-COMPLIANCE.md` §4.3, quoting `docs/sourcing.md`). Rev B has a
+(`docs/EU-COMPLIANCE.md` §4.3, quoting `archive/docs/sourcing.md`). Rev B has a
 reverse-polarity FET (`Q4`) and an on-board protector (`U9`), so a reversed
 cell should now be survivable rather than destructive — but `U9` itself sits on
 the connector side of `Q4` and is protected only by `R52` and the `D14` clamp,
@@ -75,17 +69,13 @@ specific things this board is known to be able to get wrong.
 
 ### 2.1 Is it the right board?
 
-The board is legended **`rev G`** while every document calls it **rev B**. That
-is a known naming leftover, not a wrong board (`docs/PRE-FAB-REVIEW.md` §1 item
-4, and the README). Check the silkscreen against whatever the fab actually
-built, then move on.
+The silkscreen reads **`Kybos QREG rev B`**. A rev A board reads `REV G`.
 
 ### 2.2 The vias that sit inside solder pads
 
-**Sixteen vias sit inside SMD pads**, and Eurocircuits opens the solder mask
-over every via hole whatever your tenting asks for — so unless you ordered
-resin via filling, each of those is an open barrel under solder paste, and
-solder can wick down it at reflow. Source: `docs/PRE-FAB-REVIEW.md` §3.1.
+**Sixteen vias sit inside SMD pads.** The order asks PCBWay to fill and cap them
+(`ASSEMBLY-NOTES.txt` note 3). One that was missed is an open barrel under solder
+paste, and solder can wick down it at reflow. Source: [`PRE-FAB-REVIEW.md`](../archive/docs/PRE-FAB-REVIEW.md) §3.1.
 
 Look hardest at these, in this order:
 
@@ -96,7 +86,7 @@ Look hardest at these, in this order:
    middle of it. A starved joint here looks perfect from above.
 2. **`U7` pad 2.** `U7` is the USB ESD protection array, and pad 2 is its only
    ground pin. A starved joint here reproduces exactly the defect that this
-   via was added to fix (`docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md` §4).
+   via was added to fix ([`PCB-REVIEW-2026-08-29-ADVERSARIAL.md`](../archive/docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md) §4).
 3. **`C49` pad 1 and `Q1` pad 1.** These two are on `VBUS_SW` — a power net, not
    ground — which is a departure from the project's own rule that via-in-pad is
    only acceptable on ground pads. `C49` is the eFuse's output capacitor in an
@@ -112,26 +102,25 @@ lifted, stop and reflow before applying power.
 
 `U1` is the ESP32-C6-MINI-1 radio module, and **15 of its pads sit at the board
 edge** — the module deliberately overhangs so its antenna radiates into free
-air. Eurocircuits' process clips pads near the edge unless they are marked in a
-separate mechanical layer, and the clip here would be 37–43 % of each pad
-(`docs/PRE-FAB-REVIEW.md` §1 item 2, §2.2). Check under magnification that
+air. The order asks for them not to be clipped (note 2). A clip here would take
+37–43 % of each pad
+([`PRE-FAB-REVIEW.md`](../archive/docs/PRE-FAB-REVIEW.md) §1 item 2, §2.2). Check under magnification that
 those 15 pads are full width and that none is short or bridged to its
 neighbour. If they are clipped, the boards are still probably usable but you
-should photograph them and tell Eurocircuits before ordering the next batch.
+should photograph them and tell PCBWay before ordering the next batch.
 
 ### 2.4 The switch position
 
-`SW3` is not fitted (§1). Its through-holes and its three mounting holes should
-be **unplated** — they are in a separate drill programme on purpose, because
-plating them fouls the keyswitch's plastic bosses
-(`schematics/gen_qreg_sch.py`, `SW3` entry). Check they came back bare.
+`SW3` must sit flat on the board with both joints soldered. Its three mounting
+holes should be **unplated**: they are in a separate drill programme, because
+plating them fouls the switch's plastic posts.
 
 **`H4`, the south-east corner Ø2.2 mounting hole, must never take a screw.** The
 keyswitch body sits over it. Four corner holes look identical and three of them
 work; the fourth has a switch on it. There should be a `NO SCREW` legend beside
 it — if the boards came back without one, mark them by hand now, before anyone
 holds a screwdriver near them. Source:
-`docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md` §4 and §7 item 1.
+[`PCB-REVIEW-2026-08-29-ADVERSARIAL.md`](../archive/docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md) §4 and §7 item 1.
 
 ### 2.5 Solder bridges on the fine-pitch parts
 
@@ -154,7 +143,7 @@ both most likely and most expensive:
 reference designators are partly erased where the silkscreen crosses a pad
 opening, including `U12`, `R64`, `C49`, `Q1`, `U8`, `J2` and `C15`. Rework on
 this board means counting parts against the schematic rather than reading ink.
-`docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md` §5 item 4.
+[`PCB-REVIEW-2026-08-29-ADVERSARIAL.md`](../archive/docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md) §5 item 4.
 
 ---
 
@@ -229,7 +218,7 @@ There are **fourteen** test points — `TP1`–`TP12`, `TP14`, `TP15`. **There i
 no `TP13`**; it was planned for `N_EFUSE_ILM` and never placed (§6.3 tells you
 to measure across `R64` instead). Every one of the fourteen is on the analogue
 chain or the console — there are still none on any power rail
-(`docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md` §7 item 5, which recommends adding
+([`PCB-REVIEW-2026-08-29-ADVERSARIAL.md`](../archive/docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md) §7 item 5, which recommends adding
 them).
 
 | Pad | Net | What it is |
@@ -258,7 +247,7 @@ was wrong in the way that costs bench time: it told you channel B had no pads
 when it has three, and §9.4 was written around a channel B that could not be
 localised when it can. (The rail fallbacks below are unaffected — `C49`, `R64`
 and the rest really do have no pads.) `README.md`'s "Nine test points bring out
-every stage" and `docs/QREG-2000-USB.md`'s "the nine test points" carried the
+every stage" and `archive/docs/QREG-2000-USB.md`'s "the nine test points" carried the
 same count and are corrected too.
 
 **`TP2` and `TP3` are no longer on the north edge.** They moved next to their own
@@ -272,7 +261,7 @@ nodes channel A had and channel B did not, which is the symmetry repair
 the same way you localise channel A: `TP10` for the avalanche node, `TP11`/`TP12`
 for the comparator's two inputs, `TP5` for its output. The old warning here —
 that a dead channel B could be seen at `TP5` and nowhere else
-(`docs/PRE-FAB-REVIEW.md` §5.2, §5.3) — no longer applies to this board.
+([`PRE-FAB-REVIEW.md`](../archive/docs/PRE-FAB-REVIEW.md) §5.2, §5.3) — no longer applies to this board.
 
 For the rails with no test point, probe here instead:
 
@@ -310,7 +299,7 @@ that draws power on this board is behind it.
   That clamp is the only over-voltage protection this board has; `U4` and `U11`
   downstream are both 6.0 V absolute-maximum parts, so the margin in a clamp
   event is **0.3 V**. `docs/EU-COMPLIANCE.md` §4.7.9(e) and
-  `docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md` §5 item 7.
+  [`PCB-REVIEW-2026-08-29-ADVERSARIAL.md`](../archive/docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md) §5 item 7.
 
 **If `VBUS_SW` is 0 V while `VBUS` is 5 V:** the eFuse is off or faulted. Check
 `R65`/`R67` (the EN divider) and `R64` (the current-limit resistor) for a solder
@@ -407,14 +396,14 @@ about **13 % of the bias current**, and pulls the node down. Reading 2 puts the
 same 10 MΩ across `R2` instead, which pushes the bias *up*. One reading on its
 own is simply wrong by an amount you cannot predict, because the diode is far
 below its knee where its dynamic resistance is large. Source:
-`docs/PRE-FAB-REVIEW.md` §5.1, which is also where the "both ends of `R2` are
+[`PRE-FAB-REVIEW.md`](../archive/docs/PRE-FAB-REVIEW.md) §5.1, which is also where the "both ends of `R2` are
 exposed, so this costs nothing" observation comes from.
 
 **What the bias current is.** `schematics/gen_qreg_sch.py` derives **7.96 µA per
 chain** by solving the loop with the zener at 10 V, and says `R2` was changed
 from 1 MΩ to 1.24 MΩ specifically to land back on the bench-validated bias when
 the rail moved from 18 V to 19.87 V. `test_thresholds.py` says "~8 µA".
-`docs/PRE-FAB-REVIEW.md` §5.1 says "a ~6 µA bias". **[OPEN]** — the repo carries
+[`PRE-FAB-REVIEW.md`](../archive/docs/PRE-FAB-REVIEW.md) §5.1 says "a ~6 µA bias". **[OPEN]** — the repo carries
 both figures. Your two readings settle it: `(TP6 − TP1) / 1.24 MΩ` is the actual
 bias current, and that is worth writing down as its own result.
 
@@ -429,7 +418,7 @@ not conducting or is shorted — go to §9.4 before doing anything else.
 
 *(For scale only: a rev A bench rework note expected ~9.5 V at `TP1`, but that
 was rev A, a different rail, and a 4.7 MΩ bias resistor —
-`docs/rework-bias-resistor.md`. Do not treat it as a target.)*
+`archive/docs/rework-bias-resistor.md`. Do not treat it as a target.)*
 
 ### 6.2 `TP2` — the signal amplitude
 
@@ -446,7 +435,7 @@ A standard ×10 probe's 10 pF adds to the 22 pF of `C5` that sets the collector
 pole, moving it from about **1.4 MHz to about 1.0 MHz**. So you read the fastest
 edges a little low; the amplitude measurement itself is sound. Use a
 low-capacitance probe if you have one and note the correction if you do not.
-Source: `docs/PRE-FAB-REVIEW.md` §5.1.
+Source: [`PRE-FAB-REVIEW.md`](../archive/docs/PRE-FAB-REVIEW.md) §5.1.
 
 **What this unblocks.** A bias figure that was **withdrawn from the repository
 for lack of exactly this reading**. `U2` is an LM393 comparator with a ±5 mV
@@ -460,7 +449,7 @@ itself is in `docs/DESIGN-TESTS-REVIEW.md`).
 **`TP2` cannot tell you everything.** It sits *after* the AC coupling, so it
 shows you the signal but not `Q2`'s DC operating point. If `Q2` is saturated or
 cut off, `TP2` is silent and you cannot tell which from this pad alone
-(`docs/PRE-FAB-REVIEW.md` §5.3).
+([`PRE-FAB-REVIEW.md`](../archive/docs/PRE-FAB-REVIEW.md) §5.3).
 
 ### 6.3 The eFuse acceptance measurement, at `N_EFUSE_ILM`
 
@@ -472,7 +461,7 @@ measured — the first-article measurement is the acceptance criterion"
 
 **Where to probe.** As this was written there is **no test pad on
 `N_EFUSE_ILM`** — it was recommended as the highest-value single pad on the
-board and did not land (`docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md` §7 item 4).
+board and did not land ([`PCB-REVIEW-2026-08-29-ADVERSARIAL.md`](../archive/docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md) §7 item 4).
 **There is no `TP13`.** The board carries `TP1`–`TP12`, `TP14`, `TP15`, and the
 five pads that were added are `TP10`/`TP11`/`TP12` (channel B) and
 `TP14`/`TP15` (UART0) — the ILM pad was proposed alongside them and was the one
@@ -488,7 +477,7 @@ limit-setting pin**: the review gives its gain as **276 µA/A**. Measuring the
 voltage across `R64` therefore gives you the board's total `VBUS` current, live,
 forever — **0.276 mA/A × 1780 Ω ≈ 0.491 V per amp**, so 100 mA of draw is about
 49 mV. **[The 276 µA/A figure is taken from
-`docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md` §7; the arithmetic above is done
+[`PCB-REVIEW-2026-08-29-ADVERSARIAL.md`](../archive/docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md) §7; the arithmetic above is done
 here. Neither has been checked against TI SLVSE57C directly — do that before
 relying on it.]** A 10 MΩ meter across 1.78 kΩ perturbs the setting by about
 0.02 %, so this measurement is safe to take.
@@ -518,35 +507,19 @@ resistor.
 
 ---
 
-## 7. Fitting `SW3`, after the wash
+## 7. `SW3`, the keyswitch
 
-**Order of operations: assemble → wash → fit `SW3` → solder `SW3`.**
+PCBWay fits it last, by hand. **Never wash a board that has the switch on it**:
+Kailh's datasheet forbids solvent on a soldered switch, because it ends up in the
+contacts.
 
-`SW3` is the Kailh Choc v1 keyswitch under the face cap. It is fitted last, and
-the reason is a direct conflict between two requirements that are both real:
+The order asks for **no wash**, so flux residue stays on the board. The avalanche
+nodes are 1 MΩ-class: an 8 V drop across a 100 MΩ residue film is 80 nA, about
+1 % of the bias current. If channel A and channel B differ for no visible reason,
+clean round `D1`, `D2`, `R2` and `R14` with a swab, well away from the switch.
 
-- **The board must be washed.** The analogue front end has 1 MΩ-class
-  impedances. An 8 V drop across a 100 MΩ residue film is 80 nA — **about 4 % of
-  the bias current** on a node biased at a few microamps. `production/README.md`
-  §5 specifies "post-assembly clean, not no-clean-and-leave" for exactly this.
-- **The switch must not be washed.** Kailh's datasheet, §4, precaution 1:
-  *"After switches were soldered, please be careful not to clean switches with
-  solvent."* Solvent and flux in an open keyswitch mechanism is a
-  contact-resistance problem and, worse, a **feel** problem — and the feel of
-  that button is what the whole enclosure was rebuilt around.
-
-Soldering it after the wash satisfies both, at no cost, because a consigned,
-hand-placed, through-hole part is naturally the last operation anyway. Source:
-[`docs/SW3-SOURCING.md`](SW3-SOURCING.md) §4.
-
-**If Eurocircuits selective-soldered it for you**, confirm on the order
-acknowledgement that they sequenced it after the clean. If they could not, they
-were asked to leave it unpopulated for you to fit. Kailh publish a wave/dip
-profile for this part — 260 ± 5 °C, ≤ 5 s immersion, ≤ 110 °C preheat — so
-machine soldering is sanctioned, not a concession.
-
-**Then, and only then, the enclosure.** Case assembly is
-[`enclosure/README.md`](../enclosure/README.md) §4. Note §2.4: no screw at `H4`.
+**If you replace the switch**, hand-solder it. Case assembly is in
+[`enclosure/README.md`](../enclosure/README.md); note §2.4, no screw at `H4`.
 
 ---
 
@@ -608,7 +581,7 @@ backtraces appear on `TP15` (`UART0_TX`, module pad 31) and `TP14`
 (`UART0_RX`, module pad 30) — see §4's test-point table. Have a 3.3 V
 USB-UART adapter on those two pads and `GND` before first power-up: the
 failure where you need a console is exactly the failure where USB does not
-enumerate (`docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md` §7 item 2).
+enumerate ([`PCB-REVIEW-2026-08-29-ADVERSARIAL.md`](../archive/docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md) §7 item 2).
 
 ---
 
@@ -642,7 +615,7 @@ enumerate (`docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md` §7 item 2).
    17 and 18 (IO12/IO13).
 5. **The `USB_DM_C` net has a dangling autorouter via**, i.e. an unnecessary
    stub on a data line. Harmless at Full Speed, per
-   `docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md` §5 item 5 — but if you are
+   [`PCB-REVIEW-2026-08-29-ADVERSARIAL.md`](../archive/docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md) §5 item 5 — but if you are
    already suspecting USB, know it is there.
 6. **You have no serial console to fall back on** (§8.3). This is the failure
    the UART pads exist for.
@@ -679,7 +652,7 @@ before `TP10`–`TP12` landed and stopped being true when they did. The
 asymmetry it described — three exposed pads on channel A and none on B, itself
 a systematic difference between two channels that are supposed to be
 statistically equivalent — is the thing the repair removed;
-`docs/PRE-FAB-REVIEW.md` §5.2–5.3 records the original gap.)*
+[`PRE-FAB-REVIEW.md`](../archive/docs/PRE-FAB-REVIEW.md) §5.2–5.3 records the original gap.)*
 
 **Do not conclude "dead channel" until `+5VA` and `+18V` have been confirmed
 present** — both channels share both rails, but a marginal rail will take out
@@ -695,7 +668,7 @@ per-channel current set by `R54` = 3.0 kΩ.
    IO20 are being driven as PWM LED pins and are fighting the I²C bus.
 2. **Does `U10` answer on I²C?** It is the only device on the bus, so if it does
    not answer the MCU will tell you; there is no value in a bus test point
-   (`docs/PRE-FAB-REVIEW.md` §5.3).
+   ([`PRE-FAB-REVIEW.md`](../archive/docs/PRE-FAB-REVIEW.md) §5.3).
 3. **Is `+5V0_UI` up?** The pips run from the LM2775's 5 V rail, not from 3.3 V.
    Same enable-pin question as §5.5.
 4. **Wrong colours, right pips** is a firmware mapping question, not a hardware
@@ -731,8 +704,7 @@ run it from here**:
   silicon, and it is the right starting point for a first rev B board.
 - **[`docs/HEALTH-TESTS.md`](HEALTH-TESTS.md)** — the on-line health-test
   specification. **No code has been written for it yet.**
-- **[`enclosure/README.md`](../enclosure/README.md) §4** — case assembly, after
-  `SW3` is fitted (§7).
+- **[`enclosure/README.md`](../enclosure/README.md)** — case assembly.
 
 ---
 
@@ -749,7 +721,7 @@ Listed so nobody mistakes silence for confidence.
 4. **No expected `TP2` amplitude.** That is the whole point of the measurement.
 5. **No expected `TP1` voltage.** Also the point — and the repo carries **two
    different bias currents**, 7.96 µA (`gen_qreg_sch.py`) and ~6 µA
-   (`PRE-FAB-REVIEW.md` §5.1). **[OPEN]**
+   ([`PRE-FAB-REVIEW.md`](../archive/docs/PRE-FAB-REVIEW.md) §5.1). **[OPEN]**
 6. **The `R64` fallback contradiction** in §6.3: `EU-COMPLIANCE.md` §4.7.9(b)
    proposes 1.50 kΩ; `test_thresholds.py` requires one of TI's three tabulated
    values. **[OPEN]**

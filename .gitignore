@@ -47,5 +47,36 @@ logs/
 # sigrok/PulseView, downloaded locally
 sigrok-cli.app/
 
-# macOS
-.DS_Store
+# Local project notes and private supplier/bench records
+/notes/
+*.local.md
+/production/pcbway-evidence/
+/docs/REV-B-BATCH-01.md
+/docs/bench/rev-b/
+
+# Published independently from the hardware design
+/site/
+
+# Local credentials and signing material
+.env
+.env.*
+!.env.example
+*.p12
+*.p8
+*.key
+*.mobileprovision
+
+# Local reference documents and workstation artifacts
+/docs/datasheets/*.pdf
+/rocker_datasheet.pdf
+/brand/fonts/web/
+.uuid
+/archive/enclosure/concepts/renders/onepager.html
+/CLAUDE.md
+/docs/battery-*.md
+/archive/docs/battery-*.md
+
+# Reviewed public test vectors
+!captures/arduino-20260822-*.bin
+!captures/idf-20260822-*.bin
+!captures/revb-server-usb.bin

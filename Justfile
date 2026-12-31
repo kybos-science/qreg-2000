@@ -66,7 +66,7 @@ console:
 # the host with esptool, because macOS cannot pass a USB device into a
 # container and an RFC2217 bridge is a moving part we do not need.
 
-# Build the ESP-IDF firmware. Profiles: reva | revb | bench | benchpins.
+# Build the ESP-IDF firmware. Profiles: reva | revb | server | bench | benchpins.
 build profile="revb":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -110,9 +110,11 @@ idf-check:
     # sdkconfig too, not just build/: sdkconfig.defaults is only consulted when
     # sdkconfig does not exist, so a stale one silently masks a config change.
     rm -rf "{{IDF_PROJ}}/build" "{{IDF_PROJ}}/sdkconfig"
-    for p in reva revb bench benchpins; do
+    for p in reva revb server bench benchpins; do
       echo "=== $p ==="
-      just build "$p" 2>&1 | grep -E 'error:|FAILED|binary size' || true
+      # awk exits successfully even with no matches. With pipefail, a failed
+      # build still stops the recipe and returns a nonzero status.
+      just build "$p" 2>&1 | awk '/error:|FAILED|binary size|^error: Recipe/'
     done
 
 # --------------------------------------------------------------- entropy --
@@ -217,7 +219,8 @@ stl:
     echo "  A4 (RT1 -> 45,37) HAS LANDED on the board too. a4_rt1 stays"
     echo "  false on purpose: its false branch READS the board, so the flag"
     echo "  is now a no-op rather than a second source of truth."
-    for p in base top_print die_print cap_print tile_print gauge capgauge; do
+    mkdir -p stl
+    for p in base top_print die_print cap_print tile_print gauge capgauge stemgauge; do
       out=$(echo "$p" | sed 's/_print//')
       OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "stl/qreg2000-$out.stl" -D "part=\"$p\"" case.scad
       echo "stl/qreg2000-$out.stl"
@@ -306,7 +309,7 @@ thinwall *ARGS:
     uv run python3 thinwall.py {{ARGS}} \
       stl/qreg2000-base.stl stl/qreg2000-top.stl stl/qreg2000-die.stl \
       stl/qreg2000-tile.stl stl/qreg2000-cap.stl stl/qreg2000-gauge.stl \
-      stl/qreg2000-capgauge.stl
+      stl/qreg2000-capgauge.stl stl/qreg2000-stemgauge.stl
 
 # Regenerate occupants.scad from the PCB. It is generated, never hand-edited.
 occupants:
@@ -323,6 +326,8 @@ netlist:
     set -euo pipefail
     cd schematics
     {{KICAD}} sch export netlist --format kicadsexpr -o qreg.net qreg.kicad_sch
+    # KiCad includes the local checkout path in source metadata.
+    uv run python -c 'from pathlib import Path; p = Path("qreg.net"); p.write_bytes(p.read_bytes().replace(str(Path.cwd().parent).encode() + b"/", b"/"))'
     echo "schematics/qreg.net"
 
 # THE MECHANICAL GATES. Slow (minutes), with a real exit code.
@@ -494,7 +499,8 @@ gates:
 render-parts:
     #!/usr/bin/env bash
     set -euo pipefail
-    rm -rf /tmp/kybos-render && mkdir -p /tmp/kybos-render
+    mkdir -p /tmp/kybos-render
+    jobs=()
     cd enclosure
     # Nine exports, in parallel. One file per Blender material: the four
     # black shells stay separate because a union of base + top + die + cap is
@@ -505,12 +511,18 @@ render-parts:
     # The gates measure occ_rocker(), a bigger, blunter box.
     for g in base top die cap cyan pips rocker rockerpad rockerink; do
       case $g in base|top|die|cap) out="black-$g" ;; *) out="$g" ;; esac
-      ( OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "/tmp/kybos-render/$out.stl" \
-          -D "group=\"$g\"" render_parts.scad >/dev/null 2>&1 \
-        && echo "  /tmp/kybos-render/$out.stl" ) &
+      file="/tmp/kybos-render/$out.stl"
+      rm -f "$file"
+      ( OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "$file" \
+          -D "group=\"$g\"" render_parts.scad >"$file.log" 2>&1 \
+        && test -s "$file" && echo "  $file" \
+        || { echo "Failed to export $g" >&2; cat "$file.log" >&2; exit 1; } ) &
+      jobs+=("$!")
     done
-    wait
-    ls /tmp/kybos-render/*.stl >/dev/null
+    # Bare wait discards child failures. Require every material before rendering.
+    fail=0
+    for pid in "${jobs[@]}"; do wait "$pid" || fail=1; done
+    exit "$fail"
 
 # THE MARKETING SET. No shot is hand-tuned: every camera, light rig and
 # material lives in tools/render.py and every mesh is generated, so a
@@ -555,12 +567,12 @@ marketing views="": render-parts
     echo "  all views regenerated:"
     for v in $V; do printf '    %s  %s\n' "$(date -r "$OUT/$v.png" +%H:%M:%S)" "$OUT/$v.png"; done
 
-# SPEC 12 names this recipe as what reopens the bevel_back ruling; 0.80 ships.
+# docs/print-profile.md records the 0.80 mm production swap height.
 #
 # The decision sheet for the cyan hairline on the deck's face bevel: the face at
 # bevel_back 0.70 / 0.80 / 0.90, same camera, same light, product scale.
 # The bevel_back decision sheet: the face at 0.70 / 0.80 / 0.90 side by side.
-hairline:
+hairline: render-parts
     #!/usr/bin/env bash
     set -euo pipefail
     OUT=enclosure/img/decisions
@@ -570,7 +582,6 @@ hairline:
     # are exported ONCE and shared by symlink -- otherwise this is three
     # full render-parts runs (and three CGAL passes over the base) to
     # change one frustum.
-    [ -f /tmp/kybos-render/black-base.stl ] || just render-parts
     for b in 0.70 0.80 0.90; do
       d=/tmp/kybos-hair-$b
       rm -rf "$d"; mkdir -p "$d"
@@ -607,7 +618,8 @@ render:
     #!/usr/bin/env bash
     set -euo pipefail
     cd enclosure
-    for spec in "hero:38,28.7,10,62,0,28,230" "face:38,28.7,10,0,0,0,190" "edge:38,28.7,10,78,0,0,215"; do
+    # Center on the Rev B shell as in enclosure/render_views.sh.
+    for spec in "hero:53.7,39.7,10.9,62,0,25,330" "face:53.7,39.7,10.9,0,0,0,250" "edge:53.7,39.7,10.9,78,0,0,330"; do
       n=${spec%%:*}; cam=${spec#*:}
       OPENSCAD_FONT_PATH={{FONTS}} {{OPENSCAD}} -o "../docs/img/qreg2000-$n.png" \
         --imgsize=1600,1100 --camera=$cam --colorscheme=Tomorrow -D 'part="assembly"' case.scad
@@ -622,8 +634,7 @@ render:
     {{ KICAD }} pcb export svg --layers F.Cu,B.Cu,F.SilkS,B.SilkS,F.Fab,Edge.Cuts \
         --page-size-mode 2 --exclude-drawing-sheet -o ../docs/img/revb-placement.svg qreg.kicad_pcb
     # revb-floorplan.svg needs KiCad's OWN python -- pcbnew is not in .venv.
-    /Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/3.9/bin/python3 \
-        render_floorplan.py && cp /tmp/revb-floorplan.svg ../docs/img/revb-floorplan.svg
+    {{KPY}} render_floorplan.py ../docs/img/revb-floorplan.svg
     echo "docs/img refreshed"
 
 # --------------------------------------------------------- design tests --
@@ -1043,7 +1054,7 @@ fab:
     #!/usr/bin/env bash
     set -uo pipefail
     just bom; b=$?
-    [ "$b" -le 2 ] || exit "$b"
+    case "$b" in 0|2) ;; *) exit "$b" ;; esac
     just gerbers || exit 1
     just fab-verify || exit 1
     if [ "$b" -eq 2 ]; then

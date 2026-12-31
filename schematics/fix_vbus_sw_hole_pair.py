@@ -3,7 +3,7 @@
 APPLIED. This is a record, not a step: it is not in route_pipeline.sh and a
 re-route discards its copper. It requires all four targets to match to
 1e-4 mm and exits 2 with "REFUSING:" otherwise, so a re-run refuses. It
-hard-codes an absolute path to this checkout.
+uses the board next to this script.
 
 The pair: a via at (104.600, 58.250) and the autorouter via at
 (104.816, 58.0161), centres 0.3184 mm apart with 0.30 mm drills, leaving
@@ -20,10 +20,12 @@ Run:  <kicad python> schematics/fix_vbus_sw_hole_pair.py [--inject-<n>]
       then schematics/restore_qreg_pro.py, then DRC.
 """
 import sys, math
+from pathlib import Path
+
 import pcbnew
 
 MM = 1e6
-BOARD = 'schematics/qreg.kicad_pcb'
+BOARD = str(Path(__file__).resolve().with_name('qreg.kicad_pcb'))
 KEEP = (104.816, 58.0161)     # pre-existing via, survives
 DROP = (104.600, 58.250)      # via added by add_vbus_efuse.py, removed
 NET  = 'VBUS_SW'

@@ -26,9 +26,11 @@ Exits non-zero on any finding.
 import re
 import sys
 
+from pathlib import Path
+
 import pcbnew
 
-BOARD = 'schematics/qreg.kicad_pcb'
+BOARD = str(Path(__file__).resolve().with_name('qreg.kicad_pcb'))
 OX, OY = 40.0, 40.0
 
 # Must match qreg.kicad_dru rule 1 (and 1b/1c, which use the same list): the

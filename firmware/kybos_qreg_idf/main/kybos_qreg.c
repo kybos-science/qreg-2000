@@ -3,7 +3,7 @@
 //
 // Kybos QREG — dual-channel avalanche random event generator, ESP-IDF build.
 //
-// The product firmware. Four build profiles: reva | revb | bench | benchpins.
+// The product firmware. Build profiles: reva | revb | server | bench | benchpins.
 //
 // Hardware: TWO independent avalanche noise channels, each: noise source ->
 // band-pass amp -> comparator with self-tracking RC reference -> digital bit

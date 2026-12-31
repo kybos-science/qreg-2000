@@ -2,7 +2,7 @@
 
 HISTORICAL - this generates the rev A BREADBOARD reference circuit
 (kybos_bench.*), not the product board. It is the schematic behind
-docs/bench-guide.html and docs/VALIDATION.md's early stages. It has nothing
+archive/docs/bench-guide.html and docs/VALIDATION.md's early stages. It has nothing
 to do with rev B and does not touch qreg.*.
 
 Authoritative connectivity lives in NETS below (mirrors kybos_bench.net

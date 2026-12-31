@@ -65,11 +65,18 @@ static esp_err_t pca_write(const uint8_t *buf, size_t n) {
 
 static void pca_setup(void) {
   const uint8_t mode[] = {REG_MODE1, MODE1_RUN};
-  // Pip outputs fully on (DC, no PWM carrier), all others off.
+  // Server keeps every LEDOUT disabled, including across lamp tests.
   uint8_t out[5] = {REG_AUTO_INC | REG_LEDOUT0, 0, 0, 0, 0};
+#ifndef KYBOS_DARK
   for (int p = 0; p < PIP_COUNT; p++)
     out[1 + PIP_OUT[p] / 4] |= (uint8_t)(1u << (2 * (PIP_OUT[p] % 4)));
   s_present = pca_write(mode, sizeof(mode)) == ESP_OK && pca_write(out, sizeof(out)) == ESP_OK;
+#else
+  // Clear any state retained by the driver across an MCU-only reset.
+  const uint8_t zero[9] = {REG_AUTO_INC | REG_IREF8};
+  s_present = pca_write(out, sizeof(out)) == ESP_OK &&
+              pca_write(zero, sizeof(zero)) == ESP_OK && pca_write(mode, sizeof(mode)) == ESP_OK;
+#endif
 }
 
 static void ramp_start(pip_t p, uint8_t to, uint32_t ms) {
@@ -109,6 +116,9 @@ void pips_tick(uint32_t now_ms) {
 }
 
 void pips_hold(bool hold) {
+#ifdef KYBOS_DARK
+  hold = true;
+#endif
   if (hold == s_held) return;
   s_held = hold;
   for (int p = 0; p < PIP_COUNT; p++)
@@ -126,6 +136,9 @@ static void run_for(uint32_t ms) {
 }
 
 void pips_lamp_test(void) {
+#ifdef KYBOS_DARK
+  return;
+#endif
   const uint8_t clear[] = {REG_MODE2, MODE2_CLRERR};
   uint8_t reg = REG_AUTO_INC | REG_EFLAG2, flags[2] = {0};
 
@@ -174,7 +187,11 @@ void pips_init(void) {
   vTaskDelay(pdMS_TO_TICKS(10));     // the 5 V rail and the driver start up
   pca_setup();
   if (!s_present) ESP_LOGE(TAG, "no LED driver at 0x%02x", PCA_ADDR);
+#ifdef KYBOS_DARK
+  pips_hold(true);
+#else
   pips_lamp_test();
+#endif
 }
 
 #endif  // KYBOS_REV_B

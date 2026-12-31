@@ -1,7 +1,7 @@
 (export
 	(version "E")
 	(design
-		(source "schematics/qreg.kicad_sch")
+		(source "/schematics/qreg.kicad_sch")
 		(date "2026-11-23T22:13:27")
 		(tool "Eeschema 10.0.5")
 		(sheet

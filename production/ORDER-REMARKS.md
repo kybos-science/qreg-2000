@@ -1,4 +1,8 @@
-# Kybos QREG-2000 rev B — order remarks
+# Kybos QREG-2000 rev B — order remarks for Eurocircuits
+
+> **Not the order that was placed.** The boards came from PCBWay, whose note is
+> [`pcbway/ASSEMBLY-NOTES.txt`](pcbway/ASSEMBLY-NOTES.txt). Use this file only to
+> order from Eurocircuits.
 
 Paste the block below into the **Remarks / Special requirements** field of the
 Eurocircuits order, and repeat items 1, 2, 3, 6 and 11 in the covering email — a

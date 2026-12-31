@@ -1,53 +1,40 @@
 # Kybos QREG-2000
 
-**A pocket-sized quantum random event generator.** Two independent avalanche
-noise sources, sampled at 100 kHz, conditioned in firmware, streamed over USB-C
-or Bluetooth LE. Open hardware — board, firmware, enclosure, and the measurement
-record that says it works.
+An open hardware instrument for studying physical randomness. Two avalanche
+noise sources feed an ESP32-C6 sampling at 100 kHz. The QREG-2000 delivers
+conditioned bytes over USB-C or Bluetooth LE.
 
-![The Kybos QREG-2000](docs/img/qreg2000-hero.png)
+![Rev B enclosure rendering](docs/img/qreg2000-hero.png)
 
-> ### Which revision is this? Read this before believing any number below.
->
-> **The design in this repository is rev B.** The board is **96 × 68 mm, four
-> layers**, going to **Eurocircuits**; the enclosure is **107.4 × 79.4 ×
-> 24.60 mm**, split on the board plane. Rev B has **not been fabricated yet**.
->
-> **Every photograph and every entropy measurement here is rev A hardware**
-> (70 × 50 mm, two layers, JLCPCB) — that is real, assembled, and validated,
-> and it is *not* the design you would build today. `docs/VALIDATION.md` says
-> which measurements rev B invalidates and must re-run on new silicon.
->
-> Where any document disagrees with another, the map in
-> **[Repository layout](#repository-layout)** names which one wins.
+**Rev B** is the current design. The four-layer board measures 96 × 68 mm.
+The rendered enclosure measures 107.4 × 79.4 × 24.60 mm. Check the fit gauges
+before committing to a full print. Most of the [validation record](docs/VALIDATION.md)
+comes from Rev A, which used different hardware and conditioning.
 
-## What it actually is
+## Start here
 
-Reverse-bias a zener diode past its breakdown voltage and it avalanches: a
-carrier crossing the junction is accelerated hard enough to knock others loose,
-each of those may knock loose more, and the cascade is stochastic. Whether any
-given carrier ionises is probabilistic — not determined by anything that came
-before it. That randomness is physical, not computed: there is no seed and no
-algorithm behind it.
+| Task | Source | Guide or check |
+|---|---|---|
+| Inspect the electronics | [KiCad 10 project](schematics/qreg.kicad_pro) · [schematic](schematics/qreg.kicad_sch) · [PCB](schematics/qreg.kicad_pcb) | [Board guide](schematics/README.md) |
+| Fabricate and assemble | [PCBWay package](production/pcbway/) · [assembly notes](production/pcbway/ASSEMBLY-NOTES.txt) | [Manufacturing](production/README.md) · [First power-up](docs/BRING-UP.md) |
+| Print the enclosure | [OpenSCAD](enclosure/case.scad) · [STLs](enclosure/stl/) | [Assembly](enclosure/README.md) · [Print profile](docs/print-profile.md) |
+| Build the firmware | [ESP-IDF](firmware/kybos_qreg_idf/main/) | [Firmware guide](firmware/README.md) |
+| Read bytes from a device | [Python tools](host/) | [USB and BLE protocol](docs/PROTOCOL.md) |
+| Reproduce the measurements | [Reference captures](captures/README.md) | [Validation](docs/VALIDATION.md) |
+| Work on the build | [Justfile](Justfile) · [Python dependencies](pyproject.toml) | [Quickstart](#quickstart) · [Repository layout](#repository-layout) |
 
-Being precise about which quantum effect, because this class of device attracts
-the "everything is quantum at the bottom" criticism and it deserves a real
-answer. The diode is an MMSZ5240B, 10 V, biased from the **19.87 V** rail
-(§ below; 17.7 V was rev A's deleted boost rail). Breakdown
-below about 5 V is Zener tunnelling; above about 7 V it is avalanche
-multiplication by impact ionisation. **At 10 V this is an avalanche source, and
-tunnelling contributes essentially nothing.** The randomness is quantum in the
-sense the QRNG literature accepts for electronic sources — discrete carriers,
-stochastic generation, probabilistic ionisation — and it is *not* the stronger
-claim a photonic or vacuum-fluctuation QRNG can make, where one quantum event
-maps to one output bit. Avalanche is chosen because it is far noisier than the
-tunnelling regime, which is quiet enough to make good voltage references and
-poor noise sources.
+## How it works
 
-The QREG-2000 does this **twice, independently**, and XORs the two channels.
-Environmental interference — mains hum, RF, a switching converter — arrives at
-both channels as common mode and cancels. The quantum noise doesn't, because the
-two junctions know nothing about each other.
+Each channel uses a reverse-biased MMSZ5240B diode. At its nominal 10 V
+breakdown voltage, impact ionisation produces avalanche noise. A band-pass
+amplifier and comparator turn the fluctuations into a stream of bits.
+The firmware combines the two streams by XOR and applies von Neumann
+debiasing. A pair of identical samples is discarded. The two possible
+unequal pairs encode opposite bits.
+
+The output depends on the physical circuit. Interference, bias and
+correlations can affect the measurements. We have not isolated the
+quantum contribution from other sources of noise.
 
 ```
 zener avalanche ──▶ band-pass amp ──▶ comparator ──┐
@@ -59,12 +46,9 @@ zener avalanche ──▶ band-pass amp ──▶ comparator ──┘          
                                                       ~25 kbit/s over USB-C or BLE
 ```
 
-**Deliberately no hashing.** A SHA-based whitener makes any source look perfect,
-including a broken one. The conditioning here is a Von Neumann debiaser and
-nothing else. (Rev A also XORs the output with a xorshift PRNG. It [contributed
-nothing measurable](docs/VALIDATION.md) and could mask a dead source, so rev B
-does not have it.) The raw statistics stay inspectable, and comparable with classic REG
-instruments.
+The Rev B path includes no pseudorandom expansion. Rev A applied an
+additional XOR with a xorshift stream, which could [mask a stalled
+source](docs/VALIDATION.md). Both revisions expose raw statistics.
 
 Press the button on the face and the five pips roll like a die. The winning bit
 is a real conditioned bit, diverted from the stream at the moment you let go —
@@ -73,45 +57,33 @@ can prove none were taken.
 
 ## Status
 
-**The first prototype is alive.** Boards fabricated and assembled August 2026,
-firmware running, entropy validated on real hardware over both transports.
+**Rev B is in prototype testing.** The first board tested passed 15 of 15
+self-test checks. Its initial statistical runs scored 16/16 over USB and
+15/16, 16/16 and 16/16 over BLE. These results describe the samples tested.
+See [validation](docs/VALIDATION.md) for the limits of the measurements.
 
-| | rev A — built and measured | rev B — the current design, not yet fabricated |
+| | rev A — first prototype | rev B — the current design |
 |---|---|---|
-| Board | 70 × 50 mm, 2-layer, JLCPCB-assembled | **96 × 68 mm, 4-layer**, chamfered NE corner, ENIG, Eurocircuits |
+| Board | 70 × 50 mm, 2-layer, JLCPCB-assembled | **96 × 68 mm, 4-layer**, chamfered NE corner, ENIG, PCBWay |
 | MCU | ESP32-C6-MINI-1 (RISC-V, native USB + BLE) | unchanged |
-| Output | ~25 kbit/s conditioned — 3,156 B/s at 100 kHz | expected unchanged; **must be re-measured** |
+| Output | ~25 kbit/s conditioned — 3,156 B/s at 100 kHz | ~25 kbit/s, von Neumann only, no PRNG |
 | Avalanche rail | TPS61040 boost, 18 V | **7-stage Dickson charge pump, 19.87 V** — no inductor, no switching near-field |
 | Charger | TP4056 | **MCP73833** |
 | Cell | fitted by the builder | **none supplied**; JST-PH socket only, owner fits their own |
-| Enclosure | 3D printed, 76.6 × 57.4 × 20.7 mm, lid + tub | **107.4 × 79.4 × 24.60 mm**, split on the board plane, 5 printed parts + 2 gauges |
+| Enclosure | 3D printed, 76.6 × 57.4 × 20.7 mm, lid + tub | **107.4 × 79.4 × 24.60 mm**, split on the board plane, 5 printed parts + 3 fit gauges |
 
-## Does it actually produce randomness?
+## Measuring the output
 
-The full record is [`docs/VALIDATION.md`](docs/VALIDATION.md) — every capture,
-every caveat, including two conclusions that were withdrawn once they turned out
-to be wrong.
+The [Rev B USB sample](captures/revb-server-usb.bin) contains 16 separate
+8,192-byte draws from one board running the dark server profile. It passed
+all 16 checks in the project's SP 800-22-based battery. See the
+[capture notes](captures/README.md) for collection details and a replay
+command. This single sample cannot establish entropy or certify the device.
 
-Headline: **16/16 pass** on a NIST SP 800-22-style battery, on the product board,
-over USB and over BLE, on battery, with the radio actively transmitting.
-
-The part worth reading is the caveat, because it applies to every RNG project
-that publishes a NIST table: **the battery runs on the conditioned stream, after
-the XOR.** That XOR exists to cancel anything common to both channels — which is
-exactly what interference would be. A perfect score is structurally incapable of
-proving that nothing is coupling in.
-
-So we measured upstream too. A logic analyser on the two raw channel bits, before
-any conditioning, across three power and radio conditions:
-
-- Interval distributions are clean exponentials — a Poisson process, which is
-  what threshold crossings of shot noise should be — with no spike at any
-  converter period.
-- Spectral peaks sit at chance level for the largest of 2²¹ draws.
-- **No frequency appears in both channels**, which is the finding that would
-  matter, because common-mode is precisely what the XOR hides.
-
-`host/prexor.py` runs that analysis on any PulseView capture.
+The [validation log](docs/VALIDATION.md) covers earlier hardware, including
+the pre-XOR logic analyser measurements and failed controls. Run
+`host/prexor.py` on a PulseView recording to inspect the two channels
+before conditioning.
 
 ## The board
 
@@ -134,65 +106,67 @@ in [`docs/BRING-UP.md`](docs/BRING-UP.md) §4.
 Full schematic: [`docs/img/schematic.svg`](docs/img/schematic.svg) · KiCad 10
 sources in [`schematics/`](schematics/)
 
-> The photographs above are the **rev A** boards, silkscreened **REV G** — a
-> leftover from the design's internal numbering before the rename to rev A.
-> Corrected in rev B. If you see "rev G" in a document or a script docstring,
-> it means rev A.
+> These are renders of rev B. A real rev A board is silkscreened `REV G`, from an
+> older numbering.
 
 ## Quickstart
 
-Everything runs through [`just`](https://github.com/casey/just):
+Install [just](https://github.com/casey/just)
+and [uv](https://docs.astral.sh/uv/). The host tools use Python 3.12.
+The test suite is a Git submodule, so a ZIP download lacks that dependency.
 
 ```sh
-just doctor            # is the bench wired up and talking?
-just flash             # build + upload rev B firmware (`just flash reva` for rev A)
-just watch             # live monitor: bit texture, monobit z, throughput
-just validate          # the gate: capture 500 kB, full NIST battery, verdict
-just validate ble      # same, wirelessly
+git clone --recurse-submodules https://github.com/kybos-science/qreg-2000.git
+cd qreg-2000
+uv sync --locked
+just                   # list the available recipes
+just verify            # run statistical tests on the reference captures
+just replay            # view a recording in the terminal, Ctrl-C to stop
 ```
 
-The firmware is native ESP-IDF, built in a pinned container so the toolchain
-comes from the repository rather than from your machine (`just build`, `just
-flash`; Docker must be running). It was **validated on rev A hardware on
-2026-08-22 (entropy only)**. The rev B profile has not been through that
-validation; see [`docs/BRING-UP.md`](docs/BRING-UP.md) §8 and
-[`docs/FIRMWARE-IDF.md`](docs/FIRMWARE-IDF.md).
+For electrical design checks, first [supply the pinned vendor documents](docs/datasheets/README.md).
 
-No hardware? The reference captures are committed, so the record verifies from a
-bare clone:
+**With a board**, start with [bring-up](docs/BRING-UP.md). Check the device
+selected by `just port` before flashing. A firmware build uses Docker and the
+ESP-IDF image in [Justfile](Justfile). The image uses a release branch tag,
+so record the image digest when reproducing a specific build.
 
 ```sh
-just verify            # re-run the battery on the committed captures
-just replay            # watch a capture through the live monitor
+just doctor            # check tools, USB and the submodule
+just build revb        # compile only
+just flash revb        # build and write the connected Rev B board
+just status            # read health and operating state over USB
+just watch             # view live output
 ```
 
-`just` on its own lists everything — capture, rate sweeps, pre-XOR analysis, STL
-export, printability checks, fab package generation.
+`just validate` and `just validate ble` replace the tracked USB and BLE
+captures respectively. Use [the capture guide](captures/README.md) to
+preserve a generation before recording new measurements.
+
+For CAD work, use KiCad 10 and OpenSCAD. The [Justfile](Justfile) defaults
+to the macOS KiCad bundle. Override `KICAD`, `KPY` (Python with the KiCad
+bindings) and `OPENSCAD` with `just --set NAME PATH RECIPE` as needed.
 
 ## Building one
 
-[`production/`](production/) holds the complete **Eurocircuits** order package
-for rev B: gerbers, two separate drill programmes (the switch holes must come
-back unplated), both BOMs, the placement file, and a walkthrough covering the
-traps — which service to pick, why the module overhangs the board edge, and
-which parts have no reliable rotation data and must be checked by eye before
-approving placement. **Everything in that directory except its two `.md` files
-is generated by `just fab` — never hand-edit it.**
+[`production/pcbway/`](production/pcbway/) is the package the boards were ordered
+with: gerbers, parts list, placement file and the note to the assembler. Packages
+for Eurocircuits and JLCPCB sit beside it as alternatives, and
+[`production/README.md`](production/README.md) explains the traps they share.
+**Everything there is generated except the notes — never hand-edit it.**
 
 When the boards come back, [`docs/BRING-UP.md`](docs/BRING-UP.md) is what to do
 next: what to inspect before applying power, the rail checks in a safe order,
 the two first-article measurements, and flashing the right firmware profile. It
 stops where `docs/VALIDATION.md` starts.
 
-[`docs/sourcing.md`](docs/sourcing.md) covers everything that isn't the PCB, at
-some length — **but it is a rev A document and its cell and enclosure numbers no
-longer apply; read its banner first**. because most of it is judgement rather than part numbers: telling
-JST connector families apart, why every LiPo cell must be metered before first
-plug-in (four have arrived here reversed, including from the one listing that
-named its mating connector explicitly), and which conductive-tape claims mean
-what.
+**Measure every cell's polarity before you plug it in.** Four have arrived here
+reversed, two of them from a listing that named its connector. How to tell the
+connector families apart is in the rev A notes,
+[`archive/docs/sourcing.md`](archive/docs/sourcing.md); its cell and case
+dimensions do not apply to rev B.
 
-[`enclosure/`](enclosure/) is parametric OpenSCAD — five printed parts plus two
+[`enclosure/`](enclosure/) is parametric OpenSCAD — five printed parts plus three
 fit gauges, no supports, and a two-colour scheme made entirely of filament swaps at named
 print heights. How to print it: [`docs/print-profile.md`](docs/print-profile.md).
 
@@ -211,9 +185,7 @@ its most expensive days:
 | ⚙️ **GENERATED** | **never hand-edit.** A command rebuilds it; your edit will be silently overwritten |
 | 📜 **RECORD** | a past decision, kept on purpose. Read it for *why*, never as *what to do now* |
 
-### The five documents that win an argument
-
-If two files disagree, these are the ones that are right:
+### Design references
 
 | Question | Source of truth |
 |---|---|
@@ -221,24 +193,24 @@ If two files disagree, these are the ones that are right:
 | Where can the enclosure put things? | [`docs/REVB-INTERFACE.md`](docs/REVB-INTERFACE.md) — every number measured from the board by script |
 | Why is the case shaped like this? | [`enclosure/SPEC.md`](enclosure/SPEC.md) |
 | How do I print it? | [`docs/print-profile.md`](docs/print-profile.md) |
-| Can we legally sell it? | [`docs/EU-COMPLIANCE.md`](docs/EU-COMPLIANCE.md) |
+| What compliance work remains? | [`docs/EU-COMPLIANCE.md`](docs/EU-COMPLIANCE.md) |
 
 ### Directories
 
 | Path | | Contents |
 |---|---|---|
 | `schematics/` | 🟢⚙️ | KiCad 10 board and schematic — **the board file is the source of truth for the design**. Also the generators, the audits, and the routing pipeline. See the warning below |
-| `firmware/` | 🟢 | `kybos_qreg_idf/` is the firmware: native ESP-IDF, profiles `revb` (default) / `reva` / `bench` / `benchpins` |
+| `firmware/` | 🟢 | `kybos_qreg_idf/` is the firmware: native ESP-IDF, profiles `revb` (just default) / `server` / `reva` / `bench` / `benchpins` |
 | `host/` | 🟢 | Bench tools: `validate.py` (the gate), `capture.py`, `monitor.py`, `prexor.py`, `stlcheck.py` |
 | `enclosure/` | 🟢 | `case.scad` is the geometry, `SPEC.md` argues it interface by interface |
 | `enclosure/stl/` | ⚙️ | Rebuilt by `just stl` from `case.scad` |
 | `enclosure/img/` | ⚙️ | Rebuilt by `./render_views.sh` |
 | `enclosure/occupants.scad` | ⚙️ | Rebuilt by `just occupants` **from the board** — this is how the case learns where the parts are |
-| `enclosure/concepts/` | 📜 | The rev A drawing-board pass. Historical |
-| `production/` | ⚙️ | The Eurocircuits package, all of it rebuilt by `just fab`. **The only hand-written files are `README.md` and `ORDER-REMARKS.md`** |
-| `docs/` | mixed | See the table below — this is where the stale documents live |
-| `docs/datasheets/` | 🟢 | Pinned PDFs; the design tests hash them so a swapped datasheet fails a test |
-| `docs/img/` | ⚙️ | `schematic.svg`, `revb-floorplan.svg`, `revb-placement.svg` are plotted from the board. The product photos are rev A |
+| `production/` | ⚙️ | Fabrication packages. **`pcbway/` is the one that was ordered.** `README.md`, `ORDER-REMARKS.md` and `pcbway/ASSEMBLY-NOTES.txt` are hand-written |
+| `docs/` | mixed | See the table below |
+| `docs/datasheets/` | 🟢 | [Manufacturer document manifest and setup](docs/datasheets/README.md) for the electrical design tests |
+| `docs/img/` | ⚙️ | `schematic.svg`, `revb-floorplan.svg`, `revb-placement.svg` are plotted from the board. `pcb-*.png` and `qreg2000-*.png` are renders of rev B |
+| `archive/` | 📜 | Rev A documents, closed reviews and early concepts. Never build from these |
 | `captures/` | 🟢📜 | `usb.bin`/`ble.bin` are living files overwritten by each validation run; anything named after a hardware generation is a frozen archive |
 | `brand/` | 🟢 | Marks, fonts, palette. Separately licensed — see its README |
 | `tools/` | 🟢 | Blender render pipeline for marketing images |
@@ -250,30 +222,18 @@ If two files disagree, these are the ones that are right:
 
 | File | | Note |
 |---|---|---|
-| `docs/EU-COMPLIANCE.md` | 🟢 | **The compliance document of record.** Supersedes `QREG-2000-USB.md` |
+| `docs/EU-COMPLIANCE.md` | 🟢 | Compliance planning and remaining checks |
 | `docs/REVB-INTERFACE.md` | 🟢 | Board → enclosure contract. Beats `SPEC.md` on any board number |
 | `docs/print-profile.md` | 🟢 | How to print rev B |
 | `docs/BRING-UP.md` | 🟢 | **How to power a new rev B board for the first time without destroying it.** Sits between the fab package and `VALIDATION.md` |
 | `docs/VALIDATION.md` | 🟢📜 | The measurement record. Rev A silicon; its own final section lists what rev B invalidates |
-| `docs/SW3-SOURCING.md` | 🟢 | Why the keyswitch is consigned, not blocked |
+| `docs/SW3-SOURCING.md` | 🟢 | Why the keyswitch is a Kailh Choc, and how it is fitted |
 | `docs/DESIGN-TESTS-REVIEW.md` | 🟢 | Beats `DESIGN-TESTS.md` where they differ |
 | `docs/HEALTH-TESTS.md` | 🟢 | Specification only — **no code has been written** |
-| `docs/PCB-REVIEW-2026-08-29-ADVERSARIAL.md` | 🟢 | Open review findings |
-| `docs/PRE-FAB-REVIEW.md` | 🟢 | Cold pre-fab review of the board and the gerbers, 2026-08-29 |
 | `enclosure/SPEC.md`, `enclosure/README.md` | 🟢 | Rev B case: why, and how to print and assemble |
 | `enclosure/print-profiles/*.json` | 🟢 | Slicer profiles, **untested** — `print-profile.md` is canon |
 | `docs/DESIGN.md` | 📜 | Rev A design language. Partly superseded; `SPEC.md` wins |
-| `docs/QREG-2000-USB.md` | 📜 | Rev A radio-free premise, abandoned. `EU-COMPLIANCE.md` wins |
-| `docs/REV-B-BRIEF.md` | 📜 | The proposal that started rev B. `SPEC.md`/`REVB-INTERFACE.md` are the outcome |
 | `docs/DESIGN-TESTS.md` | 📜 | Superseded in part by its review |
-| `docs/print-brief.md` | 📜 | A signpost only — points at `print-profile.md` |
-| `docs/print-brief-revA.md` | 📜 | ⛔ **Do not print from this.** Rev A |
-| `enclosure/SPEC-revA.md`, `enclosure/FIT-TEST.md` | 📜 | Rev A case and its first-article fit test — the reason rev B exists |
-| `docs/sourcing.md` | 📜 | Rev A parts and cell. Banner-marked |
-| `docs/bench-guide.html` | 📜 | The rev A breadboard tutorial |
-| `docs/rework-bias-resistor.md` | 📜 | A rev A bench experiment, on rev A coordinates |
-| `docs/battery-rfq.md`, `docs/battery-jauch-enquiry.md` | 📜 | ⛔ **Do not send.** Rev B ships no cell |
-| `docs/firmware-platform-notes.md` | 📜 | 2026-08-15 research note; its conclusion was later overtaken |
 | `docs/FIRMWARE-IDF.md` | 📜🟢 | Written for rev A; the rev B profile is described in `BRING-UP.md` §8 |
 
 ### ⚠️ Scripts in `schematics/` that rewrite the board
@@ -298,6 +258,10 @@ Safe to run any time: everything named `audit_*`, `test_*`, `verify_*`, and
 - **Firmware & host software** — [Apache-2.0](LICENSES/Apache-2.0.txt)
 - **Documentation** — [CC-BY 4.0](LICENSES/CC-BY-4.0.txt)
 
+These licenses cover original project contributions. Third-party material,
+including [fonts](brand/fonts/licenses/), manufacturer datasheets and the
+[randomness test suite](.gitmodules), retains its own terms.
+
 **The Kybos name and marks are not licensed as source identifiers.** Build the
 design freely; derived or cloned products need their own name and logo. See
 [`brand/README.md`](brand/README.md).
@@ -310,7 +274,7 @@ anything.** The board has **no over-discharge cut-off of its own**, so a
 *protected* cell is mandatory, and polarity must be measured before the first
 plug-in: four cells have arrived here with mirrored pin assignments in
 identical PH 2.0 housings, including two from the one listing that named its
-mating housing explicitly. See [`docs/sourcing.md`](docs/sourcing.md) and
+mating housing explicitly. See [`archive/docs/sourcing.md`](archive/docs/sourcing.md) and
 [`enclosure/SPEC.md`](enclosure/SPEC.md) §8.
 
 Rev B moves both of those from warnings into hardware — a reverse-polarity

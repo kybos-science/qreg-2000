@@ -2,9 +2,8 @@
 
 **Source of truth for the enclosure.** Every number here is measured from
 `schematics/qreg.kicad_pcb` by `schematics/audit_floorplan.py`, not typed by
-hand. If this file and `enclosure/SPEC.md`, `enclosure/FIT-TEST.md` or
-`docs/REV-B-BRIEF.md` disagree, **this file is right and those are stale** —
-see §9 for the specific contradictions.
+hand. Where `enclosure/SPEC.md` disagrees on a board number, **this file is
+right**; on a case dimension, `SPEC.md` is.
 
 Status: **re-floorplanned for the centred die (2026-08-28), routing
 COMPLETE, verification bar GREEN** (`just pcb-verify`, exit 0, at
@@ -45,13 +44,13 @@ the coordinate frame every number in this document uses.
 | NE chamfer legs | **26.00 × 26.00**, from (70.00, 0) to (96.00, 26.00) | FROZEN |
 | chamfer edge length | 36.77 | FROZEN |
 | copper area | 61.90 cm² (bbox 65.28 cm²) | FROZEN |
-| thickness | 1.55 mm nominal, 4 layers (F.Cu / In1 GND / In2 PWR / B.Cu) | FROZEN |
-| build-up | **Eurocircuits `04-1550-018-035-STD-FR4`** — prepreg 0.36 / core 0.71 / prepreg 0.36 mm, 18 µm outer base foil (plated to ~35 µm), 35 µm inner | FROZEN, read from source 2026-08-28 |
+| thickness | **1.60 mm ±10 %**, 4 layers (F.Cu / In1 GND / In2 PWR / B.Cu) | as ordered from PCBWay |
+| build-up | PCBWay's standard 1.6 mm 4-layer FR4, 1 oz finished outer, 1 oz inner. The board file and the coupling figures in §10 model a 1.55 mm Eurocircuits build (prepreg 0.36 / core 0.71 / prepreg 0.36) | **layer spacing of the delivered boards is not recorded** |
 | outline vertices | (0,0) (70,0) (96,26) (96,68) (0,68) | FROZEN |
 
 **Both chamfer vertices are convex** (135° interior). No inside-corner router
 radius is required — the R1.00 mm rule applies to notches, not to this cut.
-Non-rectangular keeps the board in Eurocircuits' pooled service and rules out
+Non-rectangular rules out
 V-cut, which this board does not use.
 
 ---
@@ -121,7 +120,7 @@ not an ask, and it does not block anything.
 |---|---|---|---|---|
 | USB-C receptacle | J2 | centre **x 53.00**, mating face **1.00 mm proud of y = 0** | NORTH | FROZEN |
 | collapse keyswitch | SW3 | centre **(86.59, 60.00)**, Kailh Choc v1 | through LID | **FROZEN AT A1′ — LANDED IN `qreg.kicad_pcb` 2026-08-28, OWNER-APPROVED.** Was (82.50, 55.00). The owner approved A1′ in its combined form only (*"the button moved is fine if its also moved east, the proportion from the edge is what matters"*) and the same day the keycap ruling (`cap_style = "tight"`) escalated it from approved to **required by the shipping enclosure**: `tight` registers the cap square on the FACE's south-east corner diagonal, and that registration exists only here. The invariant is the keycap's proportion to the face's SE corner, **8.10 : 9.90 = 0.8182**, held to four decimal places by sliding the key along that corner's diagonal at **50.71°** — 5.000 south AND 4.091 east. **The coordinate is derived; it may not be rounded.** `enclosure/SPEC.md` §6.5, §7.6.<br><br>**THE LEAD-TRIM REQUIREMENT IS RETIRED BY THIS MOVE.** It read "trim `SW3`'s leads to ≤ 1.5 mm protrusion before soldering" and it existed because at (82.50, 55.00) pad 2's solder fillet lapped the east rocker's southern terminal wire in plan and cleared it only in z, on a +0.025 mm worst-case stack. **Verified by MEASURING the enclosure's own occupant bodies, not from the grant and not from prose.** Both `occ_rocker()` and `SW3`'s joint boxes were exported to STL and bounded. At the east seat the rocker's terminal blades occupy model **x 90.700–97.200, y 28.800–39.200**; `SW3`'s joints at A1′ occupy **x 88.690–95.890, y 20.200–24.500**. That is **4.30 mm of clear y** (3.90 with SPEC's 0.40 mm fillet) to the nearest blade, and **+2.50 mm** to the southern terminal's wire at 27.40 — against **1.40 mm / 1.00 mm** and **−0.40 mm** respectively at the as-built position. The method reproduces `enclosure/SPEC.md` §6.3a's own published as-built figure (*"clears the nearest terminal blade by 1.00 mm in plan"*) exactly, which is what licenses trusting it. **The joints are nowhere near the terminals in plan, so protrusion depth cannot matter at any value.** Remove the requirement from the assembly drawing.<br><br>⚠ **AND THE GATE IS NOT EVIDENCE FOR THIS, IN EITHER DIRECTION — `gen_occupants.py`'s THT_DROP note says it is, and that claim does not reproduce.** The note reads *"2.8 DOES NOT CLEAR … `internal` reports a 0.21 mm³ collision"*. Re-run at `THT_DROP` 2.8 **and** at an absurd 8.0 mm, at A1′ **and** at the as-built position as a control, `internal` reports `Volumes: 1` — no collision — in all four. Two independent model defects make it blind to this exact pair, and both are the enclosure's to rule on: **(1)** `gen_occupants.py` emits the bare pad box with **no solder fillet**, and the as-built pad 2 box tops out at model y 27.400 against a wire starting at 27.400 — a zero-overlap tangency, so the 0.40 mm the requirement exists to bound is exactly the part that is not modelled; **(2)** in `case.scad`'s `occ_rocker()`, the Ø3.2 heatshrink is drawn with `rotate([90,0,0])`, which extrudes it **back into the rocker body** (model x 97.2–103.7) instead of outward along the terminals (90.7–97.2) — measured, by intersecting `occ_rocker()` with the x ≤ 97.2 slab and finding only blades. The wire that §6.3a names as the controlling body is inside the body it should stand proud of. The trim spec's real support was always §6.3a's tolerance stack, which is arithmetic and is sound; it was never the gate.<br><br>**WHAT THE MOVE COST, ON THE BOARD SIDE. Two new DRC exceptions, both against `H4`, both accepted:** `courtyards_overlap` and `npth_inside_courtyard`, `SW3` ↔ `H4`. The Choc's 15.5 mm courtyard now covers `H4`'s Ø2.2 hole (6.41 mm east, 5.00 mm south of the switch centre — inside the 13.7 mm switch body). **This is legal only because nothing stands at `H4` above the board:** the south-east closure screw came off the board entirely (`enclosure/case.scad`, "FEASIBILITY FINDING"; `holes3 = H1,H2,H3`) and `H4` is a plain support boss in the BASE, under the board — directly under the switch, where finger load wants support anyway. **⚠ IF A SCREW, PILLAR OR INSERT IS EVER RESTORED AT `H4`, A1′ IS DEAD.** Both exceptions are asserted BY SHAPE (the pair, not the count) in `just pcb-verify` and in `audit_floorplan.py`'s `OVERLAP_EXC`, and both were fault-injection verified in the catch AND the miss direction on 2026-08-28.<br><br>**The 0.25 mm south margin — what it is and what it is not.** `SW3`'s courtyard reaches board y 67.75 against a 68.00 outline. **KiCad has no courtyard-to-board-edge rule at all**, so DRC is silent on it; the 0.30 mm floor it breaches is `audit_floorplan.py`'s own mechanical floor, and it is breached by 0.05 mm. What the fab and the assembler actually see, measured to the SOUTH edge (the tight one): nearest `SW3` copper or hole **6.28 mm** (the Ø3.45 centre boss hole), `F.SilkS` box **0.40 mm**, and the switch BODY (`F.Fab`, 15 × 15) **0.50 mm nominal / 0.30 mm at the ±0.20 outline tolerance** — so the body never overhangs the routed edge at any tolerance in the stack. East, for completeness: copper 2.96 mm, silk 1.81 mm, courtyard 1.66 mm. The one thing that does cross the outline is `Dwgs.User` (±8.5, the 1u keycap envelope) at 0.50 mm past the south edge — that layer is documentation, is not in the gerber set, and the cap itself lives in the lid. Recorded as `EDGE_EXC = {'SW3': 0.25}`, which asserts the value in BOTH directions: the audit fails if the margin degrades to 0.20 **and** if it improves to 0.35, because an exception that no longer describes the board is a stale claim. East is **1.66 mm** and is not tight.<br><br>⚠ **MOVING SW3 AGAIN INVALIDATES THE ROCKER SEAT.** The seat was re-derived for this position and holds: window **32.50–34.40**, seat at **34.0**, 1.40 mm to `H3`'s boss and 2.50 mm to the nearest pad fillet — and that 2.50 mm is what retires the trim spec, so the seat may not drift south. Note also that A1′ cost the `"se"` south-wall fallback seat (`enclosure/SPEC.md` §6.5) |
-| collapse keycap | — | **22.0 × 20.0 mm** (`cap_style = "tight"`), registered on the FACE's south-east corner, **not** centred on `SW3` | through LID | PROVISIONAL (printed part). **The old entry here — "17.5 × 16.5 centred on SW3 → x 73.75–91.25, y 46.75–63.25" — was derived from `SW3` at (82.50, 55.00) and is withdrawn; it was stale in two ways at once, in the cap size and in the switch position.** The cap's size and registration are the enclosure's to own (`enclosure/SPEC.md` §7.6); what the board owes it is the switch centre in §3, and that is now A1′ |
+| collapse keycap | — | **24.6 mm square** (`cap_style = "tight"`), registered on the FACE's south-east corner, **not** centred on `SW3` | through LID | the case's to own: `enclosure/SPEC.md` §7.6. The board owes it the switch centre above |
 | cell connector | J3 | (34.00, 60.50), S2B-PH-SM4-TB, side entry | internal | FROZEN |
 | rocker pigtail | J4 | (68.00, 60.50), S2B-PH-SM4-TB, side entry | internal → wall-mounted rocker on wires | **FROZEN** |
 | power rocker | — | **RS601HL, panel-mounted in a wall, wired to J4** — not board-mounted | **EAST wall, model y 34.0** — owner ruling 2026-08-28, `enclosure/SPEC.md` §6.3 | **FROZEN — owner-ruled, treat as a fixed input like U1.** The wall is now settled too: **east**. **This WITHDRAWS enclosure asks A2 and A3** — J4 stays FROZEN at (68, 60.5) and BZ1 stays as built at (32, 60). ⚠ The seat's clearances are the tightest in the design and are measured against `SW3` and `H3` — see the notes on those rows |
@@ -210,52 +209,22 @@ east air) gave 104.95 for an **88 mm** board. **The antenna no longer buys
 case width**, so a 96 mm board now costs about what an 88 mm board did.
 A7 (105 × 74) is not reachable and is no longer being chased.
 
-### The rocker's depth — RESOLVED, and it costs nothing
+### The rocker's depth
 
-**An earlier version of this section claimed the rocker was 3.3 mm short and
-proposed growing D to ~83. That comparison was wrong and is withdrawn.**
-
-It measured the rocker's ~12 mm inward projection against the **horizontal**
-gap between the board's south edge and the south wall (8.70 mm). That budget
-does not apply to this part. `enclosure/SPEC.md` §6.2 says so directly:
-
-> "Body + terminals occupy model y 0–14.0 **under the board**; the battery
-> pocket's south rib starts at y 15.1 → **1.1 mm clear**."
-
-The rocker never sat at board level. Its cut-out is in the **bay band**, at
-z 3.2–12.4, and its depth runs *beneath* the board, where the only thing it
-must clear is the **cell pocket** — not the board edge.
-
-**So D stays 79.4.** The one real requirement transfers to the cell: over the
-rocker's 13.2 mm width, the cell must stop ~3.3 mm short of the board's south
-edge — which is exactly the 1.1 mm-clear rib rev A already had.
-
-**And the bay is a capacity dividend, not a cost.** `bay_h` is 10.8 mm
-*because of the rocker's 9.00 mm body*, not because of the cell (SPEC §11:
-"It is the KCD11's 8.8 mm body plus the 3.16 mm bevel shoulder" — note that
-part name is itself stale; see §9). A 6 mm cell would need 6.4. So **any cell
-up to ~10 mm rides free**, and any proposal to grow H "for a larger cell" is
-buying something the rocker already paid for.
-
-**The only genuinely soft term in the height stack is headroom** (7.25 mm —
-mated JST plug 5.75 + 1.50 wire dressing). A lower-profile connector, or
-dressing the wires laterally into the raceway instead of vertically, is where
-2–3 mm lives. Floor and lid give another 0.8 mm at some stiffness cost.
+The RS601HL sits in the **east wall, under the board**: 16.70 mm deep behind its
+bezel's face and 9.00 mm tall. It clears the board's underside by 0.43 mm and
+costs no width. `enclosure/SPEC.md` §6.
 
 ### Height stack, term by term
 
-| term | mm | status |
-|---|---|---|
-| floor | 1.60 | FROZEN (3 perimeters at 0.4 + skin) |
-| cell bay | **max(cell thickness + 0.50, rocker body reach)** | PROVISIONAL — cell not chosen; **the RS601HL is 8.8 mm tall and intrudes ~12 mm behind its wall**, so it may well set this term rather than the cell |
-| board | 1.55 | FROZEN |
-| top-side headroom | **7.25** | PROVISIONAL — driven by the mated JST plug (5.75) + 1.50 wire dressing at J3/J4, not by the Choc body (5.00) or USB-C (3.16) |
-| lid | 1.20 | FROZEN |
-| **H** | **11.60 + cell bay** (= 18.10 at a 6.0 mm cell) | PROVISIONAL |
-
-The keycap passes **through** the lid and does not enter the headroom term.
-Rev A's failure was 0.10 mm over the mated JST plugs; 1.50 mm of dressing is
-the correction and it is the term to attack if H must come down.
+| term | mm |
+|---|---|
+| floor | 1.60 |
+| bay under the board | 11.10 — set by the 9.00 mm rocker and the bevel under it. An 8.0 mm cell fits |
+| board | 1.60 |
+| air above the board | 8.70 |
+| face plate | 1.60 |
+| **H** | **24.60** (27.00 over the pips) |
 
 ### Collapse key as the eye reads it
 
@@ -398,7 +367,7 @@ firmware requirements found during board design are the ones that get lost.
 | **F3** | **Clock the pump from MCPWM at `RC_FAST_CLK ÷ 27` = 648.15 kHz**, complementary pair, and never from a crystal-derived clock. The ESP-IDF MCPWM driver does not offer this source on the C6; the silicon does (`PCR.pwm_clk_conf.pwm_clkm_sel` = 3, FOSC). | The RC's drift is the mechanism, not a defect: no divider keeps all 20 harmonics above 3 kHz against the 100 kHz sampler across ±5 % drift, so the goal is that no harmonic *parks*. A crystal-locked pump would park one. 1.000 MHz and 250 kHz alias to exactly DC. |
 | **F4** | **Stopping the MCPWM output is the pump's only OFF.** There is no enable pin; `HV_EN` and R30 are deleted with the boost. | The rail decays through R2/R14 (1.24 MΩ) into C1. Firmware must not assume a hardware disable exists. |
 | **F5** | **The pips must be silent-capable during acquisition**, i.e. it must be possible to hold all channels static. | Unchanged in intent from rev A, but now load-bearing for the analogue rail rather than only for the piezo. |
-| **F7** | **The piezo must be silent during acquisition.** Do not sound `BZ1` while a capture is running. | `BZ1` sits at board (32, 60), ~30 mm from the avalanche chains, and it stays there — enclosure ask **A3** was withdrawn by the east rocker ruling and its EMI half went with it (`enclosure/SPEC.md` §11.2). The part contributes no magnetic near-field (passive piezoelectric, no coil, no magnet — that is why it is 12 mm and not Ø9), so what remains is its **drive current spike**, and the element is externally driven, which makes that a scheduling question. **Nobody has measured a 4 kHz acoustic source at 30 mm against this front end.** Until someone does, this requirement is the mitigation. Same shape as F5. |
+| **F7** | **The piezo must be silent during acquisition.** Do not sound `BZ1` while a capture is running. | `BZ1` sits at board (32, 60), ~30 mm from the avalanche chains, and it stays there — enclosure ask **A3** was withdrawn by the east rocker ruling and its EMI half went with it (`enclosure/SPEC.md` §8). The part contributes no magnetic near-field (passive piezoelectric, no coil, no magnet — that is why it is 12 mm and not Ø9), so what remains is its **drive current spike**, and the element is externally driven, which makes that a scheduling question. **Nobody has measured a 4 kHz acoustic source at 30 mm against this front end.** Until someone does, this requirement is the mitigation. Same shape as F5. |
 | **F6** | **Discard the first battery-voltage ADC reading after any rail change or pin reconfiguration, or wait ≥ 250 ms.** Sample `IO6` (ADC1_CH6) slowly — do not free-run it at 100 kSPS. | The `R48`/`R49` divider is 1 MΩ/1 MΩ, so the node's Thévenin impedance is **500 kΩ**, and `C27` = 100 nF gives **τ = 50 ms**. 5τ is 250 ms. The 100 nF is not incidental — ESP32-C6 datasheet §5.5 states the ADC characterisation was taken *"with an external 100 nF capacitor connected to the ADC"*, so C27 is what makes a 500 kΩ source legal at all: the SAR sampling capacitor draws its charge from C27, not through the divider. But sampling faster than the node can recharge droops it. Residual error from ADC pin leakage across 500 kΩ is roughly 50 mV referred to the cell (~1 %) — fine for a fuel gauge, **not** for anything that gates safety. |
 
 ## 6c. The front end rejects rail movement by −32.7 dB, by construction
@@ -427,7 +396,7 @@ the rail and therefore moves with it. That is what requirement **F1** is for.
 | interface | tolerance | absorbed by |
 |---|---|---|
 | board outline (routed) | ±0.20 mm | **the board**: the 0.35 mm radiator-root margin and the 0.50 mm pour inset both exceed it |
-| board thickness | 1.55 **±10% (±0.16)** | **the case**: bay height, not a fit dimension |
+| board thickness | 1.60 **±10% (±0.16)** | **the case**: the board hangs from the top shell, so the tolerance goes downward |
 | USB-C receptacle to board edge | ±0.10 placement | **the case**: size the aperture, not the board |
 | USB-C aperture to outer skin | 1.0–1.5 mm | **the case** — this is the pinned dimension; the board cannot help |
 | M2 hole ↔ insert boss | ±0.20 print, Ø2.2 clearance on Ø2.0 | **the board's clearance holes** (0.2 mm of radial slop) |
@@ -441,41 +410,20 @@ the rail and therefore moves with it. That is what requirement **F1** is for.
 
 ## 8. Fabrication conditions that must appear on the order
 
-1. **"Copper up to board edge"** — tick the Extra Copper Features option in the
-   Eurocircuits PCB Configurator and repeat it in the order remarks. 15 of U1's
-   GND pads (36–48, 50, 53) overhang the routed outline by 0.05 mm. This is
-   deliberate and reasoned in `schematics/qreg.kicad_dru` rule 2b; it is the
-   only DRC error class on the board. It rules out V-cut, which costs nothing.
-2. **315° component rotation on U1.** A non-cardinal rotation is a CPL
-   rotation-error class a 0/90 board does not have. Confirm the assembler's
-   CPL convention and check the first-article optically at the module before
-   releasing the run.
-3. Break-routed outline, non-rectangular, pooled service. No inside corners.
+The order that was placed is [`production/pcbway/`](../production/pcbway/), and
+its `ASSEMBLY-NOTES.txt` carries all of these.
+
+1. **Do not clip the 15 `U1` pads that reach the board edge.** They overhang the
+   routed outline by 0.05 mm on purpose (`schematics/qreg.kicad_dru` rule 2b).
+2. **`U1` is placed at 315°.** Check the first article optically at the module.
+3. Break-routed outline, non-rectangular, no V-cut, no inside corners.
 
 ---
 
-## 9. Documents this file supersedes
+## 9. Older documents
 
-Flagged, **not edited** — `enclosure/SPEC.md`, `enclosure/FIT-TEST.md` and
-`docs/REV-B-BRIEF.md` are the enclosure's own documents and their owner
-reconciles them.
-
-| document | stale claim | now |
-|---|---|---|
-| `REV-B-BRIEF.md` §3, §4.1 | board 88 × 60 or 90 × 60 | **96 × 68 chamfered** |
-| `REV-B-BRIEF.md` §3 | "overhang 3.65 → 5.55 mm" off the **east** edge | 5.55 mm cantilever off a **45° chamfer**, radiator inside the bbox |
-| `REV-B-BRIEF.md` §4.1 | `W_min = board + 16.95`; case 105 × 74 = A7 | `W = board + 11.4` = 107.4 × 79.4; A7 unreachable and no longer chased |
-| `REV-B-BRIEF.md` §4.1b | `east_air 4.0` to clear the antenna | not needed — the retreat provides it |
-| `REV-B-BRIEF.md` §4.3 | button-to-antenna 16.5 mm (SE), rev A 15.30 | **30.71 mm** |
-| `enclosure/SPEC.md` §6.3 | 8 mm antenna keep-out | 15 mm metal, ≥3 mm plastic |
-| `enclosure/SPEC.md` L88–96 | board centred in a 76.6 mm shell, 1.8 mm west of centre for antenna clearance | obsolete — no overhang to clear |
-| `enclosure/SPEC.md` §6.3 L285 | insert 18.8 mm, foil 22.5 mm from the antenna | **15.44 mm** and **32.4 mm** |
-| **`REV-B-BRIEF.md` §3, §5** | **"Replace the RS601HL mains rocker" / board-mounted switch through a side-wall slot / "deletes J4"** | **STALE — owner ruled the rocker STAYS.** RS601HL, panel-mounted, on wires, J4 retained. Treat as a fixed input. Do not re-open from the brief |
-| `REV-B-BRIEF.md` §4 | height budget assumes the rocker is gone | the rocker is back and may set the bay height |
-| `enclosure/README.md` | `rocker_fit = 0.2` → 9.2 mm cut-out | over the 9.10 maximum; see §6.5 |
-| `enclosure/SPEC.md` §13.1 mechanism | cap bore, retention flange, plunger, reaction post | deleted — Kailh Choc v1 replaces the whole mechanism |
-| `enclosure/SPEC.md` §5 | light-guide grooves, drop bores, sleeves, arches | deleted — LEDs are under the pips |
-| `case.scad` before 2026-08-28 | `pip_p = 15.40`, `pip_c = (48.00, 37.80)`, `x_off = 5.70` | **RESOLVED 2026-08-28** — the enclosure took the board's numbers (pitch **17**, centre **(50.5, 37.8)**, foil east **39.5**) and granted A8, so `x_off` is now *derived* as `W/2 − pip_c[0]` = 3.20 and the die cannot come off the face centre by editing one number. `enclosure/SPEC.md` §7.2 records the reconciliation; §9 #18–#20 record what re-deriving the plateau caught |
+Documents with rev A or proposal-stage dimensions are in
+[`archive/`](../archive/README.md). None of their numbers apply to this board.
 
 ---
 
@@ -557,8 +505,8 @@ documented fallback, and for an ESD protector's ground pin it is also simply
 the right layout — the shortest possible path to the reference plane.
 
 ⚠ **For the assembler:** `U7.2` is now a **via-in-pad, unfilled**, 0.30 mm
-drill in a 1.32 × 0.60 mm pad. Ask Eurocircuits whether they want it plugged;
-`production/README.md` carries the note.
+drill in a 1.32 × 0.60 mm pad. The PCBWay order asks for it filled and capped
+(`production/pcbway/ASSEMBLY-NOTES.txt` note 3).
 
 **② `U10.24` and `U1.51` — declared, with the proof and the remedy.**
 Both are a **redundant** ground pad on a part grounded several other ways:
@@ -634,16 +582,8 @@ mounting holes and fiducials straight out of `qreg.kicad_pcb`, so there is no
 second copy of the board to go stale and nothing to cross-check. The test that
 guarded the copy (`test_place_matches_board.py`) went with it.
 
-**⑤ Handed to the enclosure owner, not fixed here:
-`gen_occupants.py` `HEIGHTS["SW3"] = 3.5`.** That is rev A's `PTS645SM43`
-tact switch; the Kailh Choc v1 housing stands **5.00 mm** above the PCB, so
-**every enclosure clearance measured over `SW3` is 1.50 mm optimistic — the
-false-pass direction.** `enclosure/SPEC.md` §9 #29 already records it as NOT
-FIXED. It is a one-line change in a generator whose output re-opens every
-`SW3` number in `SPEC.md` §6.5, §7.6.2(c) and §11.1, and `enclosure/` has an
-active owner, so **it is theirs and it is declared here so it cannot fall
-between us.** Nothing on the board side depends on it: the board owes the
-enclosure `SW3`'s centre and that is A1′, unchanged.
+**⑤ The switch's height in the case model.** `gen_occupants.py` carries `SW3` at
+5.50 mm: the 5.00 mm housing plus the 0.50 mm rim round its stem.
 
 **⑦ The `VBUS` eFuse landed the same day, owner-approved.** `U12`
 (`TPS259531DSGR`) plus `C48 C49 R64 R65 R67` at board **(45.2, 17.0)**, and

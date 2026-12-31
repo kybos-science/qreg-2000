@@ -5,16 +5,10 @@
 //   group="cyan"    every surface that ACTUALLY prints Quantum Cyan
 //   group="pips"    the five lit pip lenses, as five DISJOINT solids
 //
-// REWRITTEN 2026-08-28 FOR REV B. The previous version was rev A's and had
-// stopped compiling years of decisions ago -- it called lid(), die_c,
-// PIPS5, deb_cyan, hg_z, KY_X, none of which exist. A marketing file that
-// does not build is worse than no marketing file, because it looks like
-// infrastructure.
-//
 // TWO RULES THIS FILE IS BUILT ON:
 //
 // 1. THE CYAN GROUP IS NOT DRAWN HERE. It calls case.scad's OWN render-only
-//    ink modules -- face_ink(), seam_ink(), cap_ink() -- which are already
+//    ink modules -- face_ink_cyan(), seam_ink(), cap_ink() -- which are already
 //    derived from cut_cyan, z_swap and the type geometry. color() is ignored
 //    by STL export, so they hand over exactly the solids the filament swap
 //    lays down and NOTHING has to be typed twice. If the face type moves,
@@ -37,7 +31,7 @@ group = "base";
 // THE FIVE LIT PIPS, AND WHY THE WEB IS NOT HERE.
 //
 // tile() is ONE translucent part: five shaft-and-crown light pipes joined
-// by a 0.8 mm diagonal web. The web is on the INNER face, behind the skin,
+// by a 0.8 mm diagonal web. The web lies between the face and the plateau
 // and is invisible from outside -- so it is omitted from the render because
 // it cannot be seen, NOT because it does not exist. What it does do is
 // couple light between pips, and that coupling is UNVERIFIED (SPEC 11):
@@ -47,42 +41,19 @@ group = "base";
 // Five disjoint solids, because tools/render.py separates loose parts and
 // keys each one's LED colour off its position on the die. One connected
 // mesh would collapse all five onto a single material.
-module pip_solids() {
-  ph = plat_h;
-  for (p = pips) {
-    bcyl(p, pip_d-0.15, face_t + ph, z_face_in-eps);
-    translate([bx(p[0]), by(p[1]), 0]) {
-      translate([0,0,H+ph-pip_cs])
-        cylinder(d1=pip_d-0.15, d2=pip_crown_d-0.15, h=pip_cs);
-      translate([0,0,H+ph])
-        cylinder(d1=pip_crown_d-0.15, d2=pip_top_d-0.15, h=pip_crown_h);
-    }
-  }
+module pip_solids() for (p = pips) {
+  bcyl(p, pip_d-2*tile_clr, face_t+eps, z_face_in);
+  tile_pip(p);
 }
 
 // Every cyan surface on the object, from the modules that already know
 // where they are. under_ink() is deliberately absent: it is on the
 // underside, no marketing view shows it, and it is 172 loose glyph solids.
 //
-// face_ink_CYAN(), NOT face_ink(). This line was face_ink(), which is
-// type_cyan()'s ink AND type_dark()'s, and the render shades this whole
-// file Quantum Cyan — so the GREEK INSCRIPTION, which is a cut_dark 0.25 mm
-// deboss ABOVE the Z 0.60 filament swap and prints in BODY COLOUR, has been
-// rendering as cyan branding the product does not have. Every marketing
-// frame in enclosure/img/marketing carried it and the owner has been
-// forming opinions about it. Repo error #31.
-//
-// There is no "dark ink" group and there must not be one. The physical
-// truth of that line is a 0.25 mm shadow pocket in black PETG, and
-// black-top.stl already carries the pocket. Adding a near-black slab back
-// into the render would fill 0.17 of the 0.25 and flatter it a second time,
-// more quietly. The honest render of body-colour type is the hole.
-// bevel_ink() is the hairline the swap BACK leaves round the face and the
-// keycap (SPEC 11.12). It is in here because it is REAL -- the product has
-// this line -- and a render that leaves it out is the same class of
-// flattery as #31. Its height stopped being open on 2026-08-29: the owner
-// took the middle of the three, bevel_back = 0.80, so every frame this
-// module lands in now shows the shipping line and not a study.
+// face_ink_CYAN(), NOT face_ink(): the Greek line's floor is above the swap
+// and prints in body colour, so it must never be in the cyan group.
+// bevel_ink() is the 0.20 mm line the swap back leaves round the face and the
+// keycap. The product has it, so the renders have it.
 module cyan_all() { face_ink_cyan(); seam_ink(); cap_ink(); bevel_ink(); }
 
 // THE ROCKER, because an empty switch hole is the most obviously wrong

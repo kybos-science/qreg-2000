@@ -303,7 +303,7 @@ COMPONENTS = {
     # cap, the sense divider and the charger's BAT pin. Anything placed on the
     # connector side of it is still exposed to a reversed cell
     # (docs/EU-COMPLIANCE.md 4.3). Keying is not a substitute: the cells in
-    # docs/sourcing.md arrive with mirrored pin assignments inside
+    # archive/docs/sourcing.md arrive with mirrored pin assignments inside
     # correctly-keyed PH 2.0 housings.
     # DMP2045U-7, a shared line with Q1.
     'Q4':   ('Transistor_FET', 'Q_PMOS_GSD', 'DMP2045U', 'Package_TO_SOT_SMD:SOT-23', 'C459541'),

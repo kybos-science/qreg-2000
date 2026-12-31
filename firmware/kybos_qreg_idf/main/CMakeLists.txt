@@ -9,12 +9,14 @@ if(KYBOS_PROFILE STREQUAL "reva")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE KYBOS_REV_A)
 elseif(KYBOS_PROFILE STREQUAL "revb")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE KYBOS_REV_B)
+elseif(KYBOS_PROFILE STREQUAL "server")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE KYBOS_REV_B KYBOS_DARK)
 elseif(KYBOS_PROFILE STREQUAL "benchpins")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE KYBOS_REV_A KYBOS_BENCH_PINS)
 elseif(KYBOS_PROFILE STREQUAL "bench")
     # no definitions: the plain bench profile is the default feature set
 else()
-    message(FATAL_ERROR "KYBOS_PROFILE must be reva, revb, bench or benchpins (got '${KYBOS_PROFILE}')")
+    message(FATAL_ERROR "KYBOS_PROFILE must be reva, revb, server, bench or benchpins (got '${KYBOS_PROFILE}')")
 endif()
 
 # This firmware's correctness rests on integer widths and on which branch of a

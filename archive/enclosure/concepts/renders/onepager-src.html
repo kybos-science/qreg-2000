@@ -1,0 +1,564 @@
+<title>QREG-2000 — Rev A Enclosure: Locked Design</title>
+<style>
+  /* ---- embedded OFL webfonts (subset, base64) — the locked trio ---- */
+  @font-face{font-family:'Audiowide';src:url(%%FONT_AUDIOWIDE%%) format('truetype')}
+  @font-face{font-family:'Michroma';src:url(%%FONT_MICHROMA%%) format('truetype')}
+  @font-face{font-family:'Jura';src:url(%%FONT_JURA%%) format('truetype')}
+
+  :root{
+    --navy:#0B1526; --panel:#12213A; --panel2:#0E1B30; --line:rgba(79,195,224,.16);
+    --ink:#E9EFF5; --muted:#8FA3B8; --cyan:#4FC3E0; --cyan-dim:#2E8FA8;
+    --copper:#C9793C; --amber:#FFAF3C; --led-r:#FF5F52; --led-g:#4CD97B; --led-b:#5AA9FF;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0; background:var(--navy); color:var(--ink);
+    font:16px/1.6 "Helvetica Neue", Helvetica, Arial, sans-serif}
+  .wrap{max-width:1060px; margin:0 auto; padding:40px 24px 80px}
+  .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
+  .microcaps{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    text-transform:uppercase; letter-spacing:.18em; font-size:.72rem; color:var(--muted)}
+  a{color:var(--cyan)}
+
+  header{margin-bottom:8px}
+  .pips{display:inline-grid; grid-template-columns:repeat(3,10px); grid-template-rows:repeat(3,10px); gap:2px; margin-bottom:18px}
+  .pips i{width:8px;height:8px;border-radius:50%;background:var(--cyan)}
+  .pips i.off{background:transparent}
+  h1{font-size:clamp(1.6rem,4vw,2.5rem); font-weight:700; text-transform:uppercase;
+    letter-spacing:.10em; margin:.2em 0 .25em; text-wrap:balance}
+  .sub{color:var(--muted); max-width:66ch; margin:0 0 22px}
+  .horizon{height:7px; border-radius:2px; margin:6px 0 34px;
+    background:linear-gradient(to bottom,#FDFEFF 0%,#C9D4DE 30%,#8FA1B3 49%,#46586B 51%,#7E93A6 75%,#E6EFF6 100%)}
+
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:20px 22px}
+  .card h3{margin:0 0 10px; font-size:.82rem; text-transform:uppercase; letter-spacing:.16em; color:var(--cyan)}
+  .card p{margin:.35em 0; font-size:.95rem}
+  .card ul{margin:.3em 0 0; padding-left:1.1em; font-size:.95rem}
+  .card li{margin:.3em 0}
+
+  section.concept{margin:0 0 58px}
+  .c-head{display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin-bottom:4px}
+  .c-letter{font-weight:700; font-size:1rem; color:var(--navy); background:var(--cyan);
+    padding:2px 10px; border-radius:3px; letter-spacing:.08em}
+  .c-head h2{margin:0; font-size:1.5rem; text-transform:uppercase; letter-spacing:.12em}
+  .c-tag{color:var(--muted); font-size:.95rem}
+  .dims{margin:6px 0 16px; font-size:.86rem; color:var(--cyan);
+    font-variant-numeric:tabular-nums; letter-spacing:.06em}
+  .renders{display:grid; grid-template-columns:3fr 2fr; gap:12px; margin-bottom:14px}
+  @media(max-width:760px){.renders{grid-template-columns:1fr}}
+  .renders img{width:100%; height:100%; object-fit:cover; border-radius:6px; border:1px solid var(--line); display:block; background:#1a1d22}
+  .rcol{display:grid; gap:12px; grid-template-rows:1fr 1fr}
+  .vargrid3,.vargrid4{display:grid; gap:12px; margin-bottom:14px}
+  .vargrid3{grid-template-columns:repeat(3,1fr)}
+  .vargrid4{grid-template-columns:repeat(4,1fr)}
+  @media(max-width:900px){.vargrid4{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:760px){.vargrid3{grid-template-columns:1fr}}
+  .vargrid3 img,.vargrid4 img{width:100%; height:100%; object-fit:cover;
+    border-radius:6px; border:1px solid var(--line); display:block; background:#1a1d22}
+  figure{margin:0; position:relative}
+  figcaption{position:absolute; left:10px; bottom:8px; font-family:ui-monospace,Menlo,monospace;
+    font-size:.66rem; letter-spacing:.16em; text-transform:uppercase;
+    color:rgba(233,239,245,.85); background:rgba(11,21,38,.72); padding:2px 8px; border-radius:3px}
+  .c-body{display:grid; grid-template-columns:1.15fr 1fr; gap:16px}
+  @media(max-width:760px){.c-body{grid-template-columns:1fr}}
+  .story{font-size:.97rem; margin:0 0 12px}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 0}
+  .chip{font-family:ui-monospace,Menlo,monospace; font-size:.7rem; letter-spacing:.1em;
+    text-transform:uppercase; border:1px solid var(--line); color:var(--muted);
+    padding:3px 10px; border-radius:999px}
+  .chip.cy{color:var(--cyan); border-color:rgba(79,195,224,.4)}
+
+  table{border-collapse:collapse; width:100%; font-size:.88rem; font-variant-numeric:tabular-nums}
+  .tablewrap{overflow-x:auto; border:1px solid var(--line); border-radius:6px; margin:14px 0 18px}
+  th,td{padding:10px 14px; text-align:left; border-bottom:1px solid var(--line); white-space:nowrap}
+  thead th{font-family:ui-monospace,Menlo,monospace; font-size:.68rem; text-transform:uppercase;
+    letter-spacing:.16em; color:var(--muted); background:var(--panel2)}
+  tbody th{font-weight:600; color:var(--cyan); font-size:.8rem; text-transform:uppercase; letter-spacing:.1em}
+  tbody tr:last-child td, tbody tr:last-child th{border-bottom:0}
+
+  .reco{border-left:3px solid var(--cyan); background:var(--panel); border-radius:0 6px 6px 0;
+    padding:22px 26px; margin-bottom:40px}
+  .reco h3{margin:0 0 8px; text-transform:uppercase; letter-spacing:.14em; font-size:.9rem; color:var(--cyan)}
+  .reco p{margin:.5em 0; font-size:.97rem}
+  footer{color:var(--muted); font-size:.78rem; border-top:1px solid var(--line); padding-top:18px}
+
+  /* ---- live face mockup (locked design) ---- */
+  .mockwrap{background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:20px; overflow-x:auto}
+  .mock{--u:8.6px; --cy:#4FC3E0; --deb:#4a4f55; margin:0 auto; width:calc(76.6*var(--u))}
+  .face{position:relative; width:calc(76.6*var(--u)); height:calc(57.4*var(--u));
+    border-radius:calc(3*var(--u));
+    background:linear-gradient(145deg,#2e3136,#191a1d); box-shadow:0 10px 30px rgba(0,0,0,.55)}
+  .bevland{position:absolute; inset:calc(2.2*var(--u)); border-radius:calc(1.2*var(--u));
+    background:#25272b; box-shadow:inset 0 1px 1px rgba(255,255,255,.05)}
+  .deck{position:absolute; inset:calc(2.9*var(--u)); border-radius:calc(0.9*var(--u));
+    background:#1d1f23}
+  .die{position:absolute; width:calc(19*var(--u)); height:calc(19*var(--u));
+    left:calc(27.5*var(--u)); bottom:calc(20.6*var(--u)); border-radius:calc(4*var(--u));
+    background:linear-gradient(160deg,#2b2d33,#222429);
+    box-shadow:0 calc(.5*var(--u)) calc(1.2*var(--u)) rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.07)}
+  .pip{position:absolute; width:calc(3.2*var(--u)); height:calc(3.2*var(--u)); border-radius:50%;
+    transform:translate(-50%,50%)}
+  .pip.off{background:radial-gradient(circle at 38% 32%,#101114,#060708 70%);
+    box-shadow:inset 0 1px 2px rgba(0,0,0,.9), inset 0 -1px 0 rgba(255,255,255,.04)}
+  .pip.r{background:#ff5b4d; box-shadow:0 0 calc(1.2*var(--u)) rgba(255,91,77,.55)}
+  .pip.g{background:#4cd97b; box-shadow:0 0 calc(1.2*var(--u)) rgba(76,217,123,.55)}
+  .pip.b{background:#5aa9ff; box-shadow:0 0 calc(1.6*var(--u)) rgba(90,169,255,.65)}
+  .tl{position:absolute; line-height:1; white-space:nowrap; color:var(--cy); transform:translateY(50%)}
+  .greek{font-family:'Jura'; color:var(--deb)}
+  .mock[data-cyan="mid"] .m-desc{color:var(--deb)}
+  .mock[data-cyan="all"] .greek{color:var(--cy)}
+  .mock[data-cyan="all"] .pip.off{background:radial-gradient(circle at 38% 32%,#3a97ae,#20606f 70%);
+    box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+  .guides{display:none; position:absolute; inset:0; pointer-events:none}
+  .mock[data-guides="on"] .guides{display:block}
+  .gv,.gh{position:absolute; background:rgba(255,120,70,.75)}
+  .gv{width:1px; top:calc(1.5*var(--u)); bottom:calc(1.5*var(--u))}
+  .gh{height:1px; left:calc(1.5*var(--u)); right:calc(1.5*var(--u))}
+  .glabel{position:absolute; font:9px ui-monospace,Menlo,monospace; color:rgba(255,120,70,.95);
+    background:rgba(11,21,38,.8); padding:0 3px; border-radius:2px}
+  .mockbar{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:16px}
+  .mockbar .lbl{font-family:ui-monospace,Menlo,monospace; font-size:.66rem; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--muted); margin-right:2px}
+  .mbtn{font-family:ui-monospace,Menlo,monospace; font-size:.72rem; letter-spacing:.06em;
+    background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:4px;
+    padding:5px 10px; cursor:pointer}
+  .mbtn.on{background:var(--cyan); color:var(--navy); border-color:var(--cyan); font-weight:700}
+  .swapnote{margin-top:12px; font-size:.85rem; color:var(--muted)}
+  .swapnote b{color:var(--cyan)}
+  h2.rule{font-size:1.1rem; text-transform:uppercase; letter-spacing:.16em; margin:0 0 6px}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="pips" aria-hidden="true">
+    <i></i><i class="off"></i><i></i>
+    <i class="off"></i><i></i><i class="off"></i>
+    <i></i><i class="off"></i><i></i>
+  </div>
+  <div class="microcaps">Kybos QREG-2000 · Dual-channel quantum random event generator · Design review · round 6 lock + round 7 feature</div>
+  <h1>Rev A enclosure — locked design + the collapse button</h1>
+  <p class="sub">Every axis is now an owner decision, final: <b>A2</b> under-board stack
+  (76.6 × 57.4 × 18.0), <b>hifi</b> stacked-bevel body with a <b>symmetric bottom</b>,
+  bare die plateau, nothing enclosed. Type is locked: <b>KYBOS and QREG-2000 in
+  Audiowide</b> keyed to opposite margins, the descriptor in <b>Michroma justified across
+  the full grid width</b>, the Greek in <b>Jura</b>. Cyan = <b>policy</b> — depth selects
+  color, one swap per print. Rounds 1–5 live in <span class="mono">CONCEPTS.md</span> and
+  git; this page carries only what ships to engineering.</p>
+  <div class="horizon" aria-hidden="true"></div>
+</header>
+
+<!-- ============================ THE OBJECT ============================ -->
+
+<section class="concept">
+  <div class="c-head"><span class="c-letter">LOCKED</span><h2>Slate — the object</h2>
+    <span class="c-tag">matte black PLA · quantum-cyan layer-swap inlay · no window, no stickers, no port labels</span></div>
+  <div class="dims mono">76.6 × 57.4 × 18.0&nbsp;mm&nbsp;&nbsp;·&nbsp;&nbsp;height = 1.6 floor + 6.4 battery bay (602540 cell) + 1.6 PCB + 6.8 (JST) + 1.6 lid&nbsp;&nbsp;·&nbsp;&nbsp;no board respin</div>
+  <div class="renders">
+    <figure><img src="%%R6_HERO%%" alt="Hero render of the locked design: hifi bevels, die plateau, Audiowide lockup, cyan horizon"><figcaption>hero · the locked design</figcaption></figure>
+    <div class="rcol">
+      <figure><img src="%%R6_FACE%%" alt="Top face, orthographic: die plateau centred, lockup keyed to the margins"><figcaption>face · orthographic</figcaption></figure>
+      <figure><img src="%%R6_EDGE%%" alt="Edge view showing symmetric bevel stack and horizon groove"><figcaption>edge · faceplate-extrusion section</figcaption></figure>
+    </div>
+  </div>
+  <div class="c-body">
+    <p class="story">The die plateau owns the centre — bare, chamfered, its pip quincunx
+    now carrying <b>five</b> firmware LEDs (round-7 respin; semantics below:
+    <span style="color:var(--led-r)">SW&nbsp;0/NO</span> ·
+    <span style="color:var(--led-b)">C&nbsp;STATUS</span> ·
+    <span style="color:#0dd973">NE&nbsp;1/YES</span> ·
+    <span style="color:#e8ecf2">NW&nbsp;power · SE&nbsp;link</span>), every pip a glassy stub.
+    The nameplate is one baseline rail and one justified line; the Greek holds the NE
+    corner. One cyan horizon groove rings the walls at 49&nbsp;% height. Nothing else is
+    on the object — and nothing on it needs explaining away.</p>
+    <div class="chips">
+      <span class="chip cy">body: hifi + symmetric bottom</span>
+      <span class="chip cy">die: bare plateau (locked geometry)</span>
+      <span class="chip cy">cyan: policy — depth selects color</span>
+      <span class="chip">no USB label — no port labels anywhere</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ ROUND 7 — COLLAPSE BUTTON ============================ -->
+
+<section class="concept">
+  <div class="c-head"><span class="c-letter">FEATURE</span><h2>Round 8 — the collapse button, locked: face, front-right</h2>
+    <span class="c-tag">press to collapse · five firmware pips · SE face corner, kissing the margin grid · r6 composition, band compressed</span></div>
+  <div class="dims mono">cap centre (66.6, 10), kisses x = W−5 and y = 5 · switch at board (63.3, 45), verified-empty zone, 12+ mm from radiator · PTS645SM43 320 gf under preloaded printed cap</div>
+  <div class="renders">
+    <figure><img src="%%R8A_FACE%%" alt="Final face: r6 composition with compressed band, QREG-2000 beside the button, Greek NE, NW empty"><figcaption>★ the final face — r6 calm + the button</figcaption></figure>
+    <div class="rcol">
+      <figure><img src="%%R8A_FINGER%%" alt="User's-eye hero with ghost finger on the button"><figcaption>press me · no-brainer affordance (owner)</figcaption></figure>
+      <figure><img src="%%R8A_TWO_PLATEAUS%%" alt="Close-up: the die plateau and the button plateau share one relief language"><figcaption>two plateaus · the little die shows "1", the big die answers</figcaption></figure>
+    </div>
+  </div>
+  <div class="c-body">
+    <p class="story">Owner override after the round-7 wall studies: <i>"the button on the top is
+    saying PRESS ME."</i> The face position is solved against hardware's calibrated map — the NW
+    quadrant stays vetoed (analog sanctuary + shield foil: a thumb would ride the MΩ nodes
+    <i>during the measurement</i>), and the owner's NE sketch died on the H3 clamp-boss pillar at
+    (61.35, 52.45) plus the 8&nbsp;mm antenna rule (module move rejected: zero residual margin,
+    full east-half reroute, kills every fallback). <b>SE front-right passes everything</b>:
+    verified-empty board corner, 12+&nbsp;mm radial clearance, no module move — and it is where the
+    right thumb already rests. The composition is the owner's final call: <b>the r6 calm returns</b>
+    — Greek back in the NE corner, NW empty, die untouched — and the whole blue band scales
+    <b>uniformly by k&nbsp;=&nbsp;52.6/66.6&nbsp;=&nbsp;0.790</b> into the compressed field
+    x&nbsp;=&nbsp;5→57.6: KYBOS 3.791, QREG-2000 1.8955 (<b>half-cap ratio restored</b>,
+    right-keyed to the band edge, ink 35.59→57.60, 9.26&nbsp;mm air = r6's 11.73&nbsp;×&nbsp;k),
+    descriptor 0.8293 at the r6 spacing (uniform scale re-justifies automatically; spans verified
+    by measurement to &lt;10&nbsp;µm). QREG-2000 sits on the button's west flank — the model number
+    naming its own trigger. Print flag: the descriptor's ~0.1&nbsp;mm strokes are below a 0.4&nbsp;mm
+    nozzle; minimum-printable option solved at 1.0&nbsp;/&nbsp;sp&nbsp;0.950 — owner decides on the
+    first plate. The cap is the die's kin: a
+    beveled-square plateau 10→8.2, 45°, 0.9 proud — exactly the die's relief — blank, body-black,
+    one Ø6 concave dish. Concave displays; proud asks. One press: <span style="color:var(--led-r)">red&nbsp;0/NO</span>
+    and <span style="color:#0dd973">emerald&nbsp;1/YES</span> flicker live bits at 40→8&nbsp;Hz, the blue
+    heartbeat holds its breath, one conditioned bit latches the verdict 6&nbsp;s, then the exhale.</p>
+    <div class="renders" style="margin-top:12px">
+      <div class="rcol">
+        <figure><img src="%%R8A_GRID_FACE%%" alt="Face with alignment grid: every corner element keyed to the margin ring"><figcaption>the grid · reflow solved, not hand-waved</figcaption></figure>
+        <figure><img src="%%R8A_HERO%%" alt="Hero three-quarter view of the locked design with face button"><figcaption>hero · the locked object</figcaption></figure>
+      </div>
+      <div class="rcol">
+        <figure><img src="%%R7_STATE_ROLL%%" alt="Face during roll: red and emerald mid-flicker, center dimmed"><figcaption>roll · the contest, heartbeat held</figcaption></figure>
+        <figure><img src="%%R7_STATE_YES%%" alt="Face after latch: emerald solid, everything else quiet"><figcaption>verdict · 1 / YES, solid 6 s then fade</figcaption></figure>
+      </div>
+      <div class="rcol">
+        <figure><img src="%%R8B_FACE%%" alt="Candidate B for the record: NE button and Greek swap, H3-capped at Ø8"><figcaption>B · for the record — H3 pillar caps it at Ø8, no margin</figcaption></figure>
+        <figure><img src="%%R7_PLACE_EAST_HERO%%" alt="Round-7 east wall pick, now the preserved fallback"><figcaption>the road here · r7 wall pick — notch cut at fab, B3F carrier stays a drop-in fallback</figcaption></figure>
+      </div>
+    </div>
+    <h3 style="margin-top:16px">Interaction timing (firmware handoff)</h3>
+    <table class="mono" style="width:100%; border-collapse:collapse; font-size:.78rem">
+      <tr style="text-align:left; color:var(--muted)"><th>phase</th><th>duration</th><th>SW red</th><th>NE emerald</th><th>C blue</th><th>NW/SE white</th></tr>
+      <tr><td>idle</td><td>—</td><td>off</td><td>off</td><td>breathe 4.0 s (2.0 s streaming), 8 % trough, asymmetric exhale</td><td>truthful state</td></tr>
+      <tr><td>roll</td><td>1.0 s</td><td colspan="2">live-bit flicker 40→8 Hz, last frames 4 Hz</td><td>trough hold — holds its breath</td><td>unchanged</td></tr>
+      <tr><td>hold</td><td>6.0 s</td><td>solid if 0</td><td>solid if 1</td><td>trough</td><td>unchanged</td></tr>
+      <tr><td>fade</td><td>1.2 s</td><td colspan="2">exhale to off</td><td>resume breathing</td><td>unchanged</td></tr>
+    </table>
+    <p class="swapnote"><b>Press = instant roll — no hold gate</b> (owner-locked; the rocker
+    handles bag safety); during roll = ignored; during hold/fade = instant re-roll;
+    <b>long-press 3 s = BLE pairing (approved)</b>, SE white blinks feedback. The flicker is
+    raw-stream theater — the latched verdict is <b>one conditioned bit</b> from the validated
+    stack. Streaming is unaffected. NW white: breathe 3 s = charging, solid = full, double-blink
+    = low. SE white: solid = linked, slow blink = advertising. C hard-blinks 4 Hz only on fault.</p>
+    <div class="chips">
+      <span class="chip cy">placement LOCKED: face SE corner, cap kisses x = W−5 / y = 5</span>
+      <span class="chip cy">cap: beveled-square plateau 10→8.2, 0.9 proud — the die's relief</span>
+      <span class="chip cy">switch: PTS645SM43 320 gf (C221880) preloaded · wall B3F carrier = preserved fallback (notch cut at fab)</span>
+      <span class="chip">all five pips glassy — LEDs in the south bank, guides fan north in the lid</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ LIVE FACE ============================ -->
+
+<section class="concept">
+  <div class="c-head"><span class="c-letter">FACE</span><h2>The live face — locked lockup</h2>
+    <span class="c-tag">true proportions · real embedded typefaces · descriptor letter-spacing solved in-browser, same math as the SCAD</span></div>
+  <div class="mockwrap">
+    <div class="mock" id="mock" data-cyan="policy" data-guides="off">
+      <div class="face">
+        <div class="bevland"></div>
+        <div class="deck"></div>
+        <div class="die">
+          <div class="pip off" style="left:calc(5.6*var(--u));  bottom:calc(13.4*var(--u))"></div>
+          <div class="pip r"   style="left:calc(5.6*var(--u));  bottom:calc(5.6*var(--u))"></div>
+          <div class="pip b"   style="left:calc(9.5*var(--u));  bottom:calc(9.5*var(--u))"></div>
+          <div class="pip g"   style="left:calc(13.4*var(--u)); bottom:calc(13.4*var(--u))"></div>
+          <div class="pip off" style="left:calc(13.4*var(--u)); bottom:calc(5.6*var(--u))"></div>
+        </div>
+
+        <div class="tl" data-sp="1.06" style="font-family:'Audiowide';font-size:calc(6.76*var(--u));left:calc(4.5*var(--u));bottom:calc(12.37*var(--u))">KYBOS</div>
+        <div class="tl" data-sp="1.20" style="font-family:'Audiowide';font-size:calc(3.38*var(--u));left:calc(43.56*var(--u));bottom:calc(11.18*var(--u))">QREG-2000</div>
+        <div class="tl m-desc" data-span="66.6" style="font-family:'Michroma';font-size:calc(1.489*var(--u));left:calc(4.86*var(--u));bottom:calc(5.56*var(--u))">DUAL-CHANNEL QUANTUM RANDOM EVENT GENERATOR</div>
+        <div class="tl greek" data-sp="1.25" style="font-size:calc(2.509*var(--u));right:calc(5*var(--u));bottom:calc(51.6*var(--u))">ΑΝΕΡΡΙΦΘΩ ΚΥΒΟΣ</div>
+
+        <div class="guides">
+          <div class="gv" style="left:calc(5*var(--u))"></div>
+          <div class="gv" style="left:calc(71.6*var(--u))"></div>
+          <div class="gv" style="left:calc(27.5*var(--u))"></div>
+          <div class="gv" style="left:calc(46.5*var(--u))"></div>
+          <div class="gh" style="bottom:calc(5*var(--u))"></div>
+          <div class="gh" style="bottom:calc(10*var(--u))"></div>
+          <div class="gh" style="bottom:calc(52.4*var(--u))"></div>
+          <div class="gh" style="bottom:calc(20.6*var(--u))"></div>
+          <div class="gh" style="bottom:calc(39.6*var(--u))"></div>
+          <div class="glabel" style="left:calc(5*var(--u));top:2px">x=5</div>
+          <div class="glabel" style="left:calc(66*var(--u));top:2px">x=W−5</div>
+          <div class="glabel" style="left:2px;bottom:calc(5.2*var(--u))">y=5 · descriptor baseline</div>
+          <div class="glabel" style="left:2px;bottom:calc(10.2*var(--u))">y=10 · lockup baseline</div>
+          <div class="glabel" style="left:2px;bottom:calc(52.6*var(--u))">y=D−5</div>
+        </div>
+      </div>
+
+      <div class="mockbar">
+        <span class="lbl">Cyan</span>
+        <button class="mbtn on" data-k="cyan" data-v="policy">policy</button>
+        <button class="mbtn" data-k="cyan" data-v="mid">mid</button>
+        <button class="mbtn" data-k="cyan" data-v="all">all</button>
+        <span class="lbl" style="margin-left:14px">Guides</span>
+        <button class="mbtn" data-k="guides" data-v="on">on</button>
+        <button class="mbtn on" data-k="guides" data-v="off">off</button>
+      </div>
+      <div class="swapnote" id="swapnote"></div>
+    </div>
+  </div>
+  <script>
+    (function(){
+      var mock=document.getElementById('mock');
+      var notes={
+        policy:"<b>Print cost (locked):</b> lid = ONE filament swap (cyan floors debossed 0.6 mm; the Greek stays dark by being debossed only 0.25 mm — its floor prints before the swap layer, so depth is the color selector). Tub = one swap for the horizon. 2 swaps across 2 prints.",
+        mid:"<b>Print cost:</b> identical to policy — 2 swaps total. The descriptor simply joins the shallow (0.25 mm) dark tier; no extra pause.",
+        all:"<b>Print cost:</b> lid = TWO swaps — the pip wells sit on the raised plateau, so their floors are at a different height than the face graphics when the lid prints face-down. Plus the tub horizon: 3 swaps. Design cost: the two unlit pips read as dead indicators, and the Greek loses its quiet engraved register."};
+      function upd(){document.getElementById('swapnote').innerHTML=notes[mock.dataset.cyan];}
+      mock.querySelectorAll('.mbtn').forEach(function(b){
+        b.addEventListener('click',function(){
+          mock.dataset[b.dataset.k]=b.dataset.v;
+          mock.querySelectorAll('.mbtn[data-k='+b.dataset.k+']').forEach(function(x){x.classList.remove('on')});
+          b.classList.add('on'); upd();
+        });
+      });
+      upd();
+      // tracking fit: sp = multiply natural advances (SCAD spacing); span = absolute ink span in mm
+      function fit(){
+        var u=parseFloat(getComputedStyle(mock).getPropertyValue('--u'));
+        mock.querySelectorAll('.tl[data-sp],.tl[data-span]').forEach(function(el){
+          el.style.letterSpacing='0px'; el.style.marginRight='0px';
+          var w0=el.getBoundingClientRect().width, n=el.textContent.length, ls;
+          if(el.dataset.span) ls=(parseFloat(el.dataset.span)*u-w0)/(n-1);
+          else ls=w0*(parseFloat(el.dataset.sp)-1)/n;
+          el.style.letterSpacing=ls+'px'; el.style.marginRight=(-ls)+'px';
+        });
+      }
+      if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fit); else setTimeout(fit,300);
+    })();
+  </script>
+  <div class="c-body" style="margin-top:14px">
+    <p class="story">This is the same drawing as the SCAD, in the browser: toggle the cyan
+    modes (with their real print cost) and the alignment guides. The lockup no longer
+    switches — it is decided. Parity proof for the numbers below:
+    <span class="mono">r6-grid-face.png</span> in the next section, rendered from
+    <span class="mono">concept-a-r6.scad</span>.</p>
+  </div>
+</section>
+
+<!-- ============================ THE LOCKUP ============================ -->
+
+<section class="concept">
+  <div class="c-head"><span class="c-letter">TYPE</span><h2>The lockup — one face, two masses, one justified line</h2>
+    <span class="c-tag">Audiowide + Audiowide + Michroma + Jura · every number is a datum</span></div>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Element</th><th>Face</th><th>Size (SCAD)</th><th>Spacing</th><th>Baseline y</th><th>Keys to</th><th>Ink span x</th></tr></thead>
+    <tbody>
+      <tr><th>KYBOS</th><td>Audiowide</td><td>4.8 (cap 4.73)</td><td>1.06</td><td>10.0</td><td>left · x = 5</td><td>5.00 → 32.01</td></tr>
+      <tr><th>QREG-2000</th><td>Audiowide</td><td>2.4 (cap 2.37 — exactly ½ KYBOS)</td><td>1.20</td><td>10.0 (shared)</td><td>right · x = W−5</td><td>43.73 → 71.60</td></tr>
+      <tr><th>Descriptor</th><td>Michroma</td><td>1.05 (cap 1.12)</td><td><b>1.1499 — solved</b></td><td>5.0 (on the margin line)</td><td>justified · x = 5 → W−5</td><td>5.00 → 71.60 (66.60)</td></tr>
+      <tr><th>ΑΝΕΡΡΙΦΘΩ ΚΥΒΟΣ</th><td>Jura</td><td>1.7 (cap 1.59)</td><td>1.25</td><td>50.81 (cap line on y = D−5)</td><td>right · x = W−5</td><td>47.10 → 71.60</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="c-body">
+    <div>
+      <p class="story"><b>Size relationship, argued:</b> both marks share one typeface
+      (Audiowide — the Handel-Gothic lineage the owner picked) and one baseline, so the
+      only hierarchy left is mass — and it is exact: the model number's cap height is
+      <b>half</b> the wordmark's (size 2.4 vs 4.8). A shared baseline makes the two read
+      as one instrument rail, not a name with a caption floating near it; halving is the
+      cleanest possible ratio and keeps QREG-2000 a <i>label</i> rather than a competing
+      title. Pushed to opposite margins, the pair gets <b>11.7&nbsp;mm of clear air</b> —
+      the "crammed" complaint answered structurally, not by nudging.</p>
+      <p class="story"><b>The justified descriptor:</b> Michroma is the deliberate second
+      voice (Eurostile-lineage, the brand's canon face), and its line is set like an
+      instrument engraving: letter-spacing <b>solved, not eyeballed</b> — width is linear
+      in tracking (W = A + B·s, coefficients measured from OpenSCAD SVG exports), so
+      s = 1.1499 lands the ink at 66.60&nbsp;mm within 8&nbsp;µm. The line physically
+      draws the south edge of the alignment grid: its baseline <i>is</i> the y = 5 margin.</p>
+    </div>
+    <div class="card">
+      <h3>Voices</h3>
+      <ul>
+        <li><b>Audiowide</b> — the object's name and model: one display voice, two masses.</li>
+        <li><b>Michroma</b> — the instrument descriptor: the brand's Eurostile-lineage
+          face, tracked to the grid.</li>
+        <li><b>Jura</b> — the Greek only: the single face in the set with real Greek;
+          engraved register (dark deboss), never cyan.</li>
+        <li>All three SIL OFL 1.1 — vendored with license texts in
+          <span class="mono">brand/fonts/</span>.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ GRID ============================ -->
+
+<section class="concept">
+  <div class="c-head"><span class="c-letter">GRID</span><h2>Alignment grid — the discipline</h2>
+    <span class="c-tag">5 mm margin ring · toggle "guides" on the mockup to see it live</span></div>
+  <div class="renders" style="grid-template-columns:1fr 1fr">
+    <figure><img src="%%R6_GRID_FACE%%" alt="Face render with alignment grid overlay showing all datums"><figcaption>the grid, rendered from the SCAD</figcaption></figure>
+    <div class="card">
+      <h3>The rules</h3>
+      <ul>
+        <li><b>5 mm margin ring</b> inside the face — every text block keys to it; it
+          clears the step-land frame (inset 2.2–2.9) by 2.1 mm.</li>
+        <li>KYBOS <b>left-keys to x = 5</b>; QREG-2000 <b>right-keys to x = W−5</b>;
+          they share baseline y = 10.</li>
+        <li>The descriptor <b>spans x = 5 → W−5 exactly</b>, baseline on y = 5 — it draws
+          the grid's south edge.</li>
+        <li>Greek <b>right-keys to x = W−5</b>, cap line touching y = D−5 — NE corner,
+          diagonal counterweight to the SW wordmark.</li>
+        <li>The die is an <b>object, not text</b>: board-field centred, owns the middle;
+          nothing keys to it.</li>
+        <li>Nothing else floats: if a mark can't name its datum, it doesn't ship.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 3D DECISIONS ============================ -->
+
+<section class="concept">
+  <div class="c-head"><span class="c-letter">3D</span><h2>The 3D decisions — all locked</h2>
+    <span class="c-tag">switch datum rule · symmetric bevels · USB exemption · the die</span></div>
+  <div class="vargrid4">
+    <figure><img src="%%R6_WALL_SOUTH%%" alt="South elevation: rocker centred on the straight-wall band at z = 9.2"><figcaption>south · rocker on the band, z = 9.2</figcaption></figure>
+    <figure><img src="%%R6_WALL_WEST%%" alt="West elevation: USB-C mouth at board-stack datum, unlabeled"><figcaption>west · USB at board datum, no label</figcaption></figure>
+    <figure><img src="%%R6_EDGE%%" alt="Edge view of the symmetric bevel stack"><figcaption>sym bevels · extruded-faceplate section</figcaption></figure>
+    <figure><img src="%%R6_DIE%%" alt="Die plateau close-up with chamfered edge and quincunx pips"><figcaption>the die · locked, untouchable</figcaption></figure>
+  </div>
+  <div class="c-body">
+    <div>
+      <p class="story"><b>Switch datum rule (locked):</b> free wall features centre on the
+      straight-wall band — the only flat zone between bevels. Sym-bottom band =
+      3.16–15.2&nbsp;mm → rocker centre <b>z = 9.2</b> (KCD11 snap cutout 13.7 × 9.2 in the
+      1.6&nbsp;mm wall: legal, equal flats above and below). <b>USB-C is exempt</b>: its
+      shell centre z = 11.2 is the board stack (1.6 + 6.4 + 1.6 + 1.6), not styling —
+      the mouth keeps the board's datum, and that slight asymmetry is the honest trace of
+      what's inside. <b>No "USB-C" text on the wall — no port labels anywhere</b>: a
+      port that needs a label failed; confirmed deleted from the locked model.</p>
+      <p class="story"><b>Symmetric bottom (locked):</b> mirrored 45° bevel + step land;
+      the section reads as an extruded hi-fi faceplate and the horizon groove sits
+      symmetric. Print truth: all bottom overhangs ≤ 45° → flat, support-free;
+      first layer shrinks to 72.2 × 53.0 (adhesion fine); elephant-foot lands on a
+      visible bevel edge → 0.2&nbsp;mm first-layer chamfer relief in the slicer.</p>
+    </div>
+    <div class="card">
+      <h3>Aesthetics / cost / function</h3>
+      <ul>
+        <li><b>Aesthetics</b>: the band-centred rocker and symmetric section are pure
+          styling wins at zero cost — same print, same part count.</li>
+        <li><b>Cost</b>: 2 filament swaps total across 2 prints (~€5 printed, any
+          service); no paint, no stickers, no post-processing.</li>
+        <li><b>Function</b>: shield architecture unchanged — lid-face copper foil +
+          conductive-foam pads onto TP8/TP9; antenna end stays pigment-only plastic;
+          lid opens for the test-point row (4 × M2 from below).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ OPEN: TOP STEP ============================ -->
+
+<section class="concept">
+  <div class="c-head"><span class="c-letter">OPEN</span><h2>The one open cosmetic question — the top step</h2>
+    <span class="c-tag">"the little indentation on the top bevel — can that be cyan?"</span></div>
+  <div class="renders" style="grid-template-columns:1fr 1fr">
+    <figure><img src="%%R6_STEP_DARK%%" alt="Top corner close-up, step reveal dark (current locked state)"><figcaption>A · step dark — current locked state</figcaption></figure>
+    <figure><img src="%%R6_STEP_CYAN%%" alt="Top corner close-up, step reveal cyan"><figcaption>B · step cyan — same crop, same light</figcaption></figure>
+  </div>
+  <div class="c-body">
+    <div>
+      <p class="story"><b>What's what, first:</b> the body carries exactly <b>one</b> cyan
+      line today — the horizon groove at 49&nbsp;% height, wrapping all four walls (in the
+      hero render it appears twice, front and right, but that's one ring seen wrapping the
+      corner). The "little indentation" is a different feature: the <b>0.26&nbsp;mm step
+      reveal</b> between the wide 45° chamfer and the small top bevel (z = 17.39–17.65).
+      In the locked design it is <b>dark</b> — a shadow gap. It's barely visible in the
+      hero because it's a vertical surface seen nearly edge-on and in self-shadow;
+      cyan there would be visible mostly at oblique angles, as render B shows.</p>
+      <p class="story"><b>Recommendation — keep it dark.</b> Three reasons. (1)&nbsp;Render
+      B re-frames the face: the cyan step draws a closed rectangle around the whole
+      nameplate composition — the "enclosed" framing that was explicitly deleted when
+      <i>none</i> beat <i>box</i> in round 4. (2)&nbsp;The horizon groove is the single
+      sanctioned line on the body (the 49→51&nbsp;% break made physical); a second cyan
+      ring dilutes it into generic glow-trim. (3)&nbsp;A vertical reveal is visible only
+      sometimes — an accent that flickers in and out with viewing angle reads as accident,
+      while a shadow gap at the same place reads as machining. The step's job is depth,
+      not color.</p>
+    </div>
+    <div class="card">
+      <h3>Print cost, honestly</h3>
+      <ul>
+        <li>The lid prints face-down (die plateau on the plate). Print heights: pip wells
+          0.55 · face skin 0.9 · dark-tier floors 1.15 · <b>step reveal 1.25–1.51</b> ·
+          cyan-tier floors 1.5&nbsp;mm.</li>
+        <li><b>A (dark, current)</b>: one lid swap at 1.5&nbsp;mm — the reveal sits just
+          below it and prints dark. <b>1 swap.</b></li>
+        <li><b>B (cyan)</b>: move that same swap down to 1.25&nbsp;mm.
+          <b>Still 1 swap — zero extra cost.</b> Side effect: the top 0.25&nbsp;mm of the
+          deep deboss groove walls also print cyan (reads as a slightly deeper solid
+          inlay; nothing else lives in that band).</li>
+        <li>Both options assume the <b>lid–tub parting line sits at the step</b> (lid =
+          face + small bevel, dropping into the tub). That's what makes one-swap work at
+          all — if the lid carried the wide chamfer too, everything above the swap would
+          print cyan. Fix the parting line at the step in case.scad either way.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="chips" style="margin-top:12px">
+    <span class="chip cy">recommended: A — dark shadow gap</span>
+    <span class="chip">cost is not the argument — both are 1 swap</span>
+    <span class="chip">decision: owner</span>
+  </div>
+</section>
+
+<!-- ============================ PRINT / CMF SPEC ============================ -->
+
+<section class="concept">
+  <div class="c-head"><span class="c-letter">CMF</span><h2>Print &amp; CMF spec</h2>
+    <span class="c-tag">what the print shop and the slicer need to know</span></div>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Item</th><th>Spec</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><th>Material</th><td>matte black PLA (e.g. Polymaker PolyTerra Charcoal)</td><td>tub + lid; lid prints face-down</td></tr>
+      <tr><th>Accent</th><td>Quantum Cyan #4FC3E0 filament</td><td>the one accent — amber/gold only where physically real (LEDs)</td></tr>
+      <tr><th>Deboss, cyan tier</th><td>0.6 mm deep</td><td>KYBOS · QREG-2000 · descriptor — floors print cyan after the swap</td></tr>
+      <tr><th>Deboss, dark tier</th><td>0.25 mm deep</td><td>Greek · pip wells — floors print before the swap, stay dark; <b>depth is the color selector</b></td></tr>
+      <tr><th>Swaps</th><td>lid: 1 (at 0.6 mm) · tub: 1 (horizon floor, 49 % H)</td><td>2 pauses total; ~€0 over base print</td></tr>
+      <tr><th>First layer</th><td>0.2 mm chamfer relief (slicer)</td><td>elephant-foot lands on the visible bottom bevel edge</td></tr>
+      <tr><th>Fonts</th><td>Audiowide · Michroma · Jura</td><td>all SIL OFL 1.1, vendored in <span class="mono">brand/fonts/</span> (+ license texts in <span class="mono">licenses/</span>)</td></tr>
+      <tr><th>Serial</th><td>Birth Byte plate, recessed outline, underside</td><td>KYB-2000-NNNNN · BORN bbb·bbb·bbb — the one sticker, template <span class="mono">brand/kybos-birthbyte.svg</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<!-- ============================ FLAGS + NEXT ============================ -->
+
+<div class="reco">
+  <h3>Engineering flags — carry into the case.scad port</h3>
+  <p><b>Descriptor stroke width:</b> Michroma at the justified size has ~0.10–0.15 mm
+  strokes — below a 0.4 mm nozzle's XY feature size. Options at engineering time: widen
+  the deboss cut with a small 2D offset (+0.10–0.15), print the lid at 0.12 mm layers
+  face-down, or drop the descriptor to the 0.25 mm dark tier if the cyan floor won't
+  resolve. <b>Verify on the first print before locking the swap layer.</b></p>
+  <p><b>Light guides:</b> 25–30 mm clear-filament runs from the three LEDs to the pips
+  need brightness verification on the first build; fallback slides the die toward the
+  charger LEDs (one parameter). <b>JST latch:</b> verify the mated height eats the
+  0.8 mm reserve. <b>Shield:</b> foil-to-TP8/TP9 foam compression set by the lid stack —
+  dimension the pads in the engineering model, not here.</p>
+  <p><b>Next: port to <span class="mono">enclosure/case.scad</span></b> — engineering
+  model with walls, M2 boss stack (holes (3,3)(3,47)(58,2.5)(45,47)), KCD11 snap
+  geometry, USB-C clearance envelope, antenna keep-out, shield foil + foam pads, light
+  guide channels, print tolerances — carrying every number on this page as a named
+  parameter. The massing source of truth until then:
+  <span class="mono">archive/enclosure/concepts/concept-a-r6.scad</span>.</p>
+</div>
+
+<footer>
+  <span class="microcaps">Kybos QREG-2000 · rev A locked design · round 6 · sources in archive/enclosure/concepts/ · private — for design review</span>
+</footer>
+</div>

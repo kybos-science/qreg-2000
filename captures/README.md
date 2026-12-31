@@ -1,8 +1,29 @@
 # Reference captures
 
-The conditioned-output captures behind [`docs/VALIDATION.md`](../docs/VALIDATION.md).
-500 kB each, 100 kHz sampling, one per transport. Committed so every result
-in the record is verifiable from a bare clone:
+All samples in this directory are public test vectors. Never use them
+as secrets.
+
+## Rev B server sample
+
+`revb-server-usb.bin` contains 1,048,576 bits from one Rev B board at
+100 kHz. The local USB bridge returned 16 separate draws of 8,192 bytes
+in order. One additional request after draw 12 returned HTTP 503 with
+no sample. The file is a concatenation of successful draws with gaps
+between them. There were 523,848 ones (49.9580%). All 16 reported
+checks passed at the 0.01 threshold. The two cumulative sums directions
+are separate checks. See [the results](https://kybos.science/#measurements).
+
+SHA-256 `701d9daf3145c68640abf8f9991a16d841664fd613d26cf5f1f3c14c068ae635`
+
+```sh
+uv run host/validate.py --file captures/revb-server-usb.bin
+```
+
+## Earlier captures
+
+The 500 kB recordings below accompany [the validation log](../docs/VALIDATION.md).
+The default USB and BLE files in this release match the Rev A ESP-IDF
+recordings from 2026-08-22.
 
 ```sh
 uv run host/validate.py --file captures/usb.bin --file captures/ble.bin

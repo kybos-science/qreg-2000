@@ -11,8 +11,8 @@ cmake_minimum_required(VERSION 3.16)
 #
 # Profiles differ in compile definitions only, so switching one requires a
 # fullclean (or a separate -B build dir) — `just build` handles that.
-set(KYBOS_PROFILE "reva" CACHE STRING "Board profile: reva | revb | bench | benchpins")
-set_property(CACHE KYBOS_PROFILE PROPERTY STRINGS reva revb bench benchpins)
+set(KYBOS_PROFILE "reva" CACHE STRING "Board profile: reva | revb | server | bench | benchpins")
+set_property(CACHE KYBOS_PROFILE PROPERTY STRINGS reva revb server bench benchpins)
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(kybos_qreg)

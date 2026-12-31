@@ -1,6 +1,17 @@
-# Kybos QREG-2000 **rev B** — Eurocircuits fabrication package
+# Kybos QREG-2000 **rev B** — fabrication packages
 
-**This is the current package.** Everything in this directory is generated from
+> **The boards were ordered from PCBWay, with [`pcbway/`](pcbway/).** Send that
+> folder to reorder; [`pcbway/ASSEMBLY-NOTES.txt`](pcbway/ASSEMBLY-NOTES.txt) is
+> the note to the assembler and it wins over anything below.
+>
+> [`jlcpcb/`](jlcpcb/) is an alternative that arrives three parts short. The rest
+> of this file describes the **Eurocircuits** route, which was not used. It still
+> explains the gerbers, drill files and parts that every route shares. Where it
+> asks for a 1.55 mm board, a wash or a consigned `SW3`, the PCBWay order does not.
+
+---
+
+Everything in this directory is generated from
 `schematics/qreg.kicad_pcb`, which is the source of truth. Rev A's JLCPCB
 package is gone; its one piece of durable history — the antenna defect that
 caused rev B — is preserved in [§9](#9-history-rev-a-and-why-rev-b-exists) and
@@ -631,7 +642,7 @@ nothing on this board. No V-cut: a score line on the north or east edge would
 run through the module.
 
 **Post-assembly clean, not no-clean-and-leave.** The front end has 1 MΩ-class
-bias nodes at ~1.8 µA. `docs/rework-bias-resistor.md` §6 does the arithmetic:
+bias nodes at ~1.8 µA. `archive/docs/rework-bias-resistor.md` §6 does the arithmetic:
 an 8 V drop across a 100 MΩ residue film is **80 nA, about 4% of the bias**.
 That is not a functional failure — the board works, enumerates and streams; the
 output is just wrong, in the one way this product exists to get right. It is
@@ -760,4 +771,4 @@ What rev B does differently:
   root plane — outside Espressif's keep-out, not 1.40 mm inside it.
 
 Rev A's other durable finding, the zener bias resistor rework, lives in
-`docs/rework-bias-resistor.md`.
+`archive/docs/rework-bias-resistor.md`.

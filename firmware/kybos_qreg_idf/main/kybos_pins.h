@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 the Kybos QREG-2000 authors
 // SPDX-License-Identifier: Apache-2.0
 //
-// Board profiles and pin map. Selected by -DKYBOS_PROFILE=reva|revb|bench|benchpins
+// Board profiles and pin map. Selected by -DKYBOS_PROFILE=reva|revb|server|bench|benchpins
 // on the idf.py command line
 // (see main/CMakeLists.txt) and derives the same macros below.
 

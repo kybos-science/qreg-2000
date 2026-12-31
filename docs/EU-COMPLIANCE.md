@@ -2,7 +2,7 @@
 
 **Status:** research-grade analysis, current at **2026-08-25**. Not legal advice. Every load-bearing claim is quoted verbatim with its source in §8 so a Spanish compliance lawyer or test house can verify it quickly and cheaply.
 
-> **This document supersedes `docs/QREG-2000-USB.md` for all compliance purposes.** That file is retained for its reasoning and its citations, which remain good; but it was written for a radio-free USB-only build and several of its conclusions — most importantly §3.3 on RED Article 3(3) — are wrong for rev B. Where the two disagree, this document governs.
+> **This document supersedes `archive/docs/QREG-2000-USB.md` for all compliance purposes.** That file is retained for its reasoning and its citations, which remain good; but it was written for a radio-free USB-only build and several of its conclusions — most importantly §3.3 on RED Article 3(3) — are wrong for rev B. Where the two disagree, this document governs.
 
 Confidence markers are used throughout:
 
@@ -280,7 +280,7 @@ Plain single-material corrugated card, printed not labelled, no plastic, is the 
 **This is "settled" — the cleanest conclusion in this document. It is also fragile, and three things in the repository currently threaten it:**
 
 1. **`README.md` states, under "## Safety": "Contains a rechargeable lithium cell."** This is a direct assertion that we place a battery on the market, in the public repository, in text that has a way of becoming shop-page text. **Rewrite before the listing goes up.**
-2. **`docs/battery-rfq.md` and `docs/battery-jauch-enquiry.md`** are live RFQs to Enix Power Solutions (Gavà), Jauch and Honcell for a custom pack, "for a battery-powered scientific instrument assembled in the EU and sold within the EU". **If these are still live, the no-cell decision has not actually been made.** Kill them or mark them superseded.
+2. **`archive/docs/battery-rfq.md` and `archive/docs/battery-jauch-enquiry.md`** are live RFQs to Enix Power Solutions (Gavà), Jauch and Honcell for a custom pack, "for a battery-powered scientific instrument assembled in the EU and sold within the EU". **If these are still live, the no-cell decision has not actually been made.** Kill them or mark them superseded.
 3. **`enclosure/SPEC.md` §8.1 states "the battery is internal and non-user-serviceable".** If the user fits the cell, the case is by definition user-openable. False as written, and it undercuts §4.
 
 **What would pull the regime back in:** any cell in any box we ship — bundled by us, offered as a "starter kit", or added by a reseller. Then: battery producer registration and EPR **per destination country**, Art. 11 removability, a battery DoC, and lithium transport rules.
@@ -363,7 +363,7 @@ Advertencias de seguridad: [see §4.5]
 
 ### 3.11 RED Article 3(3) cybersecurity — applies to rev B, and does **not** "fall away"
 
-> **⚠ This section supersedes `docs/QREG-2000-USB.md` §3.3.**
+> **⚠ This section supersedes `archive/docs/QREG-2000-USB.md` §3.3.**
 > That paragraph concludes that RED Art. 3(3) and EN 18031 "falls away". **That conclusion is correct only for the radio-free USB-only build it was written for.** It reached that result because dropping the RF silicon takes the product out of RED entirely, and Art. 3(3) is a RED requirement. **Rev B keeps BLE, so Art. 3(3) is live.**
 > Anyone reading §3.3 of that document in a rev B context will draw the wrong conclusion.
 
@@ -501,7 +501,7 @@ Plus, at the file level:
 
 #### 3.11.3 Interaction with the Cyber Resilience Act
 
-> **Note:** `docs/QREG-2000-USB.md` §3.4 covers the CRA for the radio-free scope. Its **dates are correct and carry over unchanged**; what changes for rev B is that the CRA now sits alongside a live RED Art. 3(3) obligation rather than replacing an absent one.
+> **Note:** `archive/docs/QREG-2000-USB.md` §3.4 covers the CRA for the radio-free scope. Its **dates are correct and carry over unchanged**; what changes for rev B is that the CRA now sits alongside a live RED Art. 3(3) obligation rather than replacing an absent one.
 
 **Dates. [VERIFIED]**
 
@@ -686,7 +686,7 @@ A conventional risk assessment, documented, in the technical file. Anchor the me
 
 ### 4.3 Why our answer must be hardware, with the evidence that settles it
 
-**The repository itself contains the finding that decides this section.** `docs/sourcing.md` records **four cells arriving on this bench with mirrored pin assignments in identical PH 2.0 housings** — including two EEMB 562438 cells on 2026-08-20, from the one listing that named its mating housing explicitly ("JST-PHR-02"), which was the whole reason that document preferred it. The document's own conclusion: *"there is no listing you can trust on polarity, including the good ones."*
+**The repository itself contains the finding that decides this section.** `archive/docs/sourcing.md` records **four cells arriving on this bench with mirrored pin assignments in identical PH 2.0 housings** — including two EEMB 562438 cells on 2026-08-20, from the one listing that named its mating housing explicitly ("JST-PHR-02"), which was the whole reason that document preferred it. The document's own conclusion: *"there is no listing you can trust on polarity, including the good ones."*
 
 **We cannot ship a product whose safety depends on a customer catching what caught us four times.** Under the revised PLD from 9 December 2026, "we told the user to buy protected cells" is a defect argument nobody wants to be making about a product where the safe configuration was a documentation instruction rather than a property of the hardware.
 
@@ -814,8 +814,8 @@ A conventional risk assessment, documented, in the technical file. Anchor the me
 
 **Step 3 — information (never a substitute for 1 and 2):**
 
-- **A named cell.** Specify a **part number and an EU seller** in the manual, so the risk assessment is written against a known object rather than "whatever the user plugged in". `docs/sourcing.md` §1 already does this work — EEMB 562438, 500 mAh, protected, JST-PHR-02, with UL and UN 38.3 on the listing. State that **only protected cells matching this specification are compatible.**
-- **Spanish-language instructions** for opening the case, seating the cell, and **measuring polarity before first plug-in** (`docs/sourcing.md` "Measuring a cell before its first plug-in"). This is a GPSR deliverable, not a nicety.
+- **A named cell.** Specify a **part number and an EU seller** in the manual, so the risk assessment is written against a known object rather than "whatever the user plugged in". `archive/docs/sourcing.md` §1 already does this work — EEMB 562438, 500 mAh, protected, JST-PHR-02, with UL and UN 38.3 on the listing. State that **only protected cells matching this specification are compatible.**
+- **Spanish-language instructions** for opening the case, seating the cell, and **measuring polarity before first plug-in** (`archive/docs/sourcing.md` "Measuring a cell before its first plug-in"). This is a GPSR deliverable, not a nicety.
 - Warnings at the point of hazard: on the packaging, in the manual, and **inside the battery bay** where the user is looking when it matters.
 
 ### 4.4 What this means for our documentation
@@ -854,7 +854,7 @@ Because `just gates` returns a real exit code it is CI-usable, which turns this 
 
 > **Status at 2026-08-25 — the gates FAIL, and that is the correct result.** Two rev A defects are open, both found by the physical fit test and both reproduced by the runner: **F6** (rocker terminals against the battery rib, `fitcheck`) and **F5** (J4's solder joints against the rocker body, `internal`). Both are scheduled for rev B. **F5 is deleted by geometry**: `J4` becomes the surface-mount `S2B-PH-SM4-TB`, which has zero through-hole pads, so nothing protrudes below the board to land on the rocker body — the collision becomes impossible rather than merely cleared. *(An earlier version of this line said F5 was deleted by replacing the rocker with a board-mounted switch. That was reversed by owner decision — the panel-mount rocker stays, on wires. Corrected 2026-08-27.)* **No conformity claim rests on rev A mechanics**, exactly as none rests on rev A's antenna keep-out (§7.1). When quoting this section, quote the failing state honestly; a green result on a case the board could not be inserted into is precisely what the predecessor gate produced.
 >
-> **Location: on `main` as of 2026-08-25** (merge commit `1f703c4`). `just gates`, `just occupants`, `enclosure/gen_occupants.py` and `enclosure/FIT-TEST.md` are all present, so the commands above run from a bare clone. Verified by running `just gates` on `main` at that commit: it exits 1 and reports the two failures named above.
+> **Location: on `main` as of 2026-08-25** (merge commit `1f703c4`). `just gates`, `just occupants`, `enclosure/gen_occupants.py` and `archive/enclosure/FIT-TEST.md` are all present, so the commands above run from a bare clone. Verified by running `just gates` on `main` at that commit: it exits 1 and reports the two failures named above.
 >
 > **If this is ever replaced by an archived result rather than a runnable command**, the report must record **what it was run against** — the commit SHA, and ideally a hash of the generated `occupants.scad`. A green report with no provenance is weaker evidence than a red command with it, because the command can always be re-run against a known tree and the report cannot be re-attached to one. A submitted technical file eventually wants both: the command for reproducibility, the dated artefact for the record.
 
@@ -1779,7 +1779,7 @@ The two cheapest per-country additions, and Germany is the largest EU maker mark
 | 1 | **Confirm the radio decision.** Keep BLE, or take the RF silicon off the BOM. Everything downstream depends on it | — | ① |
 | 2 | **Email Lectronz re: PPWR Art. 45(4) written mandate.** Highest leverage available; the founder has already proposed the mechanism | €0 | ① |
 | 3 | **Rewrite `README.md` §Safety** ("Contains a rechargeable lithium cell") and **`enclosure/SPEC.md` §8.1** ("non-user-serviceable") | €0 | ① |
-| 4 | **Kill or supersede `docs/battery-rfq.md` and `docs/battery-jauch-enquiry.md`** | €0 | ① |
+| 4 | **Kill or supersede `archive/docs/battery-rfq.md` and `archive/docs/battery-jauch-enquiry.md`** | €0 | ① |
 | 5 | **Request quotes from Ecolec / Ecotic / ERP España** for RAEE SCRAP membership — the largest unpriced item here | €0 to ask | ① |
 | 6 | **Note 11 Sep 2026** — CRA Art. 14 reporting obligations begin | — | — |
 
@@ -1981,13 +1981,13 @@ The two cheapest per-country additions, and Germany is the largest EU maker mark
 
 ### Repository cross-references
 
-`docs/QREG-2000-USB.md` — **superseded by this file for all compliance purposes**; retained for its reasoning and citations. Its §3.3 (RED Art. 3(3) "falls away") is **wrong for rev B** — see §3.11. Its §3.4 CRA dates carry over unchanged.
-`docs/sourcing.md` §1 and "The polarity trap" — the four-reversed-cells finding, and the named cell.
+`archive/docs/QREG-2000-USB.md` — **superseded by this file for all compliance purposes**; retained for its reasoning and citations. Its §3.3 (RED Art. 3(3) "falls away") is **wrong for rev B** — see §3.11. Its §3.4 CRA dates carry over unchanged.
+`archive/docs/sourcing.md` §1 and "The polarity trap" — the four-reversed-cells finding, and the named cell.
 `docs/HEALTH-TESTS.md` — extraction belongs on the host; the basis for the "do not use our own entropy for security functions" rule in §3.11.2.
 `docs/VALIDATION.md` — the measurement record that claims must point at.
 `README.md` §Safety — needs rewriting (§3.7).
 `enclosure/SPEC.md` §8.1 — needs rewriting (§4.4).
-`docs/battery-rfq.md`, `docs/battery-jauch-enquiry.md` — supersede (§3.7).
+`archive/docs/battery-rfq.md`, `archive/docs/battery-jauch-enquiry.md` — supersede (§3.7).
 `production/qreg_bom.csv` — LCSC-only; needs a distributor twin (§3.4).
 `docs/DESIGN.md` §2.4 and `brand/kybos-birthbyte.svg` — serial plate; check a ≥5 mm CE mark fits.
 

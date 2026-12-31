@@ -27,7 +27,9 @@ OUT  = HERE / "occupants.scad"
 JST_MATED = 5.75
 HEIGHTS = {
     "U1": 2.6, "J2": 3.3, "J3": JST_MATED, "J4": JST_MATED, "J5": 1.5,
-    "SW1": 4.3, "SW2": 4.3, "SW3": 3.5,
+    "SW1": 5.0, "SW2": 5.0,
+    # Kailh Choc v1, drawing CPG135001D01: 5.00 housing + 0.50 rim.
+    "SW3": 5.5,
 }
 DEFAULT_H  = 2.0    # blanket height for parts with no entry in HEIGHTS
 
@@ -37,6 +39,13 @@ DEFAULT_H  = 2.0    # blanket height for parts with no entry in HEIGHTS
 # maximum + 0.3 = 2.8, which does not clear the east rocker's wire corridor.
 # UNVERIFIED against a copy of IPC-A-610. ACTION: confirm against the standard.
 THT_DROP   = 1.8
+
+# Moulded posts that pass through the board's non-plated holes, by reference:
+# {drill diameter: post diameter}, and how far they stand below the board.
+# Kailh Choc v1, drawing CPG135001D01: posts 2.65 mm below the seating plane,
+# through a board of 1.44 mm at its thinnest.
+POSTS = {"SW3": {3.45: 3.20, 1.90: 1.80}}
+POST_DROP = 2.65 - 1.44
 
 # Edge.Cuts origin -> board (0,0). Edge.Cuts vertices (40,40) (110,40)
 # (136,66) (136,108) (40,108) are board (0,0) (70,0) (96,26) (96,68) (0,68).
@@ -119,6 +128,15 @@ def main():
         else:
             tops.append((ref, bx0, by0, bx1, by1, h))
 
+        for p in re.finditer(
+                r'\(pad "[^"]*" np_thru_hole circle\s*\(at ([-\d.]+) ([-\d.]+)[^)]*\)'
+                r'\s*\(size [^)]*\)\s*\(drill ([-\d.]+)\)', f):
+            d = POSTS.get(ref, {}).get(float(p.group(3)))
+            if d is None:
+                continue
+            (cx, cy), = rot_pts([(float(p.group(1)), float(p.group(2)))], fx, fy, rot)
+            bots.append((ref, cx - d/2, cy - d/2, cx + d/2, cy + d/2, POST_DROP))
+
         # One box per through-hole pad, not one round all of them: the
         # bounding box of a footprint's pads includes the empty space between
         # the joints, which for SW3 is where the east rocker's terminals run.
@@ -144,8 +162,8 @@ def main():
         L.append("  [\"%s\", %7.3f, %7.3f, %7.3f, %7.3f, %5.2f]," % r)
     L.append("];")
     L.append("")
-    L.append("// [ref, x0, y0, x1, y1, drop]  through-hole solder joints, BELOW")
-    L.append("// the board.")
+    L.append("// [ref, x0, y0, x1, y1, drop]  through-hole solder joints and moulded")
+    L.append("// switch posts, BELOW the board.")
     L.append("OCC_BOT = [")
     for r in bots:
         L.append("  [\"%s\", %7.3f, %7.3f, %7.3f, %7.3f, %5.2f]," % r)

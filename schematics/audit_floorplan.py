@@ -9,10 +9,12 @@ edge', not 'off board') or reports too late to be useful.
 import math
 import sys
 
+from pathlib import Path
+
 import pcbnew
 
 BOARD = sys.argv[1] if len(sys.argv) > 1 else \
-    'schematics/qreg.kicad_pcb'
+    str(Path(__file__).resolve().with_name('qreg.kicad_pcb'))
 OX, OY = 40.0, 40.0
 W, H, C = 96.0, 68.0, 26.0
 OUTLINE = [(0, 0), (W - C, 0), (W, C), (W, H), (0, H)]

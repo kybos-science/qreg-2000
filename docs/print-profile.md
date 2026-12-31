@@ -3,8 +3,7 @@
 **Goal, in the owner's words: _"i dont want it to look printed, that was
 never a goal" / "lets make it smooth yet fdm"._**
 
-This document is the print profile. It supersedes `docs/print-brief.md`,
-which is a rev A document (see §0). Everything here is **FDM** — no resin,
+This document is the print profile. Everything here is **FDM** — no resin,
 no powder, no casting. The parts, the swap heights and the gate commands
 come from `enclosure/SPEC.md`; this file only says how to print them.
 
@@ -94,6 +93,20 @@ here; it is the better number on both axes.
 > 146 × 0.08). Both are dimensions SPEC has argued at length, part heights
 > still do not divide, and it buys 0.02 mm. Not recommended, and not done.
 
+### When a shop only offers 0.12 mm
+
+0.12 mm works with a **0.20 mm first layer**, because its layer boundaries fall just
+below each lettering floor. Every cyan band is still two layers. Change colour at
+these heights instead of the ones in §2:
+
+| part | cyan |
+|---|---|
+| top shell | 0.56 → 0.80, and 11.72 → end |
+| keycap | 0.56 → 0.80 |
+| base | 0.44 → 0.68, and 11.72 → end |
+
+Starting the top shell's cyan one layer later, at 0.68, hides it behind black.
+
 ## 2. THE COLOUR PLAN — and the swap-back nobody wrote down
 
 **`SPEC.md` §7.4 and `enclosure/README.md` both named the swap _to_ cyan and
@@ -102,7 +115,7 @@ shell prints black for 0.60 mm and **cyan for the remaining 13.70** — the
 whole deck, the whole side wall, the whole object. The top shell's *entire*
 visible exterior lies between print Z 0 and 12.30 (it prints face-down, and
 `H − model z` puts the deck at print 0 → 6.30 and the seam at 12.30). This
-is `docs/print-brief-revA.md`'s *"one change, no change back … everything after
+is `archive/docs/print-brief-revA.md`'s *"one change, no change back … everything after
 is inside the case where nobody sees it"* — **true for rev A's lid, false
 for rev B's top shell**, and it is why that document is superseded rather
 than patched. SPEC §9 #36.
@@ -156,35 +169,35 @@ down. 0.10 mm halves it. Three integer-layer options, all valid:
 **It is not obviously a defect** — a cyan hairline tracing the deck's top
 edge may well read as deliberate — but it is a *second* cyan line on an
 object whose brand allots one horizon per surface family (§7.4), so it was
-an owner call and not a designer one. **Decided 2026-08-29, SPEC §11.12 is
+an owner call and not a designer one. **Decided 2026-08-29, SPEC §11 is
 closed**, and `case.scad`'s `bevel_back` carries the same 0.80. The keycap
 gets the same 0.20 mm line on its own 45° bevel, which at least makes the two
 agree.
 
 A fourth option — a ~1 mm vertical lip at the face's edge before the bevel
 starts, so the band lands on a flat edge detail at constant width — was
-offered and **not** taken. It is recorded in SPEC §11.12 so nobody re-derives
+offered and **not** taken. It is recorded in SPEC §11 so nobody re-derives
 it; there is no geometry for it and none is to be added.
 
 ### Four plates, not one
 
-`qreg2000-plate.stl` does not exist in rev B and must not be recreated: the
-parts no longer take the same swaps.
+`qreg2000-plate.stl` is a preview of every part laid out together. **Do not print
+it:** the parts need different colour swaps, which act on a whole plate at once.
 
 | plate | parts | filament | swaps |
 |---|---|---|---|
 | 1 | top shell + keycap | black + cyan | 0.60, 0.80, 11.70 |
 | 2 | base | black + cyan | 0.40, 0.70, 11.70 |
-| 3 | die plateau + gauge + **capgauge** | black | none — **0.10 mm**, the shell profile: the die's show face is a bed surface and its 45° bevel is the most looked-at edge on the product. `capgauge` is the sliding-gap coupon (§5.2) and it **must** be on a face-down plate with the production profile, because the thing it measures is a first layer |
+| 3 | die plateau + gauge + **capgauge** + **stemgauge** | black | none — **0.10 mm**, the shell profile: the die's show face is a bed surface and its 45° bevel is the most looked-at edge on the product. `capgauge` is the sliding-gap coupon (§5.2) and it **must** be on a face-down plate with the production profile, because the thing it measures is a first layer |
 | 4 | tile | **natural translucent PETG** | none — and it prints at **0.15 mm**, not 0.10 (§5) |
 
 **The die must not go on plate 1 or 2.** Its show face and 45° bevel occupy
 print 0 → 2.00 and it would come out two-coloured. This is the one
-instruction `docs/print-brief-revA.md` got right and it survives verbatim.
+instruction `archive/docs/print-brief-revA.md` got right and it survives verbatim.
 
 ## 3. Material: **PETG**, and the source now says so
 
-`docs/print-brief-revA.md` said "matte black PLA **or** PETG"; `tools/render.py`
+`archive/docs/print-brief-revA.md` said "matte black PLA **or** PETG"; `tools/render.py`
 shaded PLA. **Settled: PETG.** The product declares 0–40 °C ambient with a
 user-fitted lithium cell inside a closed black box in the sun; PLA's glass
 transition is ~60 °C with measurable creep well below it, and the four M2
@@ -358,7 +371,7 @@ with `host/stlcheck.py` on the exported, print-oriented STLs.
 
 | feature | at 0.15 | at 0.10 | verdict |
 |---|---|---|---|
-| **45° deck bevels** (`deck_bev/und/fl`, all exactly 45°) | 0.15 mm steps | **0.10 mm steps** | better. Every rev B facet is exactly 45° — the "steeper than 45° for the first 0.61 mm" warning in `print-brief.md` is **rev A's** bevel stack and does not exist here |
+| **45° deck bevels** (`deck_bev/und/fl`, all exactly 45°) | 0.15 mm steps | **0.10 mm steps** | better. Every rev B facet is exactly 45° |
 | **`cut_cyan` 0.60 deboss floors** — bridged, strokes finish 0.60 mm wide after `type_fat` | 4 layers | **6 layers**, floor exact | fine. A 0.60 mm span is not a bridge in any meaningful sense |
 | **keycap's Ø5.05 filled dot** — a genuine 5 mm bridged floor | flagged in SPEC §7.6.1 | **slightly worse**: a thinner first bridge layer droops more | unchanged risk, and unchanged fallback — `dot_fallback_ring = true` swaps it for a 0.90 mm ring with no long span. `stlcheck` now reports it (20.0 mm² floating at Z+0.60) because the cap is finally exported the right way up |
 | **`cut_dark` Greek floor — now 0.45** (owner approved, was 0.25) | — | 0.45 is mid-layer (0.40–0.50) | **not a swap height, so either rounding is safe** — both are far below the 0.60 swap and the line stays body colour whichever way it lands. Free follow-up if it is ever reopened: **0.40 or 0.50 land exactly** and 0.45 does not |
@@ -430,6 +443,15 @@ moves the hole and nothing else.
 **If all three seize**, the fault is the first layer, not the model: check
 flow and elephant-foot compensation before enlarging the gap, or the gap
 will be hiding a squish problem that also shows on the face.
+
+### 5.3 The keycap's legs — measured on the switch
+
+The keycap carries two legs that push into slots in the switch's stem. It is a
+friction fit in a moulded part, so it is settled with `qreg2000-stemgauge.stl`:
+three chips whose legs are 1.00, 1.10 and 1.20 mm thick, marked with one, two
+and three notches. Print them legs up with the shell profile, push each into
+`SW3`, take the thickest that seats by hand without force, and set `cap_leg[0]`
+to it before printing the keycap. 1.10 is what the keycap is drawn at.
 
 ## 6. The checklist, in order
 

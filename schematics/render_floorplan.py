@@ -8,11 +8,13 @@ design the way a hand-drawn diagram can. Run with KiCad's bundled Python:
 import math
 import sys
 
+from pathlib import Path
+
 import pcbnew
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/revb-floorplan.svg'
 BOARD = sys.argv[2] if len(sys.argv) > 2 else \
-    'schematics/qreg.kicad_pcb'
+    str(Path(__file__).resolve().with_name('qreg.kicad_pcb'))
 OX, OY = 40.0, 40.0
 S = 9.0            # px per mm
 PAD = 26.0         # mm of margin, in board units

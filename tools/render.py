@@ -26,7 +26,7 @@ import argparse, math, os, sys
 import bpy
 from mathutils import Vector
 
-CYAN = (0x4F / 255, 0xC3 / 255, 0xE0 / 255)          # print-brief.md
+CYAN = (0x4F / 255, 0xC3 / 255, 0xE0 / 255)          # the cyan filament
 MM = 0.001                                            # STL is millimetres
 
 # The five pips are five separate LEDs, not one colour. From

@@ -806,7 +806,7 @@ inference from outside replaces it.
 
 ## 2. What was evaluated before, and whether it was the right comparison
 
-`docs/REV-B-BRIEF.md` §4.1 records the comparison, in one sentence:
+`archive/docs/REV-B-BRIEF.md` §4.1 records the comparison, in one sentence:
 
 > "52.8 and 54.0 cm² both sit inside the 50.5–80 cm² window that is
 > simultaneously optimal at Beta LAYOUT, Eurocircuits and AISLER."

@@ -1,5 +1,8 @@
 # `SW3` — sourcing, assembly, and whether the switch should change
 
+> **Outcome:** the switch stayed, and PCBWay sources it and fits it last. The
+> consignment plan below is for ordering from Eurocircuits.
+
 **Question put on 2026-08-29:** *"can we avoid hand soldering it? what are the
 alternatives if its not the kailh choc switch? what are our options that avoid
 a hand assembly and make the production easier"*

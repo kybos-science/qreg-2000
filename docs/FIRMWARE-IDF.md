@@ -1,5 +1,16 @@
 # The ESP-IDF firmware
 
+## Dark server build for Rev B
+
+Use `just build server` to build or `just flash server` with the board
+attached locally. Restore the illuminated firmware with `just flash revb`.
+The server profile disables all five PCA9955B outputs and clears their
+current settings at startup. The shared comparator supply stays on.
+The startup lamp test is skipped, and neither self-test nor USB command
+`F` can light the face. Expect `face_held: true` in USB status. Check
+`healthy` and `ready` there for faults. LED fault masks are untested
+in this profile. Sound and BLE behavior are unchanged.
+
 `firmware/kybos_qreg_idf/` is the firmware: native
 [ESP-IDF](https://github.com/espressif/esp-idf). It began as a port of an
 Arduino sketch (`firmware/kybos_qreg/`), which has since been deleted from the
@@ -348,7 +359,7 @@ Then `just status`: `rolls` incremented, `last_roll` is 0 or 1.
 Hold the button 3 s **without releasing**: SE white blinks, BLE starts
 advertising, and **no roll fires** — releasing after pairing has fired does not
 roll. That separation is the whole reason the roll moved to release; see the
-superseded R8 note in `enclosure/concepts/CONCEPTS.md`.
+superseded R8 note in `archive/enclosure/concepts/CONCEPTS.md`.
 
 #### Power pip states
 

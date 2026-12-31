@@ -24,11 +24,8 @@ google/fonts). Sources: github.com/google/fonts, `ofl/` tree.
 | `ibm-plex-mono.ttf` | IBM Plex Mono | lockup variant `tech` data line |
 | `b612-mono.ttf` | B612 Mono | reference specimen (Airbus cockpit face) |
 
-`web/` holds Latin(+Greek for Jura) subsets (`fontTools.subset`) used as
-base64 data-URIs in the concept one-pager. Regenerate with:
-
-    .venv/bin/python -m fontTools.subset brand/fonts/<f>.ttf \
-        --unicodes="U+0020-007E" --output-file=brand/fonts/web/<f>-sub.ttf
-
-(add `,U+0386-03CE` for Jura). For OpenSCAD renders set
+The archived concept one-pager embeds these full fonts and their license
+notices when generated locally. Run
+`python3 archive/enclosure/concepts/renders/build-onepager.py` from the
+repository root. For OpenSCAD renders set
 `OPENSCAD_FONT_PATH=/path/to/kybos/brand/fonts`.
