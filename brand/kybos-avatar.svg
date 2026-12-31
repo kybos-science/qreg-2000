@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="1024" height="1024">
+  <title>Kybos</title>
+  <defs>
+    <linearGradient id="slate" x2="0.82" y2="1">
+      <stop stop-color="#10212e"/>
+      <stop offset="1" stop-color="#05090e"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" fill="url(#slate)"/>
+  <g transform="translate(15 14)">
+    <path fill="#98e6fb" d="M8 26 27 15V85L8 74Z M34 40 79 14V36L55 50 79 64V86L34 60Z"/>
+    <circle cx="85" cy="50" r="8" fill="#effdff"/>
+  </g>
+</svg>

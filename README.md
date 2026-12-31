@@ -1,3 +1,5 @@
+<a href="https://kybos.science"><img src="brand/kybos-github.png" width="56" alt="Kybos"></a>
+
 # Kybos QREG-2000
 
 An open hardware instrument for studying physical randomness. Two avalanche

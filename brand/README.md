@@ -9,7 +9,10 @@ nameplate vernacular × vintage research-instrument lineage.
 
 | File | What it is |
 |---|---|
-| `kybos-mark.svg` | Primary mark ("Superposition Five"), chrome on navy |
+| `kybos-digital.svg` | Digital mark for dark backgrounds |
+| `kybos-avatar.svg` | Square avatar master with circular crop clearance |
+| `kybos-github.png` | GitHub avatar exported at 1000 × 1000 |
+| `kybos-mark.svg` | Hardware mark ("Superposition Five"), chrome on navy |
 | `kybos-mark-mono.svg` | Primary mark, one-color master — silkscreen, engraving, stamps |
 | `kybos-badge.svg` | Orbit Badge — box, sticker, merch |
 | `kybos-cube.svg` | Uncollapsed Die — secondary mark |
