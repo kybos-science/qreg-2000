@@ -5,14 +5,14 @@
 //
 // The product firmware. Build profiles: reva | revb | server | bench | benchpins.
 //
-// Hardware: TWO independent avalanche noise channels, each: noise source ->
+// Hardware: TWO independent quantum avalanche noise channels, each: noise source ->
 // band-pass amp -> comparator with self-tracking RC reference -> digital bit
 // (channel A on BIT_PIN_A, channel B on BIT_PIN_B; see schematics/). The
 // firmware half of the stack is:
 //   1. Timer-driven sampling at a runtime-selectable rate (20-100 kHz; kept
 //      below the noise bandwidth so successive bits are decorrelated)
 //   2. XOR of the two channels: environmental interference (mains, RF) hits
-//      both channels as common mode and cancels; the quantum noise doesn't
+//      both channels as common mode and cancels; the quantum avalanche noise doesn't
 //   3. Von Neumann debiasing (00/11 discarded, 10 -> 1, 01 -> 0)
 //   4. Not on rev B: XOR with a PRNG bit (xorshift32) — a deliberately light-touch
 //      whitening, deliberately NO hashing, so raw statistics stay comparable

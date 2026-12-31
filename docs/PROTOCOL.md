@@ -16,7 +16,7 @@ guessing.
 
 ## 1. What it is, and what it is not
 
-**What it is.** Two avalanche-noise sources on a board. Each is sampled, the
+**What it is.** Two independent sources of quantum avalanche noise. Each is sampled, the
 two channels are XORed together, the result goes through von Neumann debiasing.
 Rev A boards then XOR it with a PRNG stream; rev B boards do not. The output is unpredictable bytes at up
 to ~3 kB/s (25 kbit/s). Physical noise, not a software algorithm — so the output does not

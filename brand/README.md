@@ -38,6 +38,12 @@ Microgramma; open-source stand-ins: Michroma, Jura.
 | Indicator Amber | `#FFAF3C` | LED readouts only |
 | Chrome gradient | `#FDFEFF → #C9D4DE → #8FA1B3 / #46586B → #7E93A6 → #E6EFF6` | hard stop at 49→51% = the horizon line |
 
+## Source terminology
+
+Use **quantum avalanche noise** for the QREG-2000 source and **quantum noise**
+in Liminal’s invitation to explore. The source name describes the physical
+mechanism. The fraction of measured noise attributable to it is unquantified.
+
 ## Nameplate tiers
 
 1. `QUANTUM RANDOM EVENT GENERATOR` — tight spaces

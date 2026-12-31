@@ -2,14 +2,9 @@
 
 # Kybos QREG-2000
 
-An open hardware **Quantum Random Event Generator** for exploring physical
-randomness. The QREG-2000 samples two avalanche noise sources at 100 kHz
-and delivers conditioned bytes over USB-C or Bluetooth LE.
-
-How much of that signal is quantum noise? The electronics also pick up
-thermal noise and interference. We haven’t measured the quantum contribution
-separately. [Output tests](https://kybos.science/#measurements) check for
-patterns in the bytes, but cannot tell us where the randomness came from.
+An open hardware **Quantum Random Event Generator**. The QREG-2000 samples
+two independent sources of **quantum avalanche noise** at 100 kHz and
+delivers conditioned bytes over USB-C or Bluetooth LE.
 
 <p align="center">
   <a href="docs/img/qreg2000.webp"><img src="docs/img/qreg2000.webp" width="680" alt="QREG-2000 Rev B enclosure with illuminated pips and a side rocker"></a>
@@ -48,15 +43,16 @@ comes from Rev A, which used different hardware and conditioning.
 ## How it works
 
 Each channel uses a reverse-biased MMSZ5240B diode. At its nominal 10 V
-breakdown voltage, impact ionisation produces avalanche noise. A band-pass
+breakdown voltage, impact ionisation triggers a cascade of charge carriers.
+Fluctuations in that cascade produce quantum avalanche noise. A band-pass
 amplifier and comparator turn the fluctuations into a stream of bits.
 The firmware combines the two streams by XOR and applies von Neumann
 debiasing. A pair of identical samples is discarded. The two possible
 unequal pairs encode opposite bits.
 
-The output depends on the physical circuit. Interference, bias and
-correlations can affect the measurements. We have not isolated the
-quantum contribution from other sources of noise.
+The measured signal also includes thermal noise and interference. We have
+not quantified the quantum contribution separately. [Output tests](https://kybos.science/#measurements)
+check for patterns in the bytes but cannot establish their physical origin.
 
 ```
 zener avalanche ──▶ band-pass amp ──▶ comparator ──┐
