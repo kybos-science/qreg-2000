@@ -1,6 +1,6 @@
 # Adversarial pre-fab review — `qreg.kicad_pcb`, branch `keycap-tight`
 
-**Date:** 2026-08-29 · **Scope:** the `66d3f4d` VBUS eFuse block, the `A1′`/`A4`/`FID3`
+**Date:** 2026-08-29 · **Scope:** the `ae05c8f` VBUS eFuse block, the `A1′`/`A4`/`FID3`
 moves, the `U7` ground fix, and everything a soldering iron finds that DRC cannot.
 **Method:** cold. Every number below was re-derived from the primary datasheet or
 measured out of the board file. Nothing was taken from a previous report.
@@ -92,7 +92,7 @@ netclasses survived the `SaveBoard` and `restore_qreg_pro.py --check` passes.
 
 Set `"hole_to_hole": "error"` in `qreg.kicad_pro`'s `rule_severities`. It is
 `"warning"` because that is what KiCad 10 wrote when it opened the project
-(`9a60914`), not because anyone decided it. As a warning it is outside the bar,
+(`3693bc1`), not because anyone decided it. As a warning it is outside the bar,
 and this defect proves the bar has a blind spot exactly the width of that setting.
 I have left it alone because changing DRC severities is a decision about the gate,
 not about the board, and the parallel manufacturability reviewer may be in the same
@@ -117,7 +117,7 @@ over-voltage, i.e. exactly inverted. Our part is `x1`. Pin map checked against t
 
 ### 3.2 The net split is correct AND complete
 
-I enumerated every pad on `VBUS` before `66d3f4d` and every pad on `VBUS` ∪
+I enumerated every pad on `VBUS` before `ae05c8f` and every pad on `VBUS` ∪
 `VBUS_SW` after. **Nothing was lost; six pads were added, all of them the new
 parts.**
 
@@ -518,7 +518,7 @@ Ordered by how much they will hurt.
 > *"NO DISTRIBUTOR PATH. Kailh CPG135001 (Choc v1) is not carried by Digi-Key,
 > Mouser or Farnell, and returns nothing on LCSC."*
 
-Commit **`77185ad`** (two commits ago, on this branch) establishes that **LCSC does
+Commit **`762303e`** (two commits ago, on this branch) establishes that **LCSC does
 catalogue it** — C400229/30/31, a JLCPCB Extended Part, at zero stock rather than
 absent — and that **splitkb has EU stock at €0.82**. That commit was research-only
 and changed no data.

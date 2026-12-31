@@ -359,7 +359,7 @@ Today the switch is protected by accident: it happens to be blocked for an
 unrelated sourcing reason, and `qreg_components.json`'s `_BLOCKED` string for it
 (*"not carried by Digi-Key, Mouser or Farnell, and returns nothing on LCSC"*) is
 one that `SW3-SOURCING.md` itself calls "factually wrong on two counts" — and
-commit `77185ad` is titled *"SW3 is not blocked: it is stocked in the EU and
+commit `762303e` is titled *"SW3 is not blocked: it is stocked in the EU and
 machine-solderable"*. **The moment anyone acts on that commit title and unblocks
 `SW3`, the switch goes through the wash and the failure is a *feel* problem that
 no electrical test catches.**

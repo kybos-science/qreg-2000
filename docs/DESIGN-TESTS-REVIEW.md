@@ -1,7 +1,7 @@
 # Adversarial review of `docs/DESIGN-TESTS.md`
 
 **Reviewer: second hardware engineer, reading cold. Written 2026-08-29 on
-`keycap-tight`, against `DESIGN-TESTS.md` as of `ad759f0`.** Nothing was
+`keycap-tight`, against `DESIGN-TESTS.md` as of `927c558`.** Nothing was
 implemented and no design file was touched. `DESIGN-TESTS.md` is deliberately
 left unedited so the two can be read side by side.
 
@@ -79,7 +79,7 @@ defects from the commits rather than from the prose.
 ### `Q5` — the claim holds, but the assertion is a tautology at its top end
 
 `DMG1024UV` (450 mΩ per FET, ~0.9 Ω round trip) was replaced by
-`DMG9926UDM-7` in `f9244d5`. The record is explicit that the defect had first
+`DMG9926UDM-7` in `f44e0bb`. The record is explicit that the defect had first
 been **logged as a footprint mismatch** and that this was the wrong reason.
 
 **Would a threshold checker have fired?** *Yes, honestly yes.* The S-8240A's
@@ -115,7 +115,7 @@ drive the datasheet figure is read at.
 
 ### `R52` — this is the weak claim, and it is the one being advertised
 
-`R52` 330 Ω → 1 kΩ plus a new clamp `D14` (`PMEG2010AEH`), landed in `f9244d5`.
+`R52` 330 Ω → 1 kΩ plus a new clamp `D14` (`PMEG2010AEH`), landed in `f44e0bb`.
 Three problems with "the checker would have caught it":
 
 1. **The threshold is invented.** `(4.2 − V_F)/R52 ≤ 5 mA` — I searched

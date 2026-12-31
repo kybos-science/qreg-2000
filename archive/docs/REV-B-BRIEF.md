@@ -46,7 +46,7 @@ millimetre, on a process with ±0.2 mm of its own:
 **The gate could not see most of it.** `fitcheck` intersects the shells
 with a hand-typed occupant model. It cannot see a clearance that is merely
 too small, it never simulates an insertion path, and it cannot see one
-occupant hitting another. Fixed in `8d34c15`: occupants are generated from
+occupant hitting another. Fixed in `690ab38`: occupants are generated from
 the PCB, and `part="internal"` and `part="minclear"` were added.
 
 ## 2. Principles

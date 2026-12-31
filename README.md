@@ -4,10 +4,19 @@ An open hardware instrument for studying physical randomness. Two avalanche
 noise sources feed an ESP32-C6 sampling at 100 kHz. The QREG-2000 delivers
 conditioned bytes over USB-C or Bluetooth LE.
 
-![Rev B enclosure rendering](docs/img/qreg2000-hero.png)
+<p align="center">
+  <a href="docs/img/qreg2000.webp"><img src="docs/img/qreg2000.webp" width="680" alt="QREG-2000 Rev B enclosure with illuminated pips and a side rocker"></a>
+</p>
 
-**Rev B** is the current design. The four-layer board measures 96 × 68 mm.
-The rendered enclosure measures 107.4 × 79.4 × 24.60 mm. Check the fit gauges
+**Rev B** · 96 × 68 mm four-layer PCB · ESP32-C6 · 100 kHz sampling · ~25 kbit/s over USB-C or BLE
+
+| [PCB layout](schematics/qreg.kicad_pcb) | [Full schematic](docs/img/schematic.svg) |
+|:---:|:---:|
+| [![Rev B component side](docs/img/pcb-front.png)](docs/img/pcb-front.png) | [![Rev B electrical schematic](docs/img/schematic-preview.png)](docs/img/schematic.svg) |
+
+[KiCad project](schematics/qreg.kicad_pro) · [Component placement](docs/img/revb-placement.svg) · [Enclosure](enclosure/README.md) · [Firmware](firmware/README.md) · [Build guide](#quickstart) · [Bench results](https://kybos.science/#measurements)
+
+The 107.4 × 79.4 × 24.60 mm enclosure is a render. Check the fit gauges
 before committing to a full print. Most of the [validation record](docs/VALIDATION.md)
 comes from Rev A, which used different hardware and conditioning.
 
@@ -87,9 +96,9 @@ before conditioning.
 
 ## The board
 
-| Front | Back |
+| [Board floorplan](docs/img/revb-floorplan.svg) | Solder side |
 |---|---|
-| ![PCB front](docs/img/pcb-front.png) | ![PCB back](docs/img/pcb-back.png) |
+| ![Rev B floorplan](docs/img/revb-floorplan.svg) | ![PCB back](docs/img/pcb-back.png) |
 
 `D1` and `D2`, top left beside `TP1`, are the noise sources. `U2` is the dual
 comparator; `U1` is the radio module, deliberately overhanging the east edge so

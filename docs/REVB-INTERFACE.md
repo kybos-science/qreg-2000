@@ -7,7 +7,7 @@ right**; on a case dimension, `SPEC.md` is.
 
 Status: **re-floorplanned for the centred die (2026-08-28), routing
 COMPLETE, verification bar GREEN** (`just pcb-verify`, exit 0, at
-`0095a9b`). The board outline, antenna, and every §3 external feature except
+`f2bf3ce`). The board outline, antenna, and every §3 external feature except
 the pips and the shield outline are unchanged from the previous freeze.
 
 ![rev B floorplan](img/revb-floorplan.svg)
@@ -466,7 +466,7 @@ layers before it is allowed to look at the board.
 
 ### 10.1 Board audit, 2026-08-29 — what it found
 
-Run against `qreg.kicad_pcb` at `28a7e65` after A1′, A4 and the FID3 move,
+Run against `qreg.kicad_pcb` at `d040c92` after A1′, A4 and the FID3 move,
 because "several previous reports agree" is not a measurement.
 
 **① `U7.2` — the USB ESD array had no ground, and three checks said it did.**

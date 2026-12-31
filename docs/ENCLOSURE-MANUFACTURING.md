@@ -912,7 +912,7 @@ need a caveat before they are used.**
    **Annex M.4.3**, which requires a fire enclosure unless *"the energy
    output of the cell ≤ PS1"*.
 
-   **This product's cell is not an 18650** — `archive/docs/battery-rfq.md` specifies
+   **This product's cell is not an 18650** — the original battery RFQ specifies
    a **1S lithium-polymer pouch, ~800–1300 mAh, ≤ 9.3 mm**, and the pocket
    is 50 × 34 × 8.0 mm. The published reference figure is for an 18650
    (roughly 34–110 W into a short) against a PS1 threshold of about 500 W

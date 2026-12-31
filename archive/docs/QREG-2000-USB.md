@@ -743,12 +743,12 @@ GPSR deliverable, not a nicety.
 ### 4.2.1 What the no-cell decision retires
 
 Two live documents in this repo exist only because the product was going to ship
-a cell: `archive/docs/battery-rfq.md` (an RFQ to Enix Power Solutions in Gavà, plus Jauch
-and Honcell) and `archive/docs/battery-jauch-enquiry.md` (a connector-swap enquiry to
+a cell: the original battery RFQ (an RFQ to Enix Power Solutions in Gavà, plus Jauch
+and Honcell) and the original supplier enquiry (a connector-swap enquiry to
 Jauch). Between them they demand, as hard requirements, a **UN 38.3 test
 summary**, a **numbered IEC 62133-2 certificate** naming the part, an **EU
 Declaration of Conformity under Regulation (EU) 2023/1542**, a toleranced
-mechanical drawing and an SDS — and `battery-jauch-enquiry.md` notes that
+mechanical drawing and an SDS — and the original supplier enquiry notes that
 third-party re-termination probably falls outside Jauch's certificate scope,
 calling that "a hole in the CE safety evidence".
 
@@ -762,7 +762,7 @@ from compliance law" buys.
 It also means those two documents should be relabelled rather than deleted — they
 are the portable build's file now, not the mainline's.
 
-(Aside, since it turned up while checking: `battery-jauch-enquiry.md` says "Two
+(Aside, since it turned up while checking: the original supplier enquiry says "Two
 cells on our own bench had mirrored pin assignments"; `sourcing.md` says four.
 `sourcing.md` is the later and more detailed count. Not fixed here — this document
 does not modify others.)
@@ -819,7 +819,7 @@ parallel.
 2. **Replace the 78L05 with a micropower high-voltage LDO**, regardless of what
    happens to the boost. This is a good change on its own — it is also a battery
    life change worth roughly 3 mA against the 90–130 mA total in
-   `archive/docs/battery-rfq.md`, so small in relative terms but free.
+   the original battery RFQ, so small in relative terms but free.
 3. **Then** size the charge pump against a measured load.
 4. **Fallback:** keep the TPS61040, add LC filters on input and output, keep the
    switching loop physically tiny, keep the foil-lid shield. This is the known

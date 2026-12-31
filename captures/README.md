@@ -55,7 +55,7 @@ practically invisible.
 > **`bench-20260807-ble.bin` is not an RF-interference test.** It was captured
 > with the BLE stack running but the antenna path disabled by a firmware bug —
 > GPIO3 was driven for `HV_EN`, which on the XIAO is `WIFI_ENABLE` (fixed in
-> a58aced). It is a valid capture of the BLE *transport* and a genuinely useful
+> 8ba114f). It is a valid capture of the BLE *transport* and a genuinely useful
 > radio-quiet reference. It is not evidence about a transmitting radio.
 >
 > For that, use **`reva-20260821-ble.bin`** — captured on the product board,

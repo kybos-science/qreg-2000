@@ -1,8 +1,8 @@
 # Independent pre-order check — the last look before the upload
 
-**Date:** 2026-08-29 · **Branch:** `keycap-tight` at `fa32638` · **Scope:** the
-whole package, adversarially. (Two commits landed mid-review — `2f59eee` and
-`17415f9`, docs/img hygiene; `git diff fa32638..17415f9 -- schematics
+**Date:** 2026-08-29 · **Branch:** `keycap-tight` at `0820452` · **Scope:** the
+whole package, adversarially. (Two commits landed mid-review — `393504e` and
+`2080484`, docs/img hygiene; `git diff 0820452..2080484 -- schematics
 production` is empty, so everything below applies unchanged to the branch
 head.) Three reviews ran earlier today and were acted
 on; this one **checked the fixes rather than the claims**, fault-injected the
@@ -56,7 +56,7 @@ uploaded: **I regenerated the entire package from the committed board in an
 isolated worktree and diffed it against the committed artifacts. Every gerber,
 both drill programmes, the via-fill subset, the gbrjob, the CPL and both BOMs
 are byte-identical except for timestamps.** The package on disk is not stale;
-it is exactly what `qreg.kicad_pcb` at `fa32638` produces.
+it is exactly what `qreg.kicad_pcb` at `0820452` produces.
 
 ### 2.3 `verify_fab_package.py`: nine fault injections, nine catches **[injected]**
 

@@ -18,7 +18,7 @@ tree; this document is the record of that port, so it still compares against
 the sketch throughout. **Where it says `just flash` builds the Arduino
 firmware, that recipe no longer exists** — `just build` / `just flash` now
 build this firmware, and the Arduino baseline and rollback steps in §0 and
-"Rollback" can only be reproduced from git history (before `f9be858`).
+"Rollback" can only be reproduced from git history (before `a79525f`).
 
 **Status: validated on hardware 2026-08-22 — entropy only.** USB 16/16 and
 three of four BLE runs 16/16 on the assembled rev A board, against an Arduino

@@ -49,7 +49,7 @@ reproduce at 100 kHz, below).
 > ESP32-C6 that pin is `WIFI_ENABLE`, the FM8625H RF-switch enable, which
 > the board's `initVariant()` sets LOW to connect the radio to the
 > antenna. `setup()` therefore switched the antenna path back off on
-> every bench build (fixed in a58aced). The BLE column above was captured
+> every bench build (fixed in 8ba114f). The BLE column above was captured
 > with the BLE stack running but the antenna path disabled, so radiated
 > RF near the analog front end was heavily attenuated.
 >

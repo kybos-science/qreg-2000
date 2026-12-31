@@ -13,7 +13,7 @@ Every decision below is argued against those three axes.
 > **Two concept locks did not survive contact with the routed board**:
 > external height (§3 — 20.7, not 18.0) and the four face screws (§5 —
 > they moved to the underside). A third, the J3/J4 mating direction, was
-> a board defect this port surfaced and board commit 3856e1d fixed (§8).
+> a board defect this port surfaced and board commit d53fc70 fixed (§8).
 > Nothing else in the r6/r8 lock moved — the face composition, die
 > plateau, cyan policy, bevel stack and button are carried
 > number-for-number.
@@ -295,7 +295,7 @@ dishes (which are blind pockets fed from inside).
 
 ### 6.5 The five pips — light guides in foil-spanned grooves
 
-The five die pips are firmware LEDs (board edit 0c7973f). The LEDs sit in
+The five die pips are firmware LEDs (board edit ad11d77). The LEDs sit in
 one row at board y 33.7 (model y 21.3), the pips in the quincunx at model
 (37 ± 3.9, 30 ± 3.9). Every pip is inside the shield fence and no LED is;
 the guides bridge the gap.
@@ -511,7 +511,7 @@ and the colour scheme at once.
   a yank loads printed ribs, not the pouch tabs. Wire route then runs
   west of the rocker body to the raceway and up to J3.
 - **Raceway**: the 3.0 mm south gap is the vertical wire channel for both
-  pairs, and since board commit 3856e1d it is **free along its whole
+  pairs, and since board commit d53fc70 it is **free along its whole
   length** — J3/J4 now sit back-to-back in the south lane with their
   mouths pointing *outward* (west and east), fully inboard, 0.55 mm clear
   of the board's south edge. Nothing hangs into the raceway any more.
@@ -649,7 +649,7 @@ step reveal, horizon line at 49 %.
 5. Guide brightness with the white NW/SE pips fed through the two longest
    runs — verify before committing to one white part number.
 
-**Closed since the first port**: J3/J4 mating (board commit 3856e1d
+**Closed since the first port**: J3/J4 mating (board commit d53fc70
 moved and rotated them — see §8; the mated plugs are now fitcheck
 occupants and pass); JST-PH mated height (4.8, not 4.5 — §3, and it is
 what took the case from 20.4 to 20.7).
@@ -680,7 +680,7 @@ Occupants, all taken from `schematics/qreg.kicad_pcb` F.Fab outlines
 (board frame): U1 56.90–73.50 × 18.40–31.60 × 2.6; J2 −0.50–6.80 ×
 22.53–31.47 × 3.3; **J3 body 18.75–26.35 + its west mated plug
 16.75–18.75, J4 body 28.35–35.95 + its east mated plug 35.95–37.95, all
-y 43.55–49.45 × 4.8** (board commit 3856e1d — the mated plugs are
+y 43.55–49.45 × 4.8** (board commit d53fc70 — the mated plugs are
 modelled, they are what used to fail); J5 × 1.5; SW1/SW2 (41–47 × 4–10 / 11.2–17.2) × 4.3;
 SW3 59.50–65.50 × 43.10–49.10 × **3.5 (case only — the plunger is a
 designed 0.1 mm interference, §6.6)**; a 2.0 mm everything-else blanket
@@ -700,7 +700,7 @@ bay height; the KCD11 body 13.2 × 8.8 × 14 deep from the exterior face.
    the drop leans 1.5 mm north (§6.5).
 4. Structural, from the same pass: the case height (§3), the underside
    screws (§5), the east wall thickness (§4/§6.3), and the J3/J4 plug
-   direction (then §12 Q1, now closed by board commit 3856e1d).
+   direction (then §12 Q1, now closed by board commit d53fc70).
 
 **Second pass (2026-08-09), after the board fix**: J3/J4 occupants
 replaced with the new positions **including their mated plugs**, and

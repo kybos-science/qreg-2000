@@ -280,7 +280,7 @@ Plain single-material corrugated card, printed not labelled, no plastic, is the 
 **This is "settled" — the cleanest conclusion in this document. It is also fragile, and three things in the repository currently threaten it:**
 
 1. **`README.md` states, under "## Safety": "Contains a rechargeable lithium cell."** This is a direct assertion that we place a battery on the market, in the public repository, in text that has a way of becoming shop-page text. **Rewrite before the listing goes up.**
-2. **`archive/docs/battery-rfq.md` and `archive/docs/battery-jauch-enquiry.md`** are live RFQs to Enix Power Solutions (Gavà), Jauch and Honcell for a custom pack, "for a battery-powered scientific instrument assembled in the EU and sold within the EU". **If these are still live, the no-cell decision has not actually been made.** Kill them or mark them superseded.
+2. **the original battery RFQ and the original supplier enquiry** are live RFQs to Enix Power Solutions (Gavà), Jauch and Honcell for a custom pack, "for a battery-powered scientific instrument assembled in the EU and sold within the EU". **If these are still live, the no-cell decision has not actually been made.** Kill them or mark them superseded.
 3. **`enclosure/SPEC.md` §8.1 states "the battery is internal and non-user-serviceable".** If the user fits the cell, the case is by definition user-openable. False as written, and it undercuts §4.
 
 **What would pull the regime back in:** any cell in any box we ship — bundled by us, offered as a "starter kit", or added by a reseller. Then: battery producer registration and EPR **per destination country**, Art. 11 removability, a battery DoC, and lithium transport rules.
@@ -854,7 +854,7 @@ Because `just gates` returns a real exit code it is CI-usable, which turns this 
 
 > **Status at 2026-08-25 — the gates FAIL, and that is the correct result.** Two rev A defects are open, both found by the physical fit test and both reproduced by the runner: **F6** (rocker terminals against the battery rib, `fitcheck`) and **F5** (J4's solder joints against the rocker body, `internal`). Both are scheduled for rev B. **F5 is deleted by geometry**: `J4` becomes the surface-mount `S2B-PH-SM4-TB`, which has zero through-hole pads, so nothing protrudes below the board to land on the rocker body — the collision becomes impossible rather than merely cleared. *(An earlier version of this line said F5 was deleted by replacing the rocker with a board-mounted switch. That was reversed by owner decision — the panel-mount rocker stays, on wires. Corrected 2026-08-27.)* **No conformity claim rests on rev A mechanics**, exactly as none rests on rev A's antenna keep-out (§7.1). When quoting this section, quote the failing state honestly; a green result on a case the board could not be inserted into is precisely what the predecessor gate produced.
 >
-> **Location: on `main` as of 2026-08-25** (merge commit `1f703c4`). `just gates`, `just occupants`, `enclosure/gen_occupants.py` and `archive/enclosure/FIT-TEST.md` are all present, so the commands above run from a bare clone. Verified by running `just gates` on `main` at that commit: it exits 1 and reports the two failures named above.
+> **Location: on `main` as of 2026-08-25** (merge commit `d27daf1`). `just gates`, `just occupants`, `enclosure/gen_occupants.py` and `archive/enclosure/FIT-TEST.md` are all present, so the commands above run from a bare clone. Verified by running `just gates` on `main` at that commit: it exits 1 and reports the two failures named above.
 >
 > **If this is ever replaced by an archived result rather than a runnable command**, the report must record **what it was run against** — the commit SHA, and ideally a hash of the generated `occupants.scad`. A green report with no provenance is weaker evidence than a red command with it, because the command can always be re-run against a known tree and the report cannot be re-attached to one. A submitted technical file eventually wants both: the command for reproducibility, the dated artefact for the record.
 
@@ -1779,7 +1779,7 @@ The two cheapest per-country additions, and Germany is the largest EU maker mark
 | 1 | **Confirm the radio decision.** Keep BLE, or take the RF silicon off the BOM. Everything downstream depends on it | — | ① |
 | 2 | **Email Lectronz re: PPWR Art. 45(4) written mandate.** Highest leverage available; the founder has already proposed the mechanism | €0 | ① |
 | 3 | **Rewrite `README.md` §Safety** ("Contains a rechargeable lithium cell") and **`enclosure/SPEC.md` §8.1** ("non-user-serviceable") | €0 | ① |
-| 4 | **Kill or supersede `archive/docs/battery-rfq.md` and `archive/docs/battery-jauch-enquiry.md`** | €0 | ① |
+| 4 | **Kill or supersede the original battery RFQ and the original supplier enquiry** | €0 | ① |
 | 5 | **Request quotes from Ecolec / Ecotic / ERP España** for RAEE SCRAP membership — the largest unpriced item here | €0 to ask | ① |
 | 6 | **Note 11 Sep 2026** — CRA Art. 14 reporting obligations begin | — | — |
 
@@ -1987,7 +1987,7 @@ The two cheapest per-country additions, and Germany is the largest EU maker mark
 `docs/VALIDATION.md` — the measurement record that claims must point at.
 `README.md` §Safety — needs rewriting (§3.7).
 `enclosure/SPEC.md` §8.1 — needs rewriting (§4.4).
-`archive/docs/battery-rfq.md`, `archive/docs/battery-jauch-enquiry.md` — supersede (§3.7).
+the original battery RFQ, the original supplier enquiry — supersede (§3.7).
 `production/qreg_bom.csv` — LCSC-only; needs a distributor twin (§3.4).
 `docs/DESIGN.md` §2.4 and `brand/kybos-birthbyte.svg` — serial plate; check a ≥5 mm CE mark fits.
 
