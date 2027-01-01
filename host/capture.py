@@ -120,7 +120,8 @@ def read_status_line(ser: pyserial.Serial) -> dict:
              "backtrace is on the UART0 console, not on USB.")
 
 
-def capture_usb(port: str, n: int, rate: int | None, out: str) -> float:
+def capture_usb(port: str, n: int, rate: int | None, out: str, *,
+                read_timeout: float | None = None, exclusive: bool = False) -> float:
     ser = pyserial.Serial(find_port(port), 115200, timeout=1)
     try:
         if rate:
@@ -132,6 +133,8 @@ def capture_usb(port: str, n: int, rate: int | None, out: str) -> float:
         t0 = time.monotonic()
         with tqdm(total=n, unit="B", unit_scale=True, desc=f"usb {out}") as bar:
             while len(got) < n:
+                if read_timeout is not None and time.monotonic() - t0 >= read_timeout:
+                    raise TimeoutError("USB draw did not complete before the read deadline")
                 chunk = ser.read(min(4096, n - len(got)))
                 if chunk:
                     got.extend(chunk)
@@ -140,7 +143,7 @@ def capture_usb(port: str, n: int, rate: int | None, out: str) -> float:
         status = read_status_line(ser)
     finally:
         ser.close()
-    with open(out, "wb") as f:
+    with open(out, "xb" if exclusive else "wb") as f:
         f.write(got[:n])
     print(f"  wrote {n} bytes -> {out}  ({rate_bps:.0f} B/s)")
     print(f"  device status: {json.dumps(status)}")

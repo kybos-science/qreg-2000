@@ -37,6 +37,7 @@ comes from Rev A, which used different hardware and conditioning.
 | Print the enclosure | [OpenSCAD](enclosure/case.scad) · [STLs](enclosure/stl/) | [Assembly](enclosure/README.md) · [Print profile](docs/print-profile.md) |
 | Build the firmware | [ESP-IDF](firmware/kybos_qreg_idf/main/) | [Firmware guide](firmware/README.md) |
 | Read bytes from a device | [Python tools](host/) | [USB and BLE protocol](docs/PROTOCOL.md) |
+| Mark a USB draw for a study | [Optional LSL markers](docs/LSL.md) | [Hardware-free trial](docs/LSL.md#test-without-hardware) |
 | Reproduce the measurements | [Reference captures](captures/README.md) | [Validation](docs/VALIDATION.md) |
 | Work on the build | [Justfile](Justfile) · [Python dependencies](pyproject.toml) | [Quickstart](#quickstart) · [Repository layout](#repository-layout) |
 
